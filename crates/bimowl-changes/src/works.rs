@@ -5,14 +5,14 @@
 //! its height over ground, not by its name or level. A wall or floor of the same type in the same
 //! plane stands as far as both states have it: a new door takes a piece out of its wall.
 
-use crate::{Body, State, defined};
+use crate::{Body, State};
 use bimowl_core::math::Exact;
 use bimowl_core::model::{
     Element, ElementData, ElementId, Kind, Level, Mm, OpeningHost, Point2, Project, Shaft, WallPath,
 };
 use bimowl_geom::poly::shared;
 use bimowl_geom::{Geometry, Item, Prism, Profile};
-use bimowl_qto::{Ground, Measure, Row, Sort, Takeoff, takeoff};
+use bimowl_qto::{Face, Ground, Measure, Row, Sort, Takeoff, takeoff};
 use std::collections::{HashMap, HashSet};
 
 /// What is taken down and what is built.
@@ -26,7 +26,7 @@ pub struct Works {
     pub pipes: [Vec<(ElementId, f64)>; 2],
     /// Quantities of both: what is built first, holes filled in too; then what goes (`Row::down`).
     /// Holes broken into what stands are openings that go. The finishes of rooms that go are
-    /// layers, the rooms no rows.
+    /// layers, the rooms no rows; of a room that stands only what is hung or painted anew.
     pub t: Takeoff,
     /// Lifts and shafts that stand, but stop at other levels or go further.
     pub altered: Vec<Altered>,
@@ -273,11 +273,11 @@ fn flat(s: &State, i: usize, it: &Item) -> Option<Flat> {
                 way: Some((u, beside)),
             })
         }
-        // a room that grows needs a floor and paint only for what it grows by; new finishes make
-        // another room of it
+        // a room that grows needs a floor and paint only for what it grows by; another floor makes
+        // another room of it, its walls and ceiling are told on their own
         ElementData::Space(x) => {
             let [one] = &it.solids[..] else { return None };
-            let made = defined(s.p, Kind::Space, &x.usage);
+            let made = floor(s.p, &s.p.elements[i]);
             Some(Flat {
                 plane: format!("space {} {made} {}", x.usage, z.0.round()),
                 outer: ring(one),
@@ -351,6 +351,61 @@ fn altered(a: &Project, b: &Project) -> Vec<Altered> {
     out
 }
 
+/// The floor a room wears.
+fn floor<'a>(p: &'a Project, room: &Element) -> &'a str {
+    let f = p.worn(room).and_then(|f| f.floor.as_deref());
+    f.unwrap_or("-")
+}
+
+/// How much of what each room of `a` wears on a face is not in `b`: there as much of it stands as rooms
+/// that wear the same lie in its place.
+fn coats(a: &Looked, b: &Looked) -> HashMap<(ElementId, Face), f64> {
+    let worn = |x: &Looked, i: usize, face: Face| -> Option<String> {
+        let f = x.s.p.worn(&x.s.p.elements[i])?;
+        match face {
+            Face::Floor => f.floor.clone(),
+            Face::Walls => f.walls.clone(),
+            Face::Skirting => f.skirting.clone(),
+            Face::Ceiling => f.ceiling.as_ref().map(|c| format!("{c} {}", f.drop)),
+            _ => None,
+        }
+    };
+    let rooms = |x: &Looked| -> Vec<usize> {
+        let all = x.s.p.elements.iter().zip(&x.flats).enumerate();
+        let all = all.filter(|(_, (e, f))| e.kind() == Kind::Space && f.is_some());
+        all.map(|x| x.0).collect()
+    };
+    // rooms by the height of their floor
+    let mut there: HashMap<i64, Vec<usize>> = HashMap::new();
+    let height = |x: &Looked, i: usize| {
+        let z = x.s.g.items[i].solids.first().map_or(0.0, |s| s.z0);
+        z.round() as i64
+    };
+    for j in rooms(b) {
+        there.entry(height(b, j)).or_default().push(j);
+    }
+    let mut out = HashMap::new();
+    for i in rooms(a) {
+        let Some(f) = &a.flats[i] else { continue };
+        for face in [Face::Floor, Face::Walls, Face::Skirting, Face::Ceiling] {
+            let Some(has) = worn(a, i, face) else {
+                continue;
+            };
+            let same = there.get(&height(a, i)).into_iter().flatten();
+            let same = same.filter(|j| worn(b, **j, face).as_ref() == Some(&has));
+            let same = same.filter_map(|j| b.flats[*j].as_ref());
+            let gone = 1.0 - same.map(|o| f.both(o)).sum::<f64>() / f.net().max(1.0);
+            let share = match gone {
+                v if v < SHARE => 0.0,
+                v if v > 1.0 - SHARE => 1.0,
+                v => v,
+            };
+            out.insert((a.s.p.elements[i].id(), face), share);
+        }
+    }
+    out
+}
+
 /// One state, looked at for what of it is in the other.
 struct Looked<'a> {
     s: State<'a>,
@@ -367,7 +422,7 @@ fn look(s: State) -> Looked {
         let it = items.get(&e.id()).copied();
         flats.push(it.and_then(|it| flat(&s, i, it)));
         let name = match &e.data {
-            ElementData::Space(x) => format!("{} {}", x.usage, defined(s.p, Kind::Space, &x.usage)),
+            ElementData::Space(x) => format!("{} {}", x.usage, floor(s.p, e)),
             // one that goes further down stands on another level
             ElementData::Lift(x) => format!("{} {:?}", x.lift_type, it.map(plan)),
             _ => e.type_name().unwrap_or("").to_string(),
@@ -474,7 +529,13 @@ fn part(r: &Row, v: f64) -> Row {
 }
 
 /// Adds the rows of `t` as far as `share` says.
-fn add(out: &mut Takeoff, t: &Takeoff, share: &[f64], down: bool) {
+fn add(
+    out: &mut Takeoff,
+    t: &Takeoff,
+    share: &[f64],
+    coats: &HashMap<(ElementId, Face), f64>,
+    down: bool,
+) {
     let takes = |r: &Row| r.kind != Kind::Opening && !(down && r.kind == Kind::Space);
     let first = out.rows.len();
     let mut at: Vec<Option<usize>> = Vec::new();
@@ -493,7 +554,10 @@ fn add(out: &mut Takeoff, t: &Takeoff, share: &[f64], down: bool) {
         r.within = r.within.and_then(|i| at[i]);
     }
     let layers = t.layers.iter().filter_map(|(f, r)| {
-        let v = of.get(&r.id)?;
+        let own = coats
+            .get(&(r.id.clone(), *f))
+            .filter(|_| r.kind == Kind::Space);
+        let v = own.or_else(|| of.get(&r.id)).filter(|v| **v > 0.0)?;
         Some((
             *f,
             Row {
@@ -678,6 +742,7 @@ fn along(l: &Line, x: &Line) -> Mm {
 pub fn works(before: State, after: State) -> Works {
     let (a, b) = (look(before), look(after));
     let (down, new) = (apart(&a, &b), apart(&b, &a));
+    let worn = [coats(&a, &b), coats(&b, &a)];
     let mut t = Takeoff {
         rows: Vec::new(),
         layers: Vec::new(),
@@ -690,8 +755,8 @@ pub fn works(before: State, after: State) -> Works {
         let more = more.iter().map(|x| x.1);
         v.iter().copied().chain(more).collect()
     };
-    add(&mut t, after.t, &with(&new, &pipes[1]), false);
-    add(&mut t, before.t, &with(&down, &pipes[0]), true);
+    add(&mut t, after.t, &with(&new, &pipes[1]), &worn[1], false);
+    add(&mut t, before.t, &with(&down, &pipes[0]), &worn[0], true);
     // a terrace that stands as it stood is no work, whatever its number; earth is not put back
     let same = |x: &Ground, y: &Ground| (x.sort, &x.material, &x.q) == (y.sort, &y.material, &y.q);
     let mut stood = before.t.site.clone();

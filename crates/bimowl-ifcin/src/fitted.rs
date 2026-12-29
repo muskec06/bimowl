@@ -191,7 +191,11 @@ pub(crate) fn lines(
             if let (Some(b), None, true) = (moved, x.out, x.z > 1.0) {
                 let drop = floor + x.z - b.z.1;
                 if drop > 0.0 {
-                    let f = p.types.finishes.entry(s.usage.clone()).or_default();
+                    let own = p.types.rooms.get_mut(&e.id().to_string());
+                    let f = match own {
+                        Some(f) => f,
+                        None => p.types.finishes.entry(s.usage.clone()).or_default(),
+                    };
                     f.drop = (drop * 100.0).round() / 100.0;
                 }
                 continue;

@@ -152,7 +152,7 @@ pub fn points(p: &Project, g: &Geometry) -> Found {
         if ring.len() < 3 {
             continue;
         }
-        let drop = p.types.finishes.get(&s.usage).map_or(0.0, |f| f.drop);
+        let drop = p.worn(e).map_or(0.0, |f| f.drop);
         let on = || p.numbered_on(&e.level);
         let pieces = p.pieces_in(i).filter_map(|k| {
             let ElementData::Piece(x) = &p.elements[k].data else {

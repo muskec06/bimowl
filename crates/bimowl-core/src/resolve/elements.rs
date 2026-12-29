@@ -299,6 +299,32 @@ pub(super) fn build(cx: &mut Ctx<'_>, stmts: &[FileStmt]) -> Built {
         }
     }
     for s in stmts {
+        let StmtKind::Finish {
+            uses,
+            levels,
+            finish,
+        } = &s.kind
+        else {
+            continue;
+        };
+        if levels.is_empty() {
+            continue;
+        }
+        let on = b.level_items(s.file, levels).into_iter();
+        let on: Vec<String> = on.map(|li| b.cx.levels[li].0.name.clone()).collect();
+        for u in uses {
+            b.cx.finishes_on.push(super::FinishOn {
+                loc: Loc {
+                    file: s.file,
+                    span: u.span,
+                },
+                word: u.text.clone(),
+                levels: Some(on.clone()),
+                finish: finish.clone(),
+            });
+        }
+    }
+    for s in stmts {
         let StmtKind::Override { levels, body } = &s.kind else {
             continue;
         };

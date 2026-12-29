@@ -218,6 +218,9 @@ impl B<'_, '_> {
             }
             let of = x.place.of().map(str::to_string);
             if gone(false, &x.room) {
+                let level = &self.cx.levels[li].0.name;
+                let id = format!("{level}/{}", self.drafts[i].name);
+                self.cx.along.push(id);
                 self.drafts[i].removed = true;
                 let key = (li, true, self.drafts[i].name.clone());
                 there.entry(key).and_modify(|n| *n -= 1);

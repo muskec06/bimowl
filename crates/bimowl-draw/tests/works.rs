@@ -162,4 +162,8 @@ fn pipes_stand_go_and_are_new() {
     for layer in ["A-DEMO", "A-NEWW"] {
         assert!(count(&piped, layer) > count(&bare, layer) + 2, "{layer}");
     }
+    // sizes of pipes lie on no other text
+    let on = bimowl_draw::labels::collisions(&piped);
+    let mut sizes = on.iter().filter(|c| c.contains("x2 ["));
+    assert!(!sizes.any(|c| c.matches('[').count() == 2), "{on:?}");
 }

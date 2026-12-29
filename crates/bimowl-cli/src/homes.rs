@@ -536,7 +536,7 @@ fn called<'a>(all: &'a [(Home, Size)], name: &str) -> Result<&'a (Home, Size), S
 /// Floors as they are finished, if anybody said so for one of the rooms.
 pub(crate) fn usual(p: &Project, home: &Home) -> By {
     let finished = |i: &usize| {
-        let f = p.types.finishes.get(usage(p, *i));
+        let f = p.worn(&p.elements[*i]);
         f.is_some_and(|f| f.floor.is_some())
     };
     match home.rooms.iter().any(finished) {

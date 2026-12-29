@@ -274,10 +274,10 @@ pub struct Geometry {
 impl Geometry {
     /// The inside of the room `i` under a slope with the ceiling its use has; `None`: no slope.
     pub fn lining(&self, p: &Project, i: usize) -> Option<lining::Lining> {
-        let ElementData::Space(s) = &p.elements[i].data else {
+        let ElementData::Space(_) = &p.elements[i].data else {
             return None;
         };
-        let finish = p.types.finishes.get(&s.usage);
+        let finish = p.worn(&p.elements[i]);
         let drop = finish.filter(|f| f.ceiling.is_some()).map(|f| f.drop);
         lining::lining(
             p,

@@ -201,7 +201,7 @@ impl Total {
 }
 
 /// What a layer or finish is on.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Face {
     Wall,
     Slab,

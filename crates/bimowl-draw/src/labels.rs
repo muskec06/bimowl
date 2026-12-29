@@ -142,7 +142,8 @@ impl Field {
                 "A-WALL-HATCH" | "S-COLS-HATCH" => ON_CUT,
                 "A-WALL-PRJ" | "A-DOOR" | "A-GLAZ" | "A-STAIR" | "A-LIFT" | "A-HRAL" | "A-FURN"
                 | "P-FIXT" | "M-DUCT" | "P-PIPE" | "P-STRM" | "E-TRAY" | "M-HOTW-SUPP"
-                | "M-HOTW-RETN" | "P-DOMW-COLD" | "P-DOMW-HOTW" | "P-SANR-PIPE" => ON_PART,
+                | "M-HOTW-RETN" | "P-DOMW-COLD" | "P-DOMW-HOTW" | "P-SANR-PIPE" | "A-DEMO"
+                | "A-NEWW" | "P-PIPE-EXST" => ON_PART,
                 _ => continue,
             };
             if matches!(p.layer, "A-FURN" | "P-FIXT") {
@@ -184,6 +185,16 @@ impl Field {
                 Shape::Dim(a, b, off, s) => Some(dim_box(*a, *b, *off, *s, n)),
                 _ => None,
             }));
+    }
+
+    /// Texts and sizes of `d` that stand in their places.
+    pub(crate) fn told(&mut self, d: &Drawing, n: f64) {
+        self.sizes(d, n);
+        let of = |x: &crate::Prim| match &x.shape {
+            Shape::Text(c, h, t) => Some(text_box(*c, *h, t, n)),
+            _ => None,
+        };
+        self.texts.extend(d.prims.iter().filter_map(of));
     }
 
     /// Whether a wall or column stands between two points.

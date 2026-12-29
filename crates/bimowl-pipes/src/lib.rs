@@ -23,7 +23,7 @@ use way::{BESIDE, Floor};
 
 pub use parts::{HALF, Line, Part, bare, parts, parts_of};
 pub use stack::{OUT, STACK, STACKS};
-pub use waste::{FALL, Steep, UNITS, USUAL, WASTE, seen, steep};
+pub use waste::{FALL, Seen, Steep, UNITS, USUAL, WASTE, cover, may, seen, steep};
 pub use water::{RUNS, TAPS, water, water_on};
 
 /// Pipes of plastic with aluminium: outside, wall, and how many watts they carry when the water cools by
@@ -465,10 +465,7 @@ pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Ve
                 x.has
             );
             let hint = match x.under {
-                Some(u) => format!(
-                    "finish {u} ceiling … drop {:.0}, or a shaft nearer to it",
-                    x.needs
-                ),
+                Some(room) => cover(p, g, room, x.needs),
                 None => "a shaft `for drain` nearer to it".to_string(),
             };
             out.push(Diagnostic::warning(file, line, col, "W0592", msg).with_hint(&hint));

@@ -2161,3 +2161,117 @@ fn heat_has_limits_and_goes_into_the_ifc() {
     assert!(ifc.contains("'ThermalTransmittance',$,IFCTHERMALTRANSMITTANCEMEASURE(1.851)"));
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+/// The ceiling of one hall that hides the waste of a new bathroom: tests by the hint of `heat --pipes`.
+#[test]
+fn waste_in_sight_is_a_note_with_a_line_that_hides_it() {
+    let dir = std::env::temp_dir().join(format!("bimowl-seen-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let start = golden("../../evals/tasks/refit-pipes/start/main.bimowl");
+    let start = std::fs::read_to_string(start).unwrap();
+    let file = dir.join("main.bimowl");
+    let at = |src: &str, args: &[&str]| {
+        std::fs::write(&file, src).unwrap();
+        let mut all = vec![args[0], file.to_str().unwrap()];
+        all.extend(&args[1..]);
+        String::from_utf8(bimowl(&all).stdout).unwrap()
+    };
+    let said = at(&start, &["check"]);
+    let note = said.lines().last().unwrap();
+    assert!(
+        note.starts_with("note: waste pipes hang in sight in L00/space/house."),
+        "{said}"
+    );
+    let said = at(&start, &["heat", "--pipes"]);
+    let line = said
+        .lines()
+        .find(|l| l.contains("seen in L00/space/house.wc"));
+    let hint = line.expect("the wc is told").split(": ").nth(2).unwrap();
+    let ceiling = hint.split(',').next().unwrap();
+    assert!(
+        ceiling.starts_with("finish wc levels L00 ceiling"),
+        "{hint}"
+    );
+    // the kitchen must keep its 2600
+    let kitchen = said
+        .lines()
+        .find(|l| l.contains("seen in L00/space/house.kitchen"));
+    assert!(kitchen.unwrap().contains("rule room height"), "{said}");
+    let said = at(&format!("{start}\n{ceiling}\n"), &["check"]);
+    assert!(said.contains("\nok") || said.starts_with("ok"), "{said}");
+    assert!(!said.contains("house.wc"), "{said}");
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// A ceiling hung in a room that stands costs a ceiling, and the floor of the room nothing.
+#[test]
+fn a_new_ceiling_is_not_a_new_room() {
+    let dir = std::env::temp_dir().join(format!("bimowl-coat-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("main.bimowl");
+    let head = "building \"Coats\"\ngrid x A..C every 4000\ngrid y 1 2 at 0 5000\nlevel L00 at 0\nlevel L01 at 3000\n\
+        type wall W20 thickness 200 material masonry\ntype slab S20 thickness 200 material concrete\n\
+        finish hall floor tile walls paint\noverride L00..L01\n  slab S20 within A/1 .. C/2\n\
+        override L00\n  wall W20 loop A/1 C/1 C/2 A/2 as ring\n  wall W20 along B from 1 to 2 as mid\n  \
+        space hall within A/1 .. B/2 as hall\n  space hall within B/1 .. C/2 as den\n  \
+        furnish den: shelf on east\nworks\n";
+    let book = "currency TRY\nitem SCREED \"Screed\" unit m2 price 700\nitem CEIL \"Ceilings\" unit m2 price 100\n\
+        map SCREED space measure area\nmap CEIL layer on ceiling measure area\n";
+    let prices = dir.join("my.prices");
+    std::fs::write(&prices, book).unwrap();
+    let run = |more: &str, cmd: &str| {
+        std::fs::write(&file, format!("{head}{more}\n")).unwrap();
+        let mut args = vec![cmd, file.to_str().unwrap()];
+        if cmd == "works" {
+            args.extend(["--prices", prices.to_str().unwrap()]);
+        }
+        String::from_utf8(bimowl(&args).stdout).unwrap()
+    };
+    let said = run("finish den ceiling board drop 200", "works");
+    assert!(said.contains("L00 finish den: ceiling board\n"), "{said}");
+    assert!(said.contains("cost of the works TRY 2,000.00\n"), "{said}");
+    // a new floor is a new room
+    let said = run("finish den floor oak", "works");
+    assert!(said.contains("SCREED 20.000 m2: 14,000.00"), "{said}");
+    let said = run(
+        "override L00\n  remove space den\n  space study within B/1 .. C/2 as study",
+        "check",
+    );
+    assert!(
+        said.contains("note: gone with the rooms removed: L00/den.shelf;"),
+        "{said}"
+    );
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// Small answers that cost a call each when they were not there.
+#[test]
+fn one_word_one_page_and_one_file() {
+    let run = |args: &[&str]| String::from_utf8(bimowl(args).stdout).unwrap();
+    assert_eq!(
+        run(&["forms", "boiler", "pipes", "heat"]),
+        run(&["forms", "heat"])
+    );
+    assert!(run(&["forms", "services"]).contains("bimowl forms heat"));
+    let dir = std::env::temp_dir().join(format!("bimowl-small-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let start = golden("../../evals/tasks/refit-pipes/start/main.bimowl");
+    let said = run(&["services", &start]);
+    assert!(
+        said.starts_with("services: every tap has its pipes"),
+        "{said}"
+    );
+    let out = dir.join("r.svg");
+    run(&["draw", &start, "--risers", "-o", out.to_str().unwrap()]);
+    for kind in ["heating", "water", "waste"] {
+        assert!(dir.join(format!("r-{kind}.svg")).is_file(), "{kind}");
+    }
+    let said = bimowl(&["draw", &start, "--level", "L00", "--furniture"]);
+    let said = [said.stdout, said.stderr].concat();
+    assert!(
+        String::from_utf8(said)
+            .unwrap()
+            .contains("furniture is on every plan")
+    );
+    std::fs::remove_dir_all(&dir).unwrap();
+}

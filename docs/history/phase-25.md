@@ -49,3 +49,23 @@
 - viewer-check has a job `pipes`; the GLB of the villa without `--services` is as large as before.
 - Next step will use: `bimowl_glb::services::write` instead of `glb::write` in bimowl-render `picture`; no Blender was here to look at it.
 - Run: `bimowl preview examples/villa --services -o pipes.png`
+
+### phase-25/05a-finishes-from-ifc — done (6c3c0fb)
+- What exists: bimowl-ifcin worn.rs (`rooms`: `IfcCovering` of spaces to `types.finishes`), `bimowl_geom::layers::hang`; W0602 for rooms that differ from most of their use and coverings without a material.
+- Next step will use: `bimowl_changes::works` (bodies, fates), `bimowl_pipes::parts` before and after, `draw --works`.
+- Run: `cargo test -p bimowl-ifcin --test import wear`
+- Open: finishes under a slope come back without their drop unless a light tells it; 04b needs Blender.
+
+### phase-25/05b-pipes-of-works — done (6c3c0fb)
+- What exists: `bimowl_changes::works::pipes` (`Piped`: straight pieces with their `Fate`), `View::WorksPipes`, `draw --level L00 --works --services`, sheets `…-works-services` in `--all`; layer `P-PIPE-EXST` on drawings of works only.
+- viewer-check read `&pipes=1` of a gallery link as part of the name: it reads the address properly now.
+- Next step will use: scripts/eval-live.py prepare/finish; live runs by the same models as in 24/06.
+- Run: `cargo test -p bimowl-draw --test works`
+- Open: pipes of works are not in 3D nor on the page; 04b (pipes in renders) needs a session with Blender.
+
+### phase-25/06-phase-end — done (2720d20)
+- What exists: runs `house-pipes` opus-2, sonnet-2 (clean after 34 and 48 calls) and `refit-pipes` opus-1, sonnet-1 (33 and 48); the task `refit-pipes`; docs/steps/phase-26.
+- Next step will use: `types.finishes` (bimowl-core), `finish` in resolve, `bimowl_geom::layers::hang`, `Slabs::headroom`, W0592 in bimowl-pipes, W0534 in bimowl-lint.
+- Run: `python3 scripts/eval.py refit-pipes`
+- Decision: D-233
+- Open: trials of the owner (AutoCAD 2024, Revit, a phone), docs/RELEASE.md; 25/04b goes on as 26/04

@@ -91,7 +91,7 @@ pub(crate) fn room(p: &Project, g: &Geometry, c: &Camera, bare: bool) -> String 
         ));
     }
     let (mut boards, mut tiles) = (BTreeSet::new(), BTreeSet::new());
-    for f in p.types.finishes.values() {
+    for f in p.types.finishes.values().chain(p.types.rooms.values()) {
         if let Some(m) = &f.floor
             && p.types.finish(m).texture == Some("wood")
         {

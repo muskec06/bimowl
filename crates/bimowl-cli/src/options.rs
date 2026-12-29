@@ -48,6 +48,9 @@ pub fn unknown(args: &[String]) -> Option<String> {
         }
         let all = known.iter().copied();
         let hint = match bimowl_core::lang::near(a, all.clone()) {
+            _ if a == "--furniture" && command == "draw" => {
+                "furniture is on every plan; --room <name> has one room with its sides".to_string()
+            }
             Some(n) => format!("did you mean {n}?"),
             None => {
                 let mut all: Vec<&str> = all.filter(|w| !ALWAYS.contains(w)).collect();

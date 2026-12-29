@@ -250,7 +250,7 @@ shower 0.6, others 0.8; handbook values from EN 12056-2, the standard was not re
 It falls 20 mm on a metre. In each such shaft one stack goes from its lowest level (`levels B01..`: down to where it may leave the house) to 500 mm over the
 roof, its own vent, in one size: 75 up to 9 units and no toilet, 110 up to 64, 160 up to 361, 200 up to 1024 (what 1.5, 4, 9.5 and 16 l/s are for homes, as handbooks have it from
 the same standard). Over the shaft it goes on through the rooms there. W0593: a stack ends over a room. W0592: pipe and fall need more than there is between the slab and the ceiling of the rooms below: the `drop` of their
-`finish … ceiling`, 400 mm where none is written; under the lowest level nothing is asked. In plan (brown), `heat --pipes`, takeoff (`waste-110x2.7`) and IFC, there with their fall; the holes of a shaft say which one they are of, so that an import finds the same pipes again. Beams in the way and the drain in the ground are not looked at.
+`finish … ceiling`, 400 mm where none is written; under the lowest level nothing is asked. In plan (brown), `heat --pipes`, takeoff (`waste-110x2.7`) and IFC, there with their fall; the holes of a shaft say which one they are of, so that an import finds the same pipes again. Where a room below has no ceiling, `check` ends with a note that names it, and `heat --pipes` says the ceiling that hides the pipes, or that `rule room height` leaves no room for one. Beams in the way and the drain in the ground are not looked at.
 
 To see all found pipes: `preview <model> --services [--level L00 | --shot street] -o pipes.png` draws the building faint and over it heating (red, back blue), cold water
 (green), hot (orange) and waste (brown), radiators in light red; `build <model> --glb pipes.glb --services` the same in 3D, the pipes in a node `pipes` of their own; `Pipes` on the page.
@@ -436,6 +436,8 @@ gives the state before. `draw --level L00 --works` is the plan of the works: gre
 down, red is new; `--section S1 --works` and `--elevation north --works` show the same upright: a new window is a yellow piece of its wall with red lines
 in it, levels that go have a dashed line. A level that goes has its plan (one whose name another level takes on: `RF-before`). Furniture is left out but for
 what is fitted (kitchens, wardrobes) or has water. `--level L00 --works --services` adds the pipes that were found: grey stays, dashed goes, red is new with its size; where only a part of the way is the same, that part stays. `draw --all` has one of each level, section and side with works (701 …), beside the drawings of the state after. `build --glb works.glb --works` is the same in 3D, and the web page shows before, works and after. `bimowl works` lists what comes down and what is new, with quantities and cost of each; `cost` and `schedule` price only that.
+A room that stands and gets another ceiling, paint or skirting pays for that alone (`L00 finish hall: ceiling board`); another floor makes it a new room.
+Furniture and radiators go with a room that is removed; `check` names them.
 
 An element stands if one of its kind and type is at the same place, whatever its name or level. A wall or slab of the
 same type in the same plane stands as far as both states have it: a new opening is a piece broken out, a door
@@ -627,9 +629,9 @@ another one for one run with any command, such as `render --shot living --style 
 A `finish` line, a `look` on a type and a `look` line of the same name win over the style. Its floors and walls
 are finishes like any other: they are in the takeoff by layer, in IFC and on `draw --colour --by finish`, and
 the price book may map them. Materials of pieces stay what they are. Errors: E0143 no such style, E0016 no
-such word, E0102 a second `style` line. For one room use `finish`.
+such word, E0102 a second `style` line. For one room use `finish` with its name.
 From an IFC the coverings of rooms (`IfcCovering` with a material) come back as finishes: a use of rooms gets what most of its rooms have, the drop of the
-ceiling with it, and W0602 names the rooms that differ.
+ceiling with it, and a room that differs has a finish of its own.
 
 From a picture you like, let the agent read colours and materials, not things: name five to eight looks
 and give them words. A photo of a room with pale oak, green velvet and black metal becomes
@@ -801,7 +803,8 @@ Meaning of the clauses:
   the wall has one. Plans and sections fill layer by layer, with lines between them in the DXF and
   on sheets at 1:50; a slab shows its first layer above, its last below. Material words are free; known are also render, screed, stone, tile, board,
   stud, wool, eps, xps, membrane, carpet, paint, air (nothing to buy).
-- `finish <use>, … [floor <m>] [walls <m>] [skirting <m>] [ceiling <m> [drop <mm>]]`: areas from the room as drawn;
+- `finish <use or room>, … [levels L00..L02] [floor <m>] [walls <m>] [skirting <m>] [ceiling <m> [drop <mm>]]`: of each part the nearest line counts, a room before
+  its use on a level before its use everywhere (`finish hall levels L00 ceiling board drop 230` leaves the landing alone, `finish house.hall floor oak` is one room); areas from the room as drawn;
   `walls` where a wall that is not a curtain wall stands at its edge, up to the ceiling (`drop`
   below the slab above), less doors, windows and openings; floor and ceiling less slab openings; `skirting` (80 mm high) in metres along these walls, less doors. A
   ceiling is also a body (12.5 mm) in GLB, preview and sections, and GLB and pictures show floor and walls as 3 mm coats; all are IfcCovering of the room.

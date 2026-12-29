@@ -1,0 +1,13 @@
+building "Finishes of rooms"
+grid x A=0 B=4000 C=8000
+grid y 1=0 2=4000
+level L00 0
+level L01 3000
+L00/space/hall hall [(0,0) (4000,0) (4000,4000) (0,4000)]
+L00/space/house.den living [(4000,0) (8000,0) (8000,4000) (4000,4000)]
+L01/space/hall hall [(0,0) (4000,0) (4000,4000) (0,4000)]
+finish-rooms.bimowl:10:8 warning W0005 no space is used as "den"
+  hint: rooms: house.den; uses: hall, living
+finish-rooms.bimowl:11:8 warning W0005 no space there is called or used as "wc"
+  hint: uses: hall, living
+ok with 2 warnings: 2 levels, 3 spaces

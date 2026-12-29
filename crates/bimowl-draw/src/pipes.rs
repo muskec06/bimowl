@@ -4,6 +4,7 @@
 //! hot water in a line each, waste under the slab in a thicker one.
 
 use crate::{Drawing, Field, Shape, TEXT, labels, say, svg};
+use bimowl_core::math::Exact;
 use bimowl_core::model::{Mm, Point2, Project};
 use bimowl_geom::Geometry;
 use bimowl_pipes::{HALF, Leg, Medium, Net, OnLevel};
@@ -123,7 +124,11 @@ pub(crate) fn draw(p: &Project, g: &Geometry, level: &str, n: f64, d: &mut Drawi
             _ => size,
         };
         let (at, on) = (r.at, layer(net.medium));
-        texts.push((at, Point2::new(1.0, 0.0), 0.0, text, on));
+        // the pipe that comes to it says the same already
+        let near = |t: &Told| (t.0.x - at.x).hypotenuse(t.0.y - at.y) < 1500.0;
+        if !texts.iter().any(|t| t.4 == on && t.3 == text && near(t)) {
+            texts.push((at, Point2::new(1.0, 0.0), 0.0, text, on));
+        }
     }
     tell(texts, n, d);
 }
@@ -134,6 +139,7 @@ pub(crate) fn tell(texts: Vec<Told>, n: f64, d: &mut Drawing) {
     let h = TEXT * 0.7;
     let s = svg::text_size(h, n) * n;
     let mut field = Field::of(d);
+    field.told(d, n);
     for (mid, way, long, text, on) in texts {
         let b = labels::text_box(Point2::default(), h, &text, n);
         let (w, t) = ((b.2 - b.0) / 2.0, (b.3 - b.1) / 2.0);
@@ -147,6 +153,8 @@ pub(crate) fn tell(texts: Vec<Told>, n: f64, d: &mut Drawing) {
                 (-1.0, 1.3),
                 (1.0, 2.4),
                 (-1.0, 2.5),
+                (1.0, 3.6),
+                (-1.0, 3.7),
             ] {
                 let off = side * (beside + f64::floor(more) * 1.4 * s);
                 let u = share * long;

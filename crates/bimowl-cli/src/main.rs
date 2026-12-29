@@ -793,8 +793,10 @@ fn check(path: &str, lint: bool) -> ExitCode {
     let mut loaded = load::model(path);
     let mut diags = std::mem::take(&mut loaded.diags);
     let project = loaded.project.take();
+    let mut shown = None;
     if lint && let Some(p) = &project {
         let g = loaded.geometry(p);
+        shown = waste_seen(p, &g);
         diags.extend(lints(p, &g, &loaded.origins));
         diags.sort_by(|a, b| (&a.file, a.line, a.col).cmp(&(&b.file, b.line, b.col)));
     }
@@ -802,6 +804,22 @@ fn check(path: &str, lint: bool) -> ExitCode {
         println!("{d}");
     }
     println!("{}", resolve::summary(project.as_ref(), &diags));
+    if let Some(l) = shown {
+        println!("{l}");
+    }
+    // in a building that stands a radiator gone with its room is work, and a room without heat
+    if let Some(p) = &project
+        && p.works.is_some()
+        && !loaded.along.is_empty()
+    {
+        let n = loaded.along.len();
+        let more = if n > 6 { ", …" } else { "" };
+        let first = &loaded.along[..n.min(6)];
+        println!(
+            "note: gone with the rooms removed: {}{more}; a new room there needs its own",
+            first.join(", ")
+        );
+    }
     let mut broken = false;
     if project.is_some()
         && let Some((ok, lines)) = options_ok(path, &loaded.options, &diags)
@@ -838,6 +856,27 @@ fn recount(path: &str) -> ExitCode {
         Some(_) => ExitCode::SUCCESS,
         None => ExitCode::from(1),
     }
+}
+
+/// A line that names rooms in which waste pipes hang in sight; no warning, one may like them.
+fn waste_seen(p: &bimowl_core::model::Project, g: &bimowl_geom::Geometry) -> Option<String> {
+    let nets = bimowl_pipes::water(p, g);
+    let mut rooms: Vec<String> = Vec::new();
+    for x in nets.iter().flat_map(|n| bimowl_pipes::seen(p, g, n)) {
+        let id = p.elements[x.room].id().to_string();
+        if !rooms.contains(&id) {
+            rooms.push(id);
+        }
+    }
+    let n = rooms.len();
+    rooms.truncate(4);
+    let more = if n > 4 { " …" } else { "" };
+    (n > 0).then(|| {
+        format!(
+            "note: waste pipes hang in sight in {}{more}; `heat --pipes` says what hides them",
+            rooms.join(", ")
+        )
+    })
 }
 
 /// What `check` finds in the geometry of a model that resolves.
@@ -2497,6 +2536,7 @@ impl Finish {
         }
         let found = bimowl_lint::clashes(p, g);
         lines.extend(clash_lines(p, g, &m.origins, &found));
+        lines.extend(waste_seen(p, g));
         Finish {
             errors,
             warnings: count(Severity::Warning),
@@ -3401,7 +3441,8 @@ fn forms(asked: &[&str]) -> ExitCode {
     }
     let mut code = ExitCode::SUCCESS;
     let words = asked.iter().flat_map(|a| a.split([' ', ',']));
-    for (n, word) in words.filter(|w| !w.is_empty()).enumerate() {
+    let mut said: Vec<&str> = Vec::new();
+    for word in words.filter(|w| !w.is_empty()) {
         // what else one may call them
         let topic = match word {
             "home" | "board" | "boards" | "sales" | "catalogue" => "homes",
@@ -3416,9 +3457,14 @@ fn forms(asked: &[&str]) -> ExitCode {
             "drawings" | "draw" | "section" | "sections" | "title" | "language" => "sheets",
             t => t,
         };
-        if n > 0 {
+        // a page is said once, whatever words lead to it
+        if said.contains(&topic) {
+            continue;
+        }
+        if !said.is_empty() {
             println!();
         }
+        said.push(topic);
         match all.iter().find(|t| t.0 == topic) {
             Some(t) => println!("{}", t.1.trim_end()),
             None => {
@@ -3692,7 +3738,15 @@ fn services(path: &str, json: bool) -> ExitCode {
         return done;
     }
     if p.services.needs.is_empty() {
-        println!("services: no `needs` line yet, e.g. needs bath, wc water, drain");
+        let nets = bimowl_pipes::water(p, &g);
+        let waste = nets.iter().any(|n| n.medium == bimowl_pipes::Medium::Waste);
+        match waste {
+            // pipes are found from the taps, `needs` is for what has none
+            true => println!(
+                "services: every tap has its pipes, the drains to their shafts too: bimowl heat <file|dir> --pipes"
+            ),
+            false => println!("services: no `needs` line yet, e.g. needs bath, wc water, drain"),
+        }
         print_clear(p, &clear);
         print_holes(&holes);
         for d in bimowl_core::resolve::finish_diags(found.clone()) {
@@ -4996,6 +5050,15 @@ fn draw(
         let file = match (out, all) {
             // a room may take several sheets
             (Some(o), false) if jobs.len() == 1 && !folder(o) => o.to_string(),
+            // one diagram for each kind of pipe: r-heating.png, r-water.png
+            (Some(o), _) if matches!(view, View::Risers) && o.ends_with(&format!(".{ext}")) => {
+                if risers.len() == 1 {
+                    o.to_string()
+                } else {
+                    let which = name.trim_start_matches("risers");
+                    o.replace(&format!(".{ext}"), &format!("{which}.{ext}"))
+                }
+            }
             (Some(o), false) if o.ends_with(&format!(".{ext}")) => {
                 match name.rsplit_once('-').filter(|_| count[of] > 1) {
                     Some((_, k)) => o.replace(&format!(".{ext}"), &format!("-{k}.{ext}")),

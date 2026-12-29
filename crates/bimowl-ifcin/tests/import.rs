@@ -907,7 +907,7 @@ fn rooms_wear_what_they_wore() {
     }
 }
 
-/// Coverings that only lie in the space are read too; a room unlike most of its use is told.
+/// Coverings that only lie in the space are read too; a room unlike most of its use has a finish of its own.
 #[test]
 fn most_rooms_of_a_use_say_what_it_wears() {
     let src = "building \"x\"\ngrid x A..D every 4000\ngrid y 1 2 at 0 4000\nlevel L00 at 0\nlevel L01 at 3000
@@ -919,6 +919,14 @@ override L00
     let src = src
         .replace("L00 at 0\n", "L00 at 0 use t\n")
         .replace("L01 at 3000", "L01 at 3000 use t");
+    // one with a floor and a ceiling of its own goes there and comes back
+    let own = format!("{src}finish two levels L00 floor tile ceiling board drop 450\n");
+    let of = bimowl_core::resolve::MemLoader([("m.bimowl".to_string(), own)].into());
+    let p = load_sources("m.bimowl", &of).project.expect("resolves");
+    let back = import("x.ifc", &bimowl_ifc::write(&p, "x.ifc")).unwrap();
+    assert_eq!(back.project.types.finishes, p.types.finishes);
+    assert_eq!(back.project.types.rooms, p.types.rooms);
+    assert_eq!(back.project.types.rooms["L00/space/two"].drop, 450.0);
     let of = bimowl_core::resolve::MemLoader([("m.bimowl".to_string(), src)].into());
     let r = load_sources("m.bimowl", &of);
     let p = r.project.unwrap_or_else(|| panic!("{:?}", r.diags));
@@ -935,9 +943,9 @@ override L00
     });
     let back = import("x.ifc", &other.collect::<Vec<_>>().join("\n")).unwrap();
     assert_eq!(back.project.types.finishes, p.types.finishes);
-    let told: Vec<String> = back.diags.iter().map(ToString::to_string).collect();
-    assert!(
-        told.len() == 1 && told[0].contains("W0602") && told[0].contains("most rooms for bedroom"),
-        "{told:?}"
-    );
+    assert!(back.diags.is_empty(), "{:?}", back.diags);
+    let own = &back.project.types.rooms;
+    assert_eq!(own.len(), 1);
+    let f = &own["L00/space/one"];
+    assert!(f.ceiling.is_none() && f.walls.as_deref() == Some("board"));
 }

@@ -40,12 +40,8 @@ new
     WOOL 33.645 m2: 4,037.40
     DOOR 2.000 pcs: 10,000.00
 cost of the works TRY 55,614.40
-tests/fixtures/refit/refit.prices:1:1 warning W0201 no price for 1 space of type bedroom
-  hint: map <item> space type bedroom measure <...>
-tests/fixtures/refit/refit.prices:1:1 warning W0201 no price for 1 space of type child
-  hint: map <item> space type child measure <...>
-tests/fixtures/refit/refit.prices:1:1 warning W0201 no price for 1 space of type living
-  hint: map <item> space type living measure <...>
+without a price: 3 things: 1 space of type bedroom, 1 space of type child, 1 space of type living
+  hint: --all has a line for each
 exit 0
 
 $ works tests/fixtures/refit --before --json

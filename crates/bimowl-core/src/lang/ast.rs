@@ -243,7 +243,10 @@ pub enum StmtKind {
     },
     /// `finish bath, kitchen floor tile walls tile ceiling board drop 400`
     Finish {
+        /// Uses, or names of rooms.
         uses: Vec<Name>,
+        /// `levels L00`: only there.
+        levels: Vec<NameItem>,
         finish: RoomFinish,
     },
     /// `home flat-1, flat-3 type A joins L04..L05`: rooms that are one home, by the words before
@@ -1216,9 +1219,17 @@ impl Display for StmtKind {
                     false => write!(f, "style {name}: {}", sets.join(", ")),
                 }
             }
-            StmtKind::Finish { uses, finish: x } => {
+            StmtKind::Finish {
+                uses,
+                levels,
+                finish: x,
+            } => {
                 let uses: Vec<String> = uses.iter().map(ToString::to_string).collect();
                 write!(f, "finish {}", uses.join(", "))?;
+                if !levels.is_empty() {
+                    f.write_str(" levels ")?;
+                    list(f, levels, ", ")?;
+                }
                 for (on, w) in [
                     ("floor", &x.floor),
                     ("walls", &x.walls),

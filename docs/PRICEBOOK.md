@@ -25,7 +25,7 @@ map  PLASTER   wall type W2* level L0* measure net_side_area
   needs no price of its own when one of its finishes has one. Example: examples/office.
 - `map <code> down <kind> …` (or `down layer …`) prices what is taken down in a model with a `works` line
   (docs/LANGUAGE.md), and only that; the other maps price what is built. A hole broken into a wall or slab is there
-  twice, as that piece of the wall and as an `opening`: price one of them. Example: tests/fixtures/refit/refit.prices.
+  twice, as that piece of the wall and as an `opening`: price one of them. Pipes and pieces that go need theirs too: examples/sample.prices. Example: tests/fixtures/refit/refit.prices.
 - `map <code> terrace wall|guard|steps|drive|cut|fill [material <pat>] measure <measure>`: what terraces beside the
   building need (`site paving … level …`): walls that hold earth, guards, steps, drives, earth dug and filled in. They are on the
   plot: lines of their own marked `(site)`, even if the item is one of the building too, and `cost` says how much of the total

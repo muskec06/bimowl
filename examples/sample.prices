@@ -53,6 +53,18 @@ map TERR-WAY   terrace drive measure area
 map DIG        terrace cut   measure volume
 map FILL       terrace fill  measure volume
 
+# what works take down
+item OUT-PIPE   "Pipes, taken out"                 unit m   price 120
+item OUT-PIECE  "Furniture and sanitary ware, carried out" unit pcs price 800
+item OUT-DOOR   "Doors, taken out"                 unit pcs price 600
+item OUT-WALL   "Light walls, taken down and away" unit m2  price 250
+map OUT-PIPE   down pipe   measure length
+map OUT-PIECE  down piece  measure count
+map OUT-DOOR   down door   measure count
+map OUT-WALL   down wall material gypsum measure net_side_area
+map OUT-WALL   down wall material stud   measure net_side_area
+# a ceiling: item CEILING … and `map CEILING layer on ceiling material board measure area`, as in office.prices
+
 # For `bimowl schedule`: what a crew does in a day, level by level upwards. Made up as well.
 week 6
 work frame     DIG 200, FILL 150, TERR-WALL 15, CONC-FOOT 400, CONC-BEAM 60, CONC-SLAB 160, RAMP 60, CONC-COL 50, CONC-WALL 60, STAIR 2

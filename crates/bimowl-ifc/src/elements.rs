@@ -659,7 +659,7 @@ impl Ifc<'_> {
                     );
                     products.insert(id.to_string(), r);
                     spaces[li].push(r);
-                    let finish = p.types.finishes.get(&sp.usage).filter(|_| !sp.massing);
+                    let finish = p.worn(e);
                     if let Some(f) = finish {
                         self.coverings((id.as_str(), r), f, it, (pl_storey, base));
                     }

@@ -1,0 +1,9 @@
+err-finish-place.bimowl:7:16 error E0011 expected `levels`
+  hint: for one level: finish hall levels L00 ceiling board drop 300; for one room its name: finish house.hall ceiling board
+err-finish-place.bimowl:8:27 error E0011 `levels` comes before what the rooms wear
+  hint: for one level: finish hall levels L00 ceiling board drop 300; for one room its name: finish house.hall ceiling board
+err-finish-place.bimowl:9:12 error E0011 expected `levels`
+  hint: for one level: finish hall levels L00 ceiling board drop 300; for one room its name: finish house.hall ceiling board
+err-finish-place.bimowl:12:3 error E0022 `finish` inside a block
+  hint: not indented, with its levels: finish hall levels L00 ceiling board
+4 errors

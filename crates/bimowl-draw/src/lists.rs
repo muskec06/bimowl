@@ -605,7 +605,7 @@ fn rooms(p: &Project, g: &Geometry, t: &Takeoff) -> Vec<Room> {
             continue;
         };
         let of = |r: &Row, m| r.get(m).unwrap_or(0.0);
-        let f = p.types.finishes.get(&s.usage).filter(|_| !s.massing);
+        let f = p.worn(e);
         let word = |x: Option<&Option<String>>| x.cloned().flatten().unwrap_or_default();
         let drop = f.map_or(0.0, |f| f.drop);
         out.push(Room {

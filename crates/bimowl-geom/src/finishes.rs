@@ -22,16 +22,16 @@ type Span = (Mm, Mm);
 
 /// The coats of every room that has some, by the number of its space.
 pub fn coats(p: &Project, g: &Geometry) -> Vec<(usize, Vec<Part>)> {
-    if p.types.finishes.is_empty() {
+    if !p.finished() {
         return Vec::new();
     }
     let slabs = Slabs::new(p, &g.items);
     let mut out = Vec::new();
     for (i, e) in p.elements.iter().enumerate() {
-        let (ElementData::Space(s), Some(body)) = (&e.data, g.items[i].solids.first()) else {
+        let (ElementData::Space(_), Some(body)) = (&e.data, g.items[i].solids.first()) else {
             continue;
         };
-        let Some(finish) = p.types.finishes.get(&s.usage).filter(|_| !s.massing) else {
+        let Some(finish) = p.worn(e) else {
             continue;
         };
         let part = |material: &str, solids| Part {

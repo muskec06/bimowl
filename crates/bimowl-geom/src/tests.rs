@@ -1044,3 +1044,25 @@ fn a_lamp_hangs_from_the_slope() {
     assert!((cord.solids[0].z1 - over).abs() < 1.0, "{over}");
     assert!(cord.solids[0].z1 - cord.solids[0].z0 > 500.0);
 }
+
+#[test]
+fn the_nearest_finish_counts() {
+    let src = include_str!("../../../tests/golden/resolve/finish-rooms.bimowl");
+    let l = MemLoader([("m.bimowl".to_string(), src.to_string())].into());
+    let p = load("m.bimowl", &l).0.expect("resolves");
+    let of = |id: &str| {
+        let e = p.elements.iter().find(|e| e.id().to_string() == id);
+        p.worn(e.expect(id)).cloned()
+    };
+    let hall = of("L00/space/hall").expect("worn");
+    // the parts of the level are laid over those of the use
+    assert_eq!(hall.floor.as_deref(), Some("tile"));
+    assert_eq!((hall.ceiling.as_deref(), hall.drop), (Some("board"), 230.0));
+    let landing = of("L01/space/hall").expect("worn");
+    assert!(landing.ceiling.is_none() && landing.floor == hall.floor);
+    let den = of("L00/space/house.den").expect("worn");
+    assert!(den.floor.as_deref() == Some("oak") && den.walls.is_none());
+    let g = build(&p);
+    let hung: Vec<usize> = g.items.iter().map(|i| i.parts.len()).collect();
+    assert_eq!(hung.iter().filter(|n| **n > 0).count(), 1, "{hung:?}");
+}

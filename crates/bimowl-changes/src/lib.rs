@@ -212,8 +212,8 @@ fn defined(p: &Project, kind: Kind, name: &str) -> String {
             format!("{:?}", t.run.get(&(kind, name.to_string())))
         }
         Kind::Piece => format!("{:?} {:?}", t.piece(name), t.products.get(name)),
-        Kind::Space => format!("{:?}", t.finishes.get(name)),
-        Kind::Opening | Kind::Stair | Kind::Ramp | Kind::Parking => String::new(),
+        // what rooms wear is told by room
+        Kind::Space | Kind::Opening | Kind::Stair | Kind::Ramp | Kind::Parking => String::new(),
     };
     let key = (kind, name.to_string());
     format!("{own} {:?} {:?}", t.worn.get(&key), t.density.get(&key))
@@ -304,8 +304,9 @@ fn notes(a: &Side, b: &Side, i: usize, j: usize) -> Vec<Note> {
     if retyped {
         out.push(Note::Type(a.types[i].clone(), b.types[j].clone()));
     }
-    let anew =
-        !retyped && defined(a.s.p, e.kind(), &a.types[i]) != defined(b.s.p, f.kind(), &b.types[j]);
+    let anew = !retyped
+        && (defined(a.s.p, e.kind(), &a.types[i]) != defined(b.s.p, f.kind(), &b.types[j])
+            || a.s.p.worn(e) != b.s.p.worn(f));
     if anew {
         out.push(Note::Defined);
     }

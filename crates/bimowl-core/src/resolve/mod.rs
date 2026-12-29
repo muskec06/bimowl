@@ -58,6 +58,8 @@ pub struct Loaded {
     pub options: Vec<String>,
     /// Where (file, line, col) an `at` counts from another axis than before 0.1.0, and what to write.
     pub recount: Vec<((String, u32, u32), String)>,
+    /// Pieces that go because their room was removed, by id.
+    pub along: Vec<String>,
 }
 
 /// Like [`load`], and also reports the files read.
@@ -172,6 +174,7 @@ fn load_state(
             origins: Vec::new(),
             options,
             recount: Vec::new(),
+            along: Vec::new(),
         };
         return (l, stands);
     }
@@ -203,6 +206,7 @@ fn load_state(
         origins,
         options,
         recount,
+        along: cx.along,
     };
     (l, stands)
 }
@@ -350,12 +354,15 @@ pub(crate) struct Ctx<'a> {
     own_looks: BTreeSet<&'a str>,
     /// Usages that `finish` names.
     finishes_at: Vec<(Loc, String)>,
+    /// `finish … levels …`: a use or a room, and where.
+    finishes_on: Vec<FinishOn>,
     /// Points outside the grid, with what to say if no floor reaches there either.
     pub outside: Vec<(Loc, Point2, String)>,
     /// For the state after works: what stood before.
     pub stood: Stood,
     /// Doors, windows and openings whose `at` counts from another axis than before 0.1.0.
     pub recount: Vec<(Loc, String)>,
+    pub along: Vec<String>,
 }
 
 impl<'a> Ctx<'a> {
@@ -373,12 +380,14 @@ impl<'a> Ctx<'a> {
             site: Site::default(),
             outside: Vec::new(),
             stood: Stood::new(),
+            along: Vec::new(),
             recount: Vec::new(),
             site_at: None,
             patches_at: Vec::new(),
             look_refs: Vec::new(),
             own_looks: BTreeSet::new(),
             finishes_at: Vec::new(),
+            finishes_on: Vec::new(),
         }
     }
 
@@ -522,8 +531,13 @@ impl<'a> Ctx<'a> {
                     }
                     self.looks_at.push((l, name.text.clone()));
                 }
-                StmtKind::Finish { uses, finish } => {
-                    for u in uses {
+                StmtKind::Finish {
+                    uses,
+                    levels,
+                    finish,
+                } => {
+                    // those of some levels wait for the levels
+                    for u in uses.iter().filter(|_| levels.is_empty()) {
                         let l = Loc {
                             file: s.file,
                             span: u.span,
@@ -1498,24 +1512,87 @@ impl<'a> Ctx<'a> {
         }
     }
 
-    /// A finish for rooms there are none of, once there are rooms.
-    fn check_finishes(&mut self, elements: &[Element]) {
-        let mut uses: Vec<&str> = Vec::new();
-        for e in elements {
-            match &e.data {
-                ElementData::Space(s) if !s.massing && !uses.contains(&s.usage.as_str()) => {
-                    uses.push(&s.usage);
-                }
-                _ => {}
-            }
-        }
+    /// A finish for rooms there are none of, once there are rooms. Returns the lines that mean less
+    /// than a use on all levels.
+    fn check_finishes(&mut self, elements: &[Element]) -> Vec<FinishOn> {
+        let rooms: Vec<(&Element, &str)> = elements
+            .iter()
+            .filter_map(|e| match &e.data {
+                ElementData::Space(s) if !s.massing => Some((e, s.usage.as_str())),
+                _ => None,
+            })
+            .collect();
+        let mut uses: Vec<&str> = rooms.iter().map(|r| r.1).collect();
         uses.sort_unstable();
+        uses.dedup();
+        let mut near = Vec::new();
         for (l, u) in std::mem::take(&mut self.finishes_at) {
-            if !uses.is_empty() && !uses.contains(&u.as_str()) {
-                let msg = format!("no space is used as \"{u}\"");
-                let hint = format!("uses: {}", uses.join(", "));
-                self.warning(l, "W0005", msg, Some(hint));
+            if uses.is_empty() || uses.contains(&u.as_str()) {
+                continue;
             }
+            if rooms.iter().any(|r| r.0.name == u) {
+                let finish = self.types.finishes.remove(&u).unwrap_or_default();
+                near.push(FinishOn {
+                    loc: l,
+                    word: u,
+                    levels: None,
+                    finish,
+                });
+                continue;
+            }
+            let msg = format!("no space is used as \"{u}\"");
+            self.warning(l, "W0005", msg, Some(rooms_hint(&uses, &rooms, &u)));
+        }
+        for x in std::mem::take(&mut self.finishes_on) {
+            let there =
+                |r: &&(&Element, &str)| (r.1 == x.word || r.0.name == x.word) && x.on(&r.0.level);
+            if !uses.is_empty() && !rooms.iter().any(|r| there(&r)) {
+                let msg = format!("no space there is called or used as \"{}\"", x.word);
+                let hint = rooms_hint(&uses, &rooms, &x.word);
+                self.warning(x.loc, "W0005", msg, Some(hint));
+                continue;
+            }
+            near.push(x);
+        }
+        near
+    }
+
+    /// What single rooms wear: of each part the nearest line counts, that of the room before that of its
+    /// use on the level before that of its use.
+    fn wear_rooms(&mut self, elements: &[Element], near: Vec<FinishOn>) {
+        for e in elements {
+            let ElementData::Space(s) = &e.data else {
+                continue;
+            };
+            if s.massing {
+                continue;
+            }
+            let own = |x: &&FinishOn| x.on(&e.level) && (x.word == e.name || x.word == s.usage);
+            let mut of: Vec<&FinishOn> = near.iter().filter(own).collect();
+            if of.is_empty() {
+                continue;
+            }
+            // the last of two lines as near counts
+            of.sort_by_key(|x| (x.word == e.name && x.word != s.usage, x.levels.is_some()));
+            let mut f = self.types.finishes.get(&s.usage).cloned();
+            let f = f.get_or_insert_default();
+            for x in of {
+                let x = &x.finish;
+                if x.ceiling.is_some() {
+                    f.drop = x.drop;
+                }
+                for (to, from) in [
+                    (&mut f.floor, &x.floor),
+                    (&mut f.walls, &x.walls),
+                    (&mut f.ceiling, &x.ceiling),
+                    (&mut f.skirting, &x.skirting),
+                ] {
+                    if from.is_some() {
+                        to.clone_from(from);
+                    }
+                }
+            }
+            self.types.rooms.insert(e.id().to_string(), f.clone());
         }
     }
 
@@ -1550,7 +1627,7 @@ impl<'a> Ctx<'a> {
         self.check_site();
         let (elements, loads, shafts, homes) = elements::build(self, stmts);
         self.check_outside(&elements);
-        self.check_finishes(&elements);
+        let rooms = self.check_finishes(&elements);
         if !self.types.style.is_empty() {
             for e in &elements {
                 if let ElementData::Space(s) = &e.data
@@ -1560,6 +1637,7 @@ impl<'a> Ctx<'a> {
                 }
             }
         }
+        self.wear_rooms(&elements, rooms);
         self.check_loads(stmts, &elements, &loads);
         let sections = self.sections(stmts);
         let (shots, tours) = self.shots(stmts, &elements);
@@ -2679,6 +2757,39 @@ pub fn expand_range(a: &str, b: &str) -> Option<Vec<String>> {
 /// line per element with its resolved placement.
 pub fn dump(p: &Project) -> String {
     elements::dump(p)
+}
+
+/// A `finish` for one room, or for a use on some levels.
+struct FinishOn {
+    loc: Loc,
+    /// The use, or the name of the room.
+    word: String,
+    levels: Option<Vec<String>>,
+    finish: crate::model::RoomFinish,
+}
+
+impl FinishOn {
+    fn on(&self, level: &str) -> bool {
+        (self.levels.as_ref()).is_none_or(|l| l.iter().any(|x| x == level))
+    }
+}
+
+/// Uses one may mean, or rooms whose name ends like the word.
+fn rooms_hint(uses: &[&str], rooms: &[(&Element, &str)], word: &str) -> String {
+    let ends = |r: &&(&Element, &str)| r.0.name.rsplit('.').next() == Some(word);
+    let mut like: Vec<&str> = rooms
+        .iter()
+        .filter(ends)
+        .map(|r| r.0.name.as_str())
+        .collect();
+    like.dedup();
+    match like.is_empty() {
+        true => format!("uses: {}", uses.join(", ")),
+        false => {
+            like.truncate(4);
+            format!("rooms: {}; uses: {}", like.join(", "), uses.join(", "))
+        }
+    }
 }
 
 #[cfg(test)]

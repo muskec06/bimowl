@@ -163,16 +163,17 @@ pub fn hang(p: &Project, g: &mut crate::Geometry) {
 
 /// The ceilings that `finish` hangs in rooms, by element.
 pub(crate) fn ceilings(p: &Project, items: &[Item], lids: &[Lid]) -> Vec<(usize, Part)> {
-    if p.types.finishes.values().all(|f| f.ceiling.is_none()) {
+    let mut all = p.types.finishes.values().chain(p.types.rooms.values());
+    if all.all(|f| f.ceiling.is_none()) {
         return Vec::new();
     }
     let slabs = Slabs::new(p, items);
     let mut out = Vec::new();
     for (i, (e, it)) in p.elements.iter().zip(items).enumerate() {
-        let (ElementData::Space(s), Some(body)) = (&e.data, it.solids.first()) else {
+        let (ElementData::Space(_), Some(body)) = (&e.data, it.solids.first()) else {
             continue;
         };
-        let finish = p.types.finishes.get(&s.usage).filter(|_| !s.massing);
+        let finish = p.worn(e);
         let Some((f, material)) = finish.and_then(|f| Some((f, f.ceiling.as_ref()?))) else {
             continue;
         };

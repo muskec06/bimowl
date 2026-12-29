@@ -1,5 +1,6 @@
 $ bimowl check
 ok: 3 levels, 23 walls, 4 slabs, 1 beam, 7 openings, 15 doors, 8 windows, 15 spaces, 1 stair, 12 railings, 74 pieces, 7 footings, 3 drains
+note: waste pipes hang in sight in L00/space/villa.laundry, L00/space/villa.wc, L00/space/villa.study; `heat --pipes` says what hides them
 $ bimowl stats
 Garden villa: 3 levels, 170 elements, 205 source lines in 2 files, resolved in <t> ms
   wall              23

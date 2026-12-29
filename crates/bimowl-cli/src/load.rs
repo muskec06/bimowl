@@ -23,6 +23,8 @@ pub struct Model {
     pub options: Vec<String>,
     /// Where an `at` counts from another axis than before 0.1.0.
     pub recount: Vec<((String, u32, u32), String)>,
+    /// Pieces that go because their room was removed.
+    pub along: Vec<String>,
     /// Schema and entity count of an IFC file.
     pub ifc: Option<(String, usize)>,
     geometry: Option<Geometry>,
@@ -112,6 +114,7 @@ fn failed(diags: Vec<Diagnostic>) -> Model {
         labels: Vec::new(),
         options: Vec::new(),
         recount: Vec::new(),
+        along: Vec::new(),
         ifc: None,
         geometry: None,
     }
@@ -143,6 +146,7 @@ pub fn ifc(path: &str) -> Model {
                 .collect(),
             options: Vec::new(),
             recount: Vec::new(),
+            along: Vec::new(),
             ifc: Some((m.schema, m.entities)),
             geometry: Some(m.geometry),
             project: Some(m.project),
@@ -174,6 +178,7 @@ pub fn variant(path: &str, v: &Variant) -> Model {
         labels: Vec::new(),
         options: l.options,
         recount: l.recount,
+        along: l.along,
         ifc: None,
         geometry: None,
     }

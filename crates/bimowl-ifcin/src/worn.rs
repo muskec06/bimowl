@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Mustafa Keceli
-//! What rooms wear, from the coverings of a file. Here a finish is of a use of rooms: what most rooms
-//! of a use have becomes that of the use, and what differs is told.
+//! What rooms wear, from the coverings of a file. What most rooms of a use have becomes the
+//! finish of the use; a room that differs has one of its own.
 
 use crate::import::{Notes, Rels, material_name, whole};
 use crate::solid::Solids;
@@ -49,7 +49,7 @@ pub(crate) fn rooms(
     }
     let slabs = Slabs::new(p, &g.items);
     // of each use: what a room has, and which rooms have it
-    let mut uses: BTreeMap<String, Vec<(RoomFinish, Vec<u64>)>> = BTreeMap::new();
+    let mut uses: BTreeMap<String, Vec<(RoomFinish, Vec<String>)>> = BTreeMap::new();
     for ((e, it), id) in p.elements.iter().zip(&g.items).zip(source) {
         let ElementData::Space(s) = &e.data else {
             continue;
@@ -93,8 +93,8 @@ pub(crate) fn rooms(
         }
         let all = uses.entry(s.usage.clone()).or_default();
         match all.iter_mut().find(|x| x.0 == has) {
-            Some(x) => x.1.push(*id),
-            None => all.push((has, vec![*id])),
+            Some(x) => x.1.push(e.id().to_string()),
+            None => all.push((has, vec![e.id().to_string()])),
         }
     }
     for (usage, all) in uses {
@@ -103,15 +103,9 @@ pub(crate) fn rooms(
         let Some(of) = all.iter().position(|x| x.1.len() == most) else {
             continue;
         };
-        for (_, rooms) in all
-            .iter()
-            .enumerate()
-            .filter(|(i, _)| *i != of)
-            .map(|x| x.1)
-        {
-            for e in rooms.iter().filter_map(|id| f.get(*id)) {
-                let why = format!("its finish is left out: most rooms for {usage} have another");
-                notes.add("W0602", &e.name, why, e);
+        for (i, (has, rooms)) in all.iter().enumerate() {
+            for id in rooms.iter().filter(|_| i != of) {
+                p.types.rooms.insert(id.clone(), has.clone());
             }
         }
         if all[of].0 != RoomFinish::default() {

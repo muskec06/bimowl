@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-26/01a-finishes-where-one-means-them.md
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-26/02-pipes-of-works-in-3d.md
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-29-phase-25-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25
 
@@ -44,9 +44,9 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01a-finishes-where-one-means-them](steps/phase-26/01a-finishes-where-one-means-them.md) | pending | |
-| [01b-works-that-cost-what-they-cost](steps/phase-26/01b-works-that-cost-what-they-cost.md) | pending | |
-| [01c-small-things-the-runs-met](steps/phase-26/01c-small-things-the-runs-met.md) | pending | |
+| [01a-finishes-where-one-means-them](steps/phase-26/01a-finishes-where-one-means-them.md) | done | HASH26 |
+| [01b-works-that-cost-what-they-cost](steps/phase-26/01b-works-that-cost-what-they-cost.md) | done | HASH26 |
+| [01c-small-things-the-runs-met](steps/phase-26/01c-small-things-the-runs-met.md) | done | HASH26 |
 | [02-pipes-of-works-in-3d](steps/phase-26/02-pipes-of-works-in-3d.md) | pending | |
 | [03-pipes-and-beams](steps/phase-26/03-pipes-and-beams.md) | pending | |
 | [04-pipes-in-renders](steps/phase-26/04-pipes-in-renders.md) | pending | |
@@ -55,25 +55,25 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-25/06-phase-end — done (2720d20)
-- What exists: runs `house-pipes` opus-2, sonnet-2 (clean after 34 and 48 calls) and `refit-pipes` opus-1, sonnet-1 (33 and 48); the task `refit-pipes`; docs/steps/phase-26.
-- Next step will use: `types.finishes` (bimowl-core), `finish` in resolve, `bimowl_geom::layers::hang`, `Slabs::headroom`, W0592 in bimowl-pipes, W0534 in bimowl-lint.
-- Run: `python3 scripts/eval.py refit-pipes`
-- Decision: D-233
-- Open: trials of the owner (AutoCAD 2024, Revit, a phone), docs/RELEASE.md; 25/04b goes on as 26/04
+### phase-26/01c-small-things-the-runs-met — done (HASH26)
+- What exists: `forms` says a page once; `draw --risers -o r.svg` writes `r-heating.svg` …; `draw --furniture` is answered; `services` points at `heat --pipes` where drains are found; `Field::told` keeps sizes of pipes off names
+- Next step will use: `Works.pipes` and `pipes::tell` as they are
+- Run: `bimowl draw <model> --level L01 --works --services --png`
+- Open: some sizes stand outside the building, by its dimensions, where there is no room inside
 
-### phase-25/05b-pipes-of-works — done (6c3c0fb)
-- What exists: `bimowl_changes::works::pipes` (`Piped`: straight pieces with their `Fate`), `View::WorksPipes`, `draw --level L00 --works --services`, sheets `…-works-services` in `--all`; layer `P-PIPE-EXST` on drawings of works only.
-- viewer-check read `&pipes=1` of a gallery link as part of the name: it reads the address properly now.
-- Next step will use: scripts/eval-live.py prepare/finish; live runs by the same models as in 24/06.
-- Run: `cargo test -p bimowl-draw --test works`
-- Open: pipes of works are not in 3D nor on the page; 04b (pipes in renders) needs a session with Blender.
+### phase-26/01b-works-that-cost-what-they-cost — done (HASH26)
+- What exists: `coats` in `bimowl-changes/src/works.rs` (share of each face of each room that goes or is new); `L00 finish hall: ceiling board` in `bimowl works`; unpriced things in one line; `Loaded.along` (pieces gone with their room) as a note of `check`
+- Next step will use: `Works.down/new/pipes` as before; `Works.t.layers` has faces of rooms that stand
+- Run: `cargo test -p bimowl-cli --test cli a_new_ceiling`; `refit-pipes` costs 46,916 instead of a screed too many
+- Decision: D-235
+- Open: a drop changed by 10 mm is a new ceiling; the IFC status of rooms does not tell new ceilings
 
-### phase-25/05a-finishes-from-ifc — done (6c3c0fb)
-- What exists: bimowl-ifcin worn.rs (`rooms`: `IfcCovering` of spaces to `types.finishes`), `bimowl_geom::layers::hang`; W0602 for rooms that differ from most of their use and coverings without a material.
-- Next step will use: `bimowl_changes::works` (bodies, fates), `bimowl_pipes::parts` before and after, `draw --works`.
-- Run: `cargo test -p bimowl-ifcin --test import wear`
-- Open: finishes under a slope come back without their drop unless a light tells it; 04b needs Blender.
+### phase-26/01a-finishes-where-one-means-them — done (HASH26)
+- What exists: `finish hall levels L00 ceiling board drop 230`, `finish house.hall floor oak` (`FinishOn`, `wear_rooms` in core `resolve/mod.rs`; `Types.rooms`)
+- Next step will use: `Project::worn(room)` is what a room wears, `Project::finished()` whether any does; never look into `types.finishes` by use again
+- Run: `bimowl heat <model> --pipes`: `bimowl_pipes::{seen, cover, may}` give the line that hides waste, or say that `rule room height` forbids it
+- Decision: D-234
+- Open: `may` counts the clear height without beams; walls of one side of a room still wear one thing
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

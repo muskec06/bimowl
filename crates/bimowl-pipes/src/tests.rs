@@ -408,7 +408,10 @@ fn a_fall_that_does_not_fit_is_told() {
         warned[0].contains("W0592") && warned[0].contains("there are 120"),
         "{warned:?}"
     );
-    assert!(warned[0].contains("ceiling … drop"), "{warned:?}");
+    assert!(
+        warned[0].contains("levels L00 ceiling board drop"),
+        "{warned:?}"
+    );
 }
 
 #[test]
@@ -427,4 +430,26 @@ fn two_boilers_share_a_home() {
     let hot: Vec<&Net> = all.iter().filter(|n| n.medium == Medium::Hot).collect();
     assert_eq!(hot.len(), 1);
     assert!(hot[0].source.label(&p).starts_with("L01/"));
+}
+
+#[test]
+fn a_ceiling_that_makes_a_room_too_low_is_not_asked_for() {
+    let (p, g, all) = soil(120);
+    let x = all.iter().flat_map(|n| steep(&p, &g, n)).last();
+    let x = x.expect("one is told");
+    let room = x.under.expect("has a ceiling");
+    assert!(may(&p, &g, room).is_none());
+    assert!(cover(&p, &g, room, x.needs).starts_with("finish "));
+    let mut low = p.clone();
+    let ElementData::Space(s) = &p.elements[room].data else {
+        panic!("no room");
+    };
+    let usage = s.usage.clone();
+    let e = &p.elements[room];
+    let slabs = bimowl_geom::layers::Slabs::new(&p, &g.items);
+    let high = slabs.headroom(&e.level, &g.items[room]);
+    low.services.height.push((vec![usage], high - 100.0));
+    assert_eq!(may(&low, &g, room), Some(100.0));
+    let hint = cover(&low, &g, room, x.needs);
+    assert!(hint.contains("may lose 100 mm"), "{hint}");
 }

@@ -103,12 +103,56 @@ pub struct Steep {
     pub far: Mm,
     pub needs: Mm,
     pub has: Mm,
-    /// The use of the room below with the least of it, if its ceiling is written.
-    pub under: Option<String>,
+    /// The room below with the least of it, if its ceiling is written.
+    pub under: Option<usize>,
 }
 
-/// The use of the room below each leg of a level, where there is one.
-fn under<'a>(p: &'a Project, g: &Geometry, l: &OnLevel) -> Vec<&'a String> {
+/// A room without a ceiling in which waste pipes of the level above would be seen, one for each use.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Seen {
+    /// The level of the pipes.
+    pub level: String,
+    pub room: usize,
+    /// What the pipes of that level need under the slab.
+    pub needs: Mm,
+}
+
+fn usage(p: &Project, room: usize) -> &str {
+    match &p.elements[room].data {
+        ElementData::Space(s) => &s.usage,
+        _ => "",
+    }
+}
+
+/// How far a ceiling may hang in a room, where a `rule room height` says how high it must be.
+pub fn may(p: &Project, g: &Geometry, room: usize) -> Option<Mm> {
+    let e = &p.elements[room];
+    let ElementData::Space(s) = &e.data else {
+        return None;
+    };
+    let min = p.services.height(&s.usage)?;
+    let high = bimowl_geom::layers::Slabs::new(p, &g.items).headroom(&e.level, &g.items[room]);
+    Some((high - min).max(0.0))
+}
+
+/// What to write for a ceiling that hides pipes which need so much; another way for them where the
+/// room would get too low.
+pub fn cover(p: &Project, g: &Geometry, room: usize, needs: Mm) -> String {
+    let e = &p.elements[room];
+    let usage = usage(p, room);
+    match may(p, g, room) {
+        Some(m) if m + 0.5 < needs => format!(
+            "no ceiling hides it: {usage} may lose {m:.0} mm (rule room height); a shaft nearer, or the taps over another room"
+        ),
+        _ => format!(
+            "finish {usage} levels {} ceiling board drop {needs:.0}, or a shaft nearer to it",
+            e.level
+        ),
+    }
+}
+
+/// The room below each leg of a level, where there is one.
+fn under(p: &Project, g: &Geometry, l: &OnLevel) -> Vec<usize> {
     let below = p.levels.iter().position(|x| x.name == l.level);
     let Some(below) = below.and_then(|k| k.checked_sub(1)) else {
         return Vec::new();
@@ -116,7 +160,7 @@ fn under<'a>(p: &'a Project, g: &Geometry, l: &OnLevel) -> Vec<&'a String> {
     let spaces = p.numbered_on(&p.levels[below].name);
     let rooms: Vec<_> = spaces
         .filter_map(|(i, e)| match &e.data {
-            ElementData::Space(s) => Some((&s.usage, &g.items[i].solids)),
+            ElementData::Space(_) => Some((i, &g.items[i].solids)),
             _ => None,
         })
         .collect();
@@ -133,20 +177,36 @@ fn under<'a>(p: &'a Project, g: &Geometry, l: &OnLevel) -> Vec<&'a String> {
         .collect()
 }
 
-/// Uses of rooms without a ceiling in which waste pipes from the level above would be seen, with
-/// that level.
-pub fn seen(p: &Project, g: &Geometry, n: &Net) -> Vec<(String, String)> {
-    let mut out: Vec<(String, String)> = Vec::new();
+/// Rooms in which waste pipes from the level above would be seen.
+pub fn seen(p: &Project, g: &Geometry, n: &Net) -> Vec<Seen> {
+    let mut out: Vec<Seen> = Vec::new();
     for l in n.levels.iter().filter(|_| n.medium == Medium::Waste) {
-        for u in under(p, g, l) {
-            let hung = p.types.finishes.get(u).is_some_and(|f| f.ceiling.is_some());
-            let x = (l.level.clone(), u.clone());
-            if !hung && !out.contains(&x) {
-                out.push(x);
+        for room in under(p, g, l) {
+            let hung = p
+                .worn(&p.elements[room])
+                .is_some_and(|f| f.ceiling.is_some());
+            let told = |x: &Seen| x.level == l.level && usage(p, x.room) == usage(p, room);
+            if !hung && !out.iter().any(told) {
+                out.push(Seen {
+                    level: l.level.clone(),
+                    room,
+                    needs: needs(p, n, l).map_or(0.0, |x| x.2),
+                });
             }
         }
     }
     out
+}
+
+/// The tap of a level farthest from the shaft, how far that is, and what its pipe needs under the
+/// slab.
+fn needs(p: &Project, n: &Net, l: &OnLevel) -> Option<(usize, Mm, Mm)> {
+    let far = n.fed.iter().filter(|f| p.elements[f.0].level == l.level);
+    let (who, far) = far.max_by(|a, b| a.1.total_cmp(&b.1)).copied()?;
+    let legs = l.branches.iter().flat_map(|b| &b.legs);
+    let most = legs.map(|x| Medium::Waste.size(x.watts)).max();
+    let pipe = WASTE[most.unwrap_or(0).min(WASTE.len() - 1)].0;
+    Some((who, far, ((pipe + FALL * far) / 10.0).ceil() * 10.0))
 }
 
 /// Worst first on each level of a net. Under a floor with no room below there is room enough.
@@ -156,12 +216,11 @@ pub fn steep(p: &Project, g: &Geometry, n: &Net) -> Vec<Steep> {
     }
     let mut out = Vec::new();
     for l in &n.levels {
-        let legs = || l.branches.iter().flat_map(|b| &b.legs);
-        let mut has: Option<(Mm, Option<String>)> = None;
-        for usage in under(p, g, l) {
-            let f = p.types.finishes.get(usage);
+        let mut has: Option<(Mm, Option<usize>)> = None;
+        for room in under(p, g, l) {
+            let f = p.worn(&p.elements[room]);
             let now = match f.filter(|f| f.ceiling.is_some()) {
-                Some(f) => (f.drop, Some(usage.clone())),
+                Some(f) => (f.drop, Some(room)),
                 None => (USUAL, None),
             };
             if has.as_ref().is_none_or(|h| now.0 < h.0) {
@@ -169,14 +228,9 @@ pub fn steep(p: &Project, g: &Geometry, n: &Net) -> Vec<Steep> {
             }
         }
         let Some((has, under)) = has else { continue };
-        let on = |i: usize| p.elements[i].level == l.level;
-        let far = n.fed.iter().filter(|f| on(f.0));
-        let Some((who, far)) = far.max_by(|a, b| a.1.total_cmp(&b.1)).copied() else {
+        let Some((who, far, needs)) = needs(p, n, l) else {
             continue;
         };
-        let most = legs().map(|x| Medium::Waste.size(x.watts)).max();
-        let pipe = WASTE[most.unwrap_or(0).min(WASTE.len() - 1)].0;
-        let needs = ((pipe + FALL * far) / 10.0).ceil() * 10.0;
         if needs > has {
             out.push(Steep {
                 level: l.level.clone(),

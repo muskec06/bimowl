@@ -446,12 +446,16 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
         let most = pipes_on_top.iter().fold(0.0, |a: f64, x| a.max(*x));
         println!("  hint: type slab … layers screed {most:.0}, concrete 200");
     }
-    let seen: std::collections::BTreeSet<_> = (all.iter())
+    for x in all
+        .iter()
         .flat_map(|n| bimowl_pipes::seen(p, &g, n))
-        .collect();
-    for (level, usage) in seen.iter().take(6) {
+        .take(6)
+    {
         println!(
-            "  {level}: waste under its slab is seen in the {usage} below: finish {usage} ceiling board drop …"
+            "  {}: waste under its slab is seen in {}: {}",
+            x.level,
+            id(x.room),
+            bimowl_pipes::cover(p, &g, x.room, x.needs)
         );
     }
     if all.len() > SHOWN {

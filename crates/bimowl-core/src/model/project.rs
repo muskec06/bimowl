@@ -7,8 +7,8 @@ use std::sync::{Arc, RwLock};
 
 use super::Anchor;
 use super::{
-    AxisDir, Beam, Element, ElementData, ElementId, Grid, Kind, Lift, Mm, Point2, Shot, Site,
-    Space, Tour, Track, Types, WallPath,
+    AxisDir, Beam, Element, ElementData, ElementId, Grid, Kind, Lift, Mm, Point2, RoomFinish, Shot,
+    Site, Space, Tour, Track, Types, WallPath,
 };
 use crate::math::Exact;
 
@@ -398,6 +398,26 @@ impl Project {
             return named;
         }
         some(&|e, s| last(&e.name) || s.usage == word)
+    }
+
+    /// What a room wears: its own finish, or that of its use. `None` for masses and all else.
+    pub fn worn(&self, room: &Element) -> Option<&RoomFinish> {
+        let ElementData::Space(s) = &room.data else {
+            return None;
+        };
+        if s.massing {
+            return None;
+        }
+        let own = match self.types.rooms.is_empty() {
+            true => None,
+            false => self.types.rooms.get(&room.id().to_string()),
+        };
+        own.or_else(|| self.types.finishes.get(&s.usage))
+    }
+
+    /// Whether any room wears something.
+    pub fn finished(&self) -> bool {
+        !self.types.finishes.is_empty() || !self.types.rooms.is_empty()
     }
 
     /// The pieces of a room.

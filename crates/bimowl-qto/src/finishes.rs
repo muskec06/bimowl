@@ -151,15 +151,15 @@ fn sides(room: &Item, around: &[(&Item, Mm)], height: Mm) -> f64 {
 }
 
 pub(crate) fn rows(p: &Project, g: &Geometry, rows: &[Row], out: &mut Vec<(Face, Row)>) {
-    if p.types.finishes.is_empty() {
+    if !p.finished() {
         return;
     }
     let (on, slabs) = (walls(p, g), Slabs::new(p, &g.items));
     for (i, ((e, it), row)) in p.elements.iter().zip(&g.items).zip(rows).enumerate() {
-        let ElementData::Space(s) = &e.data else {
+        let ElementData::Space(_) = &e.data else {
             continue;
         };
-        let Some(f) = p.types.finishes.get(&s.usage).filter(|_| !s.massing) else {
+        let Some(f) = p.worn(e) else {
             continue;
         };
         let area = row.get(Measure::Area).unwrap_or(0.0);

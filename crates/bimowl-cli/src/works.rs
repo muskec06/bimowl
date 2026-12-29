@@ -54,6 +54,31 @@ fn listed(p: &Project, share: &[f64]) -> Vec<String> {
         .collect()
 }
 
+/// Rooms that stand, with what comes off their floor, walls and ceiling or is new there:
+/// `L00 finish house.hall: ceiling board`.
+fn anew(p: &Project, share: &[f64], t: &Takeoff) -> Vec<String> {
+    let mut out: Vec<(usize, Vec<String>)> = Vec::new();
+    let at: BTreeMap<String, usize> = (p.elements.iter().enumerate())
+        .filter(|(i, e)| e.kind() == Kind::Space && share[*i] == 0.0)
+        .map(|(i, e)| (e.id().to_string(), i))
+        .collect();
+    for (face, r) in &t.layers {
+        let Some(&i) = at.get(&r.id.to_string()) else {
+            continue;
+        };
+        let what = format!("{} {}", face.name(), r.material);
+        match out.iter_mut().find(|o| o.0 == i) {
+            Some(o) => o.1.push(what),
+            None => out.push((i, vec![what])),
+        }
+    }
+    let rows = out.into_iter().map(|(i, what)| {
+        let e = &p.elements[i];
+        format!("{} finish {}: {}", e.level, e.name, what.join(", "))
+    });
+    rows.collect()
+}
+
 fn words(all: &[String]) -> Vec<&str> {
     all.iter().map(String::as_str).collect()
 }
@@ -104,14 +129,20 @@ pub fn run(path: &str, prices: Option<&str>, all: bool, json: bool) -> ExitCode 
         }
     };
     let parts = [true, false].map(|down| half(&w.t, down));
+    // things without a price: one line says so after the answer, all of them come with `--all`
+    let mut bare: Vec<bimowl_core::diag::Diagnostic> = Vec::new();
     let costs: Option<Vec<Cost>> = book.map(|book| {
         let book = bimowl_cost::with_products(&book, after, &w.t);
         let of = |t: &Takeoff| {
             let (c, d) = bimowl_cost::cost(&book, t);
             // what has no price; maps without an element belong to `cost`
             let mut d: Vec<_> = d.into_iter().filter(|d| d.code == "W0201").collect();
-            d.truncate(ROWS);
-            d.iter().for_each(|d| eprintln!("{d}"));
+            for d in d.drain(..) {
+                match all {
+                    true => eprintln!("{d}"),
+                    false => bare.push(d),
+                }
+            }
             c
         };
         parts.iter().map(of).collect()
@@ -151,6 +182,7 @@ pub fn run(path: &str, prices: Option<&str>, all: bool, json: bool) -> ExitCode 
         println!("{title}");
         let (p, v, _) = sides[i];
         let mut rows = listed(p, v);
+        rows.extend(anew(p, v, &parts[i]));
         rows.extend(terraces(&parts[i]));
         let n = if all { rows.len() } else { ROWS };
         rows.iter().take(n).for_each(|r| println!("  {r}"));
@@ -187,6 +219,18 @@ pub fn run(path: &str, prices: Option<&str>, all: bool, json: bool) -> ExitCode 
     if let Some(c) = &costs {
         let total = c[0].total + c[1].total;
         println!("cost of the works {} {}", c[0].currency, money(total));
+        if !bare.is_empty() {
+            let named = |d: &bimowl_core::diag::Diagnostic| {
+                d.message.trim_start_matches("no price for ").to_string()
+            };
+            let first: Vec<String> = bare.iter().take(4).map(named).collect();
+            let more = if bare.len() > 4 { ", …" } else { "" };
+            println!(
+                "without a price: {}: {}{more}\n  hint: --all has a line for each",
+                count(bare.len(), "thing"),
+                first.join(", ")
+            );
+        }
     }
     ExitCode::SUCCESS
 }

@@ -8,6 +8,7 @@ its sections; a test resolves each block. Everything in full: docs/LANGUAGE.md.
 ## services
 Shafts, what rooms need from them, and main ducts, pipes and trays. No size and no
 limit is bimowl's own: write `demand` and `rule` lines, and `services` says what each shaft and run carries.
+Boilers, meters and the pipes found from them (heating, taps, drains): `bimowl forms heat`.
 ```bimowl
 building "Services"
 grid x A..C every 6000
@@ -127,7 +128,7 @@ type slab S20 thickness 200 material concrete
 type door D90 size 900x2100
 type window F20 size 2000x1500 sill 900
 look moss-carpet colour "6f7a5c" rough 1
-finish study floor moss-carpet ceiling board drop 200   # by use, wins over the style
+finish study floor moss-carpet ceiling board drop 200   # by use, wins over the style; `levels L00` or a room's name: only there
 type piece SOFA24 shape sofa size 2400x950              # a size of your own
 type piece BENCH shape desk size 1800x700 height 740
 shot evening in L00/space/living look nw mood dusk      # from the opposite corner; `check` tells if a piece hides it
@@ -574,4 +575,4 @@ override L00
   space living within A/1+(0,4000) .. C/2 as living
 ```
 `remove` takes down, new lines are new, `replace wall x with W15` is both; doors go with their wall. `bimowl works . --prices book` lists
-both parts with quantities and cost, `draw --level L00 --works` (or `--section S1`, `--elevation north`) shows them in colour, `--before` gives any command the state before.
+both parts with quantities and cost (a new `finish … ceiling` pays for a ceiling, not for its room), `draw --level L00 --works` (or `--section S1`, `--elevation north`) shows them in colour, `--before` gives any command the state before.

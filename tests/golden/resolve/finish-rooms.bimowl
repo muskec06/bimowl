@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+building "Finishes of rooms"
+grid x A..C every 4000
+grid y 1..2 at 0 4000
+levels L00..L01 from 0 step 3000
+finish hall floor tile walls paint
+finish hall levels L00 ceiling board drop 230      # the landing keeps its height
+finish house.den floor oak                         # one room, by its name
+finish den ceiling board                           # no use, but the end of a name
+finish wc levels L01 floor tile
+override L00..L01
+  space hall within A/1 .. B/2 as hall
+override L00
+  space living within B/1 .. C/2 as house.den

@@ -1217,7 +1217,7 @@ fn style(c: &mut Cursor) -> R<StmtKind> {
     Ok(StmtKind::Style { name, sets })
 }
 
-/// `finish <use>[, <use>] [floor <material>] [walls <material>] [skirting <material>]
+/// `finish <use or room>[, …] [levels <range>] [floor <material>] [walls <material>] [skirting <material>]
 /// [ceiling <material> [drop <mm>]]`
 fn finish(c: &mut Cursor) -> R<StmtKind> {
     let shape = "e.g. finish bath, kitchen floor tile walls tile ceiling board drop 400";
@@ -1225,6 +1225,14 @@ fn finish(c: &mut Cursor) -> R<StmtKind> {
     while c.eat(&Tok::Comma) {
         uses.push(c.usage("the use of a space")?);
     }
+    let nearer = "for one level: finish hall levels L00 ceiling board drop 300; for one room its name: finish house.hall ceiling board";
+    if c.eat(&Tok::Slash) || c.eat_word("on") || c.eat_word("within") {
+        return Err(err(c.span(), "E0011", "expected `levels`").hint(nearer));
+    }
+    let levels = match c.eat_word("levels") || c.eat_word("level") {
+        true => c.name_items("a level range")?,
+        false => Vec::new(),
+    };
     let mut finish = RoomFinish::default();
     if c.peek().is_none() {
         let msg = "expected floor, walls, skirting or ceiling";
@@ -1241,6 +1249,10 @@ fn finish(c: &mut Cursor) -> R<StmtKind> {
             "walls" => &mut finish.walls,
             "skirting" => &mut finish.skirting,
             "ceiling" => &mut finish.ceiling,
+            "levels" | "level" | "on" => {
+                let msg = "`levels` comes before what the rooms wear";
+                return Err(err(at, "E0011", msg).hint(nearer));
+            }
             _ => {
                 let msg = format!("unknown property \"{key}\" for a finish");
                 return Err(err(at, "E0016", msg).hint(shape));
@@ -1251,7 +1263,11 @@ fn finish(c: &mut Cursor) -> R<StmtKind> {
         }
         *on = Some(c.ident("a material")?.0);
     }
-    Ok(StmtKind::Finish { uses, finish })
+    Ok(StmtKind::Finish {
+        uses,
+        levels,
+        finish,
+    })
 }
 
 /// `render 20, wool 80, masonry 200, board 12.5 x2, stud 75 wool`: what follows `layers`.
@@ -2797,8 +2813,11 @@ fn body_stmt(c: &mut Cursor, block: Option<&StmtKind>) -> R<BodyStmt> {
         | "import" | "let" | "grid" | "level" | "levels" | "type" | "template" | "load"
         | "rule" | "rules" | "finish" | "style" | "override" | "section" | "region" | "shaft"
         | "needs" | "home" | "people" | "conducts" | "demand" | "massing" | "works" | "option" => {
-            return Err(err(kspan, "E0022", format!("`{kw}` inside a block"))
-                .hint("write it at the start of the line, not indented"));
+            let hint = match kw.as_str() {
+                "finish" => "not indented, with its levels: finish hall levels L00 ceiling board",
+                _ => "write it at the start of the line, not indented",
+            };
+            return Err(err(kspan, "E0022", format!("`{kw}` inside a block")).hint(hint));
         }
         w => {
             return Err(err(kspan, "E0010", format!("unknown element \"{w}\""))

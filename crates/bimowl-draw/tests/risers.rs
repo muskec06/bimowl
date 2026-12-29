@@ -152,3 +152,23 @@ fn no_pipes_no_diagram() {
     let g = bimowl_geom::build(&p);
     assert!(risers::sheets(&p, &g, &Paper::default()).is_empty());
 }
+
+/// Sizes of pipes lie on no other text of a plan of services.
+#[test]
+fn sizes_of_pipes_lie_on_no_name() {
+    for model in ["examples/villa", "evals/tasks/refit-pipes/start"] {
+        let p = load(model);
+        let g = bimowl_geom::build(&p);
+        for l in &p.levels {
+            let Some(d) = bimowl_draw::services(&p, &g, &l.name) else {
+                continue;
+            };
+            let all = labels::collisions(&d);
+            // a line names both texts, each with its layer or element
+            let on = all.iter().filter(|c| c.matches('[').count() == 2);
+            let own = ["P-DOMW", "P-SANR", "M-HOTW"];
+            let on: Vec<_> = on.filter(|c| own.iter().any(|w| c.contains(w))).collect();
+            assert!(on.is_empty(), "{model} {}: {on:?}", l.name);
+        }
+    }
+}
