@@ -25,7 +25,7 @@ use way::{BESIDE, Floor};
 
 pub use crossing::{Crossed, crossed};
 pub use parts::{HALF, Line, Part, bare, parts, parts_of, straight};
-pub use stack::{OUT, STACK, STACKS};
+pub use stack::{OUT, STACK, STACKS, cover_at};
 pub use waste::{
     FALL, Seen, Steep, Through, UNITS, USUAL, WASTE, cover, covers, least, loose, may, seen, steep,
     through,

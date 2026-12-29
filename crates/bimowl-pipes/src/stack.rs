@@ -34,6 +34,15 @@ fn top(it: &Item, q: Point2) -> Option<Mm> {
     on.map(|s| s.z1).reduce(Mm::max)
 }
 
+/// The highest slab or roof over a place of a level and how high that is; `None`: nothing over it.
+pub fn cover_at(p: &Project, g: &Geometry, level: usize, at: Point2) -> Option<Mm> {
+    let floor = p.levels[level].elevation;
+    let height = |name: &str| p.level(name).map_or(Mm::MIN, |l| l.elevation);
+    let all = p.elements.iter().zip(&g.items);
+    let all = all.filter(|(e, _)| e.kind() == Kind::Slab && height(&e.level) > floor);
+    all.filter_map(|(_, it)| top(it, at)).reduce(Mm::max)
+}
+
 /// The stack of shaft `k` for all `taps` that go there; `lowest` is how deep the pipes on a level hang.
 pub(crate) fn stack(
     p: &Project,

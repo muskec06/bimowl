@@ -119,3 +119,93 @@ fn a_shaft_or_a_duct_brings_air() {
     let s = said(&format!("{rules}\n{far}"), duct);
     assert!(of(&s, "bath").duct.is_some() && s.1.is_empty(), "{:?}", s.0);
 }
+
+/// Two baths side by side over two storeys: 40 m³/h from each, a shaft in the corner of the first.
+#[test]
+fn ducts_meet_and_go_up_in_one_shaft() {
+    let src = FLAT
+        .replace("RULES", "rule room extract min 40 for bath, wc")
+        .replace("  window W3 on 1 between A and B as wc\n", "")
+        .replace("override L00\n  wall", "override L00..L01\n  wall")
+        + "shaft vent within A/1+(100,100) .. A/1+(700,700) levels L00..L01 for air\n";
+    let l = load_sources(
+        "m.bimowl",
+        &MemLoader([("m.bimowl".into(), src.clone())].into()),
+    );
+    let p = l.project.unwrap_or_else(|| panic!("{:?}", l.diags));
+    let g = bimowl_geom::build(&p);
+    let w = ways(&p, &g);
+    assert_eq!(w.floors.len(), 2);
+    let f = &w.floors[0];
+    assert!(f.from.iter().all(|x| x.1.is_some()), "{f:?}");
+    // what comes in is what goes out: the last piece before the shaft has both
+    let most = f.legs.iter().map(|l| l.flow).fold(0.0, f64::max);
+    assert_eq!(most, 80.0);
+    assert!(f.legs.iter().any(|l| l.flow == 40.0));
+    // no shorter than straight, no longer than twice round by the doors
+    let far = f.from.iter().filter_map(|x| x.1).fold(0.0, f64::max);
+    assert!(far > 4000.0 && far < 16_000.0, "{far}");
+    // 80 m³/h up to the next level, 160 out of it
+    let up = &w.stacks[0].up;
+    assert_eq!(up[0], ("L00".to_string(), 3000.0, 80.0));
+    assert_eq!(up[1], ("L01".to_string(), 500.0, 160.0));
+    // with a roof on it the last piece is a storey longer
+    let roofed = src
+        .replace("RULES", "")
+        .replace("level L01 at 3000", "level L01 at 3000\nlevel RF at 6000")
+        + "override RF\n  slab S20 within A/1 .. D/3\n";
+    let l2 = load_sources("m.bimowl", &MemLoader([("m.bimowl".into(), roofed)].into()));
+    let q = l2.project.unwrap_or_else(|| panic!("{:?}", l2.diags));
+    let up = &ways(&q, &bimowl_geom::build(&q)).stacks[0].up;
+    assert_eq!(up[1], ("L01".to_string(), 3500.0, 160.0));
+    // by hand at 3 m/s: 40 m³/h needs 47 cm² (100 has 79), 80 needs 74, 160 needs 148 (125 has 123)
+    assert_eq!(
+        [40.0, 80.0, 160.0].map(|q| w.size(q)),
+        [Some(100.0), Some(100.0), Some(160.0)]
+    );
+    let flat: f64 = w.floors.iter().flat_map(|f| &f.legs).map(Leg::length).sum();
+    let m = w.metres();
+    assert_eq!(m.len(), 2);
+    assert!(
+        (m[0].1 - (flat / 1000.0 + 3.0)).abs() < 1e-9 && m[1] == (160.0, 0.5),
+        "{m:?}"
+    );
+    assert!(untold(&p, &g, &w, &l.origins).is_empty());
+    assert!(
+        passed(&p, &g, &w, f)
+            .iter()
+            .any(|x| x.needs == 150.0 && x.has.is_none())
+    );
+}
+
+#[test]
+fn a_ceiling_too_high_for_its_ducts_is_named() {
+    let shaft = "shaft vent within A/3+(300,-900) .. A/3+(900,-300) levels L00..L01 for air";
+    let head = format!("rule room extract min 40 for bath\n{shaft}");
+    let told = |ceiling: &str| {
+        let s = said(&format!("{head}\n{ceiling}"), "");
+        let g = bimowl_geom::build(&s.2);
+        let w = ways(&s.2, &g);
+        let at = vec![("m".to_string(), 1, 1); s.2.elements.len()];
+        let told = untold(&s.2, &g, &w, &at);
+        told.iter().map(|d| d.to_string()).collect::<Vec<_>>()
+    };
+    let low = told("finish hall ceiling board drop 100");
+    assert!(
+        low.len() == 1 && low[0].contains("need 150 mm") && low[0].contains("hangs 100"),
+        "{low:?}"
+    );
+    assert!(told("finish hall ceiling board drop 150").is_empty());
+    // 0.05 m/s: 40 m³/h needs 0.22 m2, a duct of 630 in a shaft of 600
+    let wide = told("rule duct speed max 0.05");
+    assert!(
+        wide.len() == 1 && wide[0].contains("duct of 630") && wide[0].contains("600 mm wide"),
+        "{wide:?}"
+    );
+    // 1 cm a second is no duct at all
+    let large = told("rule duct speed max 0.01");
+    assert!(
+        large.len() == 1 && large[0].contains("carries 40 m3/h"),
+        "{large:?}"
+    );
+}

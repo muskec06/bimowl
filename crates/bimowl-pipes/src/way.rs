@@ -25,6 +25,10 @@ const STEP: Mm = 50.0;
 const OPEN: f64 = 3.0;
 const WALL: f64 = 50.0;
 const BEND: f64 = 300.0;
+/// What a millimetre through a wall that is not of concrete costs a duct: a hole one makes, though not
+/// gladly. And how far from walls ducts go.
+const THIN: f64 = 10.0;
+const DUCT: Mm = 200.0;
 /// So near a wall is at its face, where pipes only end; and what a millimetre there costs.
 const FACE: Mm = 60.0;
 const ALONG: f64 = 6.0;
@@ -89,7 +93,16 @@ enum Ground {
     Beside,
     Open,
     Wall,
+    Thin,
     Shut,
+}
+
+/// What a way is for: a pipe goes on the floor or under the slab, a cable and a duct under the ceiling.
+#[derive(Clone, Copy, PartialEq)]
+enum Runs {
+    Pipe,
+    Cable,
+    Duct,
 }
 
 /// The outer line of a shape, the box round a round one.
@@ -115,6 +128,8 @@ pub(crate) struct Floor {
     rooms: Vec<Ring>,
     walls: Vec<Ring>,
     doors: Vec<Ring>,
+    /// For ducts: walls they may go through.
+    thin: Vec<Ring>,
     /// Columns and holes in the floor.
     shut: Vec<Ring>,
     /// Under the slab: beams, that one rather goes round.
@@ -123,6 +138,7 @@ pub(crate) struct Floor {
     y: Vec<Mm>,
     /// Under the slab: walls are not in the way, and every place costs the same.
     under: bool,
+    runs: Runs,
     /// Farther than this from a wall is in the open.
     near: Mm,
     /// What lies here in the state before works.
@@ -153,6 +169,23 @@ pub struct Wired {
 impl Cables {
     /// The lattice for all that hangs on one board on a level.
     pub fn new(p: &Project, g: &Geometry, level: &str, root: Point2, to: &[Point2]) -> Cables {
+        Cables::of(p, g, level, root, to, Runs::Cable)
+    }
+
+    /// The same for ducts: across the rooms, and through walls that are not of concrete where that is
+    /// much shorter than over a door.
+    pub fn ducts(p: &Project, g: &Geometry, level: &str, root: Point2, to: &[Point2]) -> Cables {
+        Cables::of(p, g, level, root, to, Runs::Duct)
+    }
+
+    fn of(
+        p: &Project,
+        g: &Geometry,
+        level: &str,
+        root: Point2,
+        to: &[Point2],
+        runs: Runs,
+    ) -> Cables {
         let to: Vec<_> = to.iter().enumerate().map(|(i, q)| (i, *q, 1.0)).collect();
         Cables(Floor::new(
             p,
@@ -162,7 +195,7 @@ impl Cables {
             &to,
             Medium::Heating,
             &[],
-            true,
+            runs,
         ))
     }
 
@@ -215,7 +248,7 @@ impl Floor {
         medium: Medium,
         stood: &[Net],
     ) -> Floor {
-        Floor::new(p, g, level, root, to, medium, stood, false)
+        Floor::new(p, g, level, root, to, medium, stood, Runs::Pipe)
     }
 
     #[expect(
@@ -230,20 +263,27 @@ impl Floor {
         to: &[(usize, Point2, f64)],
         medium: Medium,
         stood: &[Net],
-        cable: bool,
+        runs: Runs,
     ) -> Floor {
-        let (beside, under) = (medium.beside(), medium == Medium::Waste);
+        let cable = runs != Runs::Pipe;
+        let beside = match runs {
+            Runs::Duct => DUCT,
+            _ => medium.beside(),
+        };
+        let under = medium == Medium::Waste;
         let z = p.level(level).map_or(0.0, |l| l.elevation);
         let mut f = Floor {
             level: level.to_string(),
             rooms: Vec::new(),
             walls: Vec::new(),
             doors: Vec::new(),
+            thin: Vec::new(),
             shut: Vec::new(),
             beams: Vec::new(),
             x: Vec::new(),
             y: Vec::new(),
             under,
+            runs,
             near: NEAR.max(beside + 50.0),
             stood: crate::stood::here(stood, medium, level, root, to),
             medium,
@@ -260,7 +300,10 @@ impl Floor {
                     f.rooms.extend(all(&it.solids));
                 }
                 ElementData::Wall(_) => {
-                    f.walls.extend(all(&it.solids));
+                    match runs == Runs::Duct && it.material != "concrete" {
+                        true => f.thin.extend(all(&it.solids)),
+                        false => f.walls.extend(all(&it.solids)),
+                    }
                     let low = it.voids.iter().filter(|v| v.z0 < z + 50.0).cloned();
                     f.doors.extend(all(&low.collect::<Vec<_>>()));
                 }
@@ -293,7 +336,14 @@ impl Floor {
             };
             let (x, y) = (of(|q| q.x), of(|q| q.y));
             let here = |r: &Ring| r.lo.x < x.1 && r.hi.x > x.0 && r.lo.y < y.1 && r.hi.y > y.0;
-            for v in [&mut f.rooms, &mut f.walls, &mut f.doors, &mut f.shut] {
+            let all = [
+                &mut f.rooms,
+                &mut f.walls,
+                &mut f.doors,
+                &mut f.thin,
+                &mut f.shut,
+            ];
+            for v in all {
                 v.retain(here);
             }
         }
@@ -319,7 +369,7 @@ impl Floor {
         }
         // both faces of every wall; of one that is round only the box round it
         let round = f.shut.iter().filter(|_| under);
-        for r in f.walls.iter().chain(round) {
+        for r in f.walls.iter().chain(&f.thin).chain(round) {
             let ends = [r.lo, r.hi];
             let all = if r.ring.len() > 12 {
                 &ends[..]
@@ -359,6 +409,7 @@ impl Floor {
             &self.rooms,
             &self.walls,
             &self.doors,
+            &self.thin,
             &self.shut,
             &self.beams,
         ] {
@@ -427,6 +478,12 @@ impl Floor {
         if any(&self.walls) {
             return Ground::Wall;
         }
+        if any(&self.thin) {
+            return Ground::Thin;
+        }
+        if self.runs == Runs::Duct && any(&self.rooms) {
+            return Ground::Beside;
+        }
         match (
             any(&self.rooms),
             self.walls.iter().any(|w| w.beside(q, self.near)),
@@ -456,6 +513,7 @@ impl Floor {
                 Ground::Beside => 1.0,
                 Ground::Open => OPEN,
                 Ground::Wall => WALL,
+                Ground::Thin => THIN,
                 Ground::Shut => return f64::INFINITY,
             };
         }
@@ -478,6 +536,7 @@ impl Floor {
             });
         // the taps of a wall are all at its face: each kind of pipe keeps to its own line before it
         let face = !self.under
+            && self.runs != Runs::Duct
             && !self.doors.iter().any(|r| r.has(mid))
             && self.walls.iter().any(|w| w.beside(mid, FACE));
         long * sum / n * if beside { OPEN } else { 1.0 } * if face { ALONG } else { 1.0 }

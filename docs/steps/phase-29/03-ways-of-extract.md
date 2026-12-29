@@ -10,3 +10,5 @@
 **Done when:** sizes and metres of one stack agree with a count by hand.
 
 **Out of scope:** Supply air, heat recovery, noise, pressure (D-009).
+
+**Not done, and why:** a hood or fan straight through the outer wall: a kitchen with a window needs no shaft, and one without has no outer wall in most flats. Beams under the slab are not looked at (step 05 if a run meets them).

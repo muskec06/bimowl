@@ -30,6 +30,7 @@ rule duct speed max 6                             # m/s in the runs, by what the
 rule room shaft max 7000 for drain                # mm in plan; without `for`: every medium
 rule room height min 2500                         # clear, also under runs; [for corridor]
 rule room window min 0.09 for wc                 # m2 to the open air, or a shaft `for air` or a duct; `bimowl air` lists them
+rule room extract min 40 for wc                  # m3/h: finds its ducts to the shaft, sizes them (W0599)
 rule wet over not office                          # no wet room over a room of these uses
 finish office, corridor ceiling board drop 800    # hides what hangs over it
 region riser within B/2+(-900,0) .. B/3

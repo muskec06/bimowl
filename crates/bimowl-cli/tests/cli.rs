@@ -2396,6 +2396,41 @@ fn circuits_by_home() {
 
 /// The board of a house: a rule for the way of a cable, and what `test --final` says of its circuits.
 #[test]
+fn air_goes_out_by_the_shaft() {
+    let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("air");
+    std::fs::create_dir_all(&dir).unwrap();
+    let to = dir.join("main.bimowl");
+    let text = std::fs::read_to_string(golden("../fixtures/flats-40/main.bimowl")).unwrap();
+    let run = |args: &[&str], more: &str| {
+        std::fs::write(&to, format!("{text}\n{more}\n")).unwrap();
+        let out = bimowl(&[args, &[to.to_str().unwrap()]].concat());
+        String::from_utf8(out.stdout).unwrap()
+    };
+    assert!(run(&["air"], "").contains("no rule for the air of rooms"));
+    let said = run(&["air"], "rule room extract min 40 for bath");
+    // 8 baths of 40 on 39 levels, all in one shaft
+    for part in [
+        "Flats 40: 312 rooms, 0 without air, 12480 m3/h of extract\nL01 and ",
+        "  to riser: ",
+        "m of D100 to D200, the longest way ",
+        "riser: 12480 m3/h out over L39, D200 from L01, D315 from L02,",
+    ] {
+        assert!(said.contains(part), "{part}: {said}");
+    }
+    let said = run(&["check"], "rule room extract min 40 for bath");
+    assert!(
+        said.contains("W0599 riser carries 5440 m3/h from L17 up"),
+        "{said}"
+    );
+    assert!(said.contains("or `rule duct speed max 7`"), "{said}");
+    let said = run(
+        &["check"],
+        "rule room extract min 40 for bath\nrule duct speed max 7",
+    );
+    assert!(!said.contains("W0599"), "{said}");
+}
+
+#[test]
 fn a_finished_house_tells_its_circuits() {
     let dir = std::env::temp_dir().join(format!("bimowl-circuits-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();

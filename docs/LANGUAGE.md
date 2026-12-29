@@ -217,7 +217,10 @@ rule room extract min 40 for bath, kitchen # m3 an hour out of those without eno
 ```
 `bimowl air <model> [--json]` tells for each room of these uses whether it has a window (skylights count, a door to the hall does not), the nearest `shaft … for air`
 that opens its level and how far it is (`rule room shaft max 6000 for air`: one farther away is none), or a duct of the medium air that comes into it, and adds up the extract. W0598 names rooms with none of them. Without such a rule nothing is said:
-`rules tr` and `rules de` have one each (docs/RULES.md). What drives the air, its way and its noise are not looked at.
+`rules tr` and `rules de` have one each (docs/RULES.md). With `rule room extract` ducts are found too: from the middle of the ceiling of each such room to its shaft, joined where that is shorter, over doors or through walls that
+are not of concrete, and up the shaft with what each level brings, to 500 mm over the roof. Round sizes (100 to 1250) by speed alone: `rule duct speed max` without `for`, else 3 m/s.
+`air` tells metres, sizes and what they need under the slab (the size and 50 mm); W0599 names a room without a way, a shaft too narrow for its duct and a ceiling that hangs too high.
+Nothing of it is written in the model. Beams, pressure, fire dampers, noise and what drives the air are not looked at.
 ```
 type piece R22 shape radiator size 1200x100 height 600 watts 1900   # W as its maker says for the water you have
 furnish living: R22 under south-1 as radiator, R22 on east as radiator-2

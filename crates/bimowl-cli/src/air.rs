@@ -3,8 +3,9 @@
 //! `bimowl air`: how the rooms a rule speaks of get their air.
 
 use crate::load;
-use bimowl_air::Room;
+use bimowl_air::{Room, Ways};
 use bimowl_core::model::{ElementData, Project};
+use bimowl_geom::Geometry;
 use std::process::ExitCode;
 
 /// So many rooms of a level are told one by one.
@@ -37,7 +38,106 @@ fn way(p: &Project, r: &Room) -> String {
     }
 }
 
-fn json(p: &Project, rooms: &[Room]) -> String {
+/// `D100`, or `no size` for more than the largest takes.
+fn size(w: &Ways, flow: f64) -> String {
+    w.size(flow)
+        .map_or("no size".into(), |d| format!("D{d:.0}"))
+}
+
+/// The ducts of a level to one shaft: `to vent: 12.4 m, D100 to D125, longest 6.1 m; under the slab of hall 175 mm`.
+fn ducts(p: &Project, g: &Geometry, w: &Ways, f: &bimowl_air::Floor) -> String {
+    let metres: f64 = f.legs.iter().map(bimowl_air::Leg::length).sum::<f64>() / 1000.0;
+    let flow = |pick: fn(f64, f64) -> f64| f.legs.iter().map(|l| l.flow).reduce(pick);
+    let (Some(least), Some(most)) = (flow(f64::min), flow(f64::max)) else {
+        return format!("to {}: no way", p.shafts[f.shaft].name);
+    };
+    let sizes = match (size(w, least), size(w, most)) {
+        (a, b) if a == b => a,
+        (a, b) => format!("{a} to {b}"),
+    };
+    let far = f.from.iter().filter_map(|x| x.1).fold(0.0, f64::max) / 1000.0;
+    // the same use needs one word: the most that any room of it needs
+    let mut under: Vec<(String, f64)> = Vec::new();
+    for x in bimowl_air::passed(p, g, w, f) {
+        let ElementData::Space(s) = &p.elements[x.room].data else {
+            continue;
+        };
+        match under.iter_mut().find(|u| u.0 == s.usage) {
+            Some(u) => u.1 = u.1.max(x.needs),
+            None => under.push((s.usage.clone(), x.needs)),
+        }
+    }
+    let under: Vec<String> = under
+        .iter()
+        .map(|u| format!("{} {:.0}", u.0, u.1))
+        .collect();
+    format!(
+        "to {}: {metres:.1} m of {sizes}, the longest way {far:.1} m; mm needed under the slab: {}",
+        p.shafts[f.shaft].name,
+        under.join(", ")
+    )
+}
+
+fn stacks(p: &Project, w: &Ways) -> Vec<String> {
+    let one = |s: &bimowl_air::Stack| {
+        // a size and the level it begins on
+        let mut steps: Vec<(String, &str)> = Vec::new();
+        for (level, _, flow) in &s.up {
+            let d = size(w, *flow);
+            if steps.last().is_none_or(|x| x.0 != d) {
+                steps.push((d, level));
+            }
+        }
+        let steps: Vec<String> = steps
+            .iter()
+            .map(|x| format!("{} from {}", x.0, x.1))
+            .collect();
+        let (last, _, flow) = s.up.last()?;
+        let name = &p.shafts[s.shaft].name;
+        Some(format!(
+            "{name}: {flow:.0} m3/h out over {last}, {}",
+            steps.join(", ")
+        ))
+    };
+    w.stacks.iter().filter_map(one).collect()
+}
+
+fn json_ways(p: &Project, w: &Ways) -> String {
+    let floor = |f: &bimowl_air::Floor| {
+        let legs = f.legs.iter().map(|l| {
+            let d = w.size(l.flow).unwrap_or(0.0);
+            format!("[{},{},{},{},{},{d}]", l.a.x, l.a.y, l.b.x, l.b.y, l.flow)
+        });
+        let legs: Vec<String> = legs.collect();
+        format!(
+            "{{\"shaft\":\"{}\",\"level\":\"{}\",\"legs\":[{}]}}",
+            p.shafts[f.shaft].name,
+            f.level,
+            legs.join(",")
+        )
+    };
+    let stack = |s: &bimowl_air::Stack| {
+        let up = s.up.iter().map(|(level, high, flow)| {
+            let d = w.size(*flow).unwrap_or(0.0);
+            format!("[\"{level}\",{high},{flow},{d}]")
+        });
+        let up: Vec<String> = up.collect();
+        format!(
+            "{{\"shaft\":\"{}\",\"up\":[{}]}}",
+            p.shafts[s.shaft].name,
+            up.join(",")
+        )
+    };
+    let floors: Vec<String> = w.floors.iter().map(floor).collect();
+    let stacks: Vec<String> = w.stacks.iter().map(stack).collect();
+    format!(
+        "\"ducts\":[{}],\"stacks\":[{}]",
+        floors.join(",\n"),
+        stacks.join(",\n")
+    )
+}
+
+fn json(p: &Project, rooms: &[Room], w: &Ways) -> String {
     let num = |v: Option<f64>| v.map_or("null".into(), |v| v.to_string());
     let one = |r: &Room| {
         let duct = r
@@ -56,7 +156,7 @@ fn json(p: &Project, rooms: &[Room]) -> String {
         )
     };
     let all: Vec<String> = rooms.iter().map(one).collect();
-    format!("{{\"rooms\":[{}]}}", all.join(",\n"))
+    format!("{{\"rooms\":[{}],\n{}}}", all.join(",\n"), json_ways(p, w))
 }
 
 pub fn run(path: &str, as_json: bool) -> ExitCode {
@@ -66,8 +166,9 @@ pub fn run(path: &str, as_json: bool) -> ExitCode {
     };
     let g = m.geometry(&p);
     let rooms = bimowl_air::rooms(&p, &g);
+    let w = bimowl_air::ways(&p, &g);
     if as_json {
-        println!("{}", json(&p, &rooms));
+        println!("{}", json(&p, &rooms, &w));
         return ExitCode::SUCCESS;
     }
     if rooms.is_empty() {
@@ -92,7 +193,7 @@ pub fn run(path: &str, as_json: bool) -> ExitCode {
         rooms.len()
     );
     // levels are often alike: the same lines once
-    let mut told: Vec<(Vec<&str>, Vec<String>)> = Vec::new();
+    let mut told: Vec<(Vec<&str>, Vec<String>, Vec<String>)> = Vec::new();
     for l in &p.levels {
         let here = rooms.iter().filter(|r| p.elements[r.room].level == l.name);
         let lines: Vec<String> = here
@@ -105,15 +206,17 @@ pub fn run(path: &str, as_json: bool) -> ExitCode {
                 )
             })
             .collect();
+        let to = w.floors.iter().filter(|f| f.level == l.name);
+        let to: Vec<String> = to.map(|f| ducts(&p, &g, &w, f)).collect();
         if lines.is_empty() {
             continue;
         }
-        match told.iter_mut().find(|t| t.1 == lines) {
+        match told.iter_mut().find(|t| t.1 == lines && t.2 == to) {
             Some(t) => t.0.push(&l.name),
-            None => told.push((vec![&l.name], lines)),
+            None => told.push((vec![&l.name], lines, to)),
         }
     }
-    for (levels, lines) in &told {
+    for (levels, lines, to) in &told {
         let more = match levels.len() {
             1 => String::new(),
             n => format!(" and {} more like it", n - 1),
@@ -125,9 +228,16 @@ pub fn run(path: &str, as_json: bool) -> ExitCode {
         if lines.len() > SHOWN {
             println!("  … {} more (--json has all)", lines.len() - SHOWN);
         }
+        for l in to {
+            println!("  {l}");
+        }
+    }
+    for l in stacks(&p, &w) {
+        println!("{l}");
     }
     println!(
-        "note: a window is one to the open air, a door too; ways of ducts and what drives the air are not looked at"
+        "note: a window is one to the open air, a door too; ducts are sized by {} m/s alone, without beams, pressure or noise",
+        w.speed
     );
     ExitCode::SUCCESS
 }

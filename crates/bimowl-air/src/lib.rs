@@ -10,6 +10,9 @@ use bimowl_geom::{Geometry, Profile};
 use bimowl_homes::{Home, measure};
 use bimowl_services::Take;
 
+mod ways;
+pub use ways::{Floor, Leg, Passed, ROUND, SPEED, Stack, Ways, passed, untold, ways};
+
 /// What air is called in `shaft … for` and `type duct … medium`.
 pub const AIR: &str = "air";
 /// Windows are drawn to the millimetre: so much (m²) under the least is no less.

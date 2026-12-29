@@ -167,7 +167,9 @@ Commands:
                      circuit of its board, and metres of cable. Found, not written; no design.
   air <file|dir> [--json]
                      Which rooms have a window to the open air, a shaft for air or a duct,
-                     and which have none, for the uses a `rule room window|extract` names.
+                     and which have none, for the uses a `rule room window|extract` names;
+                     the ways of extract to a shaft for air, their sizes and what they
+                     need under the slab.
   people <file|dir> [--json]
                      Persons per level, waits for the lifts, how far they walk.
   ways <file|dir> [--rooms] [--json]
@@ -990,6 +992,7 @@ fn lints(
     v.extend(bimowl_heat::warnings(p, g, origins));
     v.extend(bimowl_power::warnings(p, g, origins));
     v.extend(bimowl_air::warnings(p, &bimowl_air::rooms(p, g), origins));
+    v.extend(bimowl_air::untold(p, g, &bimowl_air::ways(p, g), origins));
     v.extend(bimowl_pipes::warnings(p, g, origins));
     // whether the runs fit is asked here; `clash` tells about everything else
     if p.elements.iter().any(|e| e.kind().is_run()) {

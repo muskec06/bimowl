@@ -61,3 +61,10 @@
 - Run: `cargo test -p bimowl-changes --test works electrician`
 - Decision: D-247
 - Open: cable that comes down is not counted; an import of ours does not read circuits back
+
+### phase-28/06-phase-end — done (8bae22c)
+- What exists: task `house-power` with its reference run; runs opus-1, sonnet-1 of it and opus-4, sonnet-4 of `refit-pipes` (clean after 32, 30, 18 and 112 calls); docs/steps/phase-29; docs/reports/2026-12-29-phase-28-phase-end.md
+- Next step will use: `bimowl_power::{ways, warnings}`, `not_again` and `waste_seen` in bimowl-cli/src/main.rs
+- Run: `python3 scripts/eval.py house-power`
+- Decision: D-248
+- Open: trials of the owner (AutoCAD 2024, Revit, a phone), docs/RELEASE.md
