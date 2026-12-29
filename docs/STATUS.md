@@ -43,8 +43,8 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01a-what-the-runs-met](steps/phase-25/01a-what-the-runs-met.md) | done | HASH251 |
-| [01b-doors-and-furniture](steps/phase-25/01b-doors-and-furniture.md) | done | HASH251 |
+| [01a-what-the-runs-met](steps/phase-25/01a-what-the-runs-met.md) | done | 5202355 |
+| [01b-doors-and-furniture](steps/phase-25/01b-doors-and-furniture.md) | done | 5202355 |
 | [02-riser-diagrams](steps/phase-25/02-riser-diagrams.md) | pending | |
 | [03-stacks-and-vents](steps/phase-25/03-stacks-and-vents.md) | pending | |
 | [04-pipes-in-pictures](steps/phase-25/04-pipes-in-pictures.md) | pending | |
@@ -53,14 +53,14 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-25/01b-doors-and-furniture — done (HASH251)
+### phase-25/01b-doors-and-furniture — done (5202355)
 - What exists: W0542 for a leaf that hits a flight over one's head (`Level::high`); a kitchen gets no table if its home eats elsewhere (cli furnish.rs `tables`); `Trial` knows radiators under a dormer; names on plans keep off the 1.80 m line.
 - The new check found a door that hits the stair in our own reference of `villa-new`; mended.
 - Next step will use: `Net`, `Riser`, `OnLevel` (bimowl-pipes), `Drawing`, `View` and `set.rs` (bimowl-draw).
 - Run: `cargo test -p bimowl-cli --test snags one_table`
 - Open: the riser of 160 without a lift inside a home: the regulation was not looked up.
 
-### phase-25/01a-what-the-runs-met — done (HASH251)
+### phase-25/01a-what-the-runs-met — done (5202355)
 - What exists: cli options.rs (`unknown`: options the help of a command does not name are errors), `forms water|pipes|plumbing|waste`, `bimowl_pipes::seen` (waste seen in a room below), W0104 names the place in the wall where a bay ends, a door `in <wall>` has the name of its wall.
 - Next step will use: `swings`, `Trial` (bimowl-lint usable), cli furnish.rs.
 - Run: `cargo test -p bimowl-cli --test words`
