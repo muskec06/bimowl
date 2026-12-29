@@ -648,7 +648,7 @@ pub(crate) fn site_on(
         for (id, r) in over(p, g, l) {
             ring(&mut d, "A-OVHD", Some(&id), r, &own);
         }
-        let plan = drawn(p, g, l, CUT, false, paper)?;
+        let plan = drawn(p, g, l, CUT, crate::For::Building, paper)?;
         for x in plan.prims {
             let kept = [
                 "A-WALL",

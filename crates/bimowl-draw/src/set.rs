@@ -13,6 +13,8 @@ use std::fmt::Write;
 pub enum View<'a> {
     Plan(&'a str),
     Services(&'a str),
+    /// Lights, switches and sockets with their circuits.
+    Power(&'a str),
     Foundations(&'a str),
     /// What comes down and what is new on a level.
     Works(&'a str, &'a crate::works::Worked),
@@ -41,6 +43,7 @@ pub fn draw(p: &Project, g: &Geometry, view: &View, paper: &Paper) -> Option<Dra
     match view {
         View::Plan(l) => plan_on(p, g, l, CUT, paper),
         View::Services(l) => services_on(p, g, l, paper),
+        View::Power(l) => crate::power_on(p, g, l, paper),
         View::Foundations(l) => foundations_on(p, g, l, paper),
         View::Works(l, w) => crate::works::plan(p, g, w, l, paper),
         View::WorksPipes(l, w) => crate::works::piped(p, g, w, l, paper),

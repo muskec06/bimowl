@@ -16,6 +16,7 @@ bimowl-geom = { path = "../bimowl-geom" }
 bimowl-homes = { path = "../bimowl-homes" }
 bimowl-pipes = { path = "../bimowl-pipes" }
 bimowl-points = { path = "../bimowl-points" }
+bimowl-power = { path = "../bimowl-power" }
 bimowl-qto = { path = "../bimowl-qto" }
 
 [lints]

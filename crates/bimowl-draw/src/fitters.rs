@@ -8,7 +8,14 @@ use crate::{Shape, TEXT, say};
 use bimowl_core::model::{Mm, Point2};
 
 /// Drawn last; only sheets with points have these layers.
-pub const LAYERS: [&str; 5] = ["P-DOMW", "P-SANR", "E-POWR", "E-LITE", "E-DATA"];
+pub const LAYERS: [&str; 6] = [
+    "P-DOMW",
+    "P-SANR",
+    "E-POWR",
+    "E-LITE",
+    "E-DATA",
+    crate::power::SWITCHED,
+];
 
 /// Half of a sign, on paper.
 pub const SIGN: Mm = 1.1;
@@ -28,7 +35,7 @@ pub fn layer(sort: &str) -> &'static str {
 }
 
 /// What the legend calls it.
-fn word(sort: &str) -> &'static str {
+pub(crate) fn word(sort: &str) -> &'static str {
     match sort {
         "water" => "cold water",
         "hot" => "hot water",
@@ -105,7 +112,19 @@ pub(crate) fn height(
     lines: &[(Point2, Point2)],
     n: f64,
 ) -> Shape {
-    let text = format!("{z:.0}");
+    let high = SMALL / 100.0 * n;
+    beside(at, &format!("{z:.0}"), Some(high), taken, lines, n)
+}
+
+/// A word beside the sign at `at` in the same way, higher than `floor`.
+pub(crate) fn beside(
+    at: Point2,
+    text: &str,
+    floor: Option<Mm>,
+    taken: &mut Vec<Rect>,
+    lines: &[(Point2, Point2)],
+    n: f64,
+) -> Shape {
     let high = SMALL / 100.0 * n;
     let half = 0.3 * high * text.chars().count() as f64 + 0.2 * n;
     let (x, y) = (half + (SIGN + 0.3) * n, high / 2.0 + (SIGN + 0.4) * n);
@@ -125,14 +144,30 @@ pub(crate) fn height(
             spots.push(Point2::new(at.x + x, at.y + y));
         }
     }
-    let own = |q: &Point2| text_box(*q, SMALL, &text, n);
-    let free = |q: &&Point2| q.y > high && !taken.iter().any(|t| own(q).meets(t));
+    let own = |q: &Point2| text_box(*q, SMALL, text, n);
+    let free =
+        |q: &&Point2| floor.is_none_or(|f| q.y > f) && !taken.iter().any(|t| own(q).meets(t));
     let clear = |q: &&Point2| free(q) && !lines.iter().any(|l| own(q).crossed(l.0, l.1));
-    let q = spots.iter().find(clear).or_else(|| spots.iter().find(free));
+    let crossed = |q: &&Point2| lines.iter().filter(|l| own(q).crossed(l.0, l.1)).count();
+    let q = spots.iter().find(clear).or_else(|| match floor {
+        Some(_) => spots.iter().find(free),
+        None => spots.iter().filter(free).min_by_key(crossed),
+    });
     let q = q.copied().unwrap_or(spots[0]);
     let own = own(&q);
     taken.push(own);
-    Shape::Text(q, SMALL, text)
+    Shape::Text(q, SMALL, text.to_string())
+}
+
+/// About how long a text is, for one of height 1.
+pub(crate) fn width(t: &str) -> f64 {
+    let each = t.chars().map(|c| match c {
+        'i' | 'l' | 'j' | 't' | 'f' | 'r' | 'ı' | ',' | ' ' => 0.29,
+        'm' | 'w' | 'M' | 'W' => 0.86,
+        c if c.is_uppercase() => 0.7,
+        _ => 0.56,
+    });
+    each.sum()
 }
 
 /// Rows of the legend from (0, 0) down: layer and shape. Its width and height come last.
@@ -145,13 +180,7 @@ pub fn legend(
     let (mut wide, mut y): (Mm, Mm) = (0.0, 0.0);
     // words start at one line, but texts are placed by their middle
     let mut text = |out: &mut Vec<_>, x: Mm, y: Mm, t: String| {
-        let each = t.chars().map(|c| match c {
-            'i' | 'l' | 'j' | 't' | 'f' | 'r' | 'ı' | ',' | ' ' => 0.29,
-            'm' | 'w' | 'M' | 'W' => 0.86,
-            c if c.is_uppercase() => 0.7,
-            _ => 0.56,
-        });
-        let w = each.sum::<f64>() * SMALL / 100.0 * n;
+        let w = width(&t) * SMALL / 100.0 * n;
         out.push(("A-ANNO", Shape::Text(Point2::new(x + w / 2.0, y), SMALL, t)));
         wide = wide.max(x + w);
     };

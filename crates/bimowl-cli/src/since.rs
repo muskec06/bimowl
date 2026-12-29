@@ -44,9 +44,10 @@ pub fn view<'a>(name: &'a str, kind: u8, (limits, worked): Known<'a>) -> Option<
         1 => View::Section(name),
         2 => View::Elevation(Look::parse(name)?),
         3 => View::Services(name),
+        13 => View::Power(name),
         4 => View::Foundations(name),
         5 => View::Site(limits),
-        6 | 8 | 11 => return None,
+        6 | 8 | 11 | 14 => return None,
         7 => View::Works(name, worked?),
         12 => View::WorksPipes(name, worked?),
         9 => View::WorksSection(name, worked?),
@@ -86,6 +87,10 @@ impl Since {
     /// Draws the rooms of the issue before that today's words name.
     pub fn rooms(&mut self, words: &[String], largest: &Paper) {
         self.risers = bimowl_draw::risers::sheets(&self.p, &self.g, largest);
+        if !bimowl_draw::power::levels(&self.p, &self.g).is_empty() {
+            let boards = bimowl_draw::power::boards(&self.p, &self.g, largest);
+            self.risers.extend(boards);
+        }
         self.rooms = bimowl_draw::room::sheets(&self.p, &self.g, words, largest);
     }
 
@@ -141,7 +146,7 @@ impl Since {
                     listed(&all, d, name == l.name)
                 })
             }
-            11 => {
+            11 | 14 => {
                 let old = self.risers.iter().find(|r| r.0 == name);
                 old.map(|r| revised(&r.1, d, d))
             }

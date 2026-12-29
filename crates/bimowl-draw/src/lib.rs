@@ -35,6 +35,7 @@ mod outside;
 pub use outside::trimmed;
 pub use outside::{Allowed, site};
 mod pipes;
+pub mod power;
 pub mod revised;
 pub mod risers;
 pub mod room;
@@ -747,7 +748,7 @@ pub(crate) fn plan_on(
     cut: Mm,
     paper: &Paper,
 ) -> Option<Drawing> {
-    let mut d = drawn(p, g, level, cut, false, paper)?;
+    let mut d = drawn(p, g, level, cut, For::Building, paper)?;
     half_beside(p, g, level, cut, &mut d);
     outside::add(p, g, level, &mut d);
     Some(d)
@@ -768,7 +769,7 @@ fn half_beside(p: &Project, g: &Geometry, level: &str, cut: Mm, d: &mut Drawing)
     let Some((room, _)) = rooms.find(|(it, e)| e.level == up.name && it.kind == Kind::Space) else {
         return;
     };
-    let Some(half) = drawn(p, g, &up.name, cut, false, &d.paper) else {
+    let Some(half) = drawn(p, g, &up.name, cut, For::Building, &d.paper) else {
         return;
     };
     let at = room.solids.first().and_then(|s| outline(&s.profile));
@@ -830,7 +831,7 @@ pub(crate) fn foundations_on(
     level: &str,
     paper: &Paper,
 ) -> Option<Drawing> {
-    let mut d = drawn(p, g, level, CUT, false, paper).filter(|_| has_footings(p, level))?;
+    let mut d = drawn(p, g, level, CUT, For::Building, paper).filter(|_| has_footings(p, level))?;
     d.title = say::say(&p.language, "{0} foundations {1}", &[&p.name, level]);
     d.prims.retain(|x| {
         let kept = ["S-GRID", "A-DIMS", "S-COLS", "A-WALL", "A-WALL-PRJ"];
@@ -933,13 +934,39 @@ pub fn services(p: &Project, g: &Geometry, level: &str) -> Option<Drawing> {
     services_on(p, g, level, &Paper::default())
 }
 
+/// What a plan is for.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum For {
+    Building,
+    Services,
+    Power,
+}
+
+/// The lights, switches and sockets of `level` with their circuits over its plan in grey; `None` if it has
+/// none.
+pub(crate) fn power_on(p: &Project, g: &Geometry, level: &str, paper: &Paper) -> Option<Drawing> {
+    let found = bimowl_power::circuits(p, g);
+    let mut d = Some(())
+        .filter(|()| power::has(p, &found, level))
+        .and_then(|()| drawn(p, g, level, CUT, For::Power, paper))?;
+    d.title = say::say(&p.language, "{0} electricity {1}", &[&p.name, level]);
+    d.prims.retain(|x| !matches!(x.shape, Shape::Hatch(..)));
+    for x in &mut d.prims {
+        let own = fitters::LAYERS.contains(&x.layer);
+        if !own && !matches!(x.layer, "S-GRID" | "A-ANNO" | "A-DIMS") {
+            x.layer = "A-BGND";
+        }
+    }
+    Some(d)
+}
+
 pub(crate) fn services_on(
     p: &Project,
     g: &Geometry,
     level: &str,
     paper: &Paper,
 ) -> Option<Drawing> {
-    let mut d = drawn(p, g, level, CUT, true, paper).filter(|_| has_runs(p, g, level))?;
+    let mut d = drawn(p, g, level, CUT, For::Services, paper).filter(|_| has_runs(p, g, level))?;
     d.title = say::say(&p.language, "{0} services {1}", &[&p.name, level]);
     d.prims.retain(|x| !matches!(x.shape, Shape::Hatch(..)));
     for x in &mut d.prims {
@@ -968,9 +995,10 @@ fn drawn(
     g: &Geometry,
     level: &str,
     cut: Mm,
-    services: bool,
+    of: For,
     paper: &Paper,
 ) -> Option<Drawing> {
+    let services = of != For::Building;
     let lv = p.levels.iter().find(|l| l.name == level)?;
     let z = lv.elevation + cut;
     let mut d = Drawing {
@@ -1504,29 +1532,30 @@ fn drawn(
     dimensions(p, (level, lv.elevation), (&out, &laid), &measured, &mut d);
     let n = svg::scale(&d);
     labels::settle_dims(&mut d, n);
-    if services {
+    if of == For::Power {
+        power::draw(p, g, level, n, &mut d);
+    }
+    if of == For::Services {
         for (i, it) in on.iter().filter(|(_, it)| it.kind.is_run()) {
             run(p, *i, it, &mut d);
         }
     }
+    // names of rooms keep clear of pipes, sizes of pipes of names
+    let told = match of {
+        For::Services => pipes::draw(p, g, level, &mut d),
+        _ => Vec::new(),
+    };
     let nets = bimowl_homes::nets(p, g, Some(level));
     let highs = bimowl_homes::highs(p, g, Some(level));
-    annotate(
-        p,
-        (&on, &nets, &highs),
-        &cut_walls,
-        (&ups, services),
-        n,
-        &mut d,
-    );
+    annotate(p, (&on, &nets, &highs), &cut_walls, (&ups, of), n, &mut d);
     if !services {
         // the shaft a pipe goes down has its name on every plan
         let down =
             |i: usize| matches!(&p.elements[i].data, ElementData::Drain(x) if x.side.is_none());
         rain.retain(|(i, _)| p.elements[*i].level == level || !down(*i));
         run_tags(p, &rain, (&mut Field::of(&d), n), &mut d);
-    } else {
-        pipes::draw(p, g, level, n, &mut d);
+    } else if of == For::Services {
+        pipes::tell(told, n, &mut d);
     }
     Some(d)
 }
@@ -1704,7 +1733,7 @@ fn annotate(
     p: &Project,
     (on, nets, highs): (&[(usize, &Item)], &Areas, &Areas),
     cut_walls: &[Vec<Point2>],
-    (ups, services): (&[Way], bool),
+    (ups, of): (&[Way], For),
     n: f64,
     d: &mut Drawing,
 ) {
@@ -1726,7 +1755,13 @@ fn annotate(
         }
     }
     let mut field = Field::of(d);
-    field.sizes(d, n);
+    match of {
+        For::Power => {
+            field.told(d, n);
+            field.signs(d);
+        }
+        _ => field.sizes(d, n),
+    }
     let size = |h: Mm| svg::text_size(h, n) * n;
     let margin = 0.3 * n;
 
@@ -2029,7 +2064,10 @@ fn annotate(
         let at = at[field.take(&places, margin)];
         d.push("A-ANNO", None, Shape::Text(at, h, text));
     }
-    if services {
+    if of == For::Power {
+        return;
+    }
+    if of == For::Services {
         let runs = on.iter().filter(|(_, it)| it.kind.is_run());
         run_tags(p, &runs.copied().collect::<Vec<_>>(), (&mut field, n), d);
         return;

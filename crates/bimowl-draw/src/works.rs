@@ -270,13 +270,13 @@ fn planned(
     paper: &Paper,
 ) -> Option<Drawing> {
     let [(bp, bg), (ap, ag)] = worked.states(p, g)?;
-    let after = drawn(ap, ag, level, CUT, false, paper);
+    let after = drawn(ap, ag, level, CUT, crate::For::Building, paper);
     let before = match ap.level(level) {
         Some(l) => level_of(bp, l),
         // it goes altogether
         None => lost(bp, ap).into_iter().find(|l| l.1 == level).map(|l| l.0),
     };
-    let before = before.and_then(|x| drawn(bp, bg, &x.name, CUT, false, paper));
+    let before = before.and_then(|x| drawn(bp, bg, &x.name, CUT, crate::For::Building, paper));
     let lost = after.is_none();
     let after = match after {
         Some(x) => x,

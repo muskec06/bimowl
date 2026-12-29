@@ -433,7 +433,7 @@ def same(e, want, scale, ltscale):
     if (e.kind, e.get(8), e.mark[1].cdr) != (kind, layer, ident):
         return "kind, layer or element id"
     got = [g for g in e.groups[2:] if g[0] not in skip]
-    if layer in ("S-GRID", "S-SLAB-EDGE", "A-LEVEL", "C-PROP", "C-SETB", "A-OVHD", "A-OPNG", "A-DEMO", "M-HOTW-RETN"):
+    if layer in ("S-GRID", "S-SLAB-EDGE", "A-LEVEL", "C-PROP", "C-SETB", "A-OVHD", "A-OPNG", "A-DEMO", "M-HOTW-RETN", "E-LITE-SWCH"):
         if got[0][0] != 48 or abs(got[0][1] * ltscale - scale) > 1e-6:
             return "line type scale"
         got = got[1:]

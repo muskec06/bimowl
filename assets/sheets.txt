@@ -10,6 +10,8 @@
 {0} works on pipes {1} | {0} {1} tesisat yıkım ve yapım planı | {0} Rohre Abbruch und Neubau {1}
 {0}: works | {0}: yıkım ve yapım | {0}: Abbruch und Neubau
 {0} services {1} | {0} {1} tesisat planı | {0} Haustechnik {1}
+{0} electricity {1} | {0} {1} elektrik planı | {0} Elektroinstallation {1}
+{0} boards | {0} pano şeması | {0} Verteilerplan
 {0} riser diagram: heating | {0} ısıtma kolon şeması | {0} Strangschema Heizung
 {0} riser diagram: water | {0} su kolon şeması | {0} Strangschema Trinkwasser
 {0} riser diagram: waste water | {0} pis su kolon şeması | {0} Strangschema Abwasser
@@ -81,6 +83,21 @@ vent | havalık | Lüftung
 from below | aşağıdan | von unten
 to below | aşağıya | nach unten
 Not to scale. Levels that are alike are drawn once; the sums count each of them. | Ölçeksizdir. Birbirinin aynı katlar bir kez çizilmiştir; toplamlar her birini sayar. | Nicht maßstäblich. Gleiche Geschosse sind einmal gezeichnet; die Summen zählen jedes.
+# electricity
+board | pano | Verteiler
+Board {0} | Pano {0} | Verteiler {0}
+common | ortak | Allgemein
+feed | besleme | Einspeisung
+1 light | 1 aydınlatma noktası | 1 Leuchte
+{0} lights | {0} aydınlatma noktası | {0} Leuchten
+1 socket | 1 priz | 1 Steckdose
+{0} sockets | {0} priz | {0} Steckdosen
+{0} sockets in {1} places | {1} yerde {0} priz | {0} Steckdosen an {1} Stellen
+hob | ocak | Kochfeld
+washing machine | çamaşır makinesi | Waschmaschine
+boiler | kazan | Heizkessel
+{0} m of cable, farthest {1} m | {0} m kablo, en uzak nokta {1} m | {0} m Leitung, entferntester Punkt {1} m
+Not to scale. Boards that are the same are drawn once. Breakers and sizes of cables are for the electrician. | Ölçeksizdir. Birbirinin aynı panolar bir kez çizilmiştir. Sigorta ve kablo kesitlerini elektrikçi belirler. | Nicht maßstäblich. Gleiche Verteiler sind einmal gezeichnet. Sicherungen und Leitungsquerschnitte legt der Elektriker fest.
 # work on a building that stands
 stands | mevcut | Bestand
 comes down | yıkılacak | Abbruch

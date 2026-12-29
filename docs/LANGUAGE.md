@@ -892,6 +892,9 @@ Meaning of the clauses:
 - `draw --risers` draws heating, water and waste each from its source to the last piece, storey by storey: which pipe parts where, the size and
   the length of every piece, what each radiator gives and each tap takes. Not to scale; levels that are alike are drawn once (`L01..L26`), the sums below are those of
   `heat --pipes` and count each. Lengths for heating are those of the flow alone. Waste stacks are told at their foot (size, length, units); what else runs up in a shaft has no size. `--all` has them too, numbered from 901.
+- `draw --level L00 --power` is the plan for the electrician: signs of lights, switches, sockets and fixed connections over the plan in grey, beside each the
+  circuit it hangs on (`bimowl circuits`), a dashed line from each switch to the lights of its room, the board as a box; `--tell` says it room by room. `draw --boards` draws every
+  board as a diagram of one line: its circuits, what hangs on them and where, metres of cable; boards with the same circuits once. No breakers and no sizes of cables: those are for an electrician. `--all` has both where a `fuseboard` is written (plans in the 200s, boards in the 900s).
 - `draw --room kitchen` (or `L00/bath`, `flat-1.bath`; a name or a use, all rooms it fits) draws a room at 1:20 or 1:25: its plan with a mark for each
   wall, and each wall from inside with what stands at it, doors, windows, skirting and tiles, with sizes in both directions. The plan has rows of sizes for what
   stands at the walls and how deep it is, for doors and windows, and for the room; no sizes of chairs, rugs, plants, lamps and curtains. What is too much for one sheet goes on

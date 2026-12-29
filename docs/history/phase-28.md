@@ -12,3 +12,10 @@
 - Run: `bimowl circuits examples/villa` (14 circuits), `cargo test -p bimowl-power`
 - Decision: D-243
 - Open: the villa has the only `fuseboard` of the examples
+
+### phase-28/02b-how-much-a-circuit-takes — done (b3d74ea)
+- What exists: `rule circuit lights|sockets max N [for <use>]` (`StmtKind::Circuit`, `Services::{lights, sockets}`), `fill` in bimowl-power takes a limit for each room
+- Next step will use: `Board.circuits`, `When` of `rule … from N storeys` as the pattern for `from 50 m2`, assets/rules
+- Run: `cargo test -p bimowl-power`
+- Decision: article 52 is read now (mevzuat.gov.tr, whole): 9 lights and 7 sockets are its numbers, `rules tr` has them
+- Open: it asks for two circuits of lights in a home; we make one where one is enough (02c)

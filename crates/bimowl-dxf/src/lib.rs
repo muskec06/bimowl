@@ -49,6 +49,7 @@ fn layer_style(layer: &str) -> (u8, &'static str, i32) {
         "P-SANR" => (34, "Continuous", 18),
         "E-POWR" => (1, "Continuous", 18),
         "E-LITE" => (30, "Continuous", 18),
+        "E-LITE-SWCH" => (30, "DASHED", 18),
         "E-DATA" => (6, "Continuous", 18),
         "C-PROP" => (8, "CENTER", 25),
         "C-SETB" => (1, "DASHED", 18),

@@ -289,6 +289,9 @@ pub fn stamped(d: &Drawing, subtitle: &str, stamp: &Stamp) -> String {
     {
         site += FITTERS;
     }
+    if d.prims.iter().any(|x| x.layer == crate::power::SWITCHED) {
+        site += "\n.E-LITE-SWCH *{stroke:#a06a00;stroke-width:.18;stroke-dasharray:1.4 .9}";
+    }
     // the marks of views
     let round = |x: &crate::Prim| x.layer == "A-ANNO" && matches!(x.shape, Shape::Circle(..));
     if !d.prims.iter().any(outside) && d.prims.iter().any(round) {

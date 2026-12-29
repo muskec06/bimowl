@@ -187,6 +187,36 @@ impl Field {
             }));
     }
 
+    /// The signs of an electrician's plan and the dashed lines between them.
+    pub(crate) fn signs(&mut self, d: &Drawing) {
+        let own = |x: &&crate::Prim| crate::fitters::LAYERS.contains(&x.layer);
+        for x in d.prims.iter().filter(own) {
+            let ring = match &x.shape {
+                Shape::Line(a, b) => vec![*a, *b],
+                Shape::Polygon(v) => v.clone(),
+                Shape::Circle(c, r) => crate::circle_points(*c, *r),
+                _ => continue,
+            };
+            let next = ring.iter().cycle().skip(1);
+            let all = ring.iter().zip(next).map(|(a, b)| (*a, *b, ON_PART));
+            self.lines.extend(all);
+        }
+    }
+
+    /// The lines of its rows of sizes, for a text that could come among them.
+    pub(crate) fn rows(&mut self, d: &Drawing) {
+        for x in &d.prims {
+            let Shape::Dim(a, b, off, _) = &x.shape else {
+                continue;
+            };
+            let long = sub(*b, *a).x.hypotenuse(sub(*b, *a).y).max(1.0);
+            let up = Point2::new(-(b.y - a.y) / long, (b.x - a.x) / long);
+            let (c, e) = (add(*a, up, *off), add(*b, up, *off));
+            let all = [(*a, c), (*b, e), (c, e)];
+            self.lines.extend(all.map(|(p, q)| (p, q, ON_PIECE)));
+        }
+    }
+
     /// Texts and sizes of `d` that stand in their places.
     pub(crate) fn told(&mut self, d: &Drawing, n: f64) {
         self.sizes(d, n);
@@ -195,6 +225,11 @@ impl Field {
             _ => None,
         };
         self.texts.extend(d.prims.iter().filter_map(of));
+    }
+
+    /// All lines.
+    pub(crate) fn lines(&self) -> impl Iterator<Item = (Point2, Point2)> + '_ {
+        self.lines.iter().map(|l| (l.0, l.1))
     }
 
     /// Whether a wall or column stands between two points.

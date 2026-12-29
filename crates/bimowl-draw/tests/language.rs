@@ -29,6 +29,7 @@ fn texts(p: &Project) -> Vec<String> {
         views.extend([
             View::Plan(&l.name),
             View::Services(&l.name),
+            View::Power(&l.name),
             View::Foundations(&l.name),
         ]);
     }
@@ -39,6 +40,8 @@ fn texts(p: &Project) -> Vec<String> {
     all.extend(lists::lists(p, &g).into_iter().flat_map(|l| l.sheets));
     let risers = bimowl_draw::risers::sheets(p, &g, &paper);
     all.extend(risers.into_iter().map(|r| r.1));
+    let boards = bimowl_draw::power::boards(p, &g, &paper);
+    all.extend(boards.into_iter().map(|r| r.1));
     let stamp = Stamp {
         number: "101".into(),
         words: words(p),

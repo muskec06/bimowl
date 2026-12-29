@@ -12,10 +12,10 @@ use bimowl_pipes::{Medium, Net, OnLevel, Source};
 use std::collections::BTreeMap;
 
 /// Units of the drawing for a mm of paper.
-const N: f64 = 50.0;
+pub(crate) const N: f64 = 50.0;
 /// Height of its texts, and from one line of them to the next, on paper as all below.
-const TALL: Mm = 1.8;
-const LINE: Mm = 2.6;
+pub(crate) const TALL: Mm = 1.8;
+pub(crate) const LINE: Mm = 2.6;
 /// The least width of what hangs at one point.
 const COLUMN: Mm = 13.0;
 /// From one branch to the one that leaves it, and from there up to the pieces.
@@ -32,12 +32,12 @@ const GAP: Mm = 10.0;
 /// A storey with nothing of its own.
 const BARE: Mm = 12.0;
 
-fn wide(t: &str) -> Mm {
+pub(crate) fn wide(t: &str) -> Mm {
     0.6 * TALL * t.chars().count() as f64
 }
 
 /// The middle of a text that begins at `x`; most letters are narrower than the room kept for them.
-fn from(x: Mm, t: &str) -> Mm {
+pub(crate) fn from(x: Mm, t: &str) -> Mm {
     x + 0.47 * TALL * t.chars().count() as f64 / 2.0
 }
 
@@ -335,7 +335,7 @@ impl Pen<'_> {
     }
 }
 
-fn at((x, y): (Mm, Mm)) -> Point2 {
+pub(crate) fn at((x, y): (Mm, Mm)) -> Point2 {
     Point2::new(x * N, y * N)
 }
 

@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-28/04-sheets-for-the-electrician.md
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-28/05-circuits-in-ifc-and-works.md
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-29-phase-28-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27
 
@@ -50,19 +50,26 @@ Rules: CLAUDE.md → "Session routine".
 | [02a-circuits](steps/phase-28/02a-circuits.md) | done | 89e9cc5 |
 | [02b-how-much-a-circuit-takes](steps/phase-28/02b-how-much-a-circuit-takes.md) | done | b3d74ea |
 | [02c-circuits-by-area](steps/phase-28/02c-circuits-by-area.md) | done | 4cbedc4 |
-| [03-ways-of-cables](steps/phase-28/03-ways-of-cables.md) | done | HASH39 |
-| [04-sheets-for-the-electrician](steps/phase-28/04-sheets-for-the-electrician.md) | pending | |
+| [03-ways-of-cables](steps/phase-28/03-ways-of-cables.md) | done | be81cd0 |
+| [04-sheets-for-the-electrician](steps/phase-28/04-sheets-for-the-electrician.md) | done | HASH40 |
 | [05-circuits-in-ifc-and-works](steps/phase-28/05-circuits-in-ifc-and-works.md) | pending | |
 | [06-phase-end](steps/phase-28/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-28/03-ways-of-cables — done (HASH39)
+### phase-28/04-sheets-for-the-electrician — done (HASH40)
+- What exists: `draw --level L --power` (kind 13, sheets 2xx) and `--boards` (kind 14, 9xx), crates/bimowl-draw/src/power.rs (`levels`, `draw`, `boards`, `told`), `For::{Building, Services, Power}`, layer E-LITE-SWCH, both in `--all` where a board is written
+- Next step will use: `ways` and its `Way.on`, bimowl-ifc/src/points.rs, `bimowl_changes::works`
+- Run: `cargo test -p bimowl-draw --test power`, `bimowl draw examples/villa --level L00 --power --tell`
+- Decision: D-246
+- Open: flats-40 takes 13 s for one sheet in a debug build
+
+### phase-28/03-ways-of-cables — done (be81cd0)
 - What exists: `bimowl_pipes::{Cables, Wired}` (the lattice of the pipes for cables), `bimowl_power::ways` (`Way.{length, far, on, lost}`, `On.{level, branches, length}`), `Kind::Cable` in `qto`, `cost` and `changes`, metres in `bimowl circuits`
 - Next step will use: `ways(p, g, &found)[board][circuit].on[..].branches`, `Board.name()`, `draw::risers` for a diagram, `Point.at`
 - Run: `cargo test -p bimowl-power`, `bimowl circuits examples/villa`
 - Decision: D-245
-- Open: with `works` the takeoff leaves cables out till 05; sample.prices has no price for them
+- Open: cables have no body in the GLB; with `works` the takeoff leaves them out till 05; sample.prices has no price for them
 
 ### phase-28/02c-circuits-by-area — done (4cbedc4)
 - What exists: `rule circuit lights min 2`, `rule circuit count min 4 [from 50 m2]` (`StmtKind::Circuits`, `Services::circuits`), `divide` and `warnings` (W0596) in bimowl-power, `Board.{home, area, count}`; pack `rules de`; `furnish <hall> --with fuseboard`
@@ -70,13 +77,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo test -p bimowl-power`, `bimowl circuits tests/fixtures/flats-40`
 - Decision: D-244
 - Open: DIN 18015-2 known from a table of Hager only; socket counts of EİTY 52(c)viii are not checked where `points` takes one away
-
-### phase-28/02b-how-much-a-circuit-takes — done (b3d74ea)
-- What exists: `rule circuit lights|sockets max N [for <use>]` (`StmtKind::Circuit`, `Services::{lights, sockets}`), `fill` in bimowl-power takes a limit for each room
-- Next step will use: `Board.circuits`, `When` of `rule … from N storeys` as the pattern for `from 50 m2`, assets/rules
-- Run: `cargo test -p bimowl-power`
-- Decision: article 52 is read now (mevzuat.gov.tr, whole): 9 lights and 7 sockets are its numbers, `rules tr` has them
-- Open: it asks for two circuits of lights in a home; we make one where one is enough (02c)
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

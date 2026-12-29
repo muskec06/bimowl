@@ -48,10 +48,11 @@ pub(crate) fn has(p: &Project, g: &Geometry, level: &str) -> bool {
 }
 
 /// The middle of a line, its way, how long it is, what is said of it, and on which layer.
-type Told = (Point2, Point2, Mm, String, &'static str);
+pub(crate) type Told = (Point2, Point2, Mm, String, &'static str);
 
-/// Lines, sizes where they change, and the risers with what they carry.
-pub(crate) fn draw(p: &Project, g: &Geometry, level: &str, n: f64, d: &mut Drawing) {
+/// Lines and risers; their sizes where they change, and what risers carry, are for [`tell`] once the rooms
+/// have their names.
+pub(crate) fn draw(p: &Project, g: &Geometry, level: &str, d: &mut Drawing) -> Vec<Told> {
     let all = all(p, g, level);
     let mut texts: Vec<Told> = Vec::new();
     for (net, on) in on(&all, level) {
@@ -130,7 +131,7 @@ pub(crate) fn draw(p: &Project, g: &Geometry, level: &str, n: f64, d: &mut Drawi
             texts.push((at, Point2::new(1.0, 0.0), 0.0, text, on));
         }
     }
-    tell(texts, n, d);
+    texts
 }
 
 /// A text by the middle of a line, its way and how long it is, on a layer: to one side of the line where
@@ -140,6 +141,7 @@ pub(crate) fn tell(texts: Vec<Told>, n: f64, d: &mut Drawing) {
     let s = svg::text_size(h, n) * n;
     let mut field = Field::of(d);
     field.told(d, n);
+    field.rows(d);
     for (mid, way, long, text, on) in texts {
         let b = labels::text_box(Point2::default(), h, &text, n);
         let (w, t) = ((b.2 - b.0) / 2.0, (b.3 - b.1) / 2.0);
@@ -155,9 +157,18 @@ pub(crate) fn tell(texts: Vec<Told>, n: f64, d: &mut Drawing) {
                 (-1.0, 2.5),
                 (1.0, 3.6),
                 (-1.0, 3.7),
+                (1.0, 4.8),
+                (-1.0, 4.9),
+                (1.0, 6.0),
+                (-1.0, 6.1),
             ] {
+                // so far away only what says its own colour and load
+                if long > 0.0 && more > 4.0 {
+                    continue;
+                }
                 let off = side * (beside + f64::floor(more) * 1.4 * s);
-                let u = share * long;
+                // one beside a riser may stand further to the side
+                let u = share * if long > 0.0 { long } else { 5.0 * w };
                 let c = Point2::new(
                     mid.x + way.x * u - way.y * off,
                     mid.y + way.y * u + way.x * off,
