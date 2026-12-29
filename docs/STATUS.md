@@ -52,12 +52,12 @@ Rules: CLAUDE.md → "Session routine".
 | [02c-circuits-by-area](steps/phase-28/02c-circuits-by-area.md) | done | 4cbedc4 |
 | [03-ways-of-cables](steps/phase-28/03-ways-of-cables.md) | done | be81cd0 |
 | [04-sheets-for-the-electrician](steps/phase-28/04-sheets-for-the-electrician.md) | done | ed2d194 |
-| [05-circuits-in-ifc-and-works](steps/phase-28/05-circuits-in-ifc-and-works.md) | done | HASH41 |
+| [05-circuits-in-ifc-and-works](steps/phase-28/05-circuits-in-ifc-and-works.md) | done | 4ba3434 |
 | [06-phase-end](steps/phase-28/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-28/05-circuits-in-ifc-and-works — done (HASH41)
+### phase-28/05-circuits-in-ifc-and-works — done (4ba3434)
 - What exists: IfcDistributionSystem for each board and IfcDistributionCircuit for each circuit (crates/bimowl-ifc/src/power.rs), `bimowl_changes::electric::{between, Electric, Fed}`, `works` with a part "for the electrician" and new cable in its takeoff, `Way.drops`
 - Seen: villa has 14 circuits in one system; the bath of `refit-pipes` asks for 3 lights, 2 sockets, 2 switches and 21 m of cable once a board is written
 - Next step will use: scripts/eval-live.py, tasks `house-power` (new) and `refit-pipes`
