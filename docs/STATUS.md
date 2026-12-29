@@ -46,7 +46,7 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01a-waste-nobody-has-to-look-for](steps/phase-27/01a-waste-nobody-has-to-look-for.md) | done | 03ed58b |
-| [01b-small-things-the-runs-met](steps/phase-27/01b-small-things-the-runs-met.md) | done | HASH33 |
+| [01b-small-things-the-runs-met](steps/phase-27/01b-small-things-the-runs-met.md) | done | 5fa0ebf |
 | [02-pipes-that-stand-stay](steps/phase-27/02-pipes-that-stand-stay.md) | pending | |
 | [03-radiators-of-the-right-size](steps/phase-27/03-radiators-of-the-right-size.md) | pending | |
 | [04-pipes-that-cross](steps/phase-27/04-pipes-that-cross.md) | pending | |
@@ -54,7 +54,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-27/01b-small-things-the-runs-met — done (HASH33)
+### phase-27/01b-small-things-the-runs-met — done (5fa0ebf)
 - What exists: W0541 for a piece over a hole of 800 or more in the floor (`holes` in usable.rs), W0502 `it stops 40 short of …` (`short`), `Room::low`: no curtains or pictures at a wall lower than 2000 under a slope; the forms name the window of a dormer; W0584 says that `rooms` takes no `under roof`
 - Also: `Line::gaps`, `no_room` in bimowl-heat: a strip inside that belongs to no room is named instead of wool (W0578); `set_of`: a bedroom named `child…`, `kid…`, `nursery` gets a single bed
 - Next step will use: the pipes found again after `works` (bimowl-pipes, bimowl-works)
