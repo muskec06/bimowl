@@ -37,6 +37,7 @@ is said to touch article 10 and hospitals only; not read).
 | railings 1.10 m | PAİY 38(1) | "en az 1.10 metre yüksekliğe kadar" | the type |
 | ramps for cars 20 %, 2.75 m wide, 2.10 m under beams | OY 5(1)h 4 to 6 | "rampa eğimi % 20'den fazla olamaz" | a public car park: 15 % |
 | bays 2.40 x 4.90 m, aisle 6.00 m | OY 5(1)h 7, 9 | "bu ölçü 6,00 metreden az olamaz" | the row as written; the text asks the aisle of 6.00 m where cars turn |
+| baths and toilets have a window of 0.30 x 0.30 m, a shaft for air or a duct | PAİY 39(6), 32(9) | "net 0.30 metre x 0.30 metreden az olamaz", "havalandırma bacası ile veya mekanik havalandırma ile havalandırılması zorunludur" | the area of windows and doors to the open air, not their sides; W0598, `bimowl air`; that the shaft is 0.60 x 0.60 (32(3)) and serves four rooms of a storey at most (32(5)) is yours to see |
 | at most 9 lights and 7 sockets on a circuit | EİTY 52(d)xiii | "bir fazlı devrelerde aydınlatma için 9, priz için 7'den fazla olmayacaktır" | places of sockets, two side by side count once; `bimowl circuits` keeps to it |
 | two circuits of lights in a home | EİTY 52(d)xi | "Konutlarda en az iki adet aydınlatma linyesi bulunacaktır" | circuits are found, so they are made; W0596 where a home has one light only |
 
@@ -45,7 +46,7 @@ is said to touch article 10 and hospitals only; not read).
   room over 20 m2 and one in other rooms and baths (52(c)viii, what `points` has by itself), circuits by load and voltage drop (52(d)xi, xii).
 - From the same texts, but the model does not say enough: entrance doors 1.50 m and doors of flats 1.00 m (39(1)b, c), that a public building needs a lift
   from two storeys or 800 m2 on (34(4)), room left for a later lift with three storeys (34(1)), more than 20 flats, the emergency lift,
-  ramps for people (30(12)), light shafts and air shafts (32), storey heights at most (28(1)), daylight for living rooms and bedrooms (32(1)),
+  ramps for people (30(12)), light shafts and the size of air shafts (32), storey heights at most (28(1)), daylight for living rooms and bedrooms (32(1)),
   the number of parking places (OY annex 1), winders.
 - Fire (Binaların Yangından Korunması Hakkında Yönetmelik): second stairs, protected stairs, doors, corridors that end nowhere.
   How far it is to a stair bimowl measures, see below, but the pack has no limit for it: which one holds hangs on sprinklers and on
@@ -117,8 +118,11 @@ from annex 5/B of the [fire regulation](https://www.mevzuat.gov.tr/MevzuatMetin/
 speaks of it; bimowl measures from the farthest room, which is longer). A stair is taken as an exit whether it is a protected one or not.
 
 ## What `rules de` judges
-Circuits of homes only: at least 3 for lights and sockets, 4 over 50 m2 net, 5 over 75, 6 over 100, 7 over 125, machines besides. The numbers are of
-DIN 18015-2:2021-10 as [a table of Hager](https://hager.com/de/wissen/normen/din-18015) has them; the standard itself was not read. Rooms, stairs and fire are
+Circuits of homes: at least 3 for lights and sockets, 4 over 50 m2 net, 5 over 75, 6 over 100, 7 over 125, machines besides. The numbers are of
+DIN 18015-2:2021-10 as [a table of Hager](https://hager.com/de/wissen/normen/din-18015) has them; the standard itself was not read.
+Air out of kitchens, baths and toilets without a window: 40, 40 and 20 m3 an hour where a fan runs 12 hours a day or more, from table 1 of the
+[Richtlinie über die Lüftung fensterloser Küchen, Bäder und Toilettenräume in Wohnungen](https://www.verkehrsministerium.bayern.de/assets/stmi/buw/baurechtundtechnik/27_richtlinie-lueftung-fensterloser-kuechen-baeder-toiletten.pdf)
+as Bavaria publishes it (60, 60 and 30 for a fan one switches; 200 for a kitchen while one cooks). Stairs, fire and the size of rooms are
 matters of each Land's building code and are not in the pack.
 
 ## Your own pack

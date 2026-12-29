@@ -22,6 +22,9 @@ rule room passage min 1200 for hall, corridor, hallway by "PAİY 29(3)"
 rule room height min 2600 for living, lounge, day, dining, bedroom, bed, master, child, guest, room, study, kitchen, office, meeting, shop by "PAİY 28(4)"
 rule room height min 2200 for bath, bathroom, shower, wc, store, storage, hall, corridor, hallway by "PAİY 28(5)"
 
+# air: a window of 0.30 x 0.30 in the clear, or a shaft for air or a duct (32(9))
+rule room window min 0.09 for bath, bathroom, shower, wc, toilet by "PAİY 39(6)"
+
 # doors, in the clear between the frames
 rule door width min 900 by "PAİY 39(1)c"
 rule door height min 2100 by "PAİY 39(1)a"

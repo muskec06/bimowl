@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-29/02-air-of-rooms.md
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-29/03-ways-of-extract.md
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-29-phase-28-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28
 
@@ -48,12 +48,20 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-what-the-runs-met](steps/phase-29/01-what-the-runs-met.md) | done | 17a1d05 |
-| [02-air-of-rooms](steps/phase-29/02-air-of-rooms.md) | pending | |
+| [02-air-of-rooms](steps/phase-29/02-air-of-rooms.md) | done | HASH44 |
 | [03-ways-of-extract](steps/phase-29/03-ways-of-extract.md) | pending | |
 | [04-sheets-ifc-and-works](steps/phase-29/04-sheets-ifc-and-works.md) | pending | |
 | [05-phase-end](steps/phase-29/05-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-29/02-air-of-rooms — done (HASH44)
+- What exists: crate `bimowl-air` (`rooms`, `Room::{aired, riser, stale}`, W0598 in `warnings`), `rule room window min`, `rule room extract min`, `bimowl air [--json]`, both in `rules tr` / `rules de`
+- Seen: `rules tr` named the ten inner baths of residential-6, which had neither window nor shaft for air; its risers are `for … air` now; flats-40 has 312 baths, 4.5 to 6.1 m from a riser
+- Next step will use: `Room.{extract, shaft, duct}`, the lattice of bimowl-pipes/src/way.rs, `rule duct speed`
+- Run: `cargo test -p bimowl-air`, `bimowl air examples/residential-6`
+- Decision: D-249
+- Open: size of an air shaft (0.60 x 0.60, PAİY 32(3)) is not checked; the air `heat` counts is another number (`rule room air`)
 
 ### phase-29/01-what-the-runs-met — done (17a1d05)
 - What exists: `rule circuit cable max <mm>` (`Services::cable`, W0597 in `bimowl_power::warnings`), `circuits::told` for `test --final`, `not_again` in bimowl-cli/src/main.rs, hint `socket x2`
@@ -68,14 +76,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `python3 scripts/eval.py house-power`
 - Decision: D-248
 - Open: trials of the owner (AutoCAD 2024, Revit, a phone), docs/RELEASE.md
-
-### phase-28/05-circuits-in-ifc-and-works — done (4ba3434)
-- What exists: IfcDistributionSystem for each board and IfcDistributionCircuit for each circuit (crates/bimowl-ifc/src/power.rs), `bimowl_changes::electric::{between, Electric, Fed}`, `works` with a part "for the electrician" and new cable in its takeoff, `Way.drops`
-- Seen: villa has 14 circuits in one system; the bath of `refit-pipes` asks for 3 lights, 2 sockets, 2 switches and 21 m of cable once a board is written
-- Next step will use: scripts/eval-live.py, tasks `house-power` (new) and `refit-pipes`
-- Run: `cargo test -p bimowl-changes --test works electrician`
-- Decision: D-247
-- Open: cable that comes down is not counted; an import of ours does not read circuits back
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

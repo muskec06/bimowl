@@ -25,8 +25,8 @@ home flat.5 type C
 people 3 for flat                    # an assumption of this project
 shaft stairwell within flight levels L00..RF
 shaft lift within lift levels L00..L05 cars P8 doors south
-shaft riser-1 within riser-1 levels L00..RF for water, drain
-shaft riser-3 within riser-3 levels L00..RF for water, drain
+shaft riser-1 within riser-1 levels L00..RF for water, drain, air   # a fan in each inner bath, its duct goes up here
+shaft riser-3 within riser-3 levels L00..RF for water, drain, air
 # The baths; flats 2, 4 and 5 have no rooms yet. The distance is this project's own choice.
 needs bath water, drain
 rule room shaft max 1000

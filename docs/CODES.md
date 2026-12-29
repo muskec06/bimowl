@@ -252,6 +252,7 @@ stops nothing.
 | W0595 | a piece under a slope where one cannot stand up (1800 mm) or sit (1300 mm) |
 | W0596 | a home with too few points for the circuits `rule circuit … min` asks for |
 | W0597 | a point farther from its board than `rule circuit cable max` lets the cable be |
+| W0598 | a room without enough window, a shaft for air or a duct, where `rule room window` or `rule room extract` asks for air |
 | C0001 | two solids overlap |
 
 What the limits are and where they come from: docs/LANGUAGE.md, under Diagnostics and Furniture.

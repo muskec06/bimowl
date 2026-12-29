@@ -53,3 +53,11 @@
 - Run: `cargo test -p bimowl-draw --test power`, `bimowl draw examples/villa --level L00 --power --tell`
 - Decision: D-246
 - Open: flats-40 takes 13 s for one sheet in a debug build
+
+### phase-28/05-circuits-in-ifc-and-works — done (4ba3434)
+- What exists: IfcDistributionSystem for each board and IfcDistributionCircuit for each circuit (crates/bimowl-ifc/src/power.rs), `bimowl_changes::electric::{between, Electric, Fed}`, `works` with a part "for the electrician" and new cable in its takeoff, `Way.drops`
+- Seen: villa has 14 circuits in one system; the bath of `refit-pipes` asks for 3 lights, 2 sockets, 2 switches and 21 m of cable once a board is written
+- Next step will use: scripts/eval-live.py, tasks `house-power` (new) and `refit-pipes`
+- Run: `cargo test -p bimowl-changes --test works electrician`
+- Decision: D-247
+- Open: cable that comes down is not counted; an import of ours does not read circuits back

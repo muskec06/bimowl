@@ -212,6 +212,13 @@ sum of each home and of all. The W/K of the rooms add up to those of `bimowl hea
 20 and outside, a balcony, terrace, loggia, veranda, porch or carport as outside. These are bimowl's own simple figures, not EN 12831: heated rooms lose nothing to each other,
 and nothing is added for a house that has cooled down. An engineer sizes the heating.
 ```
+rule room window min 0.09 for bath, wc     # m2 of window or door to the open air, or a shaft for air or a duct instead
+rule room extract min 40 for bath, kitchen # m3 an hour out of those without enough window
+```
+`bimowl air <model> [--json]` tells for each room of these uses whether it has a window (skylights count, a door to the hall does not), the nearest `shaft … for air`
+that opens its level and how far it is (`rule room shaft max 6000 for air`: one farther away is none), or a duct of the medium air that comes into it, and adds up the extract. W0598 names rooms with none of them. Without such a rule nothing is said:
+`rules tr` and `rules de` have one each (docs/RULES.md). What drives the air, its way and its noise are not looked at.
+```
 type piece R22 shape radiator size 1200x100 height 600 watts 1900   # W as its maker says for the water you have
 furnish living: R22 under south-1 as radiator, R22 on east as radiator-2
 ```

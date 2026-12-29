@@ -3,6 +3,16 @@
 version = 4
 
 [[package]]
+name = "bimowl-air"
+version = "0.1.0"
+dependencies = [
+ "bimowl-core",
+ "bimowl-geom",
+ "bimowl-homes",
+ "bimowl-services",
+]
+
+[[package]]
 name = "bimowl-brief"
 version = "0.1.0"
 dependencies = [
@@ -28,6 +38,7 @@ dependencies = [
 name = "bimowl-cli"
 version = "0.1.0"
 dependencies = [
+ "bimowl-air",
  "bimowl-brief",
  "bimowl-changes",
  "bimowl-core",

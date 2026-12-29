@@ -3,6 +3,7 @@
 //! The `bimowl` command. Commands are added phase by phase (docs/PROJECT.md §5).
 
 use bimowl_core::math::Exact;
+mod air;
 mod board;
 mod changes;
 mod circuits;
@@ -164,6 +165,9 @@ Commands:
   circuits <file|dir> [--json]
                      Per home which lights, sockets and machines hang on which
                      circuit of its board, and metres of cable. Found, not written; no design.
+  air <file|dir> [--json]
+                     Which rooms have a window to the open air, a shaft for air or a duct,
+                     and which have none, for the uses a `rule room window|extract` names.
   people <file|dir> [--json]
                      Persons per level, waits for the lifts, how far they walk.
   ways <file|dir> [--rooms] [--json]
@@ -763,6 +767,13 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
+        Some("air") => match positional(&args) {
+            Some(path) => air::run(path, args.iter().any(|a| a == "--json")),
+            None => {
+                eprintln!("bimowl air: missing <file|dir>\n  hint: bimowl air examples/villa");
+                ExitCode::from(2)
+            }
+        },
         Some("circuits") => match positional(&args) {
             Some(path) => circuits::run(path, args.iter().any(|a| a == "--json")),
             None => {
@@ -978,6 +989,7 @@ fn lints(
     v.extend(bimowl_points::warnings(p, g));
     v.extend(bimowl_heat::warnings(p, g, origins));
     v.extend(bimowl_power::warnings(p, g, origins));
+    v.extend(bimowl_air::warnings(p, &bimowl_air::rooms(p, g), origins));
     v.extend(bimowl_pipes::warnings(p, g, origins));
     // whether the runs fit is asked here; `clash` tells about everything else
     if p.elements.iter().any(|e| e.kind().is_run()) {
@@ -3569,7 +3581,10 @@ fn forms(asked: &[&str]) -> ExitCode {
             "radiator" | "radiators" | "heating" | "boiler" | "water" | "plumbing" | "pipes"
             | "pipe" | "waste" | "meter" => "heat",
             "points" | "finish" | "finishes" | "circuits" | "electricity" | "fuseboard"
-            | "socket" | "sockets" => "interiors",
+            | "socket" | "sockets" | "power" | "circuit" | "lights" | "cable" => "interiors",
+            "air" | "ventilation" | "extract" | "fan" | "shaft" | "shafts" | "duct" | "ducts" => {
+                "services"
+            }
             "roof" | "dormer" | "dormers" | "attic" | "gutter" | "drain" => "roofs",
             "furnish" | "piece" | "pieces" => "furniture",
             "stair" | "stairs" | "door" | "doors" => "rules",

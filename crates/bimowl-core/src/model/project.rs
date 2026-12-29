@@ -551,7 +551,16 @@ pub fn rule_measures(kind: Kind) -> &'static [&'static str] {
         ],
         Kind::Door => &["width", "height"],
         Kind::Railing => &["height"],
-        Kind::Space => &["area", "width", "way", "headroom", "temperature", "air"],
+        Kind::Space => &[
+            "area",
+            "width",
+            "way",
+            "headroom",
+            "temperature",
+            "air",
+            "window",
+            "extract",
+        ],
         Kind::Piece => &["front"],
         Kind::Lift => &[
             "width", "area", "door", "landing", "count", "interval", "peak",

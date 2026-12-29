@@ -1,0 +1,19 @@
+[package]
+name = "bimowl-air"
+description = "Air of the rooms of a bimowl model: which have a window, a shaft or a duct for it, and which have none. No external dependencies."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+bimowl-core = { path = "../bimowl-core" }
+bimowl-geom = { path = "../bimowl-geom" }
+bimowl-homes = { path = "../bimowl-homes" }
+bimowl-services = { path = "../bimowl-services" }
+
+[lints]
+workspace = true
