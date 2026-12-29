@@ -317,7 +317,7 @@ fn waste_goes_under_the_slab_to_the_next_shaft() {
     // no meter: waste alone
     assert!(
         all.iter()
-            .all(|n| n.medium == Medium::Waste && n.lost.is_empty())
+            .all(|n| [Medium::Waste, Medium::Stack].contains(&n.medium) && n.lost.is_empty())
     );
     assert!(all[0].source.label(&p).starts_with("shaft soil"));
     let fed: usize = all.iter().map(|n| n.fed.len()).sum();
@@ -343,13 +343,54 @@ fn waste_goes_under_the_slab_to_the_next_shaft() {
     assert!(deep >= 100.0);
     for x in &mine {
         assert!(x.type_name.starts_with("waste-"));
+        if x.medium == Medium::Stack {
+            continue;
+        }
         for [(a, za), (b, zb)] in &x.lines {
-            assert_eq!(*za, -deep - x.diameter / 2.0);
-            assert!(za == zb || (a == b && zb > za));
+            assert!(*za <= -deep - x.diameter / 2.0);
+            // it falls to the shaft, 20 mm on each metre
+            let long = (a.x - b.x).abs() + (a.y - b.y).abs();
+            assert!(a == b && zb > za || (zb - za - FALL * long).abs() < 1e-6);
         }
     }
+    // one stack for both levels, from under the lowest slab to over the roof
+    let stack = all.last().expect("a stack");
+    assert_eq!(
+        (stack.medium, stack.watts),
+        (
+            Medium::Stack,
+            all[..all.len() - 1].iter().map(|n| n.watts).sum()
+        )
+    );
+    let named: Vec<_> = stack
+        .risers
+        .iter()
+        .map(|r| (r.from.as_str(), r.to.as_str()))
+        .collect();
+    assert_eq!(named[0], ("L00", "L01"));
+    let last = stack.risers.last().unwrap();
+    assert_eq!((last.from.as_str(), last.height), ("L01", 3000.0 + OUT));
+    let named = |l: f64| Medium::Stack.name(Medium::Stack.size(l));
+    assert_eq!(
+        [9.0, 9.1, 65.0, 366.6].map(named),
+        ["75x1.9", "110x2.7", "160x3.9", "200x4.9"]
+    );
     let warned = warnings(&p, &g, &[]);
     assert!(warned.is_empty(), "{warned:?}");
+}
+
+#[test]
+fn a_stack_over_a_room_is_told() {
+    let src = format!(
+        "{TWO}shaft soil within B/1+(200,200) .. B/1+(500,500) levels L01..RF for drain\noverride L01\n  furnish living: basin on west\n"
+    );
+    let (p, g, _) = built(src);
+    let found: Vec<String> = warnings(&p, &g, &[])
+        .iter()
+        .map(ToString::to_string)
+        .collect();
+    let told = "W0593 the stack of shaft soil ends on L01 over L00/space/laundry";
+    assert!(found.iter().any(|w| w.contains(told)), "{found:?}");
 }
 
 #[test]

@@ -8,6 +8,7 @@
 //! not cover them. Cold and hot water go the same kind of way (`water.rs`), W0591.
 
 mod parts;
+mod stack;
 mod waste;
 mod water;
 mod way;
@@ -21,6 +22,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use way::{BESIDE, Floor};
 
 pub use parts::{HALF, Line, Part, bare, parts, parts_of};
+pub use stack::{OUT, STACK, STACKS};
 pub use waste::{FALL, Steep, UNITS, USUAL, WASTE, seen, steep};
 pub use water::{RUNS, TAPS, water, water_on};
 
@@ -76,6 +78,8 @@ pub enum Medium {
     Hot,
     /// One pipe with a fall, in units of all points behind it.
     Waste,
+    /// Upright in a shaft, for waste of all levels, and its vent over the roof.
+    Stack,
 }
 
 impl Medium {
@@ -85,6 +89,7 @@ impl Medium {
             Medium::Cold => "cold",
             Medium::Hot => "hot",
             Medium::Waste => "waste",
+            Medium::Stack => "stack",
         }
     }
 
@@ -93,6 +98,7 @@ impl Medium {
         match self {
             Medium::Heating => size(load),
             Medium::Waste => waste::size(load),
+            Medium::Stack => stack::size(load),
             _ => water::size(load),
         }
     }
@@ -101,6 +107,7 @@ impl Medium {
     pub fn sizes(self) -> &'static [(f64, f64)] {
         match self {
             Medium::Waste => &WASTE,
+            Medium::Stack => &STACK,
             _ => &SIZES,
         }
     }
@@ -121,7 +128,7 @@ impl Medium {
             Medium::Heating => BESIDE,
             Medium::Cold => 200.0,
             Medium::Hot => 260.0,
-            Medium::Waste => 150.0,
+            Medium::Waste | Medium::Stack => 150.0,
         }
     }
 }
@@ -199,7 +206,10 @@ pub struct OnLevel {
 pub struct Riser {
     pub at: Point2,
     pub from: String,
+    /// The same as `from` for the end of a vent.
     pub to: String,
+    /// How far under the lower level it begins.
+    pub low: Mm,
     pub height: Mm,
     pub watts: f64,
 }
@@ -404,6 +414,7 @@ fn net(p: &Project, g: &Geometry, of: &Of, on: &str, heaters: &Heaters) -> Net {
                     at: up,
                     from: level(w[0]),
                     to: level(w[1]),
+                    low: 0.0,
                     height: (p.levels[w[1]].elevation - p.levels[w[0]].elevation).abs(),
                     watts,
                 });
@@ -413,7 +424,7 @@ fn net(p: &Project, g: &Geometry, of: &Of, on: &str, heaters: &Heaters) -> Net {
     net
 }
 
-/// W0589, W0590, W0591, W0592
+/// W0589, W0590, W0591, W0592, W0593
 pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
     let mut out = Vec::new();
     // once for each type of floor
@@ -461,6 +472,16 @@ pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Ve
                 None => "a shaft `for drain` nearer to it".to_string(),
             };
             out.push(Diagnostic::warning(file, line, col, "W0592", msg).with_hint(&hint));
+        }
+        if let Some((over, i)) = stack::ends(p, g, &n) {
+            let (file, line, col) = origins.get(i).cloned().unwrap_or_default();
+            let msg = format!(
+                "the stack of {} ends on {over} over {}",
+                n.source.label(p),
+                p.elements[i].id()
+            );
+            let hint = "`levels` of the shaft down to the lowest one, or another shaft `for drain` under it";
+            out.push(Diagnostic::warning(file, line, col, "W0593", msg).with_hint(hint));
         }
         let Some(i) = n.lost.first() else { continue };
         let (file, line, col) = origins.get(*i).cloned().unwrap_or_default();

@@ -25,7 +25,7 @@ pub(crate) fn layer(m: Medium) -> &'static str {
         Medium::Heating => FLOW,
         Medium::Cold => COLD,
         Medium::Hot => HOT,
-        Medium::Waste => WASTE,
+        Medium::Waste | Medium::Stack => WASTE,
     }
 }
 
@@ -99,11 +99,19 @@ pub(crate) fn draw(p: &Project, g: &Geometry, level: &str, n: f64, d: &mut Drawi
             Medium::Heating => &[(FLOW, -HALF), (RETURN, HALF)],
             Medium::Cold => &[(COLD, -3.0 * HALF)],
             Medium::Hot => &[(HOT, 3.0 * HALF)],
-            Medium::Waste => &[(WASTE, 0.0)],
+            Medium::Waste | Medium::Stack => &[(WASTE, 0.0)],
         };
         for (layer, x) in both {
             let c = Point2::new(r.at.x + x, r.at.y);
-            d.push(layer, None, Shape::Circle(c, HALF * 0.8));
+            // a stack is as wide as it is
+            let wide = match net.medium {
+                Medium::Stack => {
+                    let all = net.medium.sizes();
+                    all[net.medium.size(r.watts).min(all.len() - 1)].0 / 2.0
+                }
+                _ => HALF * 0.8,
+            };
+            d.push(layer, None, Shape::Circle(c, wide));
         }
         let kw = say::decimal(&p.language, format!("{:.1}", r.watts / 1000.0));
         let size = net.medium.name(net.medium.size(r.watts));

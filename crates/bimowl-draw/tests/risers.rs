@@ -3,7 +3,7 @@
 //! Riser diagrams say what `bimowl heat --pipes` says.
 
 use bimowl_core::model::Project;
-use bimowl_core::resolve::{FsLoader, load_sources};
+use bimowl_core::resolve::{FsLoader, MemLoader, load_sources};
 use bimowl_draw::{Drawing, Paper, Shape, labels, risers};
 use std::collections::BTreeMap;
 
@@ -39,11 +39,13 @@ fn told(d: &Drawing, times: f64, sums: &mut BTreeMap<(String, String), (f64, f64
     }
 }
 
-fn same(p: &Project, sums: &BTreeMap<(String, String), (f64, f64)>) {
+fn same(p: &Project, sums: &BTreeMap<(String, String), (f64, f64)>, but: &str) {
     let g = bimowl_geom::build(p);
     let mut real: BTreeMap<(String, String), f64> = BTreeMap::new();
-    let nets = bimowl_pipes::nets(p, &g);
-    for n in nets.iter().chain(&bimowl_pipes::water(p, &g)) {
+    let (nets, water) = (bimowl_pipes::nets(p, &g), bimowl_pipes::water(p, &g));
+    // stacks are told once, at their foot
+    let all = nets.iter().chain(&water);
+    for n in all.filter(|n| ![but, "stack"].contains(&n.medium.word())) {
         let layer = match n.medium.word() {
             "heating" => "M-HOTW-SUPP",
             "cold" => "P-DOMW-COLD",
@@ -81,7 +83,14 @@ fn the_villa_from_its_boiler_to_the_last_tap() {
         told(d, 1.0, &mut sums);
         assert_eq!(labels::collisions(d), Vec::<String>::new(), "{name}");
     }
-    same(&p, &sums);
+    same(&p, &sums, "");
+    for t in [
+        "110x2.7 · 7.1 m · 8.2 DU",
+        "110x2.7 · 6.7 m · 3.1 DU",
+        "vent",
+    ] {
+        assert!(texts(&all[2].1).contains(&t), "{t}");
+    }
     // every radiator with its own watts, not with those of the ones behind it
     let watts: f64 = texts(&all[0].1)
         .iter()
@@ -92,14 +101,30 @@ fn the_villa_from_its_boiler_to_the_last_tap() {
     assert_eq!(watts, nets[0].watts);
 }
 
+/// flats-40 with stacks for waste: a shaft for each two homes, in the corner of a bath.
+fn tower() -> Project {
+    let mut src = include_str!("../../../tests/fixtures/flats-40/main.bimowl").to_string();
+    for (n, at) in [
+        (1, "C/2+(-450,-450) .. C/2+(-150,-150)"),
+        (3, "G/2+(-450,-450) .. G/2+(-150,-150)"),
+        (5, "C/3+(-450,150) .. C/3+(-150,450)"),
+        (7, "G/3+(-450,150) .. G/3+(-150,450)"),
+    ] {
+        src += &format!("shaft wet-{n} within {at} levels B01..L39 for drain\n");
+    }
+    let of = MemLoader([("m.bimowl".to_string(), src)].into());
+    load_sources("m.bimowl", &of).project.expect("resolves")
+}
+
 /// Forty storeys on two sheets: those alike are drawn once.
 #[test]
 fn a_tower_of_flats() {
-    let p = load("tests/fixtures/flats-40");
+    let p = tower();
     let g = bimowl_geom::build(&p);
     let all = risers::sheets(&p, &g, &Paper::default());
     let mut sums = BTreeMap::new();
     let mut levels = 0.0;
+    let (waste, all): (Vec<_>, Vec<_>) = all.into_iter().partition(|s| s.0.starts_with("waste"));
     for (name, d) in &all {
         let of = |t: &&str| {
             let (a, b) = t.strip_prefix('L')?.split_once("..L")?;
@@ -112,7 +137,13 @@ fn a_tower_of_flats() {
         assert_eq!(labels::collisions(d), Vec::<String>::new(), "{name}");
     }
     assert_eq!((all.len(), levels), (2, 39.0));
-    same(&p, &sums);
+    same(&p, &sums, "waste");
+    let waste: Vec<&Drawing> = waste.iter().map(|s| &s.1).collect();
+    assert_eq!(waste.len(), 2);
+    for d in waste {
+        assert_eq!(labels::collisions(d), Vec::<String>::new());
+        assert!(texts(d).contains(&"200x4.9 · 129.5 m · 366.6 DU"));
+    }
 }
 
 #[test]

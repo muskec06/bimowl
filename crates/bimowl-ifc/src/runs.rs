@@ -168,6 +168,24 @@ impl Ifc<'_> {
         self.st.add("IFCPRODUCTDEFINITIONSHAPE", &args)
     }
 
+    /// A cylinder from one point to another that is not over it.
+    fn falling(&mut self, a: (Point2, f64), b: (Point2, f64), diameter: f64) -> Ref {
+        let way = [b.0.x - a.0.x, b.0.y - a.0.y, b.1 - a.1];
+        let long = way[0].hypotenuse(way[1]).hypotenuse(way[2]);
+        let radius = diameter / 2.0;
+        let center = Point2::new(0.0, 0.0);
+        let round = self.profile(&Profile::Circle { center, radius }, &[]);
+        let o = self.point3(a.0.x, a.0.y, a.1);
+        let along = self
+            .st
+            .add("IFCDIRECTION", &list(way.map(|x| real(x / long))));
+        let up = self.up();
+        let at = format!("{o},{along},{up}");
+        let at = self.st.add("IFCAXIS2PLACEMENT3D", &at);
+        let args = format!("{round},{at},{up},{}", real(long));
+        self.st.add("IFCEXTRUDEDAREASOLID", &args)
+    }
+
     /// A level cylinder in the middle of the box whose plan is `q`; its first side runs along.
     fn tube(&mut self, q: &[Point2], z: f64, diameter: f64) -> Ref {
         let from = Point2::new((q[0].x + q[3].x) / 2.0, (q[0].y + q[3].y) / 2.0);
@@ -280,7 +298,9 @@ impl Ifc<'_> {
                 let ends = [(a, za), (b, zb)].map(|(q, z)| self.point3(q.x, q.y, *z));
                 axes.push(self.st.add("IFCPOLYLINE", &list(ends)));
                 let r = x.diameter / 2.0;
-                bodies.push(if za == zb {
+                bodies.push(if a != b && za != zb {
+                    self.falling((*a, *za), (*b, *zb), 2.0 * r)
+                } else if za == zb {
                     let (dx, dy) = (b.x - a.x, b.y - a.y);
                     let long = dx.hypotenuse(dy).max(1e-9);
                     let (nx, ny) = (-dy / long * r, dx / long * r);
@@ -358,7 +378,7 @@ impl Ifc<'_> {
                 Medium::Heating => ".HEATING.",
                 Medium::Cold => ".DOMESTICCOLDWATER.",
                 Medium::Hot => ".DOMESTICHOTWATER.",
-                Medium::Waste => ".WASTEWATER.",
+                Medium::Waste | Medium::Stack => ".WASTEWATER.",
             };
             self.serve((medium.word(), &word), sort, of);
         }

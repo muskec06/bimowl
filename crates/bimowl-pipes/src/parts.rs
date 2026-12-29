@@ -3,7 +3,7 @@
 //! The pipes as parts one can order: flow and return of one size on a level, each with its lines.
 //! IFC, takeoff and cost have the same parts, so their metres are the same.
 
-use crate::{Branch, Leg, Medium, Net, SIZES, Source, nets, water};
+use crate::{Branch, FALL, Leg, Medium, Net, SIZES, Source, nets, water};
 use bimowl_core::model::{ElementId, Kind, Mm, Point2, Project};
 use bimowl_geom::Geometry;
 use std::collections::BTreeMap;
@@ -120,7 +120,11 @@ fn of(p: &Project, n: &Net) -> Vec<Part> {
             level: level.to_string(),
             medium: n.medium,
             source: n.source.clone(),
-            type_name: format!("{}-{d}x{wall}", n.medium.word()),
+            type_name: match n.medium {
+                // the same pipe, upright
+                Medium::Stack => format!("waste-{d}x{wall}"),
+                m => format!("{}-{d}x{wall}", m.word()),
+            },
             diameter: d,
             back,
             lines: Vec::new(),
@@ -130,7 +134,8 @@ fn of(p: &Project, n: &Net) -> Vec<Part> {
     let mut out = Vec::new();
     for l in &n.levels {
         let mut all: BTreeMap<(bool, usize), Part> = BTreeMap::new();
-        for b in &l.branches {
+        let (far, most) = l.far();
+        for (b, far) in l.branches.iter().zip(far) {
             for back in both.iter().copied() {
                 let line = match n.medium {
                     Medium::Heating => b.line(back),
@@ -140,14 +145,24 @@ fn of(p: &Project, n: &Net) -> Vec<Part> {
                     let k = n.medium.size(leg.watts).min(largest);
                     let part = all.entry((back, k));
                     let part = part.or_insert_with(|| new(&l.level, k, back, ""));
-                    let z = match n.medium {
-                        Medium::Waste => -l.depth - part.diameter / 2.0,
-                        _ => -COVER - part.diameter / 2.0,
+                    let r = part.diameter / 2.0;
+                    let z = |i: usize| match n.medium {
+                        // it falls to the shaft
+                        Medium::Waste => -l.depth - r - FALL * (most - far[i]),
+                        _ => -COVER - r,
                     };
-                    part.lines.push([(w[0], z), (w[1], z)]);
+                    part.lines.push([(w[0], z(i)), (w[1], z(i + 1))]);
                     part.length += leg.length();
                     if b.up > 0.0 && i + 1 == b.legs.len() {
-                        part.lines.push([(w[1], z), (w[1], b.up - l.depth)]);
+                        let (z, over) = (
+                            z(i + 1),
+                            if n.medium == Medium::Waste {
+                                r
+                            } else {
+                                COVER + r
+                            },
+                        );
+                        part.lines.push([(w[1], z), (w[1], z + over + b.up)]);
                         part.length += b.up;
                     }
                 }
@@ -157,9 +172,9 @@ fn of(p: &Project, n: &Net) -> Vec<Part> {
     }
     for r in &n.risers {
         let z = |name: &str| p.level(name).map_or(0.0, |l| l.elevation);
-        let (low, high) = match z(&r.from) < z(&r.to) {
-            true => (&r.from, &r.to),
-            false => (&r.to, &r.from),
+        let low = match z(&r.from) <= z(&r.to) {
+            true => &r.from,
+            false => &r.to,
         };
         for back in both.iter().copied() {
             let mut part = new(low, n.medium.size(r.watts), back, "riser-");
@@ -175,10 +190,10 @@ fn of(p: &Project, n: &Net) -> Vec<Part> {
                 Medium::Cold => -3.0 * HALF,
                 Medium::Hot => 3.0 * HALF,
                 // each level has its own way into the shaft
-                Medium::Waste => 0.0,
+                Medium::Waste | Medium::Stack => 0.0,
             };
             let at = Point2::new(r.at.x + x, r.at.y);
-            part.lines.push([(at, 0.0), (at, z(high) - z(low))]);
+            part.lines.push([(at, -r.low), (at, r.height - r.low)]);
             part.length = r.height;
             out.push(part);
         }

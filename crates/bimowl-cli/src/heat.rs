@@ -327,7 +327,9 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
             let lost = n.lost.iter().map(|i| format!("\"{}\"", id(*i)));
             let (from, load, to) = match n.medium {
                 Medium::Heating => ("boiler", format!("\"watts\":{:.0}", n.watts), "radiators"),
-                Medium::Waste => ("to", format!("\"units\":{:.1}", n.watts), "points"),
+                Medium::Waste | Medium::Stack => {
+                    ("to", format!("\"units\":{:.1}", n.watts), "points")
+                }
                 _ => ("from", format!("\"l/s\":{:.2}", n.watts), "taps"),
             };
             format!(
@@ -356,10 +358,21 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
     const SHOWN: usize = 12;
     for n in all.iter().take(SHOWN) {
         let from = n.source.label(p);
+        if n.medium == Medium::Stack {
+            let load = n.risers.iter().map(|r| r.watts).fold(0.0, f64::max);
+            let tall = n.risers.iter().map(|r| r.height).sum::<f64>() / 1000.0;
+            println!(
+                "stack in {from}: {}, {:.1} units, {tall:.1} m with its vent, from {}",
+                n.medium.name(n.medium.size(load)),
+                n.watts,
+                n.risers.first().map_or("", |r| &r.from)
+            );
+            continue;
+        }
         let many = if n.fed.len() == 1 { "" } else { "s" };
         let what = match n.medium {
             Medium::Heating => "radiator",
-            Medium::Waste => "point",
+            Medium::Waste | Medium::Stack => "point",
             _ => "tap",
         };
         let count = format!("{} {what}{many}", n.fed.len());
@@ -451,8 +464,9 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
     }
     if all.iter().any(|n| n.medium == Medium::Waste) {
         println!(
-            "note: waste hangs under the slab, not in its layers, and falls {:.0} mm on a metre; the stack in the shaft and vents are not in it",
-            FALL * 1000.0
+            "note: waste hangs under the slab, not in its layers, and falls {:.0} mm on a metre; a stack has one size from its foot to {:.0} mm over the roof, its own vent; sizes as handbooks quote EN 12056-2",
+            FALL * 1000.0,
+            bimowl_pipes::OUT
         );
     }
     if all

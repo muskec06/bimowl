@@ -61,11 +61,14 @@ pub(crate) fn waste(p: &Project, g: &Geometry, only: Option<&str>) -> Vec<Net> {
         }
     }
     let mut each: BTreeMap<(Option<usize>, usize), Vec<&Tap>> = BTreeMap::new();
+    // a stack takes them from all levels
+    let mut down: BTreeMap<usize, Vec<&Tap>> = BTreeMap::new();
     for t in &taps {
-        if only.is_some_and(|l| l != p.levels[t.level].name) {
+        let Some(k) = nearest(p, &shafts, t) else {
             continue;
-        }
-        if let Some(k) = nearest(p, &shafts, t) {
+        };
+        down.entry(k).or_default().push(t);
+        if only.is_none_or(|l| l == p.levels[t.level].name) {
             each.entry((t.home, k)).or_default().push(t);
         }
     }
@@ -76,12 +79,19 @@ pub(crate) fn waste(p: &Project, g: &Geometry, only: Option<&str>) -> Vec<Net> {
         let mut n = by_level(p, g, Medium::Waste, (source, root), &taps, &mut known);
         for l in &mut n.levels {
             l.depth = depth(p, &l.level);
-            // down through the slab
-            l.branches.iter_mut().for_each(|b| b.up += l.depth);
+            // down through the slab, and the farther the pipe has come the deeper
+            let (far, most) = l.far();
+            for (b, far) in l.branches.iter_mut().zip(far) {
+                let end = far.last().copied().unwrap_or_default();
+                b.up += l.depth + FALL * (most - end);
+            }
         }
         n
     });
-    nets.collect()
+    let mut nets: Vec<Net> = nets.collect();
+    let stacks = down.into_iter();
+    nets.extend(stacks.filter_map(|(k, t)| crate::stack::stack(p, g, k, &t, |l| depth(p, l))));
+    nets
 }
 
 /// A fall that does not fit: level, the point farthest from the shaft, how far that is, what the

@@ -247,9 +247,10 @@ shaft soil within bath.nw+(150,-450) .. bath.nw+(450,-150) levels L00..L01 for d
 Waste goes from every point for it (see Points) to the next `shaft … for drain` (or `waste`) that opens the level: under the slab, the shortest way square to
 the axes, through walls and never through a column. Without such a shaft no pipes for waste are laid. Sizes by the units behind a pipe (toilet 2.0, basin 0.5,
 shower 0.6, others 0.8; handbook values from EN 12056-2, the standard was not read): 50 up to 1.5, 75 up to 1.9, 110 from one toilet up to 25, then 160.
-It falls 20 mm on a metre. W0592: pipe and fall need more than there is between the slab and the ceiling of the rooms below: the `drop` of their
-`finish … ceiling`, 400 mm where none is written; under the lowest level nothing is asked. In plan (brown), `heat --pipes`, takeoff (`waste-110x2.7`) and IFC; IFC has them level under the
-slab, and the holes of a shaft say which one they are of, so that an import finds the same pipes again. The stack itself, vents and beams in the way are not looked at.
+It falls 20 mm on a metre. In each such shaft one stack goes from its lowest level (`levels B01..`: down to where it may leave the house) to 500 mm over the
+roof, its own vent, in one size: 75 up to 9 units and no toilet, 110 up to 64, 160 up to 361, 200 up to 1024 (what 1.5, 4, 9.5 and 16 l/s are for homes, as handbooks have it from
+the same standard). Over the shaft it goes on through the rooms there. W0593: a stack ends over a room. W0592: pipe and fall need more than there is between the slab and the ceiling of the rooms below: the `drop` of their
+`finish … ceiling`, 400 mm where none is written; under the lowest level nothing is asked. In plan (brown), `heat --pipes`, takeoff (`waste-110x2.7`) and IFC, there with their fall; the holes of a shaft say which one they are of, so that an import finds the same pipes again. Beams in the way and the drain in the ground are not looked at.
 
 ## Homes
 ```
@@ -870,7 +871,7 @@ Meaning of the clauses:
   which side the hinges of a single door are on is not said. `--csv`: the rows, one for each type and one for each room. `--all` has the lists too.
 - `draw --risers` draws heating, water and waste each from its source to the last piece, storey by storey: which pipe parts where, the size and
   the length of every piece, what each radiator gives and each tap takes. Not to scale; levels that are alike are drawn once (`L01..L26`), the sums below are those of
-  `heat --pipes` and count each. Lengths for heating are those of the flow alone. What runs up in a shaft has no size. `--all` has them too, numbered from 901.
+  `heat --pipes` and count each. Lengths for heating are those of the flow alone. Waste stacks are told at their foot (size, length, units); what else runs up in a shaft has no size. `--all` has them too, numbered from 901.
 - `draw --room kitchen` (or `L00/bath`, `flat-1.bath`; a name or a use, all rooms it fits) draws a room at 1:20 or 1:25: its plan with a mark for each
   wall, and each wall from inside with what stands at it, doors, windows, skirting and tiles, with sizes in both directions. The plan has rows of sizes for what
   stands at the walls and how deep it is, for doors and windows, and for the room; no sizes of chairs, rugs, plants, lamps and curtains. What is too much for one sheet goes on

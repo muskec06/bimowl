@@ -247,6 +247,7 @@ stops nothing.
 | W0590 | a floor without a layer on top that covers the pipes of a boiler or a water meter |
 | W0591 | a tap no way leads to for cold or hot water, or a point for waste |
 | W0592 | a waste pipe whose fall does not fit between slab and ceiling |
+| W0593 | a stack for waste whose shaft ends over a room |
 | C0001 | two solids overlap |
 
 What the limits are and where they come from: docs/LANGUAGE.md, under Diagnostics and Furniture.

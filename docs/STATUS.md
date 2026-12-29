@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-25/03-stacks-and-vents.md
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-29-phase-24-phase-end.md
+**Next step:** phase-25/04-pipes-in-pictures.md
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-29-phase-25-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24
 
 ## Phases
@@ -46,12 +46,20 @@ Rules: CLAUDE.md → "Session routine".
 | [01a-what-the-runs-met](steps/phase-25/01a-what-the-runs-met.md) | done | 5202355 |
 | [01b-doors-and-furniture](steps/phase-25/01b-doors-and-furniture.md) | done | 5202355 |
 | [02-riser-diagrams](steps/phase-25/02-riser-diagrams.md) | done | eca299d |
-| [03-stacks-and-vents](steps/phase-25/03-stacks-and-vents.md) | pending | |
+| [03-stacks-and-vents](steps/phase-25/03-stacks-and-vents.md) | done | HASH253 |
 | [04-pipes-in-pictures](steps/phase-25/04-pipes-in-pictures.md) | pending | |
 | [05-finishes-from-ifc](steps/phase-25/05-finishes-from-ifc.md) | pending | |
 | [06-phase-end](steps/phase-25/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-25/03-stacks-and-vents — done (HASH253)
+- What exists: bimowl-pipes stack.rs (`stack`, `ends`, `OnLevel::far`), `Medium::Stack`, `Riser::low`; one `Net` for each shaft `for drain`, from its lowest level to 500 mm over the roof; W0593; `falling` in bimowl-ifc runs.rs; size, height and units at the foot of the waste diagram, vent on top.
+- Waste legs fall 20 mm on a metre in parts and IFC; `b.up` of a branch is that much longer.
+- Next step will use: `bimowl_pipes::parts` (`Part { id, level, medium, diameter, lines }`), `glb::write_built`, `Tree::group`.
+- Run: `cargo test -p bimowl-pipes`; `bimowl heat examples/villa --pipes`
+- Decision: D-232.
+- Open: a tower of `flats-40` with stacks is only in crates/bimowl-draw/tests/risers.rs, its shafts would take the model over 150 lines; no offsets of a stack; upright pipes in shafts for water and heating keep their sizes by load.
 
 ### phase-25/02-riser-diagrams — done (eca299d)
 - What exists: bimowl-draw `risers::sheets` (heating, water, waste; `Tree` of a level, `Column` for each source, alike levels once), `draw … --risers`, sheets 901 … in `--all`, `Drawing::free` for sheets without a scale.
@@ -66,12 +74,6 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: `Net`, `Riser`, `OnLevel` (bimowl-pipes), `Drawing`, `View` and `set.rs` (bimowl-draw).
 - Run: `cargo test -p bimowl-cli --test snags one_table`
 - Open: the riser of 160 without a lift inside a home: the regulation was not looked up.
-
-### phase-25/01a-what-the-runs-met — done (5202355)
-- What exists: cli options.rs (`unknown`: options the help of a command does not name are errors), `forms water|pipes|plumbing|waste`, `bimowl_pipes::seen` (waste seen in a room below), W0104 names the place in the wall where a bay ends, a door `in <wall>` has the name of its wall.
-- Next step will use: `swings`, `Trial` (bimowl-lint usable), cli furnish.rs.
-- Run: `cargo test -p bimowl-cli --test words`
-- Open: `sill` of a window type in a dormer is not used; the forms say so now, no check does.
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

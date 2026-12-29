@@ -40,7 +40,7 @@ pub(crate) struct Tap {
     who: usize,
     at: Point2,
     z: f64,
-    load: f64,
+    pub(crate) load: f64,
     pub(crate) home: Option<usize>,
     pub(crate) level: usize,
 }

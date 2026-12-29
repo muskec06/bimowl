@@ -25,7 +25,7 @@ const DROP: Mm = 10.0;
 const OVER: Mm = 9.0;
 const UNDER: Mm = 10.0;
 /// Free under the lowest pipe of a source.
-const LOW: Mm = 8.0;
+const LOW: Mm = 11.0;
 /// For the names of the levels, and between two sources.
 const LEFT: Mm = 30.0;
 const GAP: Mm = 10.0;
@@ -208,7 +208,7 @@ impl Pen<'_> {
         }
         let load = match self.medium {
             Medium::Heating => format!("{load:.0} W"),
-            Medium::Waste => format!("{load:.1} DU"),
+            Medium::Waste | Medium::Stack => format!("{load:.1} DU"),
             _ => format!("{load:.2} l/s"),
         };
         let load = say::decimal(&p.language, load);
@@ -242,7 +242,7 @@ impl Pen<'_> {
                 ]),
                 3.0,
             ),
-            Medium::Waste => (
+            Medium::Waste | Medium::Stack => (
                 ring(&[(x, top), (x + 1.6, top + 2.0), (x - 1.6, top + 2.0)]),
                 2.0,
             ),
@@ -330,6 +330,8 @@ struct Column<'a> {
     /// The shaft that runs through its levels.
     shaft: Option<usize>,
     nets: Vec<&'a Net>,
+    /// The pipe for waste in that shaft.
+    stack: Option<&'a Net>,
     /// Whether to say whose pipes these are.
     homes: bool,
 }
@@ -339,11 +341,12 @@ fn columns<'a>(p: &Project, nets: &[&'a Net]) -> Vec<Column<'a>> {
         Source::Shaft(_, h) | Source::Run(_, h) => h.clone(),
         Source::Piece(_) => None,
     };
-    let homes: std::collections::BTreeSet<_> = nets.iter().map(home).collect();
+    let hang = nets.iter().filter(|n| n.medium != Medium::Stack);
+    let homes: std::collections::BTreeSet<_> = hang.map(home).collect();
     let homes = homes.len() > 1;
     let mut keys: Vec<String> = Vec::new();
     let mut out: Vec<Column> = Vec::new();
-    for n in nets {
+    for n in nets.iter().filter(|n| n.medium != Medium::Stack) {
         let (key, source, shaft) = match &n.source {
             Source::Shaft(k, _) => {
                 let word = say::name(p, &p.shafts[*k].name);
@@ -372,10 +375,18 @@ fn columns<'a>(p: &Project, nets: &[&'a Net]) -> Vec<Column<'a>> {
                     source,
                     shaft,
                     nets: vec![n],
+                    stack: None,
                     homes,
                 });
             }
         }
+    }
+    for c in out.iter_mut().filter(|c| c.medium() == Medium::Waste) {
+        let its = |n: &&&'a Net| match n.source {
+            Source::Shaft(k, _) => n.medium == Medium::Stack && c.shaft == Some(k),
+            _ => false,
+        };
+        c.stack = nets.iter().find(its).copied();
     }
     out
 }
@@ -456,7 +467,7 @@ impl Column<'_> {
             pen.text("A-ANNO", (0.0, main), self.source.clone());
             let sum = match n.medium {
                 Medium::Heating => format!("{:.1} kW", n.watts / 1000.0),
-                Medium::Waste => format!("{:.1} DU", n.watts),
+                Medium::Waste | Medium::Stack => format!("{:.1} DU", n.watts),
                 _ => format!("{:.2} l/s", n.watts),
             };
             let sum = say::decimal(&p.language, sum);
@@ -504,7 +515,7 @@ type Page = (Vec<usize>, Vec<Row>);
 pub fn sheets(p: &Project, g: &Geometry, largest: &Paper) -> Vec<(String, Drawing)> {
     let mut all = bimowl_pipes::nets(p, g);
     all.extend(bimowl_pipes::water(p, g));
-    all.retain(|n| !n.levels.is_empty());
+    all.retain(|n| !n.levels.is_empty() || n.medium == Medium::Stack);
     let systems: [(&str, &str, &[Medium]); 3] = [
         ("heating", "{0} riser diagram: heating", &[Medium::Heating]),
         (
@@ -512,7 +523,11 @@ pub fn sheets(p: &Project, g: &Geometry, largest: &Paper) -> Vec<(String, Drawin
             "{0} riser diagram: water",
             &[Medium::Cold, Medium::Hot],
         ),
-        ("waste", "{0} riser diagram: waste water", &[Medium::Waste]),
+        (
+            "waste",
+            "{0} riser diagram: waste water",
+            &[Medium::Waste, Medium::Stack],
+        ),
     ];
     let mut out = Vec::new();
     for (name, title, media) in systems {
@@ -556,7 +571,8 @@ fn system(p: &Project, title: &str, nets: &[&Net], largest: &Paper) -> Vec<Drawi
                 g.push(i);
             }
         }
-        let below = LINE * 1.4 * (notes.len() + 1) as f64;
+        // with room for a vent on top
+        let below = LINE * 1.4 * (notes.len() + 1) as f64 + 8.0;
         let mut pages = Vec::new();
         for of in groups {
             let some: Vec<&Column> = of.iter().map(|i| &columns[*i]).collect();
@@ -593,7 +609,9 @@ fn system(p: &Project, title: &str, nets: &[&Net], largest: &Paper) -> Vec<Drawi
 fn height(p: &Project, all: &[&Column], level: usize) -> (Mm, Mm) {
     let mut most = (BARE, 0.0f64);
     for c in all {
-        let (mut over, mut under) = (0.0, 0.0f64);
+        // a stack may end there
+        let foot = if c.stack.is_some() { LOW } else { 0.0 };
+        let (mut over, mut under) = (0.0, foot);
         for n in c.on(p, &p.levels[level].name) {
             let low = (LOW - n.main).max(0.0);
             // the next home stands on the one before it
@@ -671,10 +689,12 @@ fn notes(p: &Project, nets: &[&Net]) -> Vec<String> {
             Medium::Cold => "cold water",
             Medium::Hot => "hot water",
             Medium::Waste => "waste water",
+            Medium::Stack => "stacks and vents",
         };
+        let of_size = |k: usize| m.name(k);
         let all = of.iter().map(|(k, m)| {
             let m1 = say::decimal(l, format!("{m:.1}"));
-            m1 + " m " + &self::name(nets, *k)
+            m1 + " m " + &of_size(*k)
         });
         let all: Vec<String> = all.collect();
         out.push(format!("{}: {}", say::word(l, word), all.join("; ")));
@@ -687,11 +707,6 @@ fn notes(p: &Project, nets: &[&Net]) -> Vec<String> {
         .into(),
     );
     out
-}
-
-fn name(nets: &[&Net], size: usize) -> String {
-    let m = nets.first().map_or(Medium::Cold, |n| n.medium);
-    m.name(size)
 }
 
 fn page(
@@ -764,6 +779,7 @@ fn column(p: &Project, c: &Column, x: Mm, rows: &[Row], floors: &[Mm], d: &mut D
     let on: Vec<Vec<Picture>> = rows.iter().map(|r| c.on(p, &p.levels[r[0]].name)).collect();
     let up = on.iter().flatten().map(|n| n.up).fold(0.0, Mm::max);
     let mut joins: Vec<Option<(Mm, Mm)>> = Vec::new();
+    let mut top = 0.0;
     for (all, floor) in on.iter().zip(floors) {
         let mut y = *floor;
         let mut join: Option<(Mm, Mm)> = None;
@@ -780,6 +796,7 @@ fn column(p: &Project, c: &Column, x: Mm, rows: &[Row], floors: &[Mm], d: &mut D
             y += n.high;
         }
         joins.push(join);
+        top = y.max(top);
     }
     let shaft = |r: &Row| {
         let of = c.shaft.map(|k| &p.shafts[k].levels);
@@ -811,6 +828,28 @@ fn column(p: &Project, c: &Column, x: Mm, rows: &[Row], floors: &[Mm], d: &mut D
         let beside = if waste { low - 1.5 } else { low + 1.8 };
         let s = Shape::Text(at((from(x + 4.0, &t), beside)), 100.0 * TALL, t);
         d.push("A-ANNO", None, s);
+        if let Some(n) = c.stack {
+            let load = n.risers.iter().map(|r| r.watts).fold(0.0, f64::max);
+            let tall = n.risers.iter().map(|r| r.height).sum::<f64>() / 1000.0;
+            let size = n.medium.name(n.medium.size(load));
+            let t = format!("{size} · {tall:.1} m · {:.1} DU", n.watts);
+            let t = say::decimal(&p.language, t);
+            let s = Shape::Text(at((from(x + 4.0, &t), beside - LINE)), 100.0 * TALL, t);
+            d.push("A-ANNO", None, s);
+            // over the roof, if nothing hangs at it above this sheet
+            let last = rows.last().and_then(|r| r.last()).copied().unwrap_or(0);
+            let above = |l: &OnLevel| p.levels[last + 1..].iter().any(|x| x.name == l.level);
+            if !c.nets.iter().flat_map(|n| &n.levels).any(above) {
+                line(d, high, top + 4.0);
+                for side in [-1.0, 1.0] {
+                    let s = Shape::Line(at((x, top + 4.0)), at((x + side, top + 5.5)));
+                    d.push(layer, None, s);
+                }
+                let t = say::word(&p.language, "vent");
+                let s = Shape::Text(at((from(x + 4.0, t), top + 4.0)), 100.0 * TALL, t.into());
+                d.push("A-ANNO", None, s);
+            }
+        }
     }
     // the risers of a boiler with their sizes
     let runs = c.nets.iter().any(|n| !n.risers.is_empty());

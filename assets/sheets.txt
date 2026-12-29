@@ -75,6 +75,8 @@ data | veri | Daten
 # riser diagrams
 flow and return together | gidiş ve dönüş birlikte | Vor- und Rücklauf zusammen
 waste water | pis su | Abwasser
+stacks and vents | kolonlar ve havalandırmaları | Fallleitungen mit Lüftung
+vent | havalık | Lüftung
 from below | aşağıdan | von unten
 to below | aşağıya | nach unten
 Not to scale. Levels that are alike are drawn once; the sums count each of them. | Ölçeksizdir. Birbirinin aynı katlar bir kez çizilmiştir; toplamlar her birini sayar. | Nicht maßstäblich. Gleiche Geschosse sind einmal gezeichnet; die Summen zählen jedes.
