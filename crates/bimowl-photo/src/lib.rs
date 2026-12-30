@@ -7,6 +7,10 @@
 //! Read up in the format pages of the Photometric Toolbox (docs.agi32.com), the DIAL support page on
 //! EULUMDAT (evo.support-en.dial.de) and the description of IES files in the help of AutoCAD (help.autodesk.com).
 
+mod curve;
+
+pub use curve::svg;
+
 mod eulumdat;
 mod ies;
 #[cfg(test)]
@@ -67,6 +71,18 @@ pub struct Opening {
     pub long: f64,
     pub wide: f64,
     pub high: f64,
+}
+
+impl Opening {
+    /// m² of it from straight below and from the side, that as the mean of all sides.
+    pub fn seen(&self) -> [f64; 2] {
+        let round = std::f64::consts::PI / 4.0;
+        let (under, side) = match self.wide > 0.0 {
+            true => (self.long * self.wide, (self.long + self.wide) / 2.0),
+            false => (round * self.long * self.long, self.long),
+        };
+        [under / 1e6, side * self.high / 1e6]
+    }
 }
 
 /// The light of a lamp in all directions.

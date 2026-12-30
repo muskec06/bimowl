@@ -2,10 +2,11 @@
 // Copyright (C) 2026 Mustafa Keceli
 //! How bright it is from place to place: a net of points at the height of a table, the light that comes
 //! straight from each lamp by its candela, and what ceiling, walls and floor throw back to one another.
-//! As in [`bimowl_light`] the floor lies at the height of the table; no furniture, daylight or glare.
+//! As in [`bimowl_light`] the floor lies at the height of the table; no furniture or daylight.
 
 mod back;
 mod curves;
+mod glare;
 mod room;
 
 pub use back::{Closed, Lamp, Shine, Spot};
@@ -30,6 +31,9 @@ pub struct Field {
     /// So many of its lamps have no file and shine by the cosine.
     pub plain: u32,
     pub lamps: u32,
+    /// How much they dazzle who sits with the back to the middle of a wall, the worst of them: the unified
+    /// glare rating of the CIE. `None` where a lamp has no file or its file no size.
+    pub glare: Option<f64>,
 }
 
 impl Field {

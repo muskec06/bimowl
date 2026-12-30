@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-33/05b-glare-and-curves.md
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-33/06-tried-against-others.md
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-30-phase-33-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32
 
@@ -57,11 +57,18 @@ Rules: CLAUDE.md → "Session routine".
 | [04a-curves-on-the-plan](steps/phase-33/04a-curves-on-the-plan.md) | done | HASH72 |
 | [04b-colours-in-3d](steps/phase-33/04b-colours-in-3d.md) | done | HASH73 |
 | [05a-a-lamp-from-a-folder](steps/phase-33/05a-a-lamp-from-a-folder.md) | done | HASH74 |
-| [05b-glare-and-curves](steps/phase-33/05b-glare-and-curves.md) | pending | |
+| [05b-glare-and-curves](steps/phase-33/05b-glare-and-curves.md) | done | HASH75 |
 | [06-tried-against-others](steps/phase-33/06-tried-against-others.md) | pending | |
 | [07-phase-end](steps/phase-33/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-33/05b-glare-and-curves — done (HASH75)
+- What exists: crates/bimowl-lux/src/glare.rs (`worst`, `seen`), `Field::glare`, `light --choose … --glare 20`, crates/bimowl-photo/src/curve.rs (`svg`), `light --file x.ies -o x.svg`
+- Next step will use: `Closed`, `Lamp`, `Spot`, `seen` for cases by hand; tests/fixtures/lamps
+- Run: `bimowl light examples/office --choose tests/fixtures/lamps/lamps --room office --lux 500 --even 0.6 --glare 20`
+- Decision: glare only where every lamp of a room has a file with a size; seats before the middle of each wall, eyes 1200 mm up; a comparison, never a check (D-009)
+- Open: tried by a clean Opus on the office: right lamp in one `--choose`, but it had to type the lines, so `--glare` and the note of other levels were added after; the index of positions is from own knowledge of CIE 117
 
 ### phase-33/05a-a-lamp-from-a-folder — done (HASH74)
 - What exists: crates/bimowl-cli/src/choose.rs (`run(&Wish)`, `Place::best`), `light <model> --choose <folder> --room <room> --lux <n> [--even] [--write]`
@@ -76,12 +83,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl build examples/villa --no-ifc --glb light.glb --lux`
 - Decision: the steps are 0, 50, 100, 200, 300, 500, 750, 1000 lux for all models, so that two can be compared
 - Open: the sheets are seen through all that is above them, so a building of many levels is looked at level by level; before and works have no colours of their own
-
-### phase-33/04a-curves-on-the-plan — done (HASH72)
-- What exists: `bimowl_lux::nets(p, g, wanted) -> Vec<(Field, Net)>`, `Net::curves(level)`, `Net::levels()`; crates/bimowl-draw/src/lux.rs, `set::View::Lux`, `draw --level L00 --lux`
-- Next step will use: `Net { corner, step, across, lux }`, the floors of rooms in crates/bimowl-glb and the viewer
-- Run: `bimowl draw examples/villa --level L00 --lux --png`
-- Open: not part of the set of `--all`; `--tell` has no words for it (`light --points` has); stairs and voids are lit like floor
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

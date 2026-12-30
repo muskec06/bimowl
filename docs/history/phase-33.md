@@ -19,3 +19,9 @@
 - Run: `bimowl light tests/fixtures/lamps --points hall`
 - Decision: D-267
 - Open: `rule room light min` and `light` still count lamps with a file by their lumens alone, so a room of narrow spots is told darker than it is under them; each room is a closed box as high as its ceiling, slopes on the mean; not held against another program yet (06)
+
+### phase-33/04a-curves-on-the-plan — done (HASH72)
+- What exists: `bimowl_lux::nets(p, g, wanted) -> Vec<(Field, Net)>`, `Net::curves(level)`, `Net::levels()`; crates/bimowl-draw/src/lux.rs, `set::View::Lux`, `draw --level L00 --lux`
+- Next step will use: `Net { corner, step, across, lux }`, the floors of rooms in crates/bimowl-glb and the viewer
+- Run: `bimowl draw examples/villa --level L00 --lux --png`
+- Open: not part of the set of `--all`; `--tell` has no words for it (`light --points` has); stairs and voids are lit like floor

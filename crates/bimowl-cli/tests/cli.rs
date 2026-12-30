@@ -2785,7 +2785,7 @@ fn a_file_of_a_lamp_is_told_in_a_few_lines() {
     assert!(!ok && said.contains("line 2: neither IES"), "{said}");
     // from place to place: least, mean, most of each room, a map of one
     let (ok, said) = run(&["light", ".", "--points"]);
-    let rooms = said.lines().filter(|l| l.ends_with(" even")).count();
+    let rooms = said.lines().filter(|l| l.contains(" even, glare ")).count();
     assert!(ok && rooms == 2 && !said.contains("from west"), "{said}");
     let (ok, said) = run(&["light", ".", "--points", "hall"]);
     let rows = said.lines().filter(|l| l.starts_with("    ")).count();
@@ -2842,16 +2842,22 @@ fn a_lamp_is_chosen_from_a_folder() {
         let w = l.split(": ").nth(1).and_then(|l| l.split(" W").next());
         w.and_then(|w| w.parse().ok()).unwrap_or(f64::MAX)
     };
-    let does = rows.iter().filter(|l| l.contains(" even;"));
+    let does = rows
+        .iter()
+        .filter(|l| l.contains(" even, glare ") && !l.contains("not enough"));
     let does: Vec<f64> = does.map(|l| watts(l)).collect();
     assert!(does.len() >= 2 && does.is_sorted(), "{said}");
     assert!(said.contains("  BAD: line 2: neither IES"), "{said}");
     assert!(said.contains("file \"../lamps/"), "{said}");
+    assert!(does.len() == 3, "{said}");
     // a room that is not there, and lux no lamp of the folder makes evenly enough
     let (ok, said) = run(&["--room", "attic", "--lux", "300"]);
     assert!(!ok && said.contains("rooms: desks, hall"), "{said}");
     let (ok, said) = run(&["--room", "desks", "--lux", "300", "--even", "0.99"]);
     assert!(!ok && said.contains("light: none does"), "{said}");
+    // one that dazzles is left out
+    let (ok, said) = run(&[&ask[..], &["--glare", "1"]].concat());
+    assert!(!ok && said.contains("and glare 1 asked"), "{said}");
     let (ok, said) = run(&[&ask[..], &["--write"]].concat());
     assert!(
         ok && said.contains("light: wrote house/main.bimowl"),
@@ -2863,4 +2869,30 @@ fn a_lamp_is_chosen_from_a_folder() {
         "{now}"
     );
     std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// `light --file -o`: the light of a lamp by angle as a picture, the same bytes each time.
+#[test]
+fn the_curve_of_a_lamp_is_drawn() {
+    let dir = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../tests/fixtures/lamps/lamps"
+    );
+    let to = std::env::temp_dir().join(format!("bimowl-curve-{}.svg", std::process::id()));
+    let draw = |file: &str| {
+        let out = Command::new(env!("CARGO_BIN_EXE_bimowl"))
+            .args(["light", "--file", file, "-o"])
+            .arg(&to)
+            .current_dir(dir)
+            .output()
+            .unwrap();
+        assert!(out.status.success());
+        std::fs::read_to_string(&to).unwrap()
+    };
+    let line = draw("line.ldt");
+    assert!(line.ends_with("</svg>\n") && line.contains("stroke-dasharray"));
+    assert_eq!(line, draw("line.ldt"));
+    // one line where it is the same all round
+    assert!(!draw("panel.ldt").contains("stroke-dasharray"));
+    std::fs::remove_file(&to).unwrap();
 }

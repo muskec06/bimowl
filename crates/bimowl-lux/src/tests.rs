@@ -21,6 +21,7 @@ fn lamp(x: Mm, y: Mm, z: Mm, lumens: f64) -> Lamp<'static> {
         way: q(1.0, 0.0),
         lumens,
         shine: Shine::Even,
+        opens: [0.0; 2],
     }
 }
 

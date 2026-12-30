@@ -3,7 +3,7 @@
 //! The lamps, surfaces and points of a room of a model.
 
 use super::back::{Closed, Lamp, Shine, Spot};
-use super::{Field, MARGIN, Net};
+use super::{Field, MARGIN, Net, glare};
 use bimowl_core::math::Exact;
 use bimowl_core::model::{COVE, Kind, LAMPS, Mm, Point2, Project};
 use bimowl_geom::poly::inside;
@@ -67,6 +67,8 @@ pub(super) fn field(
         let mid = Point2::new(x.at.x + n.x * off, x.at.y + n.y * off);
         let way = x.out.map_or(long, |w| Point2::new(-w.y, w.x));
         let places = pieces(shape, size, z);
+        let opens = photo.map_or([0.0; 2], |f| f.opening.seen());
+        let one = f64::from(x.count) / places.len() as f64;
         for (a, b) in &places {
             lamps.push(Lamp {
                 at: [
@@ -77,6 +79,7 @@ pub(super) fn field(
                 way,
                 lumens: lumens / places.len() as f64,
                 shine: shine.clone(),
+                opens: opens.map(|a| a * one),
             });
         }
     }
@@ -90,12 +93,16 @@ pub(super) fn field(
         };
         (room.straight(&on, &lamps) + room.thrown(&on)) * KEPT
     };
+    // only of lamps that all say how large they are
+    let known = plain == 0 && lamps.iter().all(|l| l.opens[0] > 0.0);
+    let glare = known.then(|| glare::worst(&room, &lamps, &ring)).flatten();
     let field = Field {
         room: r.room,
         points: points.into_iter().map(|q| (q, lux(q))).collect(),
         step,
         plain,
         lamps: r.lights,
+        glare,
     };
     let net = fine.then(|| finer(&ring, &posts, lux));
     Some((field, net))

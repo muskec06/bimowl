@@ -652,6 +652,8 @@ lines and panels are cut into small pieces, walls and columns stand in the way, 
 No furniture, daylight, glare or light through open doors; a lit border shines evenly up to the ceiling.
 `bimowl light <model> --choose lamps --room office --lux 500 --even 0.6` tries every file of a folder in that room, in as many even rows as it takes, and lists count, watts, lux and how even, the fewest watts first;
 `--write` puts the first into the model: its `type lamp … file` and a `points` line.
+Of lamps with files `--choose` and `--points` also say `glare`: the unified glare rating of the CIE by its formula, for one who sits (eyes 1200 mm up) with the back to the middle of a wall, the worst of these seats. Less is better (3 steps are just seen); it is for comparing lamps, not a proof; `--glare 20` leaves out those that dazzle more.
+`bimowl light --file spot.ies -o spot.svg` draws the light of a lamp by angle.
 In 3D (GLB, viewer, pictures) each has a body and a face that shines; a picture at `mood dusk` lights a room with typed lamps by just those, each by its lumens, a room without by usual ones of the picture.
 
 `bimowl circuits` says which of them hang on which circuit. `furnish hall: fuseboard on east` puts the board of a home (`shape fuseboard`, 400x110, its top at 2000) where its circuits begin; without one they are told all the same. Lights and sockets

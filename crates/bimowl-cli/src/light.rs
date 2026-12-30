@@ -164,7 +164,15 @@ fn list(p: &Project, g: &bimowl_geom::Geometry, as_json: bool) {
 const ACROSS: usize = 14;
 
 /// What the numbers of places rest on.
-const PLACES: &str = "note: lux at the height of a table, after some years, 500 mm and more from walls; no daylight, furniture, glare or light through doors";
+const PLACES: &str = "note: lux at the height of a table, after some years, 500 mm and more from walls; no daylight, furniture or light through doors";
+
+/// What the number of glare is.
+pub const GLARE: &str = "; glare: the rating of the CIE (UGR, by its formula) for the worst of the seats before the middle of the walls, less is better, to compare lamps and not a proof";
+
+/// `, glare 17` where it is known.
+pub fn glare(f: &bimowl_lux::Field) -> String {
+    f.glare.map_or(String::new(), |g| format!(", glare {g:.0}"))
+}
 
 fn field_line(p: &Project, f: &bimowl_lux::Field) -> String {
     let usage = match &p.elements[f.room].data {
@@ -172,12 +180,13 @@ fn field_line(p: &Project, f: &bimowl_lux::Field) -> String {
         _ => "",
     };
     format!(
-        "{} ({usage}): {:.0} least, {:.0} mean, {:.0} most, {:.2} even",
+        "{} ({usage}): {:.0} least, {:.0} mean, {:.0} most, {:.2} even{}",
         p.elements[f.room].name,
         f.least(),
         f.mean(),
         f.most(),
-        f.even()
+        f.even(),
+        glare(f)
     )
 }
 
@@ -244,12 +253,13 @@ pub fn points(path: &str, room: Option<&str>, as_json: bool) -> ExitCode {
             };
             let at: Vec<String> = f.points.iter().map(at).collect();
             format!(
-                "{{\"room\":\"{}\",\"least\":{:.1},\"mean\":{:.1},\"most\":{:.1},\"even\":{:.3},\"step\":{:.0},\"points\":[{}]}}",
+                "{{\"room\":\"{}\",\"least\":{:.1},\"mean\":{:.1},\"most\":{:.1},\"even\":{:.3},\"glare\":{},\"step\":{:.0},\"points\":[{}]}}",
                 p.elements[f.room].id(),
                 f.least(),
                 f.mean(),
                 f.most(),
                 f.even(),
+                f.glare.map_or("null".into(), |g| format!("{g:.1}")),
                 f.step,
                 at.join(",")
             )
@@ -301,12 +311,17 @@ pub fn points(path: &str, room: Option<&str>, as_json: bool) -> ExitCode {
         n if n == lamps => "; lamps without a file shine by the cosine".into(),
         n => format!("; {n} of {lamps} lamps have no file and shine by the cosine"),
     };
-    println!("{PLACES}{who}");
+    let glare = if all.iter().any(|f| f.glare.is_some()) {
+        GLARE
+    } else {
+        ""
+    };
+    println!("{PLACES}{who}{glare}");
     ExitCode::SUCCESS
 }
 
-/// `--file lamps/spot.ies`: what the file of a maker holds.
-pub fn file(path: &str) -> ExitCode {
+/// `--file lamps/spot.ies [-o spot.svg]`: what the file of a maker holds, and its light by angle as a picture.
+pub fn file(path: &str, out: Option<&str>) -> ExitCode {
     use bimowl_core::resolve::{FsLoader, Loader};
     let read = FsLoader
         .bytes(path)
@@ -353,6 +368,12 @@ pub fn file(path: &str) -> ExitCode {
     println!(
         "  in the model: type lamp SPOT file \"{path}\"  (the path beside the file with the line)"
     );
+    if let Some(out) = out {
+        if !crate::write_out(out, bimowl_photo::svg(&x).as_bytes()) {
+            return ExitCode::from(1);
+        }
+        println!("light: wrote {out}");
+    }
     ExitCode::SUCCESS
 }
 

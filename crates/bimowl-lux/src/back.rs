@@ -33,11 +33,13 @@ pub struct Lamp<'a> {
     pub way: Point2,
     pub lumens: f64,
     pub shine: Shine<'a>,
+    /// What shines, m² as seen from below and from the side; 0 where that is not known.
+    pub opens: [f64; 2],
 }
 
 impl Lamp<'_> {
     /// Candela towards `d` (to there from the lamp), `far` its length.
-    fn candela(&self, d: [f64; 3], far: f64) -> f64 {
+    pub(crate) fn candela(&self, d: [f64; 3], far: f64) -> f64 {
         let down = -d[2] / far;
         match self.shine {
             Shine::Even => self.lumens / PI * down.max(0.0),
@@ -211,7 +213,7 @@ impl<'a> Closed<'a> {
         }
     }
 
-    fn sees(&self, a: [Mm; 3], b: [Mm; 3]) -> bool {
+    pub(crate) fn sees(&self, a: [Mm; 3], b: [Mm; 3]) -> bool {
         if self.open {
             return true;
         }

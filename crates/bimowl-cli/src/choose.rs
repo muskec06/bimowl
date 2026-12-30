@@ -23,6 +23,8 @@ pub struct Wish<'a> {
     pub room: &'a str,
     pub lux: f64,
     pub even: Option<f64>,
+    /// The most it may dazzle.
+    pub glare: Option<f64>,
     pub write: bool,
 }
 
@@ -36,7 +38,9 @@ struct Try {
 
 impl Try {
     fn does(&self, w: &Wish) -> bool {
-        self.field.mean() >= w.lux && w.even.is_none_or(|e| self.field.even() >= e)
+        self.field.mean() >= w.lux
+            && w.even.is_none_or(|e| self.field.even() >= e)
+            && (w.glare).is_none_or(|m| self.field.glare.is_some_and(|g| g.round() <= m))
     }
 }
 
@@ -302,6 +306,7 @@ pub fn run(w: &Wish) -> ExitCode {
     let area = bimowl_light::rooms(&p, &g);
     let area = area.iter().find(|r| r.room == at).map(|r| r.shape.area);
     let even = w.even.map_or(String::new(), |e| format!(" and {e} even"));
+    let even = even + &w.glare.map_or(String::new(), |g| format!(" and glare {g}"));
     println!(
         "{}{}: {} lx{even} asked, {} files of lamps in even rows, the fewest watts first",
         place.room,
@@ -317,13 +322,14 @@ pub fn run(w: &Wish) -> ExitCode {
                 let f = &t.field;
                 let less = if *does { "" } else { ", not enough" };
                 println!(
-                    "  {name} x{}: {:.0} W{per}, {:.0} lx ({:.0}-{:.0}), {:.2} even{less}; {file}",
+                    "  {name} x{}: {:.0} W{per}, {:.0} lx ({:.0}-{:.0}), {:.2} even{}{less}; {file}",
                     t.count,
                     t.watts,
                     f.mean(),
                     f.least(),
                     f.most(),
-                    f.even()
+                    f.even(),
+                    crate::light::glare(f)
                 );
             }
             Err(e) => println!("  {name}: {e}; {file}"),
@@ -333,14 +339,30 @@ pub fn run(w: &Wish) -> ExitCode {
         println!("  and {} more", lamps.len() - TOLD);
     }
     println!(
-        "note: the mean at the height of a table, 500 mm and more from walls, with the lamps the room has by other lines; no daylight, furniture or glare"
+        "note: the mean at the height of a table, 500 mm and more from walls, with the lamps the room has by other lines; no daylight or furniture{}",
+        crate::light::GLARE
     );
     let Some((l, t)) = lamps.iter().find_map(|l| match &l.found {
         Ok((t, true)) => Some((l, t)),
         _ => None,
     }) else {
-        return say("none does\n  hint: fewer lux, less even, or files of other lamps");
+        return say("none does\n  hint: fewer lux, less even, more glare, or files of other lamps");
     };
+    // the line speaks of all rooms of the name
+    let more = p.elements.iter().enumerate();
+    let more = more
+        .filter(|(i, x)| *i != at && x.name == e.name && matches!(x.data, ElementData::Space(_)));
+    let more: Vec<&str> = more.map(|(_, x)| x.level.as_str()).collect();
+    if !more.is_empty() {
+        println!(
+            "note: the line hangs them in {} on {} too, the numbers are of {}; `light {} --points {}` tells all",
+            place.room,
+            more.join(", "),
+            e.level,
+            w.path,
+            place.room
+        );
+    }
     let (edit, lines) = place.edit(&l.name, &l.file, &format!("x{}", t.count));
     if !w.write {
         println!("write: {}\n       {}", lines[0], lines[1]);

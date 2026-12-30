@@ -187,12 +187,14 @@ Commands:
   light <file|dir> --points [<room>] [--json]
                      How bright it is from place to place: the least, the mean, the
                      most and how even; of one room a map of numbers.
-  light <file|dir> --choose <folder> --room <room> --lux <n> [--even <0..1>] [--write]
+  light <file|dir> --choose <folder> --room <room> --lux <n>
+        [--even <0..1>] [--glare <n>] [--write]
                      Which of the lamps whose files (IES, LDT) are in the folder would
                      do in that room, how many of each in even rows, with watts, lux
                      and how even; --write puts the one of the fewest watts in.
-  light --file <lamp.ies|lamp.ldt>
-                     What the file of a lamp holds: lumens, watts, beam and size.
+  light --file <lamp.ies|lamp.ldt> [-o <file.svg>]
+                     What the file of a lamp holds: lumens, watts, beam and size;
+                     -o draws its light by angle.
   people <file|dir> [--json]
                      Persons per level, waits for the lifts, how far they walk.
   ways <file|dir> [--rooms] [--json]
@@ -802,7 +804,7 @@ fn main() -> ExitCode {
         },
         Some("light") => match positional(&args) {
             None if args.iter().any(|a| a == "--file") => match flag(&args, "--file") {
-                Some(path) => light::file(path),
+                Some(path) => light::file(path, flag(&args, "-o")),
                 None => {
                     eprintln!(
                         "bimowl light: --file takes the file of a lamp\n  hint: --file lamps/spot.ies"
@@ -824,23 +826,26 @@ fn main() -> ExitCode {
                     }
                     _ => None,
                 };
-                let even = number("--even");
-                match (wish, even.transpose()) {
-                    (Some((folder, room, lux)), Ok(even))
-                        if even.is_none_or(|e| (0.0..1.0).contains(&e)) =>
-                    {
+                let limit = |w: &str, most: f64| match number(w) {
+                    None => Ok(None),
+                    Some(Ok(v)) if (0.0..=most).contains(&v) => Ok(Some(v)),
+                    Some(_) => Err(()),
+                };
+                match (wish, limit("--even", 0.99), limit("--glare", 40.0)) {
+                    (Some((folder, room, lux)), Ok(even), Ok(glare)) => {
                         choose::run(&choose::Wish {
                             path,
                             folder,
                             room,
                             lux,
                             even,
+                            glare,
                             write: args.iter().any(|a| a == "--write"),
                         })
                     }
                     _ => {
                         eprintln!(
-                            "bimowl light: --choose takes a folder, a room and lux\n  hint: bimowl light house --choose lamps --room office --lux 500 --even 0.6"
+                            "bimowl light: --choose takes a folder, a room and lux\n  hint: bimowl light house --choose lamps --room office --lux 500 --even 0.6 --glare 20"
                         );
                         ExitCode::from(2)
                     }
