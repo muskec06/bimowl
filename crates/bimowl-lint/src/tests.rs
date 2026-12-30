@@ -913,6 +913,17 @@ fn rooms_can_be_used() {
             "W0543 the way in L0/space/living to L0/door/inner is about 400 mm wide at L0/piece/living.a, min 600",
             "furnish living: bed on north from west 1900",
         ),
+        // a shaft in the corner of a room; one in walls of its own has a door that opens into it
+        (
+            "furnish bath: basin on south from east 150\nshaft s within C/1+(-700,100) .. C/1+(-200,500) levels L0..L1 for drain",
+            "W0541 L0/piece/bath.basin stands in shaft s",
+            "furnish bath: basin on south from east 800\nshaft s within C/1+(-700,100) .. C/1+(-200,500) levels L0..L1 for drain",
+        ),
+        (
+            "furnish living: sofa on west\nshaft s within A/1+(800,200) .. A/1+(1200,600) levels L0..L1 for air",
+            "W0542 L0/door/entry opens against shaft s",
+            "wall W20 from C/1+(-1300,0) to C/1+(-1300,1300) as bx\n  wall W20 from C/1+(-1300,1300) to C/1+(0,1300) as by\n  door D90 in by at 200 as hatch\nshaft s within C/1+(-1200,100) .. C/1+(-100,1200) levels L0..L1 for air",
+        ),
         // before a toilet, behind a chair
         (
             "furnish bath: toilet on north, basin before toilet gap 300",

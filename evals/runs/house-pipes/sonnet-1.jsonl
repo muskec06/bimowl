@@ -22,3 +22,4 @@
 {"type": "call", "tool": "draw", "argv": ["draw", ".", "--level", "L00", "--services", "-o", "l0.png"]}
 {"type": "call", "tool": "draw", "argv": ["draw", ".", "--level", "L01", "--services", "-o", "l1.png"]}
 {"type": "usage", "total_tokens": 90367}
+{"type": "outcome", "success": false, "why": "passed when it was run; fails a check that came later (phase-30/01): basin and radiator of the bath stand in the shaft (W0541)"}

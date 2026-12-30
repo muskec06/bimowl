@@ -2113,6 +2113,15 @@ fn one_call_answers_all() {
         o.contains("\nsheets of walls from inside: L00/villa.kitchen"),
         "{o}"
     );
+    // the air of its rooms in one line, where a rule asks for it
+    let o = run(
+        &["test", &golden("../../examples/residential-6"), "--final"],
+        0,
+    );
+    assert!(
+        o.starts_with("air: 10 rooms, 0 without, the longest way 1.3 m to riser-"),
+        "{o}"
+    );
 }
 
 #[test]

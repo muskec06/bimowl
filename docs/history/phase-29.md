@@ -33,3 +33,11 @@
 | [04a-sheets-ifc-and-quantities](../steps/phase-29/04a-sheets-ifc-and-quantities.md) | done | ff9188e |
 | [04b-ducts-of-works](../steps/phase-29/04b-ducts-of-works.md) | done | de7393a |
 | [05-phase-end](../steps/phase-29/05-phase-end.md) | done | 1caeec8 |
+
+### phase-29/04a-sheets-ifc-and-quantities — done (ff9188e)
+- What exists: `bimowl_air::{parts, parts_of, Part}` as rows of `qto`, IfcDuctSegment (`extract` in bimowl-ifc/src/runs.rs), layer M-HVAC-EXHS (`extract` in bimowl-draw/src/pipes.rs), look `duct extract` in 3D, `show <model> 'L02/duct/*'`; residential-6 has 22 of them
+- Round trip: the set `Bimowl_Shaft` of a shaft for air says the rules its ducts are found by (`AIR_RULES`), so an IFC of ours finds the same ones
+- Next step will use: `bimowl_pipes::stood`, bimowl-changes/src/electric.rs as the pattern, bimowl-draw/src/risers.rs
+- Run: `bimowl draw examples/residential-6 --services --level L02 -o a.svg`
+- Decision: a model with `works` has no found ducts until 04b, so that none is priced twice
+- Open: no fan and no grille in the IFC; ducts found are not in `clash`

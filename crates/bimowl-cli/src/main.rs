@@ -858,6 +858,7 @@ fn check(path: &str, lint: bool) -> ExitCode {
         let g = loaded.geometry(p);
         shown.extend(waste_seen(p, &g));
         shown.extend(too_warm(p, &g));
+        shown.extend(unheated(p, &g));
         diags.extend(lints(p, &g, &loaded.origins));
         diags.sort_by(|a, b| (&a.file, a.line, a.col).cmp(&(&b.file, b.line, b.col)));
     }
@@ -938,6 +939,31 @@ fn too_warm(p: &bimowl_core::model::Project, g: &bimowl_geom::Geometry) -> Optio
             needs / 1000.0
         )
     })
+}
+
+/// A line that names rooms without a radiator in a house that has some; no warning, one may want a hall cool.
+fn unheated(p: &bimowl_core::model::Project, g: &bimowl_geom::Geometry) -> Option<String> {
+    let at = p.site.cold?;
+    let mut types = p.elements.iter().filter_map(|e| e.type_name());
+    if !types.any(|t| p.types.heats(t).is_some()) {
+        return None;
+    }
+    let h = bimowl_heat::need(p, g, &bimowl_heat::envelope(p, g), at, |_| 0.0);
+    let none = h
+        .rooms
+        .iter()
+        .filter(|n| n.has.is_none() && n.watts() > 100.0);
+    let mut none: Vec<_> = none.map(|n| (n.room, n.watts())).collect();
+    none.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+    let first = none.iter().take(4);
+    let first = first.map(|(i, w)| format!("{} ({w:.0} W)", p.elements[*i].id()));
+    let first: Vec<String> = first.collect();
+    let more = match none.len() {
+        0 => return None,
+        n if n > 4 => format!(" and {} more", n - 4),
+        _ => String::new(),
+    };
+    Some(format!("note: no radiator in {}{more}", first.join(", ")))
 }
 
 /// A line that names rooms in which waste pipes hang in sight; no warning, one may like them.
@@ -2663,7 +2689,9 @@ impl Finish {
         lines.extend(clash_lines(p, g, &m.origins, &found));
         lines.extend(waste_seen(p, g));
         lines.extend(too_warm(p, g));
+        lines.extend(unheated(p, g));
         lines.extend(circuits::told(p, g));
+        lines.extend(air::told(p, g));
         Finish {
             errors,
             warnings: count(Severity::Warning),

@@ -82,6 +82,9 @@ fn flat(shape: &str) -> bool {
     PieceType::built_in(shape).is_some_and(|t| t.flat())
 }
 
+/// A wall nearer than this to a shaft is one round it.
+const BOX: Mm = 250.0;
+
 /// Something that stands on the floor.
 struct Body {
     of: usize,
@@ -189,6 +192,8 @@ struct Level {
     high: Vec<(Body, Mm)>,
     holes: Vec<Hole>,
     pieces: Vec<Stands>,
+    /// Shafts that stand in a room, by their place in `Project::shafts`.
+    shafts: Vec<(usize, Vec<Point2>)>,
 }
 
 pub(crate) fn usable(p: &Project, g: &Geometry, warn: &mut Warn) {
@@ -308,6 +313,31 @@ fn place<'a>(
     }
 }
 
+/// Shafts in the corner of a room; one with a room of its own has a door that may open into it.
+fn shafts(p: &Project, g: &Geometry, name: &str) -> Vec<(usize, Vec<Point2>)> {
+    let on = p.shafts.iter().enumerate();
+    let on = on.filter(|(_, s)| !s.media.is_empty() && s.levels.iter().any(|l| l == name));
+    let area = |r: &[Point2]| {
+        let [x0, y0, x1, y1] = extent(r);
+        (x1 - x0) * (y1 - y0)
+    };
+    let mut out = Vec::new();
+    for (i, s) in on {
+        let r = s.outline(p);
+        let [x0, y0, x1, y1] = extent(&r);
+        let c = Point2::new(f64::midpoint(x0, x1), f64::midpoint(y0, y1));
+        let mut rooms = p.numbered_on(name).filter(|(_, e)| e.kind() == Kind::Space);
+        let within = |of: usize| {
+            let mut all = g.items[of].solids.iter().map(ring);
+            all.any(|room| inside(c, &room) && area(&r) < area(&room) / 3.0)
+        };
+        if r.len() > 2 && rooms.any(|(k, _)| within(k)) {
+            out.push((i, r));
+        }
+    }
+    out
+}
+
 fn level(p: &Project, g: &Geometry, name: &str, z: Mm, pieces: Vec<Stands>) -> Level {
     let mut on = Level {
         z,
@@ -316,6 +346,7 @@ fn level(p: &Project, g: &Geometry, name: &str, z: Mm, pieces: Vec<Stands>) -> L
         high: Vec::new(),
         holes: Vec::new(),
         pieces,
+        shafts: shafts(p, g, name),
     };
     let stops = |s: &&Prism| s.z0 < z + HEAD && s.z1 > z + FOOT;
     let here = || p.numbered_on(name);
@@ -416,7 +447,25 @@ fn level(p: &Project, g: &Geometry, name: &str, z: Mm, pieces: Vec<Stands>) -> L
             way,
         });
     }
+    let shafts = std::mem::take(&mut on.shafts);
+    on.shafts = shafts.into_iter().filter(|s| !boxed(&on, &s.1)).collect();
     on
+}
+
+/// Whether a shaft has walls on all four sides: a door in one of them is its hatch.
+fn boxed(on: &Level, r: &[Point2]) -> bool {
+    let [x0, y0, x1, y1] = extent(r);
+    let (cx, cy) = (f64::midpoint(x0, x1), f64::midpoint(y0, y1));
+    let side = |[x0, y0, x1, y1]: [Mm; 4]| {
+        let r = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)].map(|(x, y)| Point2::new(x, y));
+        let built = on.built.iter().map(|b| &b.ring);
+        let mut all = built.chain(on.holes.iter().map(|h| &h.ring));
+        all.any(|b| near(&extent(&r), &extent(b)) && overlap(&r, b))
+    };
+    side([x0 - BOX, cy - 20.0, x0, cy + 20.0])
+        && side([x1, cy - 20.0, x1 + BOX, cy + 20.0])
+        && side([cx - 20.0, y0 - BOX, cx + 20.0, y0])
+        && side([cx - 20.0, y1, cx + 20.0, y1 + BOX])
 }
 
 /// How low the slope of its room comes over a piece; `None`: no slope there.
@@ -465,6 +514,13 @@ fn stands(p: &Project, g: &Geometry, on: &Level, warn: &mut Warn) -> Vec<usize> 
             let msg = format!("{} stands in {}", id(x.at), id(*of));
             let hint =
                 "`from <side> <mm>` moves it along its wall, `gap <mm>` off it; or a smaller type";
+            warn(x.at, "W0541", msg, hint);
+        }
+        let shaft = on.shafts.iter().find(|s| !flat(x.shape) && hits(&s.1));
+        if let Some((s, _)) = shaft.filter(|_| wrong.len() == before) {
+            wrong.push(x.at);
+            let msg = format!("{} stands in shaft {}", id(x.at), p.shafts[*s].name);
+            let hint = "`from <side> <mm>` moves it along its wall, or another place for the shaft";
             warn(x.at, "W0541", msg, hint);
         }
         let over = holes.iter().find(|h| !flat(x.shape) && hits(&h.1));
@@ -655,11 +711,22 @@ fn swings(p: &Project, g: &Geometry, on: &Level, warn: &mut Warn) {
             all.find(|w| r.iter().any(|r| overlap(r, &w.1)))
                 .map(|w| w.0)
         };
+        let shaft = || {
+            let r: Vec<_> = turned[k].iter().map(|l| l.sweep(20.0)).collect();
+            let mut all = on.shafts.iter();
+            all.find(|s| r.iter().any(|r| overlap(r, &s.1)))
+                .map(|s| s.0)
+        };
         let id = |i: usize| p.elements[i].id();
         let (of, msg) = if let Some(of) = swing.or_else(other) {
             (of, format!("{} opens against {}", id(h.of), id(of)))
         } else if let Some(of) = blocked(PASS, false).or_else(|| blocked(WALK - CELL / 2.0, true)) {
             (of, format!("{} stands in the way of {}", id(of), id(h.of)))
+        } else if let Some(s) = shaft() {
+            let msg = format!("{} opens against shaft {}", id(h.of), p.shafts[s].name);
+            let hint = "move the door (`at <mm>`) or the shaft, or let it open to the other side: `into <room>`";
+            warn(h.of, "W0542", msg, hint);
+            continue;
         } else if let Some(of) = over() {
             (
                 of,

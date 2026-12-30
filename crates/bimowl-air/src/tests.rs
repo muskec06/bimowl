@@ -236,3 +236,30 @@ fn the_window_of_the_next_room_is_none() {
     let r = rooms(&p, &bimowl_geom::build(&p));
     assert_eq!((r.len(), r[0].window), (1, 0.0));
 }
+
+/// Over a long way a duct keeps off the walls: no piece of it along one has its middle nearer than 120 mm.
+#[test]
+fn ducts_do_not_lie_in_walls() {
+    let vent = "shaft vent within C/3+(-900,-600) .. C/3+(-500,-200) levels L00..L01 for air";
+    let src = FLAT.replace(
+        "RULES",
+        &format!("rule room extract min 40 for bath, kitchen, wc\nrule room window min 5 for kitchen, wc\n{vent}"),
+    );
+    let l = load_sources("m.bimowl", &MemLoader([("m.bimowl".into(), src)].into()));
+    let p = l.project.unwrap();
+    let w = ways(&p, &bimowl_geom::build(&p));
+    let legs = &w.floors[0].legs;
+    assert!(legs.len() > 3, "{legs:?}");
+    for l in legs.iter().filter(|l| l.length() > 400.0) {
+        // walls are 200 thick along x = 0 … 9000 and y = 0, 3000, 7000
+        let (c, lines) = match (l.a.x - l.b.x).abs() < 1.0 {
+            true => (l.a.x, &[0.0, 3000.0, 6000.0, 9000.0][..]),
+            false => (l.a.y, &[0.0, 3000.0, 7000.0][..]),
+        };
+        let off = lines
+            .iter()
+            .map(|v: &f64| (v - c).abs())
+            .fold(f64::MAX, f64::min);
+        assert!(off >= 220.0, "{off}: {l:?}");
+    }
+}

@@ -195,8 +195,8 @@ stops nothing.
 | W0538 | beams far wider than their column |
 | W0539 | a room nobody can enter |
 | W0540 | a piece of furniture without a place |
-| W0541 | a piece in a wall, a column or another piece |
-| W0542 | a door blocked by a piece, a column, a stair (also a flight lower than its leaf) or the leaf of another door |
+| W0541 | a piece in a wall, a column, a shaft or another piece |
+| W0542 | a door blocked by a piece, a column, a shaft in the corner of a room, a stair (also a flight lower than its leaf) or the leaf of another door |
 | W0543 | a way through a room that is too narrow |
 | W0544 | too little free before a piece |
 | W0545 | the file of a product has another size than the model says |

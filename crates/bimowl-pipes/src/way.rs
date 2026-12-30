@@ -29,6 +29,9 @@ const BEND: f64 = 300.0;
 /// gladly. And how far from walls ducts go.
 const THIN: f64 = 10.0;
 const DUCT: Mm = 200.0;
+/// The middle of a duct nearer than this to a wall has it half in the masonry; what a millimetre there costs.
+const TOUCH: Mm = 120.0;
+const HALF_IN: f64 = 4.0;
 /// So near a wall is at its face, where pipes only end; and what a millimetre there costs.
 const FACE: Mm = 60.0;
 const ALONG: f64 = 6.0;
@@ -92,6 +95,8 @@ impl Ring {
 enum Ground {
     Beside,
     Open,
+    /// For ducts: too near a wall to go along it.
+    Touch,
     Wall,
     Thin,
     Shut,
@@ -482,7 +487,11 @@ impl Floor {
             return Ground::Thin;
         }
         if self.runs == Runs::Duct && any(&self.rooms) {
-            return Ground::Beside;
+            let mut all = self.walls.iter().chain(&self.thin);
+            return match all.any(|w| w.beside(q, TOUCH)) {
+                true => Ground::Touch,
+                false => Ground::Beside,
+            };
         }
         match (
             any(&self.rooms),
@@ -512,6 +521,7 @@ impl Floor {
             sum += match g {
                 Ground::Beside => 1.0,
                 Ground::Open => OPEN,
+                Ground::Touch => HALF_IN,
                 Ground::Wall => WALL,
                 Ground::Thin => THIN,
                 Ground::Shut => return f64::INFINITY,

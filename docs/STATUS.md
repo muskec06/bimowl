@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-30/01-what-the-runs-met.md
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-30/02-what-hangs-over-a-room.md
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-30-phase-29-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29
 
@@ -48,13 +48,20 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-what-the-runs-met](steps/phase-30/01-what-the-runs-met.md) | pending | |
+| [01-what-the-runs-met](steps/phase-30/01-what-the-runs-met.md) | done | HASH49 |
 | [02-what-hangs-over-a-room](steps/phase-30/02-what-hangs-over-a-room.md) | pending | |
 | [03-the-plan-of-ceilings](steps/phase-30/03-the-plan-of-ceilings.md) | pending | |
 | [04-ceilings-one-shows](steps/phase-30/04-ceilings-one-shows.md) | pending | |
 | [05-phase-end](steps/phase-30/05-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-30/01-what-the-runs-met — done (HASH49)
+- What exists: `Ground::Touch` and `HALF_IN` in bimowl-pipes/src/way.rs (ducts keep 120 mm off walls), `shafts` and `boxed` in bimowl-lint/src/usable.rs (W0541 and W0542 know shafts without walls of their own), `unheated` in bimowl-cli/src/main.rs, `air::told`
+- Found on the way: a toilet in the shaft of the villa and doors that open into one in four tasks, put right; house-pipes/sonnet-1 now fails for its basin in the shaft
+- Next step will use: `bimowl_pipes::{seen, least, may, parts_of}`, `bimowl_air::{passed, untold, parts_of}`, `waste_seen` in bimowl-cli/src/main.rs
+- Run: `cargo test -p bimowl-air ducts_do_not`, `bimowl test examples/residential-6 --final`
+- Open: no list of plans that changed since they were drawn: a command knows nothing of the one before it
 
 ### phase-29/05-phase-end — done (1caeec8)
 - What exists: task `house-air` with its reference run; runs opus-1, sonnet-1 of it and opus-4, sonnet-4 of `house-pipes` (clean after 31, 30, 27 and 34 calls); docs/steps/phase-30; docs/reports/2026-12-30-phase-29-phase-end.md
@@ -71,14 +78,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl draw examples/residential-6 --risers -o out`, `cargo test -p bimowl-changes --test works a_new_bath`
 - Decision: a duct that gets too thin for what joins it comes down and is new, as it has another size
 - Open: new ducts do not prefer the ways of old ones (pipes do, `stood`); no fan and no grille in the IFC, as no line of the model names one
-
-### phase-29/04a-sheets-ifc-and-quantities — done (ff9188e)
-- What exists: `bimowl_air::{parts, parts_of, Part}` as rows of `qto`, IfcDuctSegment (`extract` in bimowl-ifc/src/runs.rs), layer M-HVAC-EXHS (`extract` in bimowl-draw/src/pipes.rs), look `duct extract` in 3D, `show <model> 'L02/duct/*'`; residential-6 has 22 of them
-- Round trip: the set `Bimowl_Shaft` of a shaft for air says the rules its ducts are found by (`AIR_RULES`), so an IFC of ours finds the same ones
-- Next step will use: `bimowl_pipes::stood`, bimowl-changes/src/electric.rs as the pattern, bimowl-draw/src/risers.rs
-- Run: `bimowl draw examples/residential-6 --services --level L02 -o a.svg`
-- Decision: a model with `works` has no found ducts until 04b, so that none is priced twice
-- Open: no fan and no grille in the IFC; ducts found are not in `clash`
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

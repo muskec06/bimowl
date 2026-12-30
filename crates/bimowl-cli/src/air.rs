@@ -159,6 +159,30 @@ fn json(p: &Project, rooms: &[Room], w: &Ways) -> String {
     format!("{{\"rooms\":[{}],\n{}}}", all.join(",\n"), json_ways(p, w))
 }
 
+/// The air of rooms in one line for `test --final`, where a rule asks for any.
+pub fn told(p: &Project, g: &Geometry) -> Option<String> {
+    let rooms = bimowl_air::rooms(p, g);
+    if rooms.is_empty() {
+        return None;
+    }
+    let w = bimowl_air::ways(p, g);
+    let far = w.floors.iter();
+    let far = far.flat_map(|f| f.from.iter().filter_map(|x| Some((x.1?, f.shaft))));
+    let far = far.reduce(|a, b| if b.0 > a.0 { b } else { a });
+    let far = far.map_or(String::new(), |(long, s)| {
+        format!(
+            ", the longest way {:.1} m to {}",
+            long / 1000.0,
+            p.shafts[s].name
+        )
+    });
+    Some(format!(
+        "air: {} rooms, {} without{far}",
+        rooms.len(),
+        rooms.iter().filter(|r| r.stale()).count()
+    ))
+}
+
 pub fn run(path: &str, as_json: bool) -> ExitCode {
     let mut m = load::model(path);
     let Some(p) = m.project.take() else {

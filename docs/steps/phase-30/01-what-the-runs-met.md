@@ -12,3 +12,7 @@
 **Done when:** each has a test or a reason not to do it.
 
 **Out of scope:** Ceilings (02 on).
+
+**Not done, and why:** plans that changed since they were last drawn: a command knows nothing of the one before it, and a file that remembers would be one more thing to go stale; the air of all rooms in the answer of `test --final` saves some of these looks.
+
+**Found on the way:** the toilet of the villa stood in its shaft, and so did a basin of a run of `house-pipes` that had passed; the door of the wc in four tasks opened 50 mm into one. Models are put right, the run is told so.

@@ -58,7 +58,7 @@ override L00
   space kitchen within cook as house.kitchen
   door ENT on 1 between B and C at 850 as entrance
   door D100 on B between 1 and 2 at 1800 as living
-  door D100 on C between 1 and 2 at 400 into house.wc as wc
+  door D100 on C between 1 and 2 at 500 into house.wc as wc
   door D100 on C between 1 and 2 at 2300 as kitchen
   door SLIDE on 1 between A and B at 600 as garden
   window W16 on A between 1 and 2 at 2200 as living-1

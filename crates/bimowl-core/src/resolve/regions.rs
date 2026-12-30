@@ -184,7 +184,7 @@ impl B<'_, '_> {
                     span: n.span,
                 };
                 let msg = format!("taking \"{}\" away does not leave a rectangle", n.text);
-                let hint = "it must fill one whole side, like a strip: region lift of core west 3400; a space may also list its corners";
+                let hint = "it must fill one whole side, like a strip: region lift of core west 3400; or the room by its corners: space bedroom outline a.nw b.ne b.se c.nw";
                 self.cx.error(at, "E0123", msg, Some(hint.into()));
                 return None;
             };

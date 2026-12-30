@@ -28,14 +28,14 @@ override L00
   furnish villa.wc: R4 on west from north 100 as radiator
   furnish villa.laundry: R8 under laundry as radiator
   furnish villa.laundry: boiler on east from north 300                      # feeds every radiator: `bimowl heat --pipes`
-  furnish villa.laundry: meter on north from west 100                       # cold and hot water to every tap
+  furnish villa.laundry: meter on north from west 500                       # cold and hot water to every tap
 
 override L01
   furnish villa.master: bed on west, nightstand x2 beside bed
   furnish villa.master: art on west, plant on south from east 300
   furnish villa.dressing: open-wardrobe on north
   furnish villa.ensuite: shower on north from west 0
-  furnish villa.ensuite: toilet on north from east 300
+  furnish villa.ensuite: toilet on north from east 500
   furnish villa.ensuite: basin on east from south 1000
   furnish villa.child-1: bed on west, nightstand x2 beside bed
   furnish villa.child-1: wardrobe on north from west 0

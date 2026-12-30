@@ -541,8 +541,8 @@ such a piece is counted, but not drawn or exported.
 
 | Code | When | Default, and where it is from |
 | --- | --- | --- |
-| W0541 | a piece stands in a wall, a column, a stair or another piece, or reaches out of its room | pieces may touch; rugs, art, panels, curtains and pendants take no floor, but a panel or art may not cover a door or window |
-| W0542 | a door leaf opens against a piece, a column, a stair or the leaf of another door, or one stands right before the door, as a stair does that is lower than one's head | the leaf as the plan draws it; 300 deep on both sides, 800 wide or the door less 100, beside a column 600 (bimowl's own guess) |
+| W0541 | a piece stands in a wall, a column, a stair, a shaft or another piece, or reaches out of its room | pieces may touch; rugs, art, panels, curtains and pendants take no floor, but a panel or art may not cover a door or window |
+| W0542 | a door leaf opens against a piece, a column, a stair, a shaft with no walls of its own or the leaf of another door, or one stands right before the door, as a stair does that is lower than one's head | the leaf as the plan draws it; 300 deep on both sides, 800 wide or the door less 100, beside a column 600 (bimowl's own guess) |
 | W0543 | the way through a room, between its doors and to its pieces and windows, is too narrow | corridors 900 (NKBA kitchen guidelines: walkway 36 in), else 600 (bimowl's own guess) |
 | W0544 | too little free before a piece, or behind a chair that stands at a table or desk | kitchen 900 (the same 36 in); toilet, basin, bath, shower 530 (IRC R307.1: 21 in before a toilet or lavatory); wardrobe 500 (own guess); chair 240 (NKBA: 32 in from the table edge) |
 | W0595 | a piece under a slope where one cannot stand up (beside a bed, before a wardrobe, basin, toilet, kitchen or washer, in a shower) or sit (chair, sofa) | 1800 to stand, 1300 to sit (bimowl's own guess) |
