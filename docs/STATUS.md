@@ -51,34 +51,34 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-what-the-runs-met](steps/phase-33/01-what-the-runs-met.md) | done | HASH69 |
-| [02-files-of-lamps](steps/phase-33/02-files-of-lamps.md) | done | HASH70 |
-| [03-lux-from-place-to-place](steps/phase-33/03-lux-from-place-to-place.md) | done | HASH71 |
-| [04a-curves-on-the-plan](steps/phase-33/04a-curves-on-the-plan.md) | done | HASH72 |
-| [04b-colours-in-3d](steps/phase-33/04b-colours-in-3d.md) | done | HASH73 |
-| [05a-a-lamp-from-a-folder](steps/phase-33/05a-a-lamp-from-a-folder.md) | done | HASH74 |
-| [05b-glare-and-curves](steps/phase-33/05b-glare-and-curves.md) | done | HASH75 |
-| [06a-cases-with-an-answer](steps/phase-33/06a-cases-with-an-answer.md) | done | HASH76 |
-| [06b-held-against-another-program](steps/phase-33/06b-held-against-another-program.md) | done | HASH77 |
+| [01-what-the-runs-met](steps/phase-33/01-what-the-runs-met.md) | done | 5caf65e |
+| [02-files-of-lamps](steps/phase-33/02-files-of-lamps.md) | done | 47ea433 |
+| [03-lux-from-place-to-place](steps/phase-33/03-lux-from-place-to-place.md) | done | dac5c16 |
+| [04a-curves-on-the-plan](steps/phase-33/04a-curves-on-the-plan.md) | done | b1d1f9a |
+| [04b-colours-in-3d](steps/phase-33/04b-colours-in-3d.md) | done | 0a7d720 |
+| [05a-a-lamp-from-a-folder](steps/phase-33/05a-a-lamp-from-a-folder.md) | done | 6e8a575 |
+| [05b-glare-and-curves](steps/phase-33/05b-glare-and-curves.md) | done | 59e32fa |
+| [06a-cases-with-an-answer](steps/phase-33/06a-cases-with-an-answer.md) | done | dd6c6da |
+| [06b-held-against-another-program](steps/phase-33/06b-held-against-another-program.md) | done | 0ca5ae2 |
 | [07-phase-end](steps/phase-33/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-33/06b-held-against-another-program — done (HASH77)
+### phase-33/06b-held-against-another-program — done (0ca5ae2)
 - What exists: scripts/light-check.py (one room, three lamps, bimowl beside Radiance), docs/LIGHT.md with the table, docs/reports/2026-12-30-phase-33-interim-2.md
 - Next step will use: `light --choose` for a new live task "an office lit from a folder"
 - Run: `RADIANCE=<unpacked pyradiance>/pyradiance python3 scripts/light-check.py` (a minute)
 - Decision: Radiance only as a tool beside (D-269); its wheel is loaded by hand, never by check or CI
 - Open: glare not compared (evalglare is in the same wheel); a room with a corner or columns not compared; the owner may still try DIALux by docs/LIGHT.md
 
-### phase-33/06a-cases-with-an-answer — done (HASH76)
+### phase-33/06a-cases-with-an-answer — done (dd6c6da)
 - What exists: crates/bimowl-lux/src/tests.rs (`corner`, `a_bright_rectangle`, `a_bright_ceiling`), docs/LIGHT.md (method, cases with limits, what is left out, steps to compare)
 - Next step will use: tests/fixtures/lamps, `light --points --json`
 - Run: `cargo test -q -p bimowl-lux`
 - Decision: only cases whose formula we wrote down ourselves; CIE 171 was not read and is not named
 - Open: no case yet with walls that give back and lamps of a file together against a known answer (06b)
 
-### phase-33/05b-glare-and-curves — done (HASH75)
+### phase-33/05b-glare-and-curves — done (59e32fa)
 - What exists: crates/bimowl-lux/src/glare.rs (`worst`, `seen`), `Field::glare`, `light --choose … --glare 20`, crates/bimowl-photo/src/curve.rs (`svg`), `light --file x.ies -o x.svg`
 - Next step will use: `Closed`, `Lamp`, `Spot`, `seen` for cases by hand; tests/fixtures/lamps
 - Run: `bimowl light examples/office --choose tests/fixtures/lamps/lamps --room office --lux 500 --even 0.6 --glare 20`

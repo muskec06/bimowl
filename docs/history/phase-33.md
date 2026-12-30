@@ -6,34 +6,34 @@
 - Run: `bimowl furnish evals/tasks/house-ceilings/start house.shower --pipes`
 - Open: a radiator written again where one stood already stood in `works`; the note of rooms removed says so now. Lamps, switches and cables are named as not in the cost of works, not priced
 
-### phase-33/02-files-of-lamps — done (HASH70)
+### phase-33/02-files-of-lamps — done (47ea433)
 - What exists: crate `bimowl-photo` (`read(&[u8]) -> Photo`: `candela(around_from_length, up)`, `beam`, `down`), crate `bimowl-math`; `Loader::bytes`, crates/bimowl-core/src/resolve/lamps.rs, `Types::photos`; E0150, W0606; `light --file`; tests/fixtures/lamps with files made by scripts/lamp-files.py
 - Next step will use: `Types::photos`, `bimowl_light::Room`, `bimowl_points::lamp`
 - Run: `bimowl light --file tests/fixtures/lamps/lamps/spot.ies`
 - Decision: D-266
 - Open: only type C is read; a negative width as a round opening, the number of 2019 and 0 degrees along an IES lamp are from what we know, not from a page read; tried on files of our own only, those of makers are with the owner
 
-### phase-33/03-lux-from-place-to-place — done (HASH71)
+### phase-33/03-lux-from-place-to-place — done (dac5c16)
 - What exists: crate `bimowl-lux` (`fields(p, g, wanted) -> Vec<Field>`: `points`, `least`, `mean`, `even`; `Closed` a room of patches, `Lamp`, `Shine`); `light --points [room]` with a map of numbers; `rule room light even` (W0607)
 - Next step will use: `bimowl_lux::fields`, `Field { points, step }`, crates/bimowl-draw/src/ceilings.rs
 - Run: `bimowl light tests/fixtures/lamps --points hall`
 - Decision: D-267
 - Open: `rule room light min` and `light` still count lamps with a file by their lumens alone, so a room of narrow spots is told darker than it is under them; each room is a closed box as high as its ceiling, slopes on the mean; not held against another program yet (06)
 
-### phase-33/04a-curves-on-the-plan — done (HASH72)
+### phase-33/04a-curves-on-the-plan — done (b1d1f9a)
 - What exists: `bimowl_lux::nets(p, g, wanted) -> Vec<(Field, Net)>`, `Net::curves(level)`, `Net::levels()`; crates/bimowl-draw/src/lux.rs, `set::View::Lux`, `draw --level L00 --lux`
 - Next step will use: `Net { corner, step, across, lux }`, the floors of rooms in crates/bimowl-glb and the viewer
 - Run: `bimowl draw examples/villa --level L00 --lux --png`
 - Open: not part of the set of `--all`; `--tell` has no words for it (`light --points` has); stairs and voids are lit like floor
 
-### phase-33/04b-colours-in-3d — done (HASH73)
+### phase-33/04b-colours-in-3d — done (0a7d720)
 - What exists: crates/bimowl-glb/src/lux.rs (`write`, `STEPS`), `build --glb x.glb --lux`; web: `Light` beside `Pipes`, `#lux=1`, a scale, a room that says its lux; viewer-check `--only light`
 - Next step will use: `bimowl_lux::fields`, `bimowl_photo::Photo`, `points … for … lux` in crates/bimowl-points/src/rows.rs
 - Run: `bimowl build examples/villa --no-ifc --glb light.glb --lux`
 - Decision: the steps are 0, 50, 100, 200, 300, 500, 750, 1000 lux for all models, so that two can be compared
 - Open: the sheets are seen through all that is above them, so a building of many levels is looked at level by level; before and works have no colours of their own
 
-### phase-33/05a-a-lamp-from-a-folder — done (HASH74)
+### phase-33/05a-a-lamp-from-a-folder — done (6e8a575)
 - What exists: crates/bimowl-cli/src/choose.rs (`run(&Wish)`, `Place::best`), `light <model> --choose <folder> --room <room> --lux <n> [--even] [--write]`
 - Next step will use: `Place::hang` (a room with rows of a lamp: `Try { count, watts, field }`), `bimowl_lux::back::Closed`
 - Run: `bimowl light examples/office --choose tests/fixtures/lamps/lamps --room office --lux 500 --even 0.6`
