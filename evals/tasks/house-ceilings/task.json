@@ -1,0 +1,9 @@
+{
+  "start": "start", "model": ".", "max_calls": 25,
+  "expect": [
+    ["check .", "^ok(?![\\s\\S]*warning)(?![\\s\\S]*in sight)"],
+    ["draw . --level L00 --ceilings --tell", "(?m)^house\\.living: .*a (border|strip) at \\d+ with light in it"],
+    ["draw . --level L00 --ceilings --tell", "(?m)^[^\\n]*house\\.kitchen[^\\n]*: board"],
+    ["air .", "^[^\\n]*: 3 rooms, 0 without air, 160 m3/h of extract"]
+  ]
+}

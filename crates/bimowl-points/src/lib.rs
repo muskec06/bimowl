@@ -425,7 +425,11 @@ impl Around<'_> {
 
     /// The middle of the room, or a place in it near that.
     fn middle(&self) -> Point2 {
-        let r = &self.ring;
+        self.middle_of(&self.ring)
+    }
+
+    /// The same of a part of it.
+    fn middle_of(&self, r: &[Point2]) -> Point2 {
         let (mut a, mut x, mut y) = (0.0, 0.0, 0.0);
         for i in 0..r.len() {
             let (p, q) = (sub(r[i], r[0]), sub(r[(i + 1) % r.len()], r[0]));

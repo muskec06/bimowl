@@ -33,9 +33,12 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | homes-new | claude opus (subagent) | 1 | 0/1 | 36 | – | 90,153 |
 | homes-new | claude sonnet (subagent) | 4 | 0/4 | 26 | – | 82,506 |
 | homes-new | reference (hand-written) | 1 | 1/1 | 4 | 1 | 4,012 (est.) |
-| house-air | claude opus (subagent) | 1 | 0/1 | 39 | 31 | 113,449 |
-| house-air | claude sonnet (subagent) | 1 | 0/1 | 41 | – | 109,812 |
+| house-air | claude opus (subagent) | 2 | 1/2 | 32 | 24.5 | 107,322 |
+| house-air | claude sonnet (subagent) | 2 | 0/2 | 43.5 | 43 | 115,634 |
 | house-air | reference (hand-written) | 1 | 1/1 | 6 | 1 | 4,812 (est.) |
+| house-ceilings | claude opus (subagent) | 1 | 0/1 | 51 | 42 | 133,671 |
+| house-ceilings | claude sonnet (subagent) | 1 | 0/1 | 293 | – | 257,736 (est.) |
+| house-ceilings | reference (hand-written) | 1 | 1/1 | 6 | 1 | 4,578 (est.) |
 | house-clash | claude haiku (subagent) | 1 | 1/1 | 7 | 4 | 67,823 |
 | house-clash | claude sonnet (subagent) | 1 | 1/1 | 5 | 3 | 65,771 |
 | house-clash | reference (hand-written) | 1 | 1/1 | 5 | 3 | 3,043 (est.) |
@@ -105,9 +108,9 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | wing-new | reference (hand-written) | 1 | 1/1 | 4 | 1 | 3,397 (est.) |
 
 - claude haiku (subagent): 13/40 runs pass, median 15.5 tool calls, median 101,868 tokens per task.
-- claude opus (subagent): 2/27 runs pass, median 39 tool calls, median 96,468 tokens per task.
-- claude sonnet (subagent): 26/65 runs pass, median 21 tool calls, median 82,144 tokens per task.
-- reference (hand-written): 30/30 runs pass, median 4 tool calls, median 4,241 tokens per task.
+- claude opus (subagent): 3/29 runs pass, median 39 tool calls, median 97,830 tokens per task.
+- claude sonnet (subagent): 26/67 runs pass, median 22 tool calls, median 82,425 tokens per task.
+- reference (hand-written): 31/31 runs pass, median 4 tool calls, median 4,379 tokens per task.
 
 … until right: the call after which the design met its brief, without clashes and warnings, for good (median of the runs that got there, by the checks of today); what follows is looking. Runs are replayed with the commands of today: where these write other lines, later edits of a run miss.
 

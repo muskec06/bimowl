@@ -101,6 +101,7 @@ File extension `.bimowl` (D-012). Multi-file projects import storey, type and ch
 | 28 | Power one can wire | Circuits from a board to the sockets, switches and lights that are there, ways and metres of cable, a plan and a board diagram for the electrician, circuits in the IFC and in works |
 | 29 | Air one can breathe | Rooms without air are named, extract air finds its way to a shaft with sizes, in sheets, IFC, quantities and works |
 | 30 | Ceilings one looks up at | One answer to what hangs over a room and how low its ceiling comes, a plan of ceilings with lights and grilles, ceilings with edges, strips and light in the pictures |
+| 31 | Light one can plan | How bright the lamps make a room, lamps in even rows from one line, lamps with a shape, a list and their light in pictures by night |
 Order (D-014): quantities come right after geometry because they are cheap, dependency-free
 and prove the geometry (volumes and areas must add up). Checks and agent tooling come before
 the long-tail phases so the language is measured with real agents while it is still cheap to

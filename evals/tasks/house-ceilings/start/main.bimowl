@@ -1,0 +1,128 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+# A house at the end of a row in Ankara: its east wall stands against the neighbour, so nothing opens there.
+building "End house"
+rules tr
+site latitude 39.93 longitude 32.85 zone 3
+site climate 4
+site cold -12
+site ground 6000 at -100
+conducts masonry 0.33                                  # the hollow brick the owner buys
+grid x A..D at 0 3500 6300 9800
+grid y 1..2 at 0 8600
+levels L00..L01 from 0 step 3000
+level RF at 6000
+
+type wall EW layers plaster 20, wool 90, masonry 190, plaster 15
+type wall IB thickness 200 material masonry
+type wall IW layers board 12.5, stud 75 wool, board 12.5
+type wall PAR thickness 150 material concrete
+type slab GF layers screed 70, xps 110, concrete 180
+type slab S18 layers screed 70, concrete 180
+type slab RT layers membrane 5, xps 140, concrete 180
+type footing ST9 width 900 thickness 400 material concrete
+type door ENT size 1100x2300 u 1.3
+type door D100 size 1000x2200
+type door SLIDE size 2400x2300 opens slide infill glass panes 2x1 u 1.3
+type window W16 size 1600x1400 sill 900 panes 2x1 u 1.3
+type railing R11 height 1100 material steel infill bars
+
+region west within A/1 .. B/2
+region mid within B/1 .. C/2
+region east within C/1 .. D/2
+region bed-1 of west south 3000
+region bed-2 of west without bed-1
+region strip of bed-2 south 1800
+region wash of strip west 2300
+region wc of east south 1700
+region cook of east without wc
+region bath of east south 2600
+region bed-3 of east without bath
+region flight of mid north 4250 inset 100x200
+shaft soil within wc.sw+(150,150) .. wc.sw+(450,450) levels L00..L01 for drain
+shaft vent within wc.sw+(550,150) .. wc.sw+(900,500) levels L00..RF for air
+rule room extract min 60 for bath, bathroom
+rule room extract min 40 for wc
+home house joins L00..L01
+
+override L00..L01
+  wall EW along 1 from A to D as south
+  wall EW along D from 1 to 2 as east
+  wall EW along 2 from D to A as north
+  wall EW along A from 2 to 1 as west
+  wall IB along B from 1 to 2 as b
+  wall IB along C from 1 to 2 as c
+
+override L00
+  slab GF within A/1 .. D/2 as plate
+  footing ST9 under wall EW, IB
+  space living within west as house.living
+  space hall within mid as house.hall
+  wall IW from wc.nw to wc.ne as wc
+  space wc within wc as house.wc
+  space kitchen within cook as house.kitchen
+  door ENT on 1 between B and C at 850 as entrance
+  door D100 on B between 1 and 2 at 1800 as living
+  door D100 on C between 1 and 2 at 600 into house.wc as wc
+  door D100 on C between 1 and 2 at 2300 as kitchen
+  door SLIDE on 1 between A and B at 600 as garden
+  window W16 on A between 1 and 2 at 2200 as living-1
+  window W16 on A between 1 and 2 at 5600 as living-2
+  window W16 on 2 between C and D at 900 as kitchen
+  stair within flight from south turn right riser 160 tread 290 railing R11 as stair
+
+override L01
+  slab S18 within A/1 .. D/2 as plate
+  void within flight as stair
+  railing R11 from flight.sw to flight.s as stair-end
+  space hall within mid as house.landing
+  wall IW from bed-1.nw to bed-1.ne as beds
+  wall IW from bath.nw to bath.ne as bath
+  space bedroom within bed-1 as house.child-1
+  space bedroom outline wash.nw bed-2.nw bed-2.ne bed-2.se wash.se wash.ne as house.master
+  wall IW from wash.nw to wash.ne as wash-n
+  wall IW from wash.ne to wash.se as wash-e
+  space bath within wash as house.shower
+  door D100 in wash-n at 1100 into house.master as shower
+  space bedroom within bed-3 as house.child-2
+  space bath within bath as house.bath
+  door D100 on B between 1 and 2 at 1600 as child-1
+  door D100 on B between 1 and 2 at 3150 as master
+  door D100 on C between 1 and 2 at 1300 as bath
+  door D100 on C between 1 and 2 at 3000 as child-2
+  window W16 on 1 between A and B at 950 as child-1
+  window W16 on A between 1 and 2 at 5000 as master
+  window W16 on 2 between C and D at 900 as child-2
+  window W16 on 1 between B and C at 600 as landing
+  furnish house.shower: shower on west from south 0
+  furnish house.shower: toilet on west from north 200
+  furnish house.shower: basin on east from north 300
+
+override RF
+  slab RT within A/1 .. D/2 as plate
+  wall PAR loop A/1 .. D/2 height 400 as parapet
+
+override L00
+  furnish house.living: sofa on north, rug before sofa gap 100, coffee-table before sofa
+  furnish house.living: table on south from west 0 gap 1100, chair x4 around table
+  furnish house.kitchen: kitchen on east
+  furnish house.wc: toilet on south, basin on north from west 2500
+override L01
+  furnish house.child-1: bed on west from south 400, desk on north
+  furnish house.master: bed on north from west 500, nightstand x2 beside bed, wardrobe on east from north 400
+  furnish house.child-2: bed on east, wardrobe on south
+  furnish house.bath: shower on north, toilet on south, basin on east from south 1600
+
+type piece R12 shape radiator size 1200x100 height 600 watts 1500
+type piece R16 shape radiator size 1600x120 height 600 watts 2400
+type piece R8 shape radiator size 800x100 height 600 watts 1000
+override L00
+  furnish house.living: R16 under living-1, R16 under living-2 as R16-2
+  furnish house.kitchen: R12 under kitchen, boiler on south from east 400, meter on south from east 1000
+  furnish house.wc: R8 on east
+override L01
+  furnish house.child-1: R12 under child-1
+  furnish house.master: R16 under master
+  furnish house.child-2: R12 under child-2
+  furnish house.bath: R8 on west from north 1100
+  furnish house.landing: R12 under landing

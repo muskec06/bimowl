@@ -174,6 +174,20 @@ fn a_strip_along_one_wall() {
         flat && x.id.as_deref() == id
     });
     assert!(line);
+    // a light that nobody placed hangs in the middle of what is high: 300 nearer to the south
+    let light = |src: String| {
+        let l = load_sources("m.bimowl", &MemLoader([("m.bimowl".into(), src)].into()));
+        let p = l.project.unwrap();
+        let all = bimowl_points::points(&p, &bimowl_geom::build(&p)).points;
+        let own = all.iter().find(|x| x.id == "L00/point/kitchen.light");
+        own.unwrap().at
+    };
+    let flat = "kitchen ceiling board drop 300";
+    let (was, now) = (
+        light(FLAT.into()),
+        light(FLAT.replace(flat, &format!("{flat} border north 600 drop 500"))),
+    );
+    assert_eq!((now.x, (was.y - now.y).round()), (was.x, 300.0));
 }
 
 /// No word lies on another one or on a light, in every language.

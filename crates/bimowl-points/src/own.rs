@@ -4,6 +4,7 @@
 //! handbooks, rounded; none is a rule of any place (D-202).
 
 use crate::{Around, HALF, JAMB, NEAR, Place, REACH, Stands, asked, dot, go, nearest, sub};
+use bimowl_core::model::drain::clip;
 use bimowl_core::model::{ElementData, Mm, Point2, Points};
 use bimowl_geom::furniture::Frame;
 use bimowl_geom::{Geometry, Profile, doors};
@@ -219,18 +220,31 @@ impl Around<'_> {
         lines: impl Iterator<Item = &'a Points> + Clone,
     ) {
         let hung = self.pieces.iter().any(|x| x.shape == "pendant");
-        if !hung && !asked(lines.clone(), "light") {
-            self.push(
-                "light",
-                "light",
-                None,
-                1,
-                (self.middle(), self.height, None),
-            );
-        }
-        // the line of light in a border hangs on its cable where its longest side begins
         let room = &g.items[self.room];
         let edge = room.parts.first().and_then(bimowl_geom::layers::border);
+        if !hung && !asked(lines.clone(), "light") {
+            // beside a strip along one wall in the middle of what hangs higher
+            let field = edge.as_ref().filter(|e| !e.closed);
+            let field = field.and_then(|_| Some(&room.parts[0].solids.first()?.profile));
+            let high = match (field, edge.as_ref().map(|e| &e.line[..])) {
+                (Some(Profile::Polygon { outer, .. }), Some([a, b])) => {
+                    let along = sub(*b, *a);
+                    let side = |q: Point2| {
+                        let v = sub(q, *a);
+                        along.x * v.y - along.y * v.x
+                    };
+                    let up: f64 = outer.iter().map(|q| side(*q)).sum();
+                    clip(&self.ring, |q| side(q) * up.signum())
+                }
+                _ => Vec::new(),
+            };
+            let at = match high.len() > 2 {
+                true => self.middle_of(&high),
+                false => self.middle(),
+            };
+            self.push("light", "light", None, 1, (at, self.height, None));
+        }
+        // the line of light in a border hangs on its cable where its longest side begins
         if let Some((e, (back, _))) = edge.as_ref().and_then(|e| Some((e, e.trough.as_ref()?))) {
             let long = |x: &(Point2, Point2)| dot(sub(x.1, x.0), sub(x.1, x.0));
             let all = e.pieces(back).into_iter();

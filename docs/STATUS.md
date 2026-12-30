@@ -3,10 +3,10 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-30/05-phase-end.md
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-30-phase-30-interim.md
-**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29
+**Next step:** phase-31/01-what-the-runs-met.md
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-30-phase-30-phase-end.md
+**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30
 
 ## Phases
 
@@ -42,23 +42,30 @@ Rules: CLAUDE.md → "Session routine".
 | 27 | Pipes one need not look for (waste in sight, pipes that stand stay, radiators, crossings) | done |
 | 28 | Power one can wire (circuits from a board, ways of cables, sheets, IFC and works) | done |
 | 29 | Air one can breathe (rooms without air, ways of extract, sheets, IFC and works) | done |
-| 30 | Ceilings one looks up at (what hangs over a room, the plan of ceilings, ceilings with edges and light) | in progress |
+| 30 | Ceilings one looks up at (what hangs over a room, the plan of ceilings, ceilings with edges and light) | done |
+| 31 | Light one can plan (how bright lamps make a room, lamps in rows, lamps one knows) | in progress |
 
-## Phase 30
+## Phase 31
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-what-the-runs-met](steps/phase-30/01-what-the-runs-met.md) | done | fa5c5c2 |
-| [02-what-hangs-over-a-room](steps/phase-30/02-what-hangs-over-a-room.md) | done | a60d7e1 |
-| [03-the-plan-of-ceilings](steps/phase-30/03-the-plan-of-ceilings.md) | done | 59c8d77 |
-| [04a-a-border](steps/phase-30/04a-a-border.md) | done | 33a88ee |
-| [04b-light-and-pictures](steps/phase-30/04b-light-and-pictures.md) | done | HASH53 |
-| [04c-a-strip-that-hides](steps/phase-30/04c-a-strip-that-hides.md) | done | HASH54 |
-| [05-phase-end](steps/phase-30/05-phase-end.md) | pending | |
+| [01-what-the-runs-met](steps/phase-31/01-what-the-runs-met.md) | pending | |
+| [02-how-much-light](steps/phase-31/02-how-much-light.md) | pending | |
+| [03-lamps-in-rows](steps/phase-31/03-lamps-in-rows.md) | pending | |
+| [04-lamps-one-knows](steps/phase-31/04-lamps-one-knows.md) | pending | |
+| [05-phase-end](steps/phase-31/05-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-30/04c-a-strip-that-hides — done (HASH54)
+### phase-30/05-phase-end — done (HASH55)
+- What exists: task `house-ceilings` with its reference run; runs opus-1, sonnet-1 of it and opus-2, sonnet-2 of `house-air`; docs/steps/phase-31; docs/reports/2026-12-30-phase-30-phase-end.md
+- Mended: the light of a room beside a strip hangs in the middle of what is high (`middle_of` in bimowl-points), a strip of light ends at the faces of the walls; a task whose `expect` the start does not meet needs no other brief (scripts/eval.py)
+- Next step will use: `Over::strip`, `needs` and `hangs` in bimowl-pipes/src/waste.rs, `suggest`-like places in bimowl-cli `furnish`, FORMS topics
+- Run: `python3 scripts/eval.py house-ceilings`
+- Decision: D-254
+- Open: trials of the owner (AutoCAD 2024, Revit, a phone), docs/RELEASE.md
+
+### phase-30/04c-a-strip-that-hides — done (f32dccf)
 - What exists: `border <side> <width> …` (`Along`, `Border::side`), `Edge { line, closed, … }` and `layers::drop_at` (how far a ceiling hangs at a place), read back from IFC
 - `Over::strip` finds the narrowest strip along one wall that hides all; `check`, `show`, W0592 and W0599 write it out; `Over::has` is the ceiling where things are
 - Next step will use: `bimowl show <model> "L00/space/*"`, `draw --ceilings`; the unplaced idea of a task: a hall under a bath with a rule for its height
@@ -66,21 +73,13 @@ Rules: CLAUDE.md → "Session routine".
 - Decision: D-253
 - Open: strips of two walls in one room; a strip wider than 1200 is not proposed
 
-### phase-30/04b-light-and-pictures — done (HASH53)
+### phase-30/04b-light-and-pictures — done (2556b79)
 - What exists: `border … cove` (`Border::cove`), field over a trough, lip and strip of light (`layers::Edge`, `border` in bimowl-geom/src/layers.rs), the point `<room>.cove` (bimowl-points/src/own.rs), `light-strip` in the takeoff, read back from IFC
 - The living room of the villa has one, as low as its beam; W0526 looks at the border for doors and windows and lets a beam pass that is no lower
 - Next step will use: `split` and `Edge`; `over_of` in bimowl-ceilings, `steep`, `seen`, `loose` in bimowl-pipes/src/waste.rs, which compare with `drop` alone
 - Run: `cargo test -p bimowl-geom border`, `bimowl render examples/villa --shot lounge`
 - Decision: no body for the strip in IFC, its light is a fixture there as all points are
 - Open: a price for `light-strip` in the lists of the examples
-
-### phase-30/04a-a-border — done (33a88ee)
-- What exists: `finish … ceiling board drop 100 border 600 drop 300` (`Border` in bimowl-core, `layers::border`, `layers::split`, `poly::inset` in bimowl-geom), W0600; read back from IFC (`border` in bimowl-ifcin/src/worn.rs)
-- One Part with two solids: the field first, then the band round it, as deep as the edge is high; the takeoff adds that edge
-- Next step will use: `layers::border` (ring, height, height of the edge) for a strip of light along the ring
-- Run: `cargo test -p bimowl-geom border`, `cargo test -p bimowl-draw --test ceilings`
-- Decision: the band is measured from the faces of the walls, also where the room is drawn to the axes (D-252)
-- Open: a border on some sides only; the drop that hides ducts looks at the field, not at the band
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

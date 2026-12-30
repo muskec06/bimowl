@@ -553,6 +553,8 @@ fn a_ceiling_has_a_lower_border_along_its_walls() {
     assert_eq!(ys(&e.line), [3300.0, 3300.0]);
     let (back, lip) = e.trough.unwrap();
     assert_eq!((ys(&back), lip), (vec![3420.0, 3420.0], 250.0));
+    // from the face of one wall to that of the other
+    assert!((back[0].x - back[1].x).abs() == 5800.0, "{back:?}");
     let flat = room.parts[0].solids[..2].iter();
     assert!((flat.map(|s| s.profile.area()).sum::<f64>() - 24e6).abs() < 1.0);
     // a pipe of 110 beside the trough is under the low part, one over its edge is not

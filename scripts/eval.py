@@ -184,7 +184,7 @@ def without_fault(ws, meta):
 def replay(task, run, tmp, keep=None):
     """Scores one run; `keep`: a folder that gets the files as the agent left them."""
     meta, ws = workspace(task, tmp)
-    started = clean(ws, meta["model"])
+    started = clean(ws, meta["model"]) and shows(ws, meta)
     lines = [json.loads(x) for x in run.read_text().splitlines() if x.strip()]
     nbytes = len(PROMPT.read_bytes()) + len((TASKS / task / "task.md").read_bytes())
     usage = [x for x in lines if x.get("type") == "usage"]

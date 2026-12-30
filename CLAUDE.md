@@ -113,4 +113,4 @@ Before stopping because the context is nearly full or a problem cannot be solved
   `// Copyright (C) 2026 Mustafa Keceli` (`#` comments in scripts). See NOTICE.md (D-004).
 
 ## Current phase
-Phase 30 — Ceilings one looks up at (what hangs over a room, the plan of ceilings, ceilings with edges and light; D-250).
+Phase 31 — Light one can plan (how bright lamps make a room, lamps in rows, lamps one knows; D-254).

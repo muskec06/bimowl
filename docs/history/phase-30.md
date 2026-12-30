@@ -21,3 +21,23 @@
 - Run: `cargo test -p bimowl-draw --test ceilings`, `bimowl draw examples/office --level L01 --ceilings -o a.svg`
 - Decision: the set has it only where a `finish … ceiling` or a `points` line is written, as every room has a usual light
 - Open: patterns of tiles or boards on ceilings; lights in rows are not placed by themselves
+
+### phase-30/04a-a-border — done (33a88ee)
+- What exists: `finish … ceiling board drop 100 border 600 drop 300` (`Border` in bimowl-core, `layers::border`, `layers::split`, `poly::inset` in bimowl-geom), W0600; read back from IFC (`border` in bimowl-ifcin/src/worn.rs)
+- One Part with two solids: the field first, then the band round it, as deep as the edge is high; the takeoff adds that edge
+- Next step will use: `layers::border` (ring, height, height of the edge) for a strip of light along the ring
+- Run: `cargo test -p bimowl-geom border`, `cargo test -p bimowl-draw --test ceilings`
+- Decision: the band is measured from the faces of the walls, also where the room is drawn to the axes (D-252)
+- Open: a border on some sides only; the drop that hides ducts looks at the field, not at the band
+
+## Phase 30
+
+| Step | Status | Commit |
+| --- | --- | --- |
+| [01-what-the-runs-met](../steps/phase-30/01-what-the-runs-met.md) | done | fa5c5c2 |
+| [02-what-hangs-over-a-room](../steps/phase-30/02-what-hangs-over-a-room.md) | done | a60d7e1 |
+| [03-the-plan-of-ceilings](../steps/phase-30/03-the-plan-of-ceilings.md) | done | 59c8d77 |
+| [04a-a-border](../steps/phase-30/04a-a-border.md) | done | 33a88ee |
+| [04b-light-and-pictures](../steps/phase-30/04b-light-and-pictures.md) | done | 2556b79 |
+| [04c-a-strip-that-hides](../steps/phase-30/04c-a-strip-that-hides.md) | done | f32dccf |
+| [05-phase-end](../steps/phase-30/05-phase-end.md) | done | HASH55 |

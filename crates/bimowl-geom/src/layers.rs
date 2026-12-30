@@ -217,23 +217,27 @@ pub fn border(part: &Part) -> Option<Edge> {
         true => field_ring,
         false => shared(&field_ring, &band_ring)?,
     };
-    let (line, trough) = match lip {
-        [] => (back, None),
+    let (mut back, mut trough) = (back, None);
+    let line = match lip {
+        [] => back,
         [lip] => {
             let (ring, holes) = of(lip)?;
             let line = match closed {
                 true => holes.first()?.clone(),
-                // what of it is not at the back
+                // its two long sides, from wall to wall
                 false => {
                     let (a, b) = (back[0], back[1]);
                     let (dx, dy) = (b.x - a.x, b.y - a.y);
                     let long = dx.hypotenuse(dy).max(1.0);
                     let off =
                         |q: &&Point2| ((q.x - a.x) * dy - (q.y - a.y) * dx).abs() / long > 1.0;
-                    ring.iter().filter(off).copied().collect()
+                    let line = ring.iter().filter(off).copied().collect();
+                    back = ring.iter().filter(|q| !off(q)).copied().collect();
+                    line
                 }
             };
-            (line, Some((back, lip.z1 - lip.z0)))
+            trough = Some((back, lip.z1 - lip.z0));
+            line
         }
         _ => return None,
     };

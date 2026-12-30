@@ -135,6 +135,40 @@ def upper_area(g):
     return area
 
 
+def lower_edges(c):
+    """The upright faces one sees where a ceiling has a lower border (m2), from the outlines and
+    heights of its bodies: the field, the band and with light in it a lip."""
+    solids = [x for x in c.Representation.Representations[0].Items if x.is_a("IfcExtrudedAreaSolid")]
+    if not 2 <= len(solids) <= 3:
+        return 0.0
+    def rings(x):
+        a = x.SweptArea
+        curves = [a.OuterCurve, *(getattr(a, "InnerCurves", None) or ())]
+        return [[p.Coordinates for p in r.Points[:-1]] for r in curves]
+    def pieces(r):
+        return zip(r, r[1:] + r[:1])
+    def near(p, q):
+        return math.dist(p, q) < 1.0
+    field, band, *lip = solids
+    z = [x.Position.Location.Coordinates[2] for x in (field, band)]
+    rim = rings(field)[0]
+    # what the band shares with the field
+    back = [(a, b) for r in rings(band) for a, b in pieces(r)
+            if any(near(a, p) for p in rim) and any(near(b, p) for p in rim)]
+    area = sum(math.dist(a, b) for a, b in back) * (z[0] - z[1])
+    for x in lip:
+        outer, *inner = rings(x)
+        if inner:
+            front = pieces(inner[0])
+        else:
+            (px, py), (qx, qy) = back[0]
+            def off(p):
+                return abs((p[0] - px) * (qy - py) - (p[1] - py) * (qx - px)) / math.dist(*back[0]) > 1.0
+            front = [(a, b) for a, b in pieces(outer) if off(a) and off(b)]
+        area += sum(math.dist(a, b) for a, b in front) * x.Depth
+    return area / 1e6
+
+
 def kernel(f, kinds):
     """Volume per kind, and the area slabs have on top, from IfcOpenShell's geometry kernel (m)."""
     import ifcopenshell.geom
@@ -217,7 +251,7 @@ def coverings(f, d):
         stored[key] = stored.get(key, 0.0) + q
         if c.Representation:
             g = ifcopenshell.geom.create_shape(settings, c).geometry
-            body[key] = body.get(key, 0.0) + upper_area(g)
+            body[key] = body.get(key, 0.0) + upper_area(g) + lower_edges(c)
         elif c.Name == "ceiling":
             body[key] = body.get(key, 0.0)
     errs = []
