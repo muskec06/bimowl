@@ -12,7 +12,7 @@ The most useful finding: the grille of extract hung on the same spot as the ligh
 | 01 what the runs met | fa5c5c2 | ducts keep 120 mm off walls, fixtures in shafts without walls are found |
 | 02 what hangs over a room | a60d7e1 | crate `bimowl-ceilings`, one drop for waste, ducts and what they go under |
 | 03 the plan of ceilings | 59c8d77 | heights, edges, beams in sight, lights with distances, grilles |
-| 04a a lower edge | HASH52 | `border 600 drop 300`, in IFC and back, takeoff, sections, W0600 |
+| 04a a lower edge | 33a88ee | `border 600 drop 300`, in IFC and back, takeoff, sections, W0600 |
 
 ## Metrics
 | Metric | Value | Previous | Target |

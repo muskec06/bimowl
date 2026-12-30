@@ -51,13 +51,13 @@ Rules: CLAUDE.md → "Session routine".
 | [01-what-the-runs-met](steps/phase-30/01-what-the-runs-met.md) | done | fa5c5c2 |
 | [02-what-hangs-over-a-room](steps/phase-30/02-what-hangs-over-a-room.md) | done | a60d7e1 |
 | [03-the-plan-of-ceilings](steps/phase-30/03-the-plan-of-ceilings.md) | done | 59c8d77 |
-| [04a-a-border](steps/phase-30/04a-a-border.md) | done | HASH52 |
+| [04a-a-border](steps/phase-30/04a-a-border.md) | done | 33a88ee |
 | [04b-light-and-pictures](steps/phase-30/04b-light-and-pictures.md) | pending | |
 | [05-phase-end](steps/phase-30/05-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-30/04a-a-border — done (HASH52)
+### phase-30/04a-a-border — done (33a88ee)
 - What exists: `finish … ceiling board drop 100 border 600 drop 300` (`Border` in bimowl-core, `layers::border`, `layers::split`, `poly::inset` in bimowl-geom), W0600; read back from IFC (`border` in bimowl-ifcin/src/worn.rs)
 - One Part with two solids: the field first, then the band round it, as deep as the edge is high; the takeoff adds that edge
 - Next step will use: `layers::border` (ring, height, height of the edge) for a strip of light along the ring
