@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Mustafa Keceli
 use super::*;
+use bimowl_core::math::Exact;
 use bimowl_core::resolve::{FsLoader, MemLoader, load};
 use std::f64::consts::PI;
 
@@ -68,6 +69,61 @@ fn a_box_keeps_its_light() {
     room.light(&[], 5400.0);
     let on = room.thrown(&up(1500.0, 1500.0));
     assert!((on / 1000.0 - 1.0).abs() < 0.1, "{on}");
+}
+
+/// What an even rectangle `a` by `b` that gives off 1 lumen a m² sends to a point `h` straight below its
+/// corner, by the integral over it that every book on heat or light has.
+fn corner(a: f64, b: f64, h: f64) -> f64 {
+    let half = |a: f64, b: f64| {
+        let r = (a * a + h * h).sqrt();
+        a / r * b.arctangent2(r)
+    };
+    (half(a, b) + half(b, a)) / (2.0 * PI)
+}
+
+/// A bright rectangle of 1.2 x 0.6 m, 1.8 m over the table, as pieces of a tenth of its height and less.
+#[test]
+fn a_bright_rectangle() {
+    let ring = square(6000.0);
+    let room = Closed::new(&ring, 2000.0, [0.0; 3], &[]);
+    let lumens = 3000.0;
+    let (n, m) = (8, 4);
+    let pieces = (0..n).flat_map(|i| (0..m).map(move |k| (i, k)));
+    let l: Vec<Lamp> = pieces
+        .map(|(i, k)| {
+            let x = 3000.0 + (f64::from(i) + 0.5) * 1200.0 / f64::from(n);
+            let y = 3000.0 + (f64::from(k) + 0.5) * 600.0 / f64::from(m);
+            lamp(x, y, 1800.0, lumens / f64::from(n * m))
+        })
+        .collect();
+    let gives = lumens / 0.72;
+    let under = room.straight(&up(3000.0, 3000.0), &l);
+    let want = gives * corner(1.2, 0.6, 1.8);
+    assert!((under / want - 1.0).abs() < 0.005, "{under} {want}");
+    // below its middle: four of a quarter
+    let under = room.straight(&up(3600.0, 3300.0), &l);
+    let want = gives * 4.0 * corner(0.6, 0.3, 1.8);
+    assert!((under / want - 1.0).abs() < 0.005, "{under} {want}");
+}
+
+/// A bright ceiling between black walls: what the patches give to a point agrees with the same integral.
+#[test]
+fn a_bright_ceiling() {
+    for (side, high) in [(3000.0, 3000.0), (6000.0, 2000.0), (9000.0, 2000.0)] {
+        let ring = square(side);
+        let mut room = Closed::new(&ring, high, [0.8, 0.0, 0.0], &[]);
+        room.light(&[], 10_000.0);
+        let (a, h) = (side / 1000.0, high / 1000.0);
+        let gives = 0.8 * 10_000.0 / (a * a);
+        let mid = room.thrown(&up(side / 2.0, side / 2.0));
+        let want = gives * 4.0 * corner(a / 2.0, a / 2.0, h);
+        assert!((mid / want - 1.0).abs() < 0.02, "{side}: {mid} {want}");
+        // half a metre from two walls
+        let near = room.thrown(&up(500.0, 500.0));
+        let (s, l) = (0.5, a - 0.5);
+        let want = gives * (corner(s, s, h) + 2.0 * corner(s, l, h) + corner(l, l, h));
+        assert!((near / want - 1.0).abs() < 0.03, "{side}: {near} {want}");
+    }
 }
 
 /// Light comes neither round a corner nor through a column.

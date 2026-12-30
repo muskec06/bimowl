@@ -119,7 +119,8 @@ Small samples, one to three runs of a task: they show where it breaks, not a rat
 ## Limits
 
 - **No engineering.** Structural and service checks are geometry and rules of thumb for early sizes. Nothing here replaces
-  an engineer or a building inspection.
+  an engineer or a building inspection. Light is held against cases with a known answer ([docs/LIGHT.md](docs/LIGHT.md)), not yet
+  against another program.
 - **Not tried:** our IFC in Revit or Archicad (it is checked with IfcOpenShell and against what Revit's importer reads), our DWG in
   AutoCAD, our GLB in Twinmotion, D5 or Lumion, IFC files of commercial programs in our reader. Three DXF plans were
   opened in AutoCAD 2024.
@@ -195,7 +196,7 @@ bimowl preview examples/tower-30 --week 30 --prices examples/sample.prices      
 ```
 
 Guides: [language](docs/LANGUAGE.md) · [all messages](docs/CODES.md) · [briefs](docs/BRIEF.md) ·
-[prices](docs/PRICEBOOK.md) · [AutoCAD](docs/AUTOCAD.md) · [Revit](docs/REVIT.md) · [renderers](docs/RENDERERS.md) ·
+[prices](docs/PRICEBOOK.md) · [light](docs/LIGHT.md) · [AutoCAD](docs/AUTOCAD.md) · [Revit](docs/REVIT.md) · [renderers](docs/RENDERERS.md) ·
 [the web page](docs/WEB.md)
 
 ## Development

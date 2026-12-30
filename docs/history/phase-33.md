@@ -25,3 +25,10 @@
 - Next step will use: `Net { corner, step, across, lux }`, the floors of rooms in crates/bimowl-glb and the viewer
 - Run: `bimowl draw examples/villa --level L00 --lux --png`
 - Open: not part of the set of `--all`; `--tell` has no words for it (`light --points` has); stairs and voids are lit like floor
+
+### phase-33/04b-colours-in-3d — done (HASH73)
+- What exists: crates/bimowl-glb/src/lux.rs (`write`, `STEPS`), `build --glb x.glb --lux`; web: `Light` beside `Pipes`, `#lux=1`, a scale, a room that says its lux; viewer-check `--only light`
+- Next step will use: `bimowl_lux::fields`, `bimowl_photo::Photo`, `points … for … lux` in crates/bimowl-points/src/rows.rs
+- Run: `bimowl build examples/villa --no-ifc --glb light.glb --lux`
+- Decision: the steps are 0, 50, 100, 200, 300, 500, 750, 1000 lux for all models, so that two can be compared
+- Open: the sheets are seen through all that is above them, so a building of many levels is looked at level by level; before and works have no colours of their own
