@@ -128,6 +128,8 @@ pub struct Border {
     pub width: Mm,
     /// How far it hangs below the slab.
     pub drop: Mm,
+    /// A line of light lies in it and shines on the field.
+    pub cove: bool,
 }
 
 /// Cross-section of a column or beam.

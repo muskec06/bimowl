@@ -161,17 +161,48 @@ pub fn hang(p: &Project, g: &mut crate::Geometry) {
     }
 }
 
-/// The border of the ceiling `part` of a room: the ring where it ends, its height over the zero and how much
-/// higher the field in the middle hangs.
-pub fn border(part: &Part) -> Option<(&[Point2], Mm, Mm)> {
-    let [field, band] = &part.solids[..] else {
+/// The lower edge of a ceiling as it hangs.
+pub struct Edge<'a> {
+    /// Where it ends towards the middle of the room.
+    pub ring: &'a [Point2],
+    /// Its height over the zero, and how much higher the field in the middle hangs.
+    pub low: Mm,
+    pub high: Mm,
+    /// With light in it: the back of the trough, and how high the lip before that is.
+    pub trough: Option<(&'a [Point2], Mm)>,
+}
+
+/// The border of the ceiling `part` of a room.
+pub fn border(part: &Part) -> Option<Edge<'_>> {
+    let [field, band, lip @ ..] = &part.solids[..] else {
         return None;
     };
-    match &field.profile {
-        Profile::Polygon { outer, .. } => Some((outer, band.z0, field.z0 - band.z0)),
+    let Profile::Polygon { outer, .. } = &field.profile else {
+        return None;
+    };
+    let (low, high) = (band.z0, field.z0 - band.z0);
+    let edge = |ring, trough| Edge {
+        ring,
+        low,
+        high,
+        trough,
+    };
+    match lip {
+        [] => Some(edge(outer, None)),
+        [lip] => match &lip.profile {
+            Profile::Polygon { holes, .. } => {
+                Some(edge(holes.first()?, Some((outer, lip.z1 - lip.z0))))
+            }
+            _ => None,
+        },
         _ => None,
     }
 }
+
+/// The trough of a border with light: its width, the most that stays open over the lip, and the strip in it.
+const TROUGH: Mm = 120.0;
+const GAP: Mm = 100.0;
+const STRIP: (Mm, Mm, Mm) = (30.0, 20.0, 10.0);
 
 /// A ceiling as the field within `inner` and the band round it; `None` where a hole lies across the edge.
 fn split(whole: &Profile, inner: Vec<Point2>) -> Option<(Profile, Profile)> {
@@ -248,13 +279,33 @@ pub(crate) fn ceilings(p: &Project, items: &[Item], lids: &[Lid]) -> Vec<(usize,
                 // from the faces of the walls
                 let clear = crate::furniture::clear(p, items, it);
                 let low = body.z0 + slabs.headroom(&e.level, it) - b.drop;
-                let inner = poly::inset(&clear, b.width).filter(|_| low > body.z0)?;
-                let (field, band) = split(&profile, inner)?;
-                let of = |profile, z0| Prism { profile, z0, z1 };
-                Some(vec![of(field, z0), of(band, low)])
+                let ring = poly::inset(&clear, b.width).filter(|_| low > body.z0)?;
+                let of = |profile, z0, z1| Prism { profile, z0, z1 };
+                let between = |outer, hole| Profile::Polygon {
+                    outer,
+                    holes: vec![hole],
+                };
+                if !b.cove {
+                    let (field, band) = split(&profile, ring)?;
+                    return Some((vec![of(field, z0, z1), of(band, low, z1)], None));
+                }
+                let within = |d: Mm| poly::inset(&clear, b.width - TROUGH + d);
+                let (field, band) = split(&profile, within(0.0)?)?;
+                let top = z0 - GAP.min((z0 - low) / 2.0);
+                let lip = between(within(0.0)?, ring);
+                let strip = between(within(STRIP.0)?, within(STRIP.0 + STRIP.1)?);
+                Some((
+                    vec![of(field, z0, z1), of(band, low, z1), of(lip, low, top)],
+                    Some(of(strip, top, top + STRIP.2)),
+                ))
             });
-            let solids = edge.unwrap_or_else(|| vec![Prism { profile, z0, z1 }]);
+            let (solids, strip) = edge.unwrap_or_else(|| (vec![Prism { profile, z0, z1 }], None));
+            let light = strip.map(|s| Part {
+                material: "light".into(),
+                ..part(vec![s], Vec::new())
+            });
             out.push((i, part(solids, Vec::new())));
+            out.extend(light.map(|l| (i, l)));
         }
     }
     out

@@ -76,7 +76,6 @@ pub(crate) fn rooms(
                     // a field with a border round it hangs where the field does
                     let field = body.iter().max_by(|a, b| a.z0.total_cmp(&b.z0));
                     let low = field.map(|s| s.z0);
-                    let edge = field.zip(body.iter().min_by(|a, b| a.z0.total_cmp(&b.z0)));
                     let high = body.iter().map(|s| s.z1).reduce(Mm::max);
                     if let (Some(room), Some(low), Some(high)) = (it.solids.first(), low, high) {
                         let top = room.z0 + slabs.headroom(&e.level, it);
@@ -84,10 +83,8 @@ pub(crate) fn rooms(
                         if high < top - 0.5 {
                             has.drop = ((top - low) * 100.0).round() / 100.0;
                         }
-                        let edge = edge.filter(|_| body.len() == 2);
                         let clear = bimowl_geom::furniture::clear(p, &g.items, it);
-                        has.border =
-                            edge.and_then(|(field, band)| border(field, band, &clear, top));
+                        has.border = border(&body, &clear, top);
                     }
                 }
                 _ => notes.add(
@@ -123,18 +120,39 @@ pub(crate) fn rooms(
 }
 
 /// The border round the field of a ceiling, if a border as `finish` writes them is what it is.
-fn border(field: &Prism, band: &Prism, outer: &[Point2], top: Mm) -> Option<Border> {
-    let Profile::Polygon { outer: inner, .. } = &field.profile else {
-        return None;
+fn border(body: &[Prism], outer: &[Point2], top: Mm) -> Option<Border> {
+    let field = body.iter().max_by(|a, b| a.z0.total_cmp(&b.z0))?;
+    let band = body.iter().min_by(|a, b| a.z0.total_cmp(&b.z0))?;
+    let of = |s: &Prism| match &s.profile {
+        Profile::Polygon { outer, holes } => Some((outer.clone(), holes.clone())),
+        Profile::Circle { .. } => None,
+    };
+    let (cove, inner) = match body.len() {
+        2 => (false, of(field)?.0),
+        // the lip begins where the field ends
+        3 => {
+            let end = low(&of(field)?.0);
+            let lip = body.iter().filter_map(of).find(|(o, h)| {
+                let at = low(o);
+                h.len() == 1 && (at.0 - end.0).abs() < 1.0 && (at.1 - end.1).abs() < 1.0
+            })?;
+            (true, lip.1[0].clone())
+        }
+        _ => return None,
     };
     let round = |v: Mm| (v * 100.0).round() / 100.0;
-    let (x, y) = (low(outer), low(inner));
-    let width = round(y.0 - x.0);
+    let width = round(low(&inner).0 - low(outer).0);
     let same = |a: &Point2, b: &Point2| (a.x - b.x).abs() < 1.0 && (a.y - b.y).abs() < 1.0;
     let made = poly::inset(outer, width).filter(|_| width >= 100.0)?;
     let fits = made.iter().all(|a| inner.iter().any(|b| same(a, b)));
     let drop = round(top - band.z0);
-    (fits && drop >= round(top - field.z0) + 50.0).then_some(Border { width, drop })
+    let edge = drop - round(top - field.z0);
+    let deep = if cove {
+        edge >= 120.0 && width >= 200.0
+    } else {
+        edge >= 50.0
+    };
+    (fits && deep).then_some(Border { width, drop, cove })
 }
 
 /// The least x and y of a ring.

@@ -561,6 +561,8 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
         ) else {
             continue;
         };
+        // at the walls its border hangs, if it has one
+        let edge = it.parts[0].solids.iter().map(|s| s.z0).fold(z, Mm::min);
         let level = p.elements[i].level.as_str();
         let floor = it.solids[0].z0;
         let same = |j: usize| p.elements[j].level == level;
@@ -575,18 +577,18 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
             };
             if matches!(x.kind, Kind::Door | Kind::Window)
                 && same(j)
-                && body.z1 > z + TOUCH
+                && body.z1 > edge + TOUCH
                 && outer.iter().any(|q| inside(*q, ring))
             {
                 said.push((
                     format!(
                         "ceiling of {} at {:.0} is below the head of {} at {:.0}",
                         it.id,
-                        z - floor,
+                        edge - floor,
                         x.id,
                         body.z1 - floor
                     ),
-                    body.z1 - z,
+                    body.z1 - edge,
                     false,
                 ));
             }
@@ -596,7 +598,8 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
                 let mut all = around.iter();
                 all.all(|d| inside(Point2::new(q.x + d.0, q.y + d.1), ring))
             };
-            if x.kind == Kind::Beam && p.elements[j].level == above && body.z0 < z - TOUCH {
+            // one no lower than the border lies flush with it
+            if x.kind == Kind::Beam && p.elements[j].level == above && body.z0 < edge - TOUCH {
                 let n = outer.len() as f64;
                 let mid = outer.iter().fold(Point2::default(), |a, q| {
                     Point2::new(a.x + q.x / n, a.y + q.y / n)
@@ -620,7 +623,12 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
             let of = said.iter().filter(|s| s.2 == down);
             if let Some((msg, by, _)) = of.max_by(|a, b| a.1.total_cmp(&b.1)) {
                 let way = if down { "larger" } else { "smaller" };
-                let hint = format!("make its `drop` {by:.0} mm {way} in the `finish` line");
+                let what = if edge < z && !down {
+                    "the `drop` of its `border`"
+                } else {
+                    "its `drop`"
+                };
+                let hint = format!("make {what} {by:.0} mm {way} in the `finish` line");
                 warn(i, "W0526", msg.clone(), &hint);
             }
         }

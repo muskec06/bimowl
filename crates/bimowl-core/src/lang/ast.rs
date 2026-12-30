@@ -1262,7 +1262,10 @@ impl Display for StmtKind {
                     write!(f, " drop {}", x.drop)?;
                 }
                 match x.border {
-                    Some(b) => write!(f, " border {} drop {}", b.width, b.drop),
+                    Some(b) => {
+                        let cove = if b.cove { " cove" } else { "" };
+                        write!(f, " border {} drop {}{cove}", b.width, b.drop)
+                    }
                     None => Ok(()),
                 }
             }

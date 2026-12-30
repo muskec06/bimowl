@@ -369,7 +369,9 @@ fn coats(a: &Looked, b: &Looked) -> HashMap<(ElementId, Face), f64> {
             Face::Walls => f.walls.clone(),
             Face::Skirting => f.skirting.clone(),
             Face::Ceiling => f.ceiling.as_ref().map(|c| {
-                let edge = f.border.map(|b| format!(" border {} {}", b.width, b.drop));
+                let edge = f
+                    .border
+                    .map(|b| format!(" border {} {} {}", b.width, b.drop, b.cove));
                 format!("{c} {}{}", f.drop, edge.unwrap_or_default())
             }),
             _ => None,

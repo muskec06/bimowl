@@ -817,7 +817,7 @@ fn points_come_back() {
         all
     };
     let (ours, read) = (all(&p, &g), all(&back.project, &back.geometry));
-    assert!(ours.len() == 99, "{}", ours.len());
+    assert!(ours.len() == 100, "{}", ours.len());
     let off: Vec<_> = ours.iter().filter(|x| !read.contains(x)).collect();
     let more: Vec<_> = read.iter().filter(|x| !ours.contains(x)).collect();
     assert!(off.is_empty() && more.is_empty(), "{off:#?}\n{more:#?}");
@@ -921,7 +921,7 @@ override L00
         .replace("L01 at 3000", "L01 at 3000 use t");
     // one with a floor and a ceiling of its own goes there and comes back
     let own = format!(
-        "{src}finish two levels L00 floor tile ceiling board drop 450 border 500 drop 600\n"
+        "{src}finish two levels L00 floor tile ceiling board drop 450 border 500 drop 600 cove\n"
     );
     let of = bimowl_core::resolve::MemLoader([("m.bimowl".to_string(), own)].into());
     let p = load_sources("m.bimowl", &of).project.expect("resolves");
@@ -929,7 +929,7 @@ override L00
     assert_eq!(back.project.types.finishes, p.types.finishes);
     assert_eq!(back.project.types.rooms, p.types.rooms);
     assert_eq!(back.project.types.rooms["L00/space/two"].drop, 450.0);
-    assert!(back.project.types.rooms["L00/space/two"].border.is_some());
+    assert!(back.project.types.rooms["L00/space/two"].border.is_some_and(|b| b.cove));
     let of = bimowl_core::resolve::MemLoader([("m.bimowl".to_string(), src)].into());
     let r = load_sources("m.bimowl", &of);
     let p = r.project.unwrap_or_else(|| panic!("{:?}", r.diags));

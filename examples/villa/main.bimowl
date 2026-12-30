@@ -141,5 +141,6 @@ section S along B offset 1500 from 1 to 3 look west     # through the pool, whos
 shot garden from sw sun 06-21 17:00 size 2400x1000
 shot evening from s mood dusk size 2400x1200
 shot living in L00/space/villa.living look sw mood day
+shot lounge in L00/space/villa.living look sw mood dusk   # the light in the edge of its ceiling
 
 board sales modern A1: shot garden, home villa, view south, figures

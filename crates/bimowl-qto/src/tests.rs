@@ -224,6 +224,22 @@ fn layers_and_finishes_by_hand() {
     let board = edged.layers.iter().find(|r| r.0 == Face::Ceiling).unwrap();
     let edge = 2.0 * (5.685 - 1.2 + 4.685 - 1.2) * 0.2;
     close(board.1.get(Measure::Area), 30.0 + edge);
+    // with light: the field goes 120 on over the trough, whose back is as high as the edge and whose lip is
+    // half of that
+    let src = LAYERED.replace("drop 500", "drop 500 border 600 drop 700 cove");
+    let l = MemLoader([("t.bimowl".to_string(), src)].into());
+    let lit = load("t.bimowl", &l).0.unwrap();
+    let lit = takeoff(&lit, &bimowl_geom::build(&lit));
+    let of = |what: &str| {
+        let mut all = lit.layers.iter();
+        all.find(|r| r.0 == Face::Ceiling && r.1.material == what)
+            .unwrap()
+    };
+    let round = |d: f64| 2.0 * (5.685 - 2.0 * d + 4.685 - 2.0 * d);
+    let trough = (5.685 - 0.96) * (4.685 - 0.96) - (5.685 - 1.2) * (4.685 - 1.2);
+    let upright = round(0.48) * 0.2 + round(0.6) * 0.1;
+    close(of("board").1.get(Measure::Area), 30.0 + trough + upright);
+    close(of("light-strip").1.get(Measure::Length), round(0.48));
     // 3260 less the slab above and the drop; the four faces inside less the door
     let high = 3.26 - 0.26 - 0.5;
     let tile = on(room, Face::Walls, "tile").unwrap();

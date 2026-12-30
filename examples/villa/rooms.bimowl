@@ -1,5 +1,7 @@
 # What stands in the rooms of the villa, and what they wear.
 style warm-minimal
+# lower along the walls, as low as the beam, with a line of light in that edge
+finish living ceiling board drop 60 border 600 drop 240 cove
 
 type piece TABLE-8 shape table size 2200x1000 height 750
 type piece R18 shape radiator size 1800x100 height 600 look white watts 1550    # two panels, water of 55 degrees: about

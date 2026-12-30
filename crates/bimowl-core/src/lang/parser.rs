@@ -1222,7 +1222,7 @@ fn style(c: &mut Cursor) -> R<StmtKind> {
 }
 
 /// `finish <use or room>[, …] [levels <range>] [floor <material>] [walls <material>] [skirting <material>]
-/// [ceiling <material> [drop <mm>] [border <width> drop <mm>]]`
+/// [ceiling <material> [drop <mm>] [border <width> drop <mm> [cove]]]`
 fn finish(c: &mut Cursor) -> R<StmtKind> {
     let shape = "e.g. finish bath, kitchen floor tile walls tile ceiling board drop 400";
     let mut uses = vec![c.usage("the use of a space")?];
@@ -1264,7 +1264,13 @@ fn finish(c: &mut Cursor) -> R<StmtKind> {
                 let msg = "a border hangs 50 or more lower than the rest of the ceiling";
                 return Err(err(on, "E0011", msg).hint(shape));
             }
-            finish.border = Some(Border { width, drop });
+            let lit = c.span();
+            let cove = c.eat_word("cove");
+            if cove && (width < 200.0 || drop < finish.drop + 120.0) {
+                let msg = "light needs a border 200 or more wide that hangs 120 or more lower than the rest";
+                return Err(err(lit, "E0011", msg).hint(shape));
+            }
+            finish.border = Some(Border { width, drop, cove });
             continue;
         }
         let on = match key.as_str() {

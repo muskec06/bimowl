@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-30/04b-light-and-pictures.md
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-30/04c-a-strip-that-hides.md
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-30-phase-30-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29
 
@@ -52,10 +52,19 @@ Rules: CLAUDE.md → "Session routine".
 | [02-what-hangs-over-a-room](steps/phase-30/02-what-hangs-over-a-room.md) | done | a60d7e1 |
 | [03-the-plan-of-ceilings](steps/phase-30/03-the-plan-of-ceilings.md) | done | 59c8d77 |
 | [04a-a-border](steps/phase-30/04a-a-border.md) | done | 33a88ee |
-| [04b-light-and-pictures](steps/phase-30/04b-light-and-pictures.md) | pending | |
+| [04b-light-and-pictures](steps/phase-30/04b-light-and-pictures.md) | done | HASH53 |
+| [04c-a-strip-that-hides](steps/phase-30/04c-a-strip-that-hides.md) | pending | |
 | [05-phase-end](steps/phase-30/05-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-30/04b-light-and-pictures — done (HASH53)
+- What exists: `border … cove` (`Border::cove`), field over a trough, lip and strip of light (`layers::Edge`, `border` in bimowl-geom/src/layers.rs), the point `<room>.cove` (bimowl-points/src/own.rs), `light-strip` in the takeoff, read back from IFC
+- The living room of the villa has one, as low as its beam; W0526 looks at the border for doors and windows and lets a beam pass that is no lower
+- Next step will use: `split` and `Edge`; `over_of` in bimowl-ceilings, `steep`, `seen`, `loose` in bimowl-pipes/src/waste.rs, which compare with `drop` alone
+- Run: `cargo test -p bimowl-geom border`, `bimowl render examples/villa --shot lounge`
+- Decision: no body for the strip in IFC, its light is a fixture there as all points are
+- Open: a price for `light-strip` in the lists of the examples
 
 ### phase-30/04a-a-border — done (33a88ee)
 - What exists: `finish … ceiling board drop 100 border 600 drop 300` (`Border` in bimowl-core, `layers::border`, `layers::split`, `poly::inset` in bimowl-geom), W0600; read back from IFC (`border` in bimowl-ifcin/src/worn.rs)
@@ -72,13 +81,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo test -p bimowl-draw --test ceilings`, `bimowl draw examples/office --level L01 --ceilings -o a.svg`
 - Decision: the set has it only where a `finish … ceiling` or a `points` line is written, as every room has a usual light
 - Open: patterns of tiles or boards on ceilings; lights in rows are not placed by themselves
-
-### phase-30/02-what-hangs-over-a-room — done (a60d7e1)
-- What exists: crate `bimowl-ceilings` (`over`, `Over { things, under, needs, has, may }`, `drops`, `warnings`), crates/bimowl-cli/src/over.rs (`seen`: the note of `check`, `line`: `show` of a room); `bimowl_pipes::warnings` takes the drops, so that W0592 and W0599 name one
-- Next step will use: `Over`, `layers::ceilings` in bimowl-geom, the points of bimowl-points on ceilings, crates/bimowl-draw/src/airs.rs as the pattern of a sheet
-- Run: `cargo test -p bimowl-ceilings`, `bimowl show examples/residential-6 'L02/space/*'`
-- Decision: D-251
-- Open: ducts are not led lower in 3D and IFC; written runs are not told to go under something
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

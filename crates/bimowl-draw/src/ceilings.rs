@@ -37,8 +37,11 @@ struct Ceiling<'a> {
     /// Over the floor; `None` under a slope.
     high: Option<Mm>,
     /// Where its border ends, and how high that hangs over the floor.
-    border: Option<(&'a [Point2], Mm)>,
+    border: Option<Border<'a>>,
 }
+
+/// The ring where a border ends, its height, and that of the trough with light.
+type Border<'a> = (&'a [Point2], Mm, Option<&'a [Point2]>);
 
 impl Ceiling<'_> {
     /// How high it is along the walls.
@@ -86,8 +89,8 @@ fn all<'a>(p: &'a Project, g: &'a Geometry, level: &str) -> Vec<Ceiling<'a>> {
             of,
             high: (!sloped).then_some(clear - drop),
             border: it.parts.first().and_then(|x| {
-                let (ring, z, _) = bimowl_geom::layers::border(x).filter(|_| of.is_some())?;
-                Some((ring, z - body.z0))
+                let e = bimowl_geom::layers::border(x).filter(|_| of.is_some())?;
+                Some((e.ring, e.low - body.z0, e.trough.map(|t| t.0)))
             }),
         });
     }
@@ -156,6 +159,11 @@ fn lights(p: &Project, g: &Geometry, level: &str) -> Vec<Point> {
     let found = bimowl_points::points(p, g).points.into_iter();
     let here = |x: &Point| x.sort == "light" && p.elements[x.room].level == level;
     found.filter(here).collect()
+}
+
+/// Whether a light is the line in a border, which is drawn as that line.
+fn in_cove(x: &Point) -> bool {
+    x.id.ends_with(".cove")
 }
 
 /// Where extract leaves the rooms of a level.
@@ -306,9 +314,16 @@ pub(crate) fn draw(p: &Project, g: &Geometry, level: &str, n: f64, d: &mut Drawi
         .collect();
     edges(p, g, level, &rooms, d);
     for r in &rooms {
-        if let Some((ring, _)) = r.border {
+        if let Some((ring, _, trough)) = r.border {
             let id = p.elements[r.room].id().to_string();
             d.push(EDGE, Some(&id), Shape::Polygon(ring.to_vec()));
+            if let Some(t) = trough {
+                d.push(
+                    fitters::layer("light"),
+                    Some(&id),
+                    Shape::Polygon(t.to_vec()),
+                );
+            }
         }
     }
     let beams = beams(p, g, level, &rooms);
@@ -322,7 +337,7 @@ pub(crate) fn draw(p: &Project, g: &Geometry, level: &str, n: f64, d: &mut Drawi
     for r in &rooms {
         let own = lights
             .iter()
-            .filter(|x| x.room == r.room && x.out.is_none());
+            .filter(|x| x.room == r.room && x.out.is_none() && !in_cove(x));
         let own: Vec<&Point> = own.collect();
         sizes(&own, r.ring, &walls, d);
     }
@@ -364,7 +379,7 @@ pub(crate) fn draw(p: &Project, g: &Geometry, level: &str, n: f64, d: &mut Drawi
         d.push(BEAM, None, s);
     }
     for r in &rooms {
-        let Some((ring, high)) = r.border else {
+        let Some((ring, high, _)) = r.border else {
             continue;
         };
         // on the band, between the middle of an edge and the wall
@@ -452,10 +467,13 @@ pub fn told(p: &Project, g: &Geometry, level: &str) -> Vec<String> {
             Some(h) => format!("{what} at {h:.0}"),
             None => format!("{what}, sloped"),
         }];
-        said.extend(c.border.map(|b| format!("a border at {:.0}", b.1)));
+        said.extend(c.border.map(|b| match b.2 {
+            Some(_) => format!("a border at {:.0} with light in it", b.1),
+            None => format!("a border at {:.0}", b.1),
+        }));
         for (at, wall) in [("", false), (" at a wall", true)] {
             let own = lights.iter();
-            let own = own.filter(|x| x.room == c.room && x.out.is_some() == wall);
+            let own = own.filter(|x| x.room == c.room && x.out.is_some() == wall && !in_cove(x));
             match own.map(|x| x.count).sum::<u32>() {
                 0 => {}
                 1 => said.push(format!("1 light{at}")),

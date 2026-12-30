@@ -125,6 +125,28 @@ fn a_border_along_the_walls() {
     );
 }
 
+/// Light in the border is a line of its own, a point for the electrician, and has no sign in the middle.
+#[test]
+fn light_in_a_border() {
+    let lit = "living ceiling board drop 100 border 600 drop 300 cove";
+    let src = FLAT.replace("living ceiling board drop 100", lit);
+    let l = load_sources("m.bimowl", &MemLoader([("m.bimowl".into(), src)].into()));
+    let p = l.project.unwrap_or_else(|| panic!("{:?}", l.diags));
+    let g = bimowl_geom::build(&p);
+    let d = sheet(&p, "L00").expect("a sheet");
+    let mut lines = d.prims.iter().filter(|x| x.layer == "E-LITE");
+    let found = lines.any(|x| matches!(&x.shape, Shape::Polygon(v) if v[0] == Point2::new(580.0, 580.0)));
+    assert!(found);
+    let points = bimowl_points::points(&p, &g).points;
+    let cove = points.iter().find(|x| x.id == "L00/point/living.cove").unwrap();
+    assert_eq!((cove.sort, cove.z, cove.at), ("light", 2700.0, Point2::new(580.0, 580.0)));
+    let told = ceilings::told(&p, &g, "L00");
+    assert_eq!(
+        told[1],
+        "living: board at 2700, a border at 2500 with light in it, 1 light, a beam in sight at 2500"
+    );
+}
+
 /// No word lies on another one or on a light, in every language.
 #[test]
 fn words_keep_clear() {

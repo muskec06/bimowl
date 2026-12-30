@@ -5,4 +5,6 @@ err-border.bimowl:8:52 error E0011 a border hangs 50 or more lower than the rest
 err-border.bimowl:9:13 error E0016 unknown property "border" for a finish
   hint: e.g. finish bath, kitchen floor tile walls tile ceiling board drop 400
 err-border.bimowl:10:47 error E0018 `border` given twice
-4 errors
+err-border.bimowl:11:47 error E0011 light needs a border 200 or more wide that hangs 120 or more lower than the rest
+  hint: e.g. finish living ceiling board drop 100 border 600 drop 300
+5 errors

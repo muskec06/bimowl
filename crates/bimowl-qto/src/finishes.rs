@@ -150,6 +150,12 @@ fn sides(room: &Item, around: &[(&Item, Mm)], height: Mm) -> f64 {
     sum.max(0.0)
 }
 
+/// How long a ring is.
+fn round(ring: &[Point2]) -> Mm {
+    let long = ring.iter().zip(ring.iter().cycle().skip(1));
+    long.map(|(a, b)| (b.x - a.x).hypotenuse(b.y - a.y)).sum()
+}
+
 pub(crate) fn rows(p: &Project, g: &Geometry, rows: &[Row], out: &mut Vec<(Face, Row)>) {
     if !p.finished() {
         return;
@@ -178,15 +184,22 @@ pub(crate) fn rows(p: &Project, g: &Geometry, rows: &[Row], out: &mut Vec<(Face,
         let ceiling = it.parts.first().filter(|x| !x.solids.is_empty());
         let ceiling = ceiling.map(|x| {
             let flat: f64 = x.solids.iter().map(|s| s.profile.area()).sum();
-            let edge = bimowl_geom::layers::border(x).map_or(0.0, |(ring, _, high)| {
-                let next = ring.iter().cycle().skip(1);
-                let long = ring.iter().zip(next);
-                long.map(|(a, b)| (b.x - a.x).hypotenuse(b.y - a.y))
-                    .sum::<Mm>()
-                    * high
+            let edge = bimowl_geom::layers::border(x).map_or(0.0, |e| match e.trough {
+                // the back of the trough and the lip before it
+                Some((back, lip)) => round(back) * e.high + round(e.ring) * lip,
+                None => round(e.ring) * e.high,
             });
             (flat + edge) * M2
         });
+        let strip = it.parts.first().and_then(bimowl_geom::layers::border);
+        if let Some((back, _)) = strip.and_then(|e| e.trough) {
+            let row = Row {
+                material: "light-strip".into(),
+                q: vec![(Measure::Length, round(back) / 1000.0)],
+                ..row.clone()
+            };
+            out.push((Face::Ceiling, row));
+        }
         // under a slope: along that, and the walls up to it
         let inside = g.lining(p, i);
         let ceiling = inside.as_ref().map_or(ceiling, |l| Some(l.over() * M2));

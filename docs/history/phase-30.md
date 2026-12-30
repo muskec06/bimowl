@@ -6,3 +6,10 @@
 - Next step will use: `bimowl_pipes::{seen, least, may, parts_of}`, `bimowl_air::{passed, untold, parts_of}`, `waste_seen` in bimowl-cli/src/main.rs
 - Run: `cargo test -p bimowl-air ducts_do_not`, `bimowl test examples/residential-6 --final`
 - Open: no list of plans that changed since they were drawn: a command knows nothing of the one before it
+
+### phase-30/02-what-hangs-over-a-room — done (a60d7e1)
+- What exists: crate `bimowl-ceilings` (`over`, `Over { things, under, needs, has, may }`, `drops`, `warnings`), crates/bimowl-cli/src/over.rs (`seen`: the note of `check`, `line`: `show` of a room); `bimowl_pipes::warnings` takes the drops, so that W0592 and W0599 name one
+- Next step will use: `Over`, `layers::ceilings` in bimowl-geom, the points of bimowl-points on ceilings, crates/bimowl-draw/src/airs.rs as the pattern of a sheet
+- Run: `cargo test -p bimowl-ceilings`, `bimowl show examples/residential-6 'L02/space/*'`
+- Decision: D-251
+- Open: ducts are not led lower in 3D and IFC; written runs are not told to go under something

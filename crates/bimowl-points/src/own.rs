@@ -228,6 +228,19 @@ impl Around<'_> {
                 (self.middle(), self.height, None),
             );
         }
+        // the line of light in a border hangs on its cable where its longest side begins
+        let room = &g.items[self.room];
+        let edge = room.parts.first().and_then(bimowl_geom::layers::border);
+        if let Some((ring, _)) = edge.as_ref().and_then(|e| e.trough) {
+            let far = |i: usize| {
+                let v = sub(ring[(i + 1) % ring.len()], ring[i]);
+                dot(v, v)
+            };
+            let first = (0..ring.len()).reduce(|a, b| if far(b) > far(a) + 1.0 { b } else { a });
+            let z = edge.map_or(0.0, |e| e.low + e.high) - self.floor;
+            let at = first.map_or_else(|| self.middle(), |i| ring[i]);
+            self.push("cove", "light", None, 1, (at, z, None));
+        }
         let spots = self.beside_doors(g);
         let free = |z: Mm| {
             let good =

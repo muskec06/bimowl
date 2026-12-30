@@ -8,5 +8,6 @@ finish hall ceiling board drop 100 border 600
 finish hall ceiling board drop 300 border 600 drop 300
 finish hall border 600 drop 300
 finish hall ceiling board border 600 drop 300 border 500 drop 400
+finish hall ceiling board border 600 drop 100 cove
 override L00
   space hall within A/1 .. B/2 as hall

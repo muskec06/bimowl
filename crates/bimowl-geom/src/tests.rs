@@ -501,26 +501,40 @@ fn ceilings_hang_below_the_slab_and_leave_stairwells_open() {
 
 #[test]
 fn a_ceiling_has_a_lower_border_along_its_walls() {
-    let made = |width: u32, shape: &str| {
+    let with = |shape: &str, border: &str| {
         let p = project(&format!(
             "building \"C\"\ngrid x A B C at 0 3000 6000\ngrid y 1 2 3 at 0 2000 4000\nlevel L00 at 0\nlevel RF at 3000\n\
              type wall W thickness 200 material masonry\ntype slab S thickness 200 material concrete\n\
-             finish living ceiling board drop 100 border {width} drop 350\n\
+             finish living ceiling board drop 100 border {border}\n\
              override L00\n  wall W loop {shape} as ring\n  space living outline {shape} as room\n\
              override RF\n  slab S within A/1 .. C/3\n"
         ));
-        let g = build(&p);
+        build(&p)
+    };
+    let made = |width: u32, shape: &str| {
+        let g = with(shape, &format!("{width} drop 350"));
         let room = g.items.iter().find(|i| i.kind == Kind::Space).unwrap();
         room.parts[0].clone()
     };
     let b = made(500, "A/1 C/1 C/3 A/3");
-    let (ring, low, high) = layers::border(&b).unwrap();
+    let layers::Edge {
+        ring, low, high, ..
+    } = layers::border(&b).unwrap();
     // 100 of the wall and 500; 2800 less 350 and less 100
     assert_eq!((low, high), (2450.0, 250.0));
     assert_eq!(ring[0], Point2::new(600.0, 600.0));
     assert_eq!(ring[2], Point2::new(5400.0, 3400.0));
     let flat: f64 = b.solids.iter().map(|s| s.profile.area()).sum();
     assert!((flat - 24e6).abs() < 1.0);
+    // light in it: the lip leaves 100 open, the field goes on over a trough of 120
+    let g = with("A/1 C/1 C/3 A/3", "600 drop 450 cove");
+    let room = g.items.iter().find(|i| i.kind == Kind::Space).unwrap();
+    let e = layers::border(&room.parts[0]).unwrap();
+    assert_eq!((e.ring[0], e.low, e.high), (Point2::new(700.0, 700.0), 2350.0, 350.0));
+    let (back, lip) = e.trough.unwrap();
+    assert_eq!((back[0], lip), (Point2::new(580.0, 580.0), 250.0));
+    let strip = &room.parts[1];
+    assert_eq!((strip.material.as_str(), strip.solids[0].z0), ("light", 2600.0));
     // round the inner corner of an L: field 4800 x 800 and 1800 x 2000 beside it
     let l = made(500, "A/1 C/1 C/2 B/2 B/3 A/3");
     let field = l.solids[0].profile.area();

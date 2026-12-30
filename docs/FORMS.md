@@ -130,7 +130,7 @@ type slab S20 thickness 200 material concrete
 type door D90 size 900x2100
 type window F20 size 2000x1500 sill 900
 look moss-carpet colour "6f7a5c" rough 1
-finish study floor moss-carpet ceiling board drop 200   # by use, wins over the style; `levels L00` or a room's name: only there
+finish study floor moss-carpet ceiling board drop 200 border 600 drop 380 cove  # lower lit edge; `levels L00` or a room's name: there
 type piece SOFA24 shape sofa size 2400x950              # a size of your own
 type piece BENCH shape desk size 1800x700 height 740
 shot evening in L00/space/living look nw mood dusk      # from the opposite corner; `check` tells if a piece hides it

@@ -3,7 +3,7 @@ ok: 3 levels, 23 walls, 4 slabs, 1 beam, 7 openings, 15 doors, 8 windows, 15 spa
 note: waste pipes hang in sight in L00/space/villa.study (drop 180), L00/space/villa.wc (drop 190), L00/space/villa.laundry (drop 190): `finish <use> … ceiling board drop <mm>` hides them
 note: no radiator in L01/space/villa.pass-up (132 W), L00/space/villa.pass (123 W)
 $ bimowl stats
-Garden villa: 3 levels, 171 elements, 205 source lines in 2 files, resolved in <t> ms
+Garden villa: 3 levels, 171 elements, 208 source lines in 2 files, resolved in <t> ms
   wall              23
   slab               4
   beam               1
@@ -99,9 +99,9 @@ piece wardrobe x2: count 2
 piece washer x2: count 2
 footing ST9 x7: count 7, length 76.600 m, area 68.940 m2, volume 27.576 m3
 drain R100 x3: count 3, length 6.200 m
-cable lights x5: length 145.765 m
-cable machines x4: length 64.032 m
-cable sockets x11: length 219.191 m
+cable lights x5: length 150.833 m
+cable machines x4: length 63.553 m
+cable sockets x11: length 218.171 m
 $ bimowl cost --prices examples/sample.prices
 Garden villa: cost from sample.prices, 12 items, total TRY 1,517,028.50
 CONC-WALL           3.780 m3  x     4,000.00 =        15,120.00  Reinforced concrete walls
@@ -186,10 +186,14 @@ examples/sample.prices:1:1 warning W0201 no price for 4 cables of type machines
   hint: map <item> cable type machines measure <...>
 examples/sample.prices:1:1 warning W0201 no price for 11 cables of type sockets
   hint: map <item> cable type sockets measure <...>
+examples/sample.prices:1:1 warning W0201 no price for board on ceiling in 1 elements
+  hint: map <item> layer on ceiling material board measure area
 examples/sample.prices:1:1 warning W0201 no price for chalk on walls in 10 elements
   hint: map <item> layer on walls material chalk measure area
 examples/sample.prices:1:1 warning W0201 no price for chalk-lacquer on skirting in 10 elements
   hint: map <item> layer on skirting material chalk-lacquer measure area
+examples/sample.prices:1:1 warning W0201 no price for light-strip on ceiling in 1 elements
+  hint: map <item> layer on ceiling material light-strip measure area
 examples/sample.prices:1:1 warning W0201 no price for membrane on slab in 1 elements
   hint: map <item> layer on slab material membrane measure area
 examples/sample.prices:1:1 warning W0201 no price for oak-boards on floor in 10 elements
@@ -213,4 +217,4 @@ examples/sample.prices:40:1 warning W0202 map RAMP ramp matches no element
 examples/sample.prices:42:1 warning W0202 map LIFT lift matches no element
 examples/sample.prices:44:1 warning W0202 map DUCT duct matches no element
 examples/sample.prices:46:1 warning W0202 map TRAY tray matches no element
-52 warnings
+54 warnings
