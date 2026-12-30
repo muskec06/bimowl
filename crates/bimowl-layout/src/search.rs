@@ -22,6 +22,9 @@ const TRIES: [usize; 4] = [10, 5, 3, 2];
 /// The same, how many of them on one wall, and full looks where one wants many layouts to choose from.
 const MANY: ([usize; 4], usize, u32) = ([24, 12, 6, 3], 6, 6000);
 
+/// m² from which fewer of them are looked at.
+const LARGE: f64 = 5.0;
+
 /// Where one piece is and what it is.
 pub type Stand = (Frame, PieceType);
 
@@ -123,7 +126,9 @@ impl Room {
     /// Looks for many whole layouts, and not for the best alone.
     pub fn want_many(&mut self) {
         self.many = Some(Vec::new());
-        self.looks = MANY.2;
+        // a look at a large room takes longer, and it has more pieces to look at
+        let large = (self.area / LARGE).max(1.0);
+        self.looks = (f64::from(MANY.2) / (large * large)).max(f64::from(LOOKS)) as u32;
     }
 
     /// Those that make do with the least.

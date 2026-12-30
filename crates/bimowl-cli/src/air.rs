@@ -270,3 +270,68 @@ pub fn run(path: &str, as_json: bool) -> ExitCode {
     );
     ExitCode::SUCCESS
 }
+
+/// `--shaft`: a place for one, for all rooms without air.
+pub fn shaft(path: &str, write: bool) -> ExitCode {
+    if load::refuse_ifc("air --shaft", path) {
+        return ExitCode::from(1);
+    }
+    let mut m = load::model(path);
+    let Some(p) = m.project.take() else {
+        return m.fail();
+    };
+    let g = m.geometry(&p);
+    let (found, stale, tried) = crate::places::air(path, &p, &g, &m.origins);
+    if stale == 0 {
+        println!("air: no room without air that `rule room window|extract` names");
+        return ExitCode::SUCCESS;
+    }
+    if found.is_empty() {
+        println!(
+            "air: {stale} rooms without air; {tried} free places by their walls were tried and none does\n  hint: a shaft from another room near them, or move what stands in the way"
+        );
+        return ExitCode::from(1);
+    }
+    println!(
+        "air: {stale} rooms without air; the best of {tried} free places by their walls for a shaft:"
+    );
+    for f in &found {
+        println!("{}", f.line);
+        let takes = f.takes.iter().map(|(r, m2)| format!("{m2:.2} m2 of {r}"));
+        let more = match f.left {
+            0 => String::new(),
+            n => format!("; {n} rooms still have no air"),
+        };
+        println!(
+            "  the longest way is {:.1} m{}; it takes {}{}{more}",
+            f.far / 1000.0,
+            match f.drop > 0.0 {
+                true => format!(", its ducts need {:.0} mm under the slab", f.drop),
+                false => String::new(),
+            },
+            takes.collect::<Vec<_>>().join(", "),
+            if f.alone {
+                "; it stands free in a room"
+            } else {
+                ""
+            }
+        );
+    }
+    if found.iter().all(|f| f.drop <= 0.0) {
+        println!(
+            "note: how much air is not said, so no duct was looked at: `rule room extract min <m3/h> for <use>`"
+        );
+    }
+    if !write {
+        println!("air: not written; --write puts the first of them into the model");
+        return ExitCode::SUCCESS;
+    }
+    let texts = found.first().and_then(|f| f.edit.texts());
+    for (file, text) in texts.into_iter().flatten() {
+        if !crate::write_out(&file, text.as_bytes()) {
+            return ExitCode::from(1);
+        }
+        println!("air: wrote {file}");
+    }
+    crate::check(path, true)
+}

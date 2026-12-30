@@ -2443,6 +2443,40 @@ fn circuits_by_home() {
 
 /// The board of a house: a rule for the way of a cable, and what `test --final` says of its circuits.
 #[test]
+fn a_shaft_for_air_finds_its_place() {
+    let start = golden("../../evals/tasks/house-air/start/main.bimowl");
+    let dir = std::env::temp_dir().join(format!("bimowl-vent-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let new = dir.join("main.bimowl");
+    let path = new.to_str().unwrap();
+    let said = |args: &[&str]| {
+        let out = bimowl(args);
+        (String::from_utf8(out.stdout).unwrap(), out.status.code())
+    };
+    // in the rooms that need it, by a wall, and not in the kitchen beside them
+    let line =
+        "shaft vent within wc.se+(-1450,160) .. wc.se+(-1150,460) levels L00..RF for air cased IW";
+    let (text, _) = said(&["air", &start, "--shaft"]);
+    assert_eq!(text.lines().nth(1), Some(line), "{text}");
+    assert!(text.contains("note: how much air is not said"), "{text}");
+    let rules = "rule room extract min 60 for bath\nrule room extract min 40 for wc\nhome house";
+    let old = std::fs::read_to_string(&start).unwrap();
+    std::fs::write(&new, old.replacen("home house", rules, 1)).unwrap();
+    let (text, code) = said(&["air", path, "--shaft", "--write"]);
+    assert_eq!(code, Some(0), "{text}");
+    assert_eq!(text.lines().nth(1), Some(line), "{text}");
+    assert!(text.contains("the longest way is 1.0 m, its ducts need 150 mm"));
+    assert!(!text.contains("warning"), "{text}");
+    let (text, _) = said(&["air", path]);
+    assert!(text.contains("2 rooms, 0 without air, 100 m3/h"), "{text}");
+    assert!(text.contains("vent: 100 m3/h out over RF"), "{text}");
+    let (text, code) = said(&["air", path, "--shaft"]);
+    assert_eq!(code, Some(0));
+    assert!(text.starts_with("air: no room without air"), "{text}");
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
 fn air_goes_out_by_the_shaft() {
     let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("air");
     std::fs::create_dir_all(&dir).unwrap();

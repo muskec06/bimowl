@@ -170,11 +170,12 @@ Commands:
   circuits <file|dir> [--json]
                      Per home which lights, sockets and machines hang on which
                      circuit of its board, and metres of cable. Found, not written; no design.
-  air <file|dir> [--json]
+  air <file|dir> [--json | --shaft [--write]]
                      Which rooms have a window to the open air, a shaft for air or a duct,
                      and which have none, for the uses a `rule room window|extract` names;
                      the ways of extract to a shaft for air, their sizes and what they
-                     need under the slab.
+                     need under the slab. --shaft: places for a shaft for those
+                     that have none; --write puts the best into the model.
   light <file|dir> [--lux <n> | --lamps] [--json]
                      How bright the lights of each room make a table in it on the
                      mean, by its size, height and colours; --lux: the lumens that
@@ -798,6 +799,9 @@ fn main() -> ExitCode {
             }
         },
         Some("air") => match positional(&args) {
+            Some(path) if args.iter().any(|a| a == "--shaft") => {
+                air::shaft(path, args.iter().any(|a| a == "--write"))
+            }
             Some(path) => air::run(path, args.iter().any(|a| a == "--json")),
             None => {
                 eprintln!("bimowl air: missing <file|dir>\n  hint: bimowl air examples/villa");
@@ -1299,7 +1303,8 @@ fn no_works(command: &str) -> ExitCode {
 }
 
 /// Flags that stand alone; every other one is followed by its value.
-const SWITCHES: [&str; 33] = [
+const SWITCHES: [&str; 34] = [
+    "--shaft",
     "--ceilings",
     "--power",
     "--boards",

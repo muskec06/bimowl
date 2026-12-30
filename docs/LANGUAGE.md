@@ -226,6 +226,9 @@ that opens its level and how far it is (`rule room shaft max 6000 for air`: one 
 `rules tr` and `rules de` have one each (docs/RULES.md). With `rule room extract` ducts are found too: from the middle of the ceiling of each such room to its shaft, joined where that is shorter, over doors or through walls that
 are not of concrete, and up the shaft with what each level brings, to 500 mm over the roof. The grille is 400 mm beside the middle, where the light hangs. Round sizes (100 to 1250) by speed alone: `rule duct speed max` without `for`, else 3 m/s.
 `air` tells metres, sizes and what they need under the slab (the size and 50 mm); W0599 names a room without a way, a shaft too narrow for its duct and a ceiling that hangs too high.
+`bimowl air <model> --shaft [--write]` looks for a place for one shaft for all rooms without air, by their walls and behind them, from the lowest of them out over the roof, as wide as its duct and
+100 mm need (300 at least), clear of doors, windows, stairs and what stands there. The best three are told: rooms left without air count first, then rooms too low for the ducts, shafts that stand free or in rooms that
+need none, and whether another shaft is beside it. `--write` puts the first in, `cased`. More shafts: ask again.
 A duct can move and a waste pipe with its fall cannot: where they meet, or a beam is in the way, the duct goes under it, with 25 mm between, and `air`, `check` and `heat --pipes` say one `drop` that hides all. `show <model> 'L00/space/*'` tells for each room what
 is over it, how far each thing comes down from the slab, that `drop` and the height that is left. In 3D and IFC ducts are not moved: they lie right under the slab.
 Nothing of it is written in the model, but what is found is handed on as pipes are: `draw --services` (layer M-HVAC-EXHS, a square where the air leaves a room), `qto` and `cost`
@@ -595,7 +598,7 @@ Rooms that have furniture are left alone, and what stands in the next room beyon
 `--pipes` goes on where no layout of a bath or wc lets ceilings hide its waste in the rooms below (`rule room height`): it tries
 a shaft of 300 x 300 `for drain` every 150 mm along the walls of the room, on both sides of them, on all levels with rooms over and under it, clear of doors, windows,
 stairs, beams and what stands there. The best three are told as lines, `cased` with the thinnest wall there is, with a layout for each, the drop and what the shaft takes
-of which room; those that stand free in a room come last. None is told that brings a warning the model did not have. A shaft for air is not looked for.
+of which room; those that stand free in a room come last. None is told that brings a warning the model did not have. For air: `bimowl air --shaft`.
 
 `--dressed` adds what makes a room look lived in, if the checks have nothing against it: a panel behind
 the sofa, curtains, a lamp, a plant, a picture, a pendant over a dining table.

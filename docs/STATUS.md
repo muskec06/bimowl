@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-32/03b-a-place-for-air.md
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-30-phase-31-interim.md
+**Next step:** phase-32/04-lamps-left-over.md
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-30-phase-32-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30
 
 ## Phases
@@ -53,11 +53,18 @@ Rules: CLAUDE.md → "Session routine".
 | [01-what-the-runs-met](steps/phase-32/01-what-the-runs-met.md) | done | 1998c12 |
 | [02-shafts-one-boxes-in](steps/phase-32/02-shafts-one-boxes-in.md) | done | f9bee6e |
 | [03-a-place-for-a-shaft](steps/phase-32/03-a-place-for-a-shaft.md) | done | c03aafa |
-| [03b-a-place-for-air](steps/phase-32/03b-a-place-for-air.md) | pending | |
+| [03b-a-place-for-air](steps/phase-32/03b-a-place-for-air.md) | done | HASH66 |
 | [04-lamps-left-over](steps/phase-32/04-lamps-left-over.md) | pending | |
 | [05-phase-end](steps/phase-32/05-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-32/03b-a-place-for-air — done (HASH66)
+- What exists: crates/bimowl-cli/src/places.rs (`air`, `Wanted`: name, line and place of a shaft; `levels`, `airs`), air.rs (`shaft`); layouts of rooms over 5 m2 are looked for in fewer looks (search.rs `LARGE`)
+- Next step will use: bimowl_light, bimowl_points rows.rs, `rule light`
+- Run: `bimowl air evals/tasks/house-air/start --shaft`
+- Decision: D-264
+- Open: one shaft a call; turned parts of a grid get no places; the command was not tried on a tower without shafts
 
 ### phase-32/03-a-place-for-a-shaft — done (c03aafa)
 - What exists: crates/bimowl-cli/src/places.rs (`search`, `Edit`: lines that go and come), shafts.rs (`best`, `lines`); bimowl-layout: a basin `HAND` of 450 where no other fits, `found` keeps the layouts that make do with the least
@@ -73,14 +80,6 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: `Shaft::closed`, `bimowl_pipes::enough`, the trials of `furnish … --pipes` (crates/bimowl-cli/src/shafts.rs)
 - Decision: D-260
 - Open: `works` cannot say that a casing goes; a casing does not look at windows behind it
-
-### phase-32/01-what-the-runs-met — done (1998c12)
-- What exists: `hanging`, `worst`, `tens`, `enough` in crates/bimowl-pipes/src/waste.rs: W0592, W0599, `seen` and `loose` ask what a pipe needs at each place; `Piece::deep` in bimowl-ceilings; a strip only takes in what the rest of the ceiling does not hide
-- Hints: how far a toilet may be from its shaft where a room may lose little, a shaft that stands open is boxed in (W0529), a wall that stops at a face runs on to the axis (W0502); `forms ceilings`
-- Run: `cargo test -p bimowl-pipes`, `bimowl check evals/tasks/house-ceilings/start`
-- Next step will use: the hint of W0529 (crates/bimowl-lint/src/lib.rs), `CASING` there, `Shaft` in the core model
-- Decision: D-258
-- Open: `heat --pipes` still says one number for each level, that at the shaft
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).
