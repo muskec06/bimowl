@@ -38,8 +38,8 @@ pub struct Room {
     own: Vec<(String, PieceType)>,
     /// Full looks at a room that are still allowed.
     looks: u32,
-    /// Every whole layout found, where many are wanted.
-    many: Option<Vec<Vec<Line>>>,
+    /// Every whole layout found, where many are wanted, each with how much of it is less than one would like.
+    many: Option<Vec<(usize, Vec<Line>)>>,
 }
 
 /// One way to furnish a part of a room, with what speaks against it; smaller is better.
@@ -126,8 +126,12 @@ impl Room {
         self.looks = MANY.2;
     }
 
+    /// Those that make do with the least.
     pub fn found(&mut self) -> Vec<Vec<Line>> {
-        self.many.take().unwrap_or_default()
+        let all = self.many.take().unwrap_or_default();
+        let least = all.iter().map(|x| x.0).min();
+        let good = all.into_iter().filter(|x| Some(x.0) == least);
+        good.map(|x| x.1).collect()
     }
 
     /// A type of the sets, unless the model has one of that name.
@@ -454,7 +458,7 @@ impl Room {
     ) {
         let Some(g) = groups.get(k) else {
             if let Some(all) = &mut self.many {
-                all.push(lines.clone());
+                all.push((left.len(), lines.clone()));
                 return;
             }
             if worth > best.worth + 1e-9 {

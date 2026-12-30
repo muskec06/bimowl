@@ -5,7 +5,7 @@
 use crate::load;
 use bimowl_core::model::{ElementData, PieceType, Project};
 use bimowl_layout::{Layout, SETS};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::process::ExitCode;
 
 pub struct Ask<'a> {
@@ -95,11 +95,8 @@ pub fn run(ask: &Ask) -> ExitCode {
         return usage("--with shower,washer needs a bath among the rooms".into());
     }
     let wet = |i: usize| matches!(bimowl_layout::set_of(&p, i), Some("bath" | "wc"));
-    if ask.pipes && !(sole && !ask.write && !ask.dressed && rooms.iter().all(|i| wet(*i))) {
-        return usage(
-            "--pipes goes with one bath or wc and its --with; the lines are for you to write"
-                .into(),
-        );
+    if ask.pipes && !(sole && !ask.dressed && rooms.iter().all(|i| wet(*i))) {
+        return usage("--pipes goes with one bath or wc, its --with and --write".into());
     }
     // one line of a template makes a room on many levels
     let mut same: Vec<(usize, Vec<usize>)> = Vec::new();
@@ -117,7 +114,16 @@ pub fn run(ask: &Ask) -> ExitCode {
     if ask.pipes {
         let (i, more) = same.swap_remove(0);
         let rooms: Vec<usize> = [i].into_iter().chain(more).collect();
-        return crate::shafts::run(&p, &g, &rooms, &besides);
+        let a = crate::shafts::Ask {
+            path: ask.path,
+            p: &p,
+            g: &g,
+            origins: &m.origins,
+            rooms: &rooms,
+            with: &besides,
+            write: ask.write,
+        };
+        return crate::shafts::run(&a);
     }
     let own = |i: usize| bimowl_layout::set_of(&p, i);
     let named = (same.iter()).any(|s| sets.iter().any(|x| own(s.0) == Some(*x)));
@@ -189,7 +195,7 @@ pub fn run(ask: &Ask) -> ExitCode {
         let Ok(text) = std::fs::read_to_string(file) else {
             return ExitCode::from(1);
         };
-        if !crate::write_out(file, with(&text, at).as_bytes()) {
+        if !crate::write_out(file, with(&text, at, &BTreeSet::new()).as_bytes()) {
             return ExitCode::from(1);
         }
         let n: usize = at.values().map(Vec::len).sum();
@@ -340,7 +346,7 @@ fn pick(p: &Project, ask: &Ask) -> Result<Vec<usize>, String> {
 }
 
 /// The last line of the block that line `n` is in, and how far its lines are indented.
-fn end_of_block(text: &str, n: usize) -> (usize, String) {
+pub(crate) fn end_of_block(text: &str, n: usize) -> (usize, String) {
     let lines: Vec<&str> = text.lines().collect();
     let first = lines.get(n.wrapping_sub(1)).copied().unwrap_or("");
     let deep = |l: &str| l.len() - l.trim_start().len();
@@ -359,7 +365,7 @@ fn end_of_block(text: &str, n: usize) -> (usize, String) {
 }
 
 /// After the last `type` line of the file, or before the block that line `n` is in.
-fn types_end(text: &str, n: usize) -> usize {
+pub(crate) fn types_end(text: &str, n: usize) -> usize {
     let lines: Vec<&str> = text.lines().collect();
     if let Some(i) = lines.iter().rposition(|l| l.starts_with("type ")) {
         return i + 1;
@@ -371,8 +377,12 @@ fn types_end(text: &str, n: usize) -> usize {
     top.map_or(0, |back| n - back - 1)
 }
 
-/// The text with the new lines in it.
-fn with(text: &str, at: &BTreeMap<usize, Vec<String>>) -> String {
+/// The text with the new lines in it, and without those `gone`.
+pub(crate) fn with(
+    text: &str,
+    at: &BTreeMap<usize, Vec<String>>,
+    gone: &BTreeSet<usize>,
+) -> String {
     let end = if text.contains("\r\n") { "\r\n" } else { "\n" };
     let mut out = String::new();
     let add = |out: &mut String, i: usize| {
@@ -383,9 +393,11 @@ fn with(text: &str, at: &BTreeMap<usize, Vec<String>>) -> String {
     };
     add(&mut out, 0);
     for (i, l) in text.split_inclusive('\n').enumerate() {
-        out += l;
-        if !l.ends_with('\n') {
-            out += end;
+        if !gone.contains(&(i + 1)) {
+            out += l;
+            if !l.ends_with('\n') {
+                out += end;
+            }
         }
         add(&mut out, i + 1);
     }

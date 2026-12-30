@@ -45,6 +45,13 @@
 - Next step will use: all of phase 31 in live runs (05): `type lamp`, `SPOT x6`, `light for 300 lux`, `rule room light`, `light --lamps`
 - Open: no example office by night (the office has no furniture); a light without a type has no body in 3D; from outside lamps are small squares as before
 
+### phase-31/05-phase-end — done (3b2a2fa)
+- What exists: task `house-light` with four live runs (two of them of `house-ceilings`); `forms light`; `WASH over basin` is the light the basin has, `SPOT` alone hangs in the middle, `no light` that takes nothing says so (W0575); rows keep off a hole of the slab above (`Around::open` in crates/bimowl-points/src/rows.rs)
+- Next step will use: W0592 and its hints (crates/bimowl-lint, bimowl-ceilings `drops`), `furnish --pipes`, docs/FORMS.md
+- Run: `python3 scripts/eval.py house-light`, `cargo test -p bimowl-points`
+- Decision: D-256, D-257
+- Open: whether the fixes save calls is not measured; the default lamp of a hall may still hang in the void of its stair
+
 ## Phase 31 steps
 
 | Step | Status | Commit |

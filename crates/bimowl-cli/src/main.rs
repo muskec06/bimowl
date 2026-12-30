@@ -15,6 +15,7 @@ mod light;
 mod load;
 mod options;
 mod over;
+mod places;
 mod shafts;
 mod since;
 mod works;
@@ -223,7 +224,9 @@ Commands:
                      Sets: living, dining, kitchen, bedroom, child, study, bath,
                      wc, office, meeting, waiting, reception.
           [--pipes]  A bath or wc, furnished or not: of all layouts that pass the one
-                     whose waste hangs least low, and if a ceiling can hide it below.
+                     whose waste hangs least low, and if a ceiling can hide it below;
+                     where none is enough also a place for a shaft of its own.
+                     --write puts them in place of what stands there.
   mcp [--root <dir>]  Model Context Protocol server on stdio: the commands above as
                      agent tools, paths relative to the root (default: current
                      directory).

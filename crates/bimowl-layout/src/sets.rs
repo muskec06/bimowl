@@ -641,13 +641,19 @@ fn toilet(r: &Room, k: u32, n: u32) -> Group {
     }
 }
 
-fn basin(r: &Room, k: u32, n: u32) -> Group {
+fn basin(r: &mut Room, k: u32, n: u32) -> Group {
+    r.declare("HAND", "basin", [450.0, 350.0, 850.0]);
+    let form = |piece: &str, less: Option<&str>| Form {
+        less: less.map(str::to_string),
+        places: by_walls(r, piece, &nth("basin", k, n), 100.0),
+        judge: |_, old, new| Some(wet(old, &new[0])),
+    };
     Group {
         weight: 3.0,
-        forms: one(
-            by_walls(r, "basin", &nth("basin", k, n), 100.0),
-            |_, old, new| Some(wet(old, &new[0])),
-        ),
+        forms: vec![
+            form("basin", None),
+            form("HAND", Some("a basin of 450 for one of 600")),
+        ],
         what: format!("basin {k} of {n} left out"),
     }
 }

@@ -571,6 +571,7 @@ bimowl furnish house living --for 6 --write           # seats for six, written i
 bimowl furnish house living --as living,dining --for 4 --write
 bimowl furnish house bath --with shower,washer --write     # pieces the set lacks, for one room; a shower in place of the bath
 bimowl furnish house bath --pipes                     # of all layouts the one whose waste hangs least low under the slab
+bimowl furnish house bath --pipes --write             # that one, with a shaft if it needs one, in place of what stands there
 ```
 Rooms go by name or usage; `--level L01` picks one level. A room made by a template gets its lines there,
 so all its levels have the same furniture, and a level where that does not do is named.
@@ -581,7 +582,7 @@ so all its levels have the same furniture, and a level where that does not do is
 | dining, meeting | a table, chairs round it; meeting: a lowboard | seats: 1 per 2.5 m2, up to 6 and 12 (at most 16) |
 | kitchen | a run along a wall without a door, a table with chairs | seats: 1 per 3 m2, up to 6; none under 6 m2 |
 | bedroom (bed), child, study | bed, nightstands, wardrobe; BED-90, desk, wardrobe; desk, shelves | people: 1 under 9 m2, else 2; others 1 |
-| bath, wc | bath or shower, toilet, basin; toilets, a basin for two | toilets: 1 per 5 m2, 1 to 4; in a home 1 |
+| bath, wc | bath or shower, toilet, basin (HAND, 450 wide, where no other fits); toilets, a basin for two | toilets: 1 per 5 m2, 1 to 4; in a home 1 |
 | office | desks with chairs: by the windows, by the other walls, then in double rows | desks: 1 per 6 m2, up to 40 |
 | reception (lobby on the ground floor) | a counter that looks at the entrance, seats to wait | seats, as living |
 
@@ -590,6 +591,11 @@ A place is taken only if W0541 to W0544 have nothing against it, no tall piece s
 in, and the command says so (`no room: 3 of 24 desks left out`; `wardrobe left out: it fits without desk`, or that the slope or the walls have no place for it). Sets that share a thing, such as
 the seats of `reception,waiting`, have it once. The same room always gets the same layout.
 Rooms that have furniture are left alone, and what stands in the next room beyond an open side is not seen.
+
+`--pipes` goes on where no layout of a bath or wc lets ceilings hide its waste in the rooms below (`rule room height`): it tries
+a shaft of 300 x 300 `for drain` every 150 mm along the walls of the room, on both sides of them, on all levels with rooms over and under it, clear of doors, windows,
+stairs, beams and what stands there. The best three are told as lines, `cased` with the thinnest wall there is, with a layout for each, the drop and what the shaft takes
+of which room; those that stand free in a room come last. None is told that brings a warning the model did not have. A shaft for air is not looked for.
 
 `--dressed` adds what makes a room look lived in, if the checks have nothing against it: a panel behind
 the sofa, curtains, a lamp, a plant, a picture, a pendant over a dining table.

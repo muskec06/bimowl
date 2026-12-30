@@ -1659,7 +1659,8 @@ pub fn bare_stacks(p: &Project) -> Option<String> {
     })
 }
 
-fn thinnest(p: &Project) -> &str {
+/// The name of the thinnest type of wall.
+pub fn thinnest(p: &Project) -> &str {
     let all = p.types.wall.iter();
     let thin = all.min_by(|a, b| a.1.thickness.total_cmp(&b.1.thickness));
     thin.map_or("<wall type>", |x| x.0.as_str())

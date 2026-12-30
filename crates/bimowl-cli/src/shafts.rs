@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Mustafa Keceli
 //! `bimowl furnish <model> <room> --pipes`: of all layouts of a wet room that pass the checks the one
-//! whose waste pipes hang the least under the slab, and whether that is enough for the rooms below.
+//! whose waste pipes hang the least under the slab, whether that is enough for the rooms below, and if
+//! not a shaft of its own (`places.rs`).
 
+use crate::places::Edit;
 use bimowl_ceilings::Over;
 use bimowl_core::model::{Element, ElementData, Mm, PieceType, Project};
 use bimowl_geom::Geometry;
@@ -14,18 +16,81 @@ const LOOKED_AT: usize = 48;
 
 /// What a layout comes to; the smaller the better, the first counting most.
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
-struct Worth {
+pub struct Worth {
     /// Pieces no pipe leads to.
-    lost: usize,
+    pub lost: usize,
     /// Rooms that no ceiling the rules allow would hide it in, nor a strip along a wall.
     low: usize,
     /// The deepest drop a room needs that may not lose so much, and all drops together.
-    deepest: Mm,
+    pub deepest: Mm,
     all: Mm,
 }
 
-/// `rooms`: one room, on every level that has it as the same line makes it.
-pub fn run(p: &Project, g: &Geometry, rooms: &[usize], with: &[&str]) -> ExitCode {
+pub struct Ask<'a> {
+    pub path: &'a str,
+    pub p: &'a Project,
+    pub g: &'a Geometry,
+    pub origins: &'a [(String, u32, u32)],
+    /// One room, on every level that has it as the same line makes it.
+    pub rooms: &'a [usize],
+    pub with: &'a [&'a str],
+    pub write: bool,
+}
+
+/// The best of the layouts of a room.
+pub struct Best {
+    pub worth: Worth,
+    /// Rooms that no ceiling hides its waste in.
+    pub bad: Vec<String>,
+    pub layout: Layout,
+    /// How many there are, and the drop of the worst that was looked at.
+    pub found: usize,
+    pub worst: Mm,
+}
+
+impl Best {
+    pub fn enough(&self) -> bool {
+        self.bad.is_empty() && self.worth.lost == 0
+    }
+}
+
+/// The best of `most` layouts, evenly from all that pass the checks.
+pub fn best(
+    p: &Project,
+    g: &Geometry,
+    rooms: &[usize],
+    with: &[&str],
+    most: usize,
+) -> Option<Best> {
+    let mut all = bimowl_layout::layouts(p, g, *rooms.first()?, with);
+    let found = all.len();
+    if found > most {
+        let mut k = 0;
+        all.retain(|_| {
+            k += 1;
+            (k * most) / found != ((k - 1) * most) / found
+        });
+    }
+    let come = crate::places::each(&all, |l| {
+        let q = put(p, rooms, l);
+        let (w, over) = worth(&q, &bimowl_geom::build(&q));
+        (w, told(&q, &over))
+    });
+    let worst = come.iter().map(|x| x.0.deepest).fold(0.0, Mm::max);
+    // the first of equal ones
+    let two = all.into_iter().zip(come);
+    let (layout, (worth, bad)) = two.reduce(|a, b| if b.1.0 < a.1.0 { b } else { a })?;
+    Some(Best {
+        worth,
+        bad,
+        layout,
+        found,
+        worst,
+    })
+}
+
+pub fn run(a: &Ask) -> ExitCode {
+    let (p, g, rooms) = (a.p, a.g, a.rooms);
     let Some(room) = rooms.first().copied() else {
         return ExitCode::from(1);
     };
@@ -36,7 +101,7 @@ pub fn run(p: &Project, g: &Geometry, rooms: &[usize], with: &[&str]) -> ExitCod
         .filter(|x| !heats(p, x.1))
         .collect();
     // what stands there goes with it, a shower in place of a bath too
-    let mut besides: Vec<&str> = with.to_vec();
+    let mut besides: Vec<&str> = a.with.to_vec();
     for (_, x) in &own {
         let t = x.type_name().unwrap_or_default();
         let set = ["bath", "toilet", "basin"].contains(&t);
@@ -44,26 +109,7 @@ pub fn run(p: &Project, g: &Geometry, rooms: &[usize], with: &[&str]) -> ExitCod
             besides.push(t);
         }
     }
-    let mut all = bimowl_layout::layouts(p, g, room, &besides);
-    let (found, most) = (all.len(), LOOKED_AT);
-    if found > most {
-        let mut k = 0;
-        all.retain(|_| {
-            k += 1;
-            (k * most) / found != ((k - 1) * most) / found
-        });
-    }
-    let mut best: Option<(Worth, Vec<String>, Layout)> = None;
-    let mut worst: Mm = 0.0;
-    for l in all {
-        let q = put(p, rooms, &l);
-        let (w, over) = worth(&q, &bimowl_geom::build(&q));
-        worst = worst.max(w.deepest);
-        if best.as_ref().is_none_or(|b| w < b.0) {
-            best = Some((w, told(&q, &over), l));
-        }
-    }
-    let Some((w, bad, l)) = best else {
+    let Some(b) = best(p, g, rooms, &besides, LOOKED_AT) else {
         let hint = match besides.contains(&"shower") {
             true => "",
             false => "\n  hint: --with shower takes less room than a bath",
@@ -76,35 +122,162 @@ pub fn run(p: &Project, g: &Geometry, rooms: &[usize], with: &[&str]) -> ExitCod
     };
     let (now, _) = worth(p, g);
     println!(
-        "{}: {found} layouts pass the checks; waste comes to {:.0} mm under a slab with the best, {worst:.0} with the worst",
+        "{}: {} layouts pass the checks; waste comes to {:.0} mm under a slab with the best, {:.0} with the worst",
         e.id(),
-        w.deepest
+        b.found,
+        b.worth.deepest,
+        b.worst
     );
-    for t in l.text(&e.name) {
-        println!("{t}");
-    }
-    for t in l.declarations() {
-        println!("{t}");
-    }
+    let say = |l: &Layout| {
+        for t in l.text(&e.name).into_iter().chain(l.declarations()) {
+            println!("{t}");
+        }
+    };
+    say(&b.layout);
     if !own.is_empty() {
         println!(
             "  in place of what stands there, which comes to {:.0} mm{}",
             now.deepest,
-            if w < now { "" } else { ": it is no better" }
+            if b.worth < now {
+                ""
+            } else {
+                ": it is no better"
+            }
         );
     }
-    if w.lost > 0 {
-        println!("  {} pieces have no way to a shaft", w.lost);
+    if b.worth.lost > 0 {
+        println!("  {} pieces have no way to a shaft", b.worth.lost);
     }
-    match bad.is_empty() {
-        true => println!("  a ceiling hides it in every room, `check` says which"),
-        false => println!(
-            "  no layout is enough: {}\n  hint: a shaft of its own in or beside {} (`shaft <name> within … for drain`), then ask again",
-            bad.join("; "),
-            e.name
-        ),
+    let bare = bare(a);
+    if b.enough() {
+        println!("  a ceiling hides it in every room, `check` says which");
+        if !a.write {
+            return ExitCode::SUCCESS;
+        }
+        if b.worth >= now && !own.is_empty() {
+            println!("furnish: nothing written, what stands there is as good");
+            return ExitCode::SUCCESS;
+        }
+        return written(a, bare, None, &b.layout);
     }
-    ExitCode::SUCCESS
+    if !b.bad.is_empty() {
+        println!("  no layout is enough: {}", b.bad.join("; "));
+    }
+    let Some(edit) = bare else {
+        return written(a, None, None, &b.layout);
+    };
+    let ask = crate::places::Ask {
+        path: a.path,
+        p,
+        g,
+        origins: a.origins,
+        rooms,
+        with: &besides,
+        bare: &edit,
+    };
+    let (found, tried) = crate::places::search(&ask);
+    let Some(first) = found.first() else {
+        println!(
+            "  a shaft of its own: {tried} free places by its walls were tried and none does\n  hint: a wall, a window or a piece below may have to move first, or `rule room height` asks for much"
+        );
+        return ExitCode::from(1);
+    };
+    println!("  a shaft of its own does, the best of {tried} free places by its walls:");
+    for f in &found {
+        println!("{}", f.line);
+        say(&f.best.layout);
+        let takes = f.takes.iter().map(|(r, m2)| format!("{m2:.2} m2 of {r}"));
+        println!(
+            "  waste comes to {:.0} mm; it takes {}{}",
+            f.best.worth.deepest,
+            takes.collect::<Vec<_>>().join(", "),
+            if f.alone {
+                "; it stands free in a room"
+            } else {
+                ""
+            }
+        );
+    }
+    match a.write {
+        true => written(a, Some(edit), Some(&first.line), &first.best.layout),
+        false => {
+            println!(
+                "furnish: not written; --write puts the first of them into the model, in place of what stands there"
+            );
+            ExitCode::SUCCESS
+        }
+    }
+}
+
+/// Takes the lines out that furnish the rooms; `None` if one of them also makes something that stays.
+fn bare(a: &Ask) -> Option<Edit> {
+    let old: Vec<usize> = (a.rooms.iter())
+        .flat_map(|r| a.p.pieces_in(*r))
+        .filter(|i| !heats(a.p, &a.p.elements[*i]))
+        .collect();
+    let line = |i: usize| (&a.origins[i].0, a.origins[i].1);
+    let goes: Vec<_> = old.iter().map(|i| line(*i)).collect();
+    let stays = |i: usize| !old.contains(&i) && goes.contains(&line(i));
+    if (0..a.p.elements.len()).any(stays) {
+        return None;
+    }
+    let mut e = Edit::default();
+    for (file, n) in goes {
+        e.remove(file, n as usize);
+    }
+    Some(e)
+}
+
+/// Adds the lines of a layout behind the block that makes the room.
+pub fn lines(
+    e: &mut Edit,
+    p: &Project,
+    origins: &[(String, u32, u32)],
+    room: usize,
+    l: &Layout,
+) -> Option<()> {
+    let (file, line, _) = &origins[room];
+    let text = std::fs::read_to_string(file).ok()?;
+    let (after, indent) = crate::furnish::end_of_block(&text, *line as usize);
+    let new = l.text(&p.elements[room].name);
+    let new = new.into_iter().map(|t| format!("{indent}{t}")).collect();
+    e.add(file, after, new);
+    let types = l.declarations();
+    if !types.is_empty() {
+        e.add(
+            file,
+            crate::furnish::types_end(&text, *line as usize),
+            types,
+        );
+    }
+    Some(())
+}
+
+fn written(a: &Ask, bare: Option<Edit>, shaft: Option<&str>, l: &Layout) -> ExitCode {
+    let Some(mut e) = bare else {
+        println!(
+            "furnish: nothing written, and no shaft looked for: a line that furnishes this room also makes something that stays (a radiator); give it a line of its own"
+        );
+        return ExitCode::from(1);
+    };
+    let room = a.rooms[0];
+    let (file, line, _) = &a.origins[room];
+    if let Some(s) = shaft {
+        let text = std::fs::read_to_string(file).unwrap_or_default();
+        let after = crate::places::top(&text, *line as usize);
+        e.add(file, after, vec![s.to_string()]);
+    }
+    let texts = lines(&mut e, a.p, a.origins, room, l).and_then(|()| e.texts());
+    let Some(texts) = texts else {
+        return ExitCode::from(1);
+    };
+    for (file, text) in &texts {
+        if !crate::write_out(file, text.as_bytes()) {
+            return ExitCode::from(1);
+        }
+        println!("furnish: wrote {file}");
+    }
+    crate::check(a.path, true)
 }
 
 /// Rooms that no ceiling hides it in.

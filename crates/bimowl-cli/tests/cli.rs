@@ -2559,28 +2559,40 @@ fn a_bath_is_laid_out_for_its_pipes() {
     );
     // 150 may go in the living room, so that no place in the bath will do
     assert!(text.contains("L00/space/house.living needs 180 mm and may lose 150"));
-    // the lines do what they say
+    // so that a shaft of its own is looked for: by the outer wall, between two windows of the living room
+    assert!(
+        text.contains(
+            "\nshaft soil-2 within wash.nw+(160,-700) .. wash.nw+(460,-400) levels L00..L01 for drain cased IW\n"
+        ),
+        "{text}"
+    );
+    assert!(text.contains("it takes 0.20 m2 of L00/space/house.living, 0.20 m2 of L01"));
+    // one away from the walls comes after those that stand by them
+    let (by, free) = text.split_once("it stands free in a room").unwrap();
+    assert!(by.contains("wash.nw+(160,-700)") && !free.contains("wash.nw+(160,-700)"));
+    // written, it is what the model then says
     let dir = std::env::temp_dir().join(format!("bimowl-laid-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let new = text.lines().filter(|l| l.starts_with("furnish "));
-    let new: Vec<String> = new.map(|l| format!("  {l}")).collect();
-    let old = std::fs::read_to_string(&model).unwrap();
-    let is = |l: &&str| l.starts_with("  furnish house.shower:") && !l.contains("R8");
-    let (mut out, mut at) = (Vec::new(), 0);
-    for l in old.lines() {
-        match is(&l) {
-            true if at < new.len() => out.push(new[at].as_str()),
-            true => {}
-            false => out.push(l),
-        }
-        at += usize::from(is(&l));
-    }
-    let changed = dir.join("main.bimowl");
-    std::fs::write(&changed, out.join("\n") + "\n").unwrap();
-    let (text, ..) = said(&["heat", changed.to_str().unwrap(), "--pipes"]);
-    assert!(text.contains("300 mm under the slab"), "{text}");
-    // only a wet room, and nothing is written over what stands
-    for more in ["house.living", "house.shower --write"] {
+    let new = dir.join("main.bimowl");
+    std::fs::copy(&model, &new).unwrap();
+    let path = new.to_str().unwrap();
+    let write = ["furnish", path, "house.shower", "--pipes", "--write"];
+    let (text, _, code) = said(&write);
+    assert_eq!(code, Some(0), "{text}");
+    assert!(text.contains("furnish: wrote ") && text.contains("\nok: 3 levels, 27 walls"));
+    assert!(!text.contains("too low for a ceiling"), "{text}");
+    let lines = std::fs::read_to_string(&new).unwrap();
+    let of = |w: &str| lines.lines().filter(|l| l.contains(w)).count();
+    assert_eq!(
+        (of("furnish house.shower:"), of("shaft soil-2 "), of("HAND")),
+        (3, 1, 2)
+    );
+    // and there is nothing left to do
+    let (text, ..) = said(&write);
+    assert!(text.contains("nothing written, what stands there is as good"));
+    assert_eq!(std::fs::read_to_string(&new).unwrap(), lines);
+    // only a wet room, and only what its pipes ask for
+    for more in ["house.living", "house.shower --dressed"] {
         let mut args = vec!["furnish", model.as_str()];
         args.extend(more.split(' '));
         args.push("--pipes");

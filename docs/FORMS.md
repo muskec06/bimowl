@@ -668,5 +668,5 @@ override RF
   slab S20 within A/1 .. C/2
 ```
 A ceiling hides what the part of it hangs under that lies over it: waste falls 20 mm a metre and is deepest at its shaft, so a strip there is often enough.
-Too little height for it: other places for the fixtures (`furnish <model> <bath above> --pipes`), or a shaft of its own near them, boxed in by `cased IW` at the end of its line.
+Too little height for it: `furnish <model> <bath above> --pipes` finds other places for the fixtures, or a boxed in shaft of its own near them; `--write` puts them in.
 `draw --level L00 --ceilings` is the plan (`--tell` in words), `heat --pipes` what each net needs, lamps: `forms light`.

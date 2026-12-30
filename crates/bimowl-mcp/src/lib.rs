@@ -461,7 +461,7 @@ const TOOLS: &[Tool] = &[
                 "pipes",
                 "--pipes",
                 "A bath or wc, furnished or not: of all layouts the one whose waste pipes hang least low, \
-                 and whether a ceiling can hide them in the rooms below; without write",
+                 and whether a ceiling can hide them in the rooms below; if not, also a place for a shaft",
             ),
         ],
     },

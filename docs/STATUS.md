@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-32/03-a-place-for-a-shaft.md
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-32/03b-a-place-for-air.md
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-30-phase-31-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30
 
@@ -52,11 +52,19 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-what-the-runs-met](steps/phase-32/01-what-the-runs-met.md) | done | 1998c12 |
 | [02-shafts-one-boxes-in](steps/phase-32/02-shafts-one-boxes-in.md) | done | f9bee6e |
-| [03-a-place-for-a-shaft](steps/phase-32/03-a-place-for-a-shaft.md) | pending | |
+| [03-a-place-for-a-shaft](steps/phase-32/03-a-place-for-a-shaft.md) | done | HASH65 |
+| [03b-a-place-for-air](steps/phase-32/03b-a-place-for-air.md) | pending | |
 | [04-lamps-left-over](steps/phase-32/04-lamps-left-over.md) | pending | |
 | [05-phase-end](steps/phase-32/05-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-32/03-a-place-for-a-shaft — done (HASH65)
+- What exists: crates/bimowl-cli/src/places.rs (`search`, `Edit`: lines that go and come), shafts.rs (`best`, `lines`); bimowl-layout: a basin `HAND` of 450 where no other fits, `found` keeps the layouts that make do with the least
+- Next step will use: `places::search`, `levels`, `taken` for a shaft for air
+- Run: `bimowl furnish evals/tasks/house-ceilings/start house.shower --pipes` (5 s)
+- Decision: D-263
+- Open: only for a room whose furniture has lines of its own; turned parts of a grid get no places; beams were tried in no test
 
 ### phase-32/02-shafts-one-boxes-in — done (f9bee6e)
 - What exists: `shaft … cased IW [access 600x600 [on east]]`: `Cased` in lang/ast.rs, `B::cased` in crates/bimowl-core/src/resolve/casings.rs (walls `soil.south` …, opening `soil.panel`); `Shaft::closed` in model/project.rs says whether a wall closes a side
@@ -73,13 +81,6 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: the hint of W0529 (crates/bimowl-lint/src/lib.rs), `CASING` there, `Shaft` in the core model
 - Decision: D-258
 - Open: `heat --pipes` still says one number for each level, that at the shaft
-
-### phase-31/05-phase-end — done (3b2a2fa)
-- What exists: task `house-light` with four live runs (two of them of `house-ceilings`); `forms light`; `WASH over basin` is the light the basin has, `SPOT` alone hangs in the middle, `no light` that takes nothing says so (W0575); rows keep off a hole of the slab above (`Around::open` in crates/bimowl-points/src/rows.rs)
-- Next step will use: W0592 and its hints (crates/bimowl-lint, bimowl-ceilings `drops`), `furnish --pipes`, docs/FORMS.md
-- Run: `python3 scripts/eval.py house-light`, `cargo test -p bimowl-points`
-- Decision: D-256, D-257
-- Open: whether the fixes save calls is not measured; the default lamp of a hall may still hang in the void of its stair
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).
