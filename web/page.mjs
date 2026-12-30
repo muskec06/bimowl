@@ -89,16 +89,30 @@ const has_works = () => {
 /** What the commands get to look at that state. */
 const of_state = (s = good?.state) => (s === "before" ? ["--before"] : []);
 /** What `build` shapes for that state: the works, the building faint with its pipes, or what becomes of pipes. */
-const of_view = (s = good?.state) => [...(s === "works" ? ["--works"] : of_state(s)), ...(pipes ? ["--services"] : [])];
-let pipes = false;
+const of_view = (s = good?.state) => [...(s === "works" ? ["--works"] : of_state(s)), ...(pipes ? ["--services"] : lit && s !== "works" ? ["--lux"] : [])];
+let pipes = false, lit = false;
 async function plumb(on) {
   pipes = on;
-  keep({ pipes: on ? 1 : null });
+  if (on) lit = false;
+  keep({ pipes: on ? 1 : null, lux: lit ? 1 : null });
   states();
   clearTimeout(timer);
   version++;
   await compile(true);
   if (on && good && !view.levels.some((l) => l.name === "pipes")) say("No pipes are found: they need a boiler, a meter or a shaft for water or drain.");
+}
+/** From so many lux on, as in crates/bimowl-glb/src/lux.rs. */
+const LUX = [[0, "440154"], [50, "46327e"], [100, "365c8d"], [200, "277f8e"], [300, "1fa187"], [500, "4ac16d"], [750, "a0da39"], [1000, "fde725"]];
+async function shine(on) {
+  lit = on;
+  if (on) pipes = false;
+  if (on && state === "works") state = "after";
+  keep({ lux: on ? 1 : null, pipes: pipes ? 1 : null, state: state === "after" ? null : state });
+  states();
+  clearTimeout(timer);
+  version++;
+  await compile(true);
+  if (on && good && !view.lit) say("No room has a lamp.");
 }
 function states() {
   const some = has_works();
@@ -106,6 +120,8 @@ function states() {
   $("states").hidden = !some;
   for (const b of document.querySelectorAll("[data-state]")) b.setAttribute("aria-pressed", String(b.dataset.state === state));
   $("pipes").setAttribute("aria-pressed", String(pipes));
+  $("light").setAttribute("aria-pressed", String(lit));
+  $("scale").hidden = !lit;
   $("fates").hidden = state !== "works" || shown !== "view";
 }
 function fates() {
@@ -114,7 +130,8 @@ function fates() {
 }
 async function look_at(what) {
   state = what;
-  keep({ state: what === "after" ? null : what });
+  if (what === "works") lit = false;
+  keep({ state: what === "after" ? null : what, lux: lit ? 1 : null });
   states();
   clearTimeout(timer);
   version++;
@@ -270,8 +287,15 @@ async function picked(id) {
   if (!good || id.startsWith("site/")) return;
   const fate = MARKED.exec(id)?.[1], plain = id.replace(MARKED, "");
   const { out } = await bimowl(["show", good.entry, plain, "--json", ...(fate === "down" ? ["--before"] : of_state())], good.files);
+  // in colours of light a room says how bright it is
+  const bright = lit && plain.includes("/space/") ? await bimowl(["light", good.entry, "--points", plain, "--json"], good.files) : null;
   if (mine !== asked) return;
-  let e;
+  let e, x;
+  try {
+    x = JSON.parse(bright?.out ?? "{}").rooms?.[0];
+  } catch {
+    // a room without lamps
+  }
   try {
     e = JSON.parse(out).elements.find((v) => v.id === plain);
   } catch {
@@ -288,6 +312,7 @@ async function picked(id) {
     ...(good.state === "works" ? [["works", { down: "comes down", new: "is new" }[fate] ?? "stands"]] : []),
     ["type", e.type === "-" ? e.kind : `${e.type} (${e.kind})`],
     ...(e.at ? [[e.from ? "source of it" : "source", source, ...(e.block ? [`, ${e.block}`] : [])]] : []),
+    ...(x ? [["light", `${x.mean.toFixed(0)} lx on the mean`], ["from, to", `${x.least.toFixed(0)}, ${x.most.toFixed(0)} lx`], ["even", x.even.toFixed(2)]] : []),
     ...words,
     ...(e.shape ? [["shape", e.shape]] : []),
     ...e.quantities.split(", ").filter(Boolean).map((q) => {
@@ -572,6 +597,12 @@ function note(what) {
 function hands() {
   $("fit").onclick = () => view.fit();
   $("pipes").onclick = () => plumb(!pipes);
+  $("light").onclick = () => shine(!lit);
+  $("scale").append(...LUX.map(([v, c], i) => {
+    const box = make("span", { textContent: v || "0" });
+    box.style.cssText = `background:#${c};color:${i < 5 ? "#fff" : "#000"}`;
+    return box;
+  }));
   $("whole").onclick = () => slice(null);
   $("close").onclick = () => (view.select(null), picked(null));
   $("sides").onchange = (e) => {
@@ -644,6 +675,7 @@ async function begin() {
   const now = new URLSearchParams(location.hash.slice(1));
   if (["before", "works"].includes(now.get("state"))) state = now.get("state");
   pipes = now.get("pipes") === "1";
+  lit = !pipes && state !== "works" && now.get("lux") === "1";
   tab(TABS.includes(now.get("tab")) ? now.get("tab") : "view");
   examples = await (await fetch(new URL("examples.json", import.meta.url))).json();
   $("model").append(...Object.keys(examples).map((n) => make("option", { value: n, textContent: n })));

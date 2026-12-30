@@ -36,13 +36,14 @@ Commands:
                      print diagnostics and a summary. A directory means
                      <dir>/main.bimowl. Exit code 1 on errors. --recount only lists
                      where `at` counts from another axis than before 0.1.0.
-  build <file|dir> [-o out.ifc | --no-ifc] [--glb out.glb [--works] [--services]] [--analytical out.ifc]
+  build <file|dir> [-o out.ifc | --no-ifc] [--glb out.glb [--works] [--services] [--lux]] [--analytical out.ifc]
         [--detail low|high]
                      Write IFC4 (default: <name>.ifc in the current directory),
                      and glTF binary with --glb (--works: grey stands, yellow comes
                      down, red is new; --services: the building
                      faint, pipes for heating, water and waste, with --works
-                     what becomes of them; --no-ifc: it alone, which is quicker).
+                     what becomes of them; --lux: how bright lamps make
+                     each room, in colours on its floor; --no-ifc: it alone, which is quicker).
                      Windows and doors are one block each in the IFC; --detail
                      high gives them frames and panes.
                      --analytical: nodes, members, surfaces and loads for an
@@ -339,9 +340,10 @@ fn main() -> ExitCode {
                 flag(&args, "--analytical"),
                 flag(&args, "--detail").unwrap_or("low"),
                 args.iter().any(|a| a == "--no-ifc"),
-                match ["--works", "--services"].map(|w| args.iter().any(|a| a == w)) {
-                    [true, services] => Some(View3::Works { services }),
-                    [_, true] => Some(View3::Services),
+                match ["--works", "--services", "--lux"].map(|w| args.iter().any(|a| a == w)) {
+                    [true, services, _] => Some(View3::Works { services }),
+                    [_, true, _] => Some(View3::Services),
+                    [_, _, true] => Some(View3::Lux),
                     _ => None,
                 },
             ),
@@ -1372,7 +1374,9 @@ fn positionals(args: &[String]) -> Vec<&str> {
             out.push(args[i].as_str());
         } else if !SWITCHES.contains(&args[i].as_str())
             // rows of the lists; elsewhere a file
-            && !(args[0] == "draw" && ["--csv", "--lux"].contains(&args[i].as_str()))
+            && !(args[0] == "draw" && args[i] == "--csv")
+            // lux as a number only for `light`
+            && !(["draw", "build"].contains(&args[0].as_str()) && args[i] == "--lux")
         {
             i += 1;
         }
@@ -1944,6 +1948,8 @@ enum View3 {
         services: bool,
     },
     Services,
+    /// How bright lamps make the rooms, in colours on their floors.
+    Lux,
 }
 
 fn build(
@@ -1970,6 +1976,7 @@ fn build(
         let v = match v {
             View3::Works { .. } => "works",
             View3::Services => "services",
+            View3::Lux => "lux",
         };
         println!(
             "bimowl build: --{v} is a view of the GLB\n  hint: bimowl build tower --glb {v}.glb --{v}"
@@ -2002,6 +2009,7 @@ fn build(
         let bytes = match view {
             None => bimowl_glb::glb::write_built(&p, &geometry, None),
             Some(View3::Services) => bimowl_glb::services::write(&p, &geometry),
+            Some(View3::Lux) => bimowl_glb::lux::write(&p, &geometry),
             Some(View3::Works { services }) => {
                 match bimowl_glb::works::write(&p, &geometry, services) {
                     Some(b) => b,

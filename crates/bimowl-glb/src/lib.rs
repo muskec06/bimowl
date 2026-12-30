@@ -11,6 +11,7 @@ use bimowl_core::math::Exact;
 mod lamps;
 pub use lamps::{is_piece, lamps};
 pub mod glb;
+pub mod lux;
 pub mod services;
 pub mod svg;
 mod view;

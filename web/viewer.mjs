@@ -10,7 +10,7 @@ const FOV = 0.62; // from the bottom to the top of the picture
 const RESTS = 48; // pictures added up when the camera rests
 const SHADOW = 2048;
 const WORKS = ["stands", "comes down", "is new"];
-const PIPE = /^(pipe |radiator$)/;
+const PIPE = /^(pipe |radiator$|lux )/;
 const HEAVY = 300000; // triangles; more than these do not all move
 const SHELL = ["wall", "window", "door"]; // what one does not see through from afar
 const HIDDEN = 90; // points: behind walls a large model leaves out what looks smaller, while it moves
@@ -72,7 +72,7 @@ export function read(bytes) {
     levels.push({ name, elevation: g.nodes[i].extras?.elevation ?? null, on: true });
     walk(i, levels.length - 1);
   }
-  // among pipes the building is only faint, and has no ghosts
+  // among pipes and colours of light the building is only faint, and has no ghosts
   const piped = (g.materials ?? []).some((m) => PIPE.test(m.name));
   const materials = (g.materials ?? []).map((m) => ({
     name: m.name,
@@ -82,6 +82,7 @@ export function read(bytes) {
     works: !piped && WORKS.includes(m.name),
     // `build --services`: seen through all that is faint
     pipe: PIPE.test(m.name),
+    lux: m.name.startsWith("lux "),
   }));
   return { elements, levels, materials, parts };
 }
@@ -262,6 +263,8 @@ void main() {
   float a = 1.0;
   if (metal > 0.5) c = mix(c, colour.rgb * sky(reflect(look, n)), 0.45);
   if (works) a = colour.a;
+  // a colour that stands for a number has no light on it
+  if (metal < -0.5) c = colour.rgb;
   else if (colour.a < 0.99) {
     if (cap) discard;
     float edge = 0.06 + 0.94 * pow(1.0 - abs(dot(n, look)), 5.0);
@@ -693,7 +696,7 @@ export function viewer(canvas, { onpick = () => {}, onlost = () => {} } = {}) {
       gl.depthMask(true);
       gl.clear(gl.DEPTH_BUFFER_BIT);
       for (const d of pipes) {
-        lit.set({ colour: d.material.colour, metal: 0, works: false });
+        lit.set({ colour: d.material.colour, metal: d.material.lux ? -1 : 0, works: false });
         paint(d, lit);
       }
     }
@@ -925,6 +928,10 @@ export function viewer(canvas, { onpick = () => {}, onlost = () => {} } = {}) {
     /** Triangles in the last picture. */
     get drawn() {
       return draws.reduce((n, d) => n + (d.now * d.count) / 3, 0);
+    },
+    /** Whether it has colours of light. */
+    get lit() {
+      return model?.materials.some((m) => m.lux) ?? false;
     },
     get ids() {
       return model?.elements.map((e) => e.id) ?? [];

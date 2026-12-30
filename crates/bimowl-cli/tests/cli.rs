@@ -2790,6 +2790,15 @@ fn a_file_of_a_lamp_is_told_in_a_few_lines() {
     let (ok, said) = run(&["light", ".", "--points", "hall"]);
     let rows = said.lines().filter(|l| l.starts_with("    ")).count();
     assert!(ok && rows == 10 && said.contains("from west"), "{said}");
+    // the same in colours on the floors
+    let glb = std::env::temp_dir().join(format!("bimowl-lux-{}.glb", std::process::id()));
+    let to = glb.to_str().unwrap();
+    let (ok, said) = run(&["build", ".", "--no-ifc", "--glb", to, "--lux"]);
+    assert!(ok, "{said}");
+    let bytes = std::fs::read(&glb).unwrap();
+    std::fs::remove_file(&glb).unwrap();
+    let has = |w: &[u8]| bytes.windows(w.len()).any(|x| x == w);
+    assert!(has(b"\"lux 300\"") && has(b"\"lux 500\"") && !has(b"\"lux 1000\""));
     let (ok, said) = run(&["light", ".", "--points", "attic"]);
     assert!(!ok && said.contains("no room attic with a light"), "{said}");
     let (ok, said) = run(&["light", ".", "--points", "--json"]);

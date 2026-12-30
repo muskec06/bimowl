@@ -155,6 +155,7 @@ dependencies = [
  "bimowl-changes",
  "bimowl-core",
  "bimowl-geom",
+ "bimowl-lux",
  "bimowl-pipes",
  "bimowl-points",
 ]

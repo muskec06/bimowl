@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-33/04b-colours-in-3d.md
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-33/05-a-lamp-from-a-folder.md
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-30-phase-33-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32
 
@@ -51,18 +51,25 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-what-the-runs-met](steps/phase-33/01-what-the-runs-met.md) | done | 5caf65e |
-| [02-files-of-lamps](steps/phase-33/02-files-of-lamps.md) | done | 47ea433 |
-| [03-lux-from-place-to-place](steps/phase-33/03-lux-from-place-to-place.md) | done | dac5c16 |
-| [04a-curves-on-the-plan](steps/phase-33/04a-curves-on-the-plan.md) | done | b1d1f9a |
-| [04b-colours-in-3d](steps/phase-33/04b-colours-in-3d.md) | pending | |
+| [01-what-the-runs-met](steps/phase-33/01-what-the-runs-met.md) | done | HASH69 |
+| [02-files-of-lamps](steps/phase-33/02-files-of-lamps.md) | done | HASH70 |
+| [03-lux-from-place-to-place](steps/phase-33/03-lux-from-place-to-place.md) | done | HASH71 |
+| [04a-curves-on-the-plan](steps/phase-33/04a-curves-on-the-plan.md) | done | HASH72 |
+| [04b-colours-in-3d](steps/phase-33/04b-colours-in-3d.md) | done | HASH73 |
 | [05-a-lamp-from-a-folder](steps/phase-33/05-a-lamp-from-a-folder.md) | pending | |
 | [06-tried-against-others](steps/phase-33/06-tried-against-others.md) | pending | |
 | [07-phase-end](steps/phase-33/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-33/04a-curves-on-the-plan — done (b1d1f9a)
+### phase-33/04b-colours-in-3d — done (HASH73)
+- What exists: crates/bimowl-glb/src/lux.rs (`write`, `STEPS`), `build --glb x.glb --lux`; web: `Light` beside `Pipes`, `#lux=1`, a scale, a room that says its lux; viewer-check `--only light`
+- Next step will use: `bimowl_lux::fields`, `bimowl_photo::Photo`, `points … for … lux` in crates/bimowl-points/src/rows.rs
+- Run: `bimowl build examples/villa --no-ifc --glb light.glb --lux`
+- Decision: the steps are 0, 50, 100, 200, 300, 500, 750, 1000 lux for all models, so that two can be compared
+- Open: the sheets are seen through all that is above them, so a building of many levels is looked at level by level; before and works have no colours of their own
+
+### phase-33/04a-curves-on-the-plan — done (HASH72)
 - What exists: `bimowl_lux::nets(p, g, wanted) -> Vec<(Field, Net)>`, `Net::curves(level)`, `Net::levels()`; crates/bimowl-draw/src/lux.rs, `set::View::Lux`, `draw --level L00 --lux`
 - Next step will use: `Net { corner, step, across, lux }`, the floors of rooms in crates/bimowl-glb and the viewer
 - Run: `bimowl draw examples/villa --level L00 --lux --png`
@@ -74,13 +81,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl light tests/fixtures/lamps --points hall`
 - Decision: D-267
 - Open: `rule room light min` and `light` still count lamps with a file by their lumens alone, so a room of narrow spots is told darker than it is under them; each room is a closed box as high as its ceiling, slopes on the mean; not held against another program yet (06)
-
-### phase-33/02-files-of-lamps — done (47ea433)
-- What exists: crate `bimowl-photo` (`read(&[u8]) -> Photo`: `candela(around_from_length, up)`, `beam`, `down`), crate `bimowl-math`; `Loader::bytes`, crates/bimowl-core/src/resolve/lamps.rs, `Types::photos`; E0150, W0606; `light --file`; tests/fixtures/lamps with files made by scripts/lamp-files.py
-- Next step will use: `Types::photos`, `bimowl_light::Room`, `bimowl_points::lamp`
-- Run: `bimowl light --file tests/fixtures/lamps/lamps/spot.ies`
-- Decision: D-266
-- Open: only type C is read; a negative width as a round opening, the number of 2019 and 0 degrees along an IES lamp are from what we know, not from a page read; tried on files of our own only, those of makers are with the owner
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

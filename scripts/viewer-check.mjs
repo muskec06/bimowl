@@ -263,6 +263,30 @@ async function large() {
   await page.close();
 }
 
+/** Light in colours on the floors, a scale beside it, and a room that says how bright it is. */
+async function light() {
+  const page = await visit("model=villa", WIDE);
+  const scale = page.locator("#scale");
+  must(!(await scale.isVisible()), "light: the scale is there at first");
+  await page.locator("#light").click();
+  const room = "L00/space/villa.living";
+  const there = (on) => page.waitForFunction((on) => window.bimowl.view.lit === on, on, { timeout: 30000 })
+    .catch(() => must(false, `light: the colours are ${on ? "not there" : "still there"}`));
+  await there(true);
+  must((await scale.isVisible()) && (await scale.locator("span").count()) === 8, "light: no scale of 8 steps");
+  must(page.url().includes("lux=1"), `light: address ${page.url()}`);
+  await page.evaluate(() => window.bimowl.view.from("iso"));
+  await shot(page, "light");
+  await page.locator("#light").click();
+  await there(false);
+  await page.close();
+  const card = await visit(`model=villa&lux=1&cut=L00&pick=${room}`, WIDE);
+  await card.waitForFunction(() => document.querySelector("#facts dd"), null, { timeout: 20000 }).catch(() => {});
+  must(/\d+ lx on the mean/.test(await card.textContent("#facts")), `light: ${room} says ${await card.textContent("#facts")}`);
+  await shot(card, "light-card");
+  await card.close();
+}
+
 /** The pipes nobody wrote: off at first, in a layer of their own with the building faint, and off again. */
 async function pipes() {
   const page = await visit("model=villa", WIDE);
@@ -460,7 +484,7 @@ function given_by(args, change) {
 const known = JSON.parse(await readFile(`${ROOT}/examples.json`));
 const all = Object.keys(known).filter((n) => known[n].entry.startsWith("examples/"));
 const names = process.argv.includes("--quick") ? all.slice(0, 1) : all;
-const jobs = [written, narrow, own, works, pipes, large, gallery, choose, docs].map((f) => [f.name, f]);
+const jobs = [written, narrow, own, works, pipes, light, large, gallery, choose, docs].map((f) => [f.name, f]);
 for (const name of names) {
   if (!KNOWN[name]) must(false, `${name}: no element in scripts/viewer-check.json`);
   else jobs.push([name, () => wide(name)]);
@@ -474,5 +498,5 @@ const work = async () => {
 await Promise.all(given("--time") ? [work()] : [work(), work()]);
 await browser.close();
 server.close();
-if (!bad) console.log(given("--only") ? `viewer: ${given("--only")}, ok` : `viewer: ${names.length} of ${all.length} examples, a narrow screen, files of one's own, writing, works, pipes, a large model, the gallery, a page of homes and the documents, ok`);
+if (!bad) console.log(given("--only") ? `viewer: ${given("--only")}, ok` : `viewer: ${names.length} of ${all.length} examples, a narrow screen, files of one's own, writing, works, pipes, light, a large model, the gallery, a page of homes and the documents, ok`);
 process.exit(bad ? 1 : 0);
