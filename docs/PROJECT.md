@@ -104,6 +104,9 @@ File extension `.bimowl` (D-012). Multi-file projects import storey, type and ch
 | 31 | Light one can plan | How bright the lamps make a room, lamps in even rows from one line, lamps with a shape, a list and their light in pictures by night |
 | 32 | Shafts one need not search | Waste judged along its way, casings of shafts with one word, a place for a shaft and the wet room round it found by the program, what is left over of lamps |
 | 33 | Light one can measure | Lamps from the IES and LDT files of makers that the user has, lux from place to place with what surfaces give back, evenness and glare, curves on the plan and colours in 3D, a lamp chosen from a folder of files (D-259) |
+| 34 | Fire one can plan for | Which rooms a wall or slab lies between; minutes of fire and dB of sound a type says, in the IFC too; ways out, exits and dead ends, compartments and whether their walls hold long enough, by rules one writes; a file for FDS or JuPedSim |
+| 35 | Quiet one can plan for | Sound through walls and slabs from room to room, a first estimate from the values makers measured, noisy rooms beside quiet ones; a list for a program of acoustics |
+| 36 | Warmth one can count | Damp inside a wall, what a building needs in a year as a first estimate; files for EnergyPlus and gbXML; a list of what an energy certificate asks |
 Order (D-014): quantities come right after geometry because they are cheap, dependency-free
 and prove the geometry (volumes and areas must add up). Checks and agent tooling come before
 the long-tail phases so the language is measured with real agents while it is still cheap to
