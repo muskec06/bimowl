@@ -51,7 +51,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-what-the-runs-met](steps/phase-33/01-what-the-runs-met.md) | done | HASH69 |
+| [01-what-the-runs-met](steps/phase-33/01-what-the-runs-met.md) | done | 5caf65e |
 | [02-files-of-lamps](steps/phase-33/02-files-of-lamps.md) | pending | |
 | [03-lux-from-place-to-place](steps/phase-33/03-lux-from-place-to-place.md) | pending | |
 | [04-curves-and-colours](steps/phase-33/04-curves-and-colours.md) | pending | |
@@ -61,7 +61,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-33/01-what-the-runs-met — done (HASH69)
+### phase-33/01-what-the-runs-met — done (5caf65e)
 - What exists: `bimowl_ceilings::{words, lines}` and `Over::field` (a strip with a little ceiling beside it); shafts.rs `stands` (what is there does), places.rs `kept` (a shaft that leaves the pieces alone comes first); casings.rs `by_casing`/`reach` (casings of two shafts meet); `Steep::there`; `clear_of` in draw/ceilings.rs
 - Next step will use: `Loader` in bimowl-core/src/resolve/files.rs, `lamp` in lang/parser.rs, `Types::lamps`
 - Run: `bimowl furnish evals/tasks/house-ceilings/start house.shower --pipes`
