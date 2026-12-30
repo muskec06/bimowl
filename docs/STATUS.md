@@ -50,7 +50,7 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-what-the-runs-met](steps/phase-31/01-what-the-runs-met.md) | done | 506f8e2 |
-| [02a-how-bright](steps/phase-31/02a-how-bright.md) | done | HASH57 |
+| [02a-how-bright](steps/phase-31/02a-how-bright.md) | done | 55357a8 |
 | [02b-lamps-that-say-it](steps/phase-31/02b-lamps-that-say-it.md) | pending | |
 | [03-lamps-in-rows](steps/phase-31/03-lamps-in-rows.md) | pending | |
 | [04-lamps-one-knows](steps/phase-31/04-lamps-one-knows.md) | pending | |
@@ -58,7 +58,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-31/02a-how-bright — done (HASH57)
+### phase-31/02a-how-bright — done (55357a8)
 - What exists: crate `bimowl-light` (`rooms`, `Room::{lux, takes}`, `used`, `gives_back`), `bimowl light <model> [--lux 300] [--json]` (crates/bimowl-cli/src/light.rs)
 - Three surfaces that give light to one another instead of a table of a handbook; an office agrees with a count apart from it (28.1 lx)
 - Seen: one light of 1500 lm in each room leaves the living room of the villa at 30 lx and the office at 21
