@@ -174,10 +174,11 @@ Commands:
                      and which have none, for the uses a `rule room window|extract` names;
                      the ways of extract to a shaft for air, their sizes and what they
                      need under the slab.
-  light <file|dir> [--lux <n>] [--json]
+  light <file|dir> [--lux <n> | --lamps] [--json]
                      How bright the lights of each room make a table in it on the
                      mean, by its size, height and colours; --lux: the lumens that
-                     make it so bright. What a room needs is not said.
+                     it lacks to be so bright, --lamps: the list of lamps by type.
+                     What a room needs is not said.
   people <file|dir> [--json]
                      Persons per level, waits for the lifts, how far they walk.
   ways <file|dir> [--rooms] [--json]
@@ -785,6 +786,7 @@ fn main() -> ExitCode {
             Some(path) => light::run(
                 path,
                 flag(&args, "--lux"),
+                args.iter().any(|a| a == "--lamps"),
                 args.iter().any(|a| a == "--json"),
             ),
             None => {

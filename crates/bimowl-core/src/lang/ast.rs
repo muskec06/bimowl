@@ -1394,8 +1394,8 @@ impl Display for StmtKind {
             }
             StmtKind::Lamp { name, lamp } => write!(
                 f,
-                "type lamp {name} lumens {} watts {}",
-                lamp.lumens, lamp.watts
+                "type lamp {name} lumens {} watts {} shape {} size {}",
+                lamp.lumens, lamp.watts, lamp.shape, lamp.size
             ),
             StmtKind::Conducts { material, value } => write!(f, "conducts {material} {value}"),
             StmtKind::People {

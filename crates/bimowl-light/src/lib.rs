@@ -4,6 +4,9 @@
 //! how much each surface gives back follows from its colour. No glare, no daylight, no furniture, no single
 //! place, and no design (D-009): what a room needs is not said here.
 
+mod list;
+pub use list::{Entry, list};
+
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::math::Exact;
 use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project};

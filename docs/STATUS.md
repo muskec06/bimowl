@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-31/04-lamps-one-knows.md
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-31/04b-lamps-one-sees.md
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-30-phase-31-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30
 
@@ -53,10 +53,18 @@ Rules: CLAUDE.md → "Session routine".
 | [02a-how-bright](steps/phase-31/02a-how-bright.md) | done | 55357a8 |
 | [02b-lamps-that-say-it](steps/phase-31/02b-lamps-that-say-it.md) | done | HASH58 |
 | [03-lamps-in-rows](steps/phase-31/03-lamps-in-rows.md) | done | HASH59 |
-| [04-lamps-one-knows](steps/phase-31/04-lamps-one-knows.md) | pending | |
+| [04a-a-list-of-lamps](steps/phase-31/04a-a-list-of-lamps.md) | done | HASH60 |
+| [04b-lamps-one-sees](steps/phase-31/04b-lamps-one-sees.md) | pending | |
 | [05-phase-end](steps/phase-31/05-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-31/04a-a-list-of-lamps — done (HASH60)
+- What exists: `type lamp HALO lumens 2000 watts 18 shape ring size 600` (`LAMPS`, `Lamp::{shape, size}`), `Kind::Lamp` rows in the takeoff (crates/bimowl-qto/src/lib.rs `lamps`), `bimowl_light::list`, `bimowl light --lamps [--json]`
+- Plan of ceilings: `seen` (signs in their size) and a legend of types with counts; `bimowl_points::way(ring)` is how a long lamp lies; the villa has SPOT, DROP, light and cove
+- Run: `bimowl light examples/villa --lamps`, `bimowl draw examples/villa --level L00 --ceilings -o c.png`
+- Next step will use: `bimowl_points::{points, lamp, way}`, look `light` (glows), `lamps()` in bimowl-render/src/lamps.rs, `spots`/`hang` in render.py
+- Open: a changed lamp type is no work of its own in `works`; the border light is `light` in the legend, its metres only in the list
 
 ### phase-31/03-lamps-in-rows — done (HASH59)
 - What exists: `points living: SPOT x6`, `light for 300 lux` (`PointItem::Rows`, `Rows::{Count, Lux}`): crates/bimowl-points/src/rows.rs (`grid`, `Around::rows`), in the field inside a border, round the other lamps (W0575 where they meet); the light sum moved to `bimowl_points::bright` (`Shape`)
@@ -72,14 +80,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo test -p bimowl-light`, `cargo test -p bimowl-ifcin --test import points`
 - Next step will use: `PointItem::Ceiling` (one place), `Around::middle_of` in bimowl-points, `Room::lacks` in bimowl-light
 - Open: `works` does not see that only the type of a lamp changes; no price for lamps (04); no pack has a number for `rule room light`
-
-### phase-31/02a-how-bright — done (55357a8)
-- What exists: crate `bimowl-light` (`rooms`, `Room::{lux, takes}`, `used`, `gives_back`), `bimowl light <model> [--lux 300] [--json]` (crates/bimowl-cli/src/light.rs)
-- Three surfaces that give light to one another instead of a table of a handbook; an office agrees with a count apart from it (28.1 lx)
-- Seen: one light of 1500 lm in each room leaves the living room of the villa at 30 lx and the office at 21
-- Run: `bimowl light examples/villa --lux 100`, `cargo test -p bimowl-light`
-- Next step will use: `count` and `USUAL` in bimowl-light, `PointItem::Ceiling` in bimowl-core/src/model/points.rs, points in bimowl-ifc and bimowl-ifcin
-- Open: lit borders, floor lamps and rooms under a slope (measured under a flat ceiling)
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

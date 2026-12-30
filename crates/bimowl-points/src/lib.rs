@@ -11,6 +11,7 @@
 pub mod bright;
 mod own;
 mod rows;
+pub use rows::way;
 
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::math::Exact;

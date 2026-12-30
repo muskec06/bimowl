@@ -605,7 +605,7 @@ Sorts: water, hot, waste, power, socket, switch, light, data (or what one calls 
 small boxes (IfcOutlet, IfcSwitchingDevice, IfcLightFixture, IfcPipeFitting, IfcJunctionBox); without one and without a `fuseboard` there are none, and an import of ours finds the lines again from them. Errors: E0111 no such room, E0142 no such piece in it;
 W0575 no place (no wall there, a door or window), W0576 a socket or switch within 600 mm of a bath or shower.
 
-`bimowl light <model> [--lux 300] [--json]` tells for each room how bright its lights make a table in it, on the mean: their light spread evenly under the ceiling goes straight to
+`bimowl light <model> [--lux 300 | --lamps] [--json]` tells for each room how bright its lights make a table in it, on the mean: their light spread evenly under the ceiling goes straight to
 the table (750 high) and from surface to surface, by the size and height of the room and the colours of its ceiling, walls and floor (`finish`; 70, 50 and 20 % given back where nothing is written).
 A light counts 1500 lm, bimowl's own guess, and 80 % of it is left after some years; `--lux` says how many lumens it lacks to be so bright. No daylight, furniture, floor lamps or glare,
 and no number of what a room needs: none was read in the text of a standard. What the lamps give and take is said by types:
@@ -619,7 +619,9 @@ points living: SPOT x6                          # rows under the ceiling, half a
 points office: PANEL for 500 lux                # as many as make it so bright with the other lamps, a few more where that makes even rows
 rule room light min 100 for living              # lux; W0604 where the lamps of a room make less
 ```
-They are counted by `qto --by point` and come back from an IFC of ours (`Bimowl_Lamp`: flux and power of each light).
+A lamp is a `spot` in the ceiling (90 mm) unless its type says `shape ring size 600`, `panel` (600), `line` (1200) or `pendant` (400): the plan of ceilings draws it in that size, with a legend of types, counts, lumens and watts.
+`bimowl light <model> --lamps [--json]` is the list to order from: each type with its count, watts and rooms. The takeoff counts the same (`qto`, kind `lamp`; `map LAMP lamp type SPOT measure count` prices them), and an IFC of ours carries them
+(`Bimowl_Lamp`: flux, power, shape and size of each light) and brings them back.
 
 `bimowl circuits` says which of them hang on which circuit. `furnish hall: fuseboard on east` puts the board of a home (`shape fuseboard`, 400x110, its top at 2000) where its circuits begin; without one they are told all the same. Lights and sockets
 are apart and no circuit runs over two levels; hob, washer and boiler have one each, kitchens and wet rooms their own for sockets, the other rooms follow one another by nearness from the board on. At most 9 lights, or sockets in 7 places, hang on one, or as many as `rule circuit lights max 6`, `rule circuit sockets max 5 for kitchen` say (of rooms on one circuit the least counts). `rule circuit cable max 16000` warns where the way from a written board to a point is longer (W0597). `rule circuit lights min 2` and `rule circuit count min 4 from 50 m2` (lights and sockets together, homes over 50 m2 net) are for homes: the fullest circuits are divided until there are as many, and W0596 names homes with too few points for it. The usual numbers are

@@ -74,7 +74,73 @@ fn json(p: &Project, rooms: &[Room]) -> String {
     format!("{{\"rooms\":[{}],\"kept\":{KEPT}}}", all.join(",\n"))
 }
 
-pub fn run(path: &str, wanted: Option<&str>, as_json: bool) -> ExitCode {
+/// The list of lamps: what hangs where, and what all of them take.
+fn list(p: &Project, g: &bimowl_geom::Geometry, as_json: bool) {
+    let all = bimowl_light::list(p, g);
+    let name = |e: &bimowl_light::Entry| e.name.clone().unwrap_or_else(|| "no type".into());
+    if as_json {
+        let one = |e: &bimowl_light::Entry| {
+            let rooms = e.rooms.iter();
+            let rooms = rooms.map(|r| format!("\"{}\":{}", p.elements[r.0].id(), r.1));
+            let rooms = rooms.collect::<Vec<_>>().join(",");
+            let own = e.lamp.map_or(String::new(), |l| {
+                format!(
+                    ",\"shape\":\"{}\",\"size\":{},\"lumens\":{},\"watts\":{}",
+                    l.shape, l.size, l.lumens, l.watts
+                )
+            });
+            format!(
+                "{{\"lamp\":\"{}\",\"count\":{},\"metres\":{:.3}{own},\"rooms\":{{{rooms}}}}}",
+                name(e),
+                e.count,
+                e.metres
+            )
+        };
+        let all: Vec<String> = all.iter().map(one).collect();
+        println!("[{}]", all.join(",\n"));
+        return;
+    }
+    let count: u32 = all.iter().map(|e| e.count).sum();
+    let watts: f64 = all
+        .iter()
+        .filter_map(|e| Some(e.lamp?.watts * e.many()))
+        .sum();
+    let types = all.iter().filter(|e| e.lamp.is_some()).count();
+    println!("{}: {count} lamps, {types} types, {watts:.0} W", p.name);
+    for e in &all {
+        let many = match e.metres > 0.0 {
+            true => format!("{:.1} m", e.metres),
+            false => e.count.to_string(),
+        };
+        let own = match e.lamp {
+            Some(l) if e.metres > 0.0 => {
+                format!(" ({} lm and {} W a metre)", l.lumens, l.watts)
+            }
+            Some(l) => format!(" ({} {}, {} lm, {} W)", l.shape, l.size, l.lumens, l.watts),
+            None => " (`type lamp light lumens … watts …` says what they are)".into(),
+        };
+        let takes = e
+            .lamp
+            .map_or(String::new(), |l| format!(", {:.0} W", l.watts * e.many()));
+        let some = e.rooms.iter().take(SHOWN).map(|r| {
+            let room = p.elements[r.0].id().to_string();
+            let room = room.replace("/space/", " ");
+            match r.1 {
+                0 => room,
+                n => format!("{room} {n}"),
+            }
+        });
+        let mut rooms: Vec<String> = some.collect();
+        match e.rooms.len() - rooms.len() {
+            0 => {}
+            1 => rooms.push("and 1 room more".into()),
+            n => rooms.push(format!("and {n} rooms more")),
+        }
+        println!("  {}{own}: {many}{takes}: {}", name(e), rooms.join(", "));
+    }
+}
+
+pub fn run(path: &str, wanted: Option<&str>, lamps: bool, as_json: bool) -> ExitCode {
     let wanted = match wanted.map(str::parse::<f64>) {
         None => None,
         Some(Ok(n)) if (1.0..=10_000.0).contains(&n) => Some(n),
@@ -88,6 +154,10 @@ pub fn run(path: &str, wanted: Option<&str>, as_json: bool) -> ExitCode {
         return m.fail();
     };
     let g = m.geometry(&p);
+    if lamps {
+        list(&p, &g, as_json);
+        return ExitCode::SUCCESS;
+    }
     let rooms = bimowl_light::rooms(&p, &g);
     if as_json {
         println!("{}", json(&p, &rooms));

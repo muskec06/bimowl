@@ -8,3 +8,11 @@
 - Run: `bimowl furnish evals/tasks/house-ceilings/start house.shower --pipes`
 - Next step will use: `ElementData::Point`, `points` of the model (bimowl-points), looks of ceilings and walls (bimowl-finish)
 - Open: it does not look for a place for a new shaft; pieces with sizes of their own are taken with the usual size
+
+### phase-31/02a-how-bright — done (55357a8)
+- What exists: crate `bimowl-light` (`rooms`, `Room::{lux, takes}`, `used`, `gives_back`), `bimowl light <model> [--lux 300] [--json]` (crates/bimowl-cli/src/light.rs)
+- Three surfaces that give light to one another instead of a table of a handbook; an office agrees with a count apart from it (28.1 lx)
+- Seen: one light of 1500 lm in each room leaves the living room of the villa at 30 lx and the office at 21
+- Run: `bimowl light examples/villa --lux 100`, `cargo test -p bimowl-light`
+- Next step will use: `count` and `USUAL` in bimowl-light, `PointItem::Ceiling` in bimowl-core/src/model/points.rs, points in bimowl-ifc and bimowl-ifcin
+- Open: lit borders, floor lamps and rooms under a slope (measured under a flat ceiling)

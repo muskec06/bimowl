@@ -78,16 +78,16 @@ fn circuits_hold_their_points() {
     let villa = of("examples/villa");
     let line = |what: &str| villa.lines().find(|l| l.contains(what)).expect("a line");
     let count = |what: &str| villa.lines().filter(|l| l.contains(what)).count();
-    assert_eq!(count("=IFCDISTRIBUTIONCIRCUIT("), 14);
-    assert_eq!(count(",.LIGHTING.);"), 3);
+    assert_eq!(count("=IFCDISTRIBUTIONCIRCUIT("), 18);
+    assert_eq!(count(",.LIGHTING.);"), 7);
     let board = line("'board',$,.ELECTRICAL.);");
     let id = board.split('=').next().unwrap();
     let parts = line(&format!(",$,$,$,{id},("));
-    assert!(parts.contains("IFCRELAGGREGATES") && parts.matches('#').count() == 1 + 1 + 14);
-    // six lights hang on more than six things: their switches too
+    assert!(parts.contains("IFCRELAGGREGATES") && parts.matches('#').count() == 1 + 1 + 18);
+    // two lights and their switches, the circuit and the line itself
     let first = line("=IFCDISTRIBUTIONCIRCUIT(");
     let id = first.split('=').next().unwrap();
     let on = line(&format!(",$,{id});"));
-    assert!(on.contains("IFCRELASSIGNSTOGROUP") && on.matches('#').count() > 8);
+    assert!(on.contains("IFCRELASSIGNSTOGROUP") && on.matches('#').count() >= 6);
     assert!(!of("tests/fixtures/flat").contains("DISTRIBUTIONCIRCUIT"));
 }

@@ -8,7 +8,8 @@ use crate::import::Notes;
 use crate::solid::Solids;
 use crate::step::{Entity, StepFile, Value};
 use bimowl_core::model::{
-    COVE, ElementData, LIGHT, Lamp, Look, Mm, POINTS, Point2, PointItem, Points, Project, Rows,
+    COVE, ElementData, LAMPS, LIGHT, Lamp, Look, Mm, POINTS, Point2, PointItem, Points, Project,
+    Rows,
 };
 use bimowl_geom::furniture::{clear, frames, wall};
 use bimowl_geom::{Geometry, Profile};
@@ -63,7 +64,16 @@ pub(crate) fn read(
     let number = |w: &str| said_too.get(w).and_then(|v| v.as_f64());
     let mut lamp = said_too.get("Lamp").and_then(|v| v.as_str());
     if let (Some(w), Some(lumens), Some(watts)) = (lamp, number("LuminousFlux"), number("Power")) {
-        lamps.insert(w.to_string(), Lamp { lumens, watts });
+        let word = |w: &str| said_too.get(w).and_then(|v| v.as_str());
+        let shape = LAMPS.into_iter().find(|x| Some(x.0) == word("Shape"));
+        let (shape, usual) = shape.unwrap_or(LAMPS[0]);
+        let lamp = Lamp {
+            lumens,
+            watts,
+            shape,
+            size: number("Size").unwrap_or(usual),
+        };
+        lamps.insert(w.to_string(), lamp);
     } else {
         lamp = None;
     }
@@ -167,13 +177,23 @@ fn line(rooms: Vec<usize>, items: Vec<PointItem>) -> Points {
 }
 
 /// Lamps of one type that hang in rows, where rows of just so many lead to all of them.
-fn in_rows(p: &mut Project, g: &Geometry, rooms: &mut [Room], set: &dyn Fn(&mut Project, &[Room])) {
-    for k in 0..rooms.len() {
-        let r = &rooms[k];
+fn in_rows(
+    p: &mut Project,
+    g: &Geometry,
+    own: &[Point],
+    rooms: &mut [Room],
+    set: &dyn Fn(&mut Project, &[Room]),
+) {
+    for r in rooms.iter_mut() {
         let mut others = Vec::new();
         let mut kinds: Vec<(Option<String>, Option<String>, Vec<&Fitted>)> = Vec::new();
         let hang = |b: &&&Fitted| b.sort == "light" && b.count == 1 && b.z.1 - r.floor > 1000.0;
-        for b in r.boxes.iter().filter(hang) {
+        // the lamp of a pendant is there with it
+        let there = |b: &&&Fitted| {
+            let mut of = own.iter().filter(|x| x.room == r.at && x.of.is_some());
+            of.any(|x| same(x, b, r.floor, true))
+        };
+        for b in r.boxes.iter().filter(hang).filter(|b| !there(b)) {
             // on no wall and over no piece; rows go round the others
             let name = match placed(p, g, r.at, b, r.floor) {
                 Some(PointItem::Ceiling {
@@ -205,7 +225,7 @@ fn in_rows(p: &mut Project, g: &Geometry, rooms: &mut [Room], set: &dyn Fn(&mut 
             let item = PointItem::Rows { lamp, many, name };
             let mut one = p.points.clone();
             one.truncate(1);
-            let all_of = [&found[..], &[item.clone()]].concat();
+            let all_of = [&found[..], std::slice::from_ref(&item)].concat();
             one.push(line(vec![at], all_of));
             let before = std::mem::replace(&mut p.points, one);
             let now = points(p, g).points;
@@ -218,7 +238,7 @@ fn in_rows(p: &mut Project, g: &Geometry, rooms: &mut [Room], set: &dyn Fn(&mut 
                 found.push(item);
             }
         }
-        rooms[k].items.extend(found);
+        r.items.extend(found);
     }
     set(p, rooms);
 }
@@ -317,7 +337,7 @@ pub(crate) fn lines(
         let some = some.map(|r| line(vec![r.at], r.items.clone()));
         p.points.extend(some);
     };
-    in_rows(p, g, &mut rooms, &set);
+    in_rows(p, g, &own, &mut rooms, &set);
     // a line that names a sort takes the place of the room's own: look again after each round
     let mut lost: Vec<u64> = Vec::new();
     for _ in 0..4 {

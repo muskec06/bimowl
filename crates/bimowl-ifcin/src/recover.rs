@@ -925,7 +925,7 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
         let t = &mut p.types;
         let data = match it.kind {
             // found again from the board
-            Kind::Cable => continue,
+            Kind::Cable | Kind::Lamp => continue,
             Kind::Wall => {
                 let tilt = leaning(&it.solids);
                 let foot = tilt.as_ref().map(|x| std::slice::from_ref(x.0));

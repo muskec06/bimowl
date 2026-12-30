@@ -817,7 +817,7 @@ fn points_come_back() {
         all
     };
     let (ours, read) = (all(&p, &g), all(&back.project, &back.geometry));
-    assert!(ours.len() == 100, "{}", ours.len());
+    assert!(ours.len() == 118, "{}", ours.len());
     let off: Vec<_> = ours.iter().filter(|x| !read.contains(x)).collect();
     let more: Vec<_> = read.iter().filter(|x| !ours.contains(x)).collect();
     assert!(off.is_empty() && more.is_empty(), "{off:#?}\n{more:#?}");
@@ -853,7 +853,7 @@ override RF
     let lamps = src
         .replace(
             "finish bath",
-            "type lamp light lumens 900 watts 8\ntype lamp SPOT lumens 600.5 watts 7\ntype lamp RING lumens 2000 watts 18\nfinish bath",
+            "type lamp light lumens 900 watts 8\ntype lamp SPOT lumens 600.5 watts 7\ntype lamp RING lumens 2000 watts 18 shape ring size 450\nfinish bath",
         )
         .replace(
             "no light of basin, light over table,",

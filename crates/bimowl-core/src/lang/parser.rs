@@ -2498,8 +2498,8 @@ fn shapes() -> String {
 
 /// `type lamp SPOT lumens 600 watts 7`
 fn lamp(c: &mut Cursor) -> R<StmtKind> {
-    use crate::model::{COVE, LIGHT, Lamp};
-    let form = "type lamp SPOT lumens 600 watts 7; `light` for all that name no type, `cove` for a metre of a lit border";
+    use crate::model::{COVE, LAMPS, LIGHT, Lamp};
+    let form = "type lamp SPOT lumens 600 watts 7 [shape ring size 600]; `light` for all that name no type, `cove` for a metre of a lit border";
     let name = c.name("a name such as SPOT").map_err(|e| e.hint(form))?;
     let word = crate::model::usual("point", &name.text);
     let own = [COVE, LIGHT].contains(&name.text.as_str());
@@ -2507,10 +2507,21 @@ fn lamp(c: &mut Cursor) -> R<StmtKind> {
         let msg = format!("\"{name}\" is a word for a point: {word}");
         return Err(err(name.span, "E0018", msg).hint(form));
     }
-    let (mut lumens, mut watts) = (None, None);
+    let (mut lumens, mut watts, mut size, mut shape) = (None, None, None, None);
     while c.peek().is_some() {
         let (key, span) = c.ident("lumens or watts").map_err(|e| e.hint(form))?;
+        if key == "shape" && shape.is_none() {
+            let (w, span) = c.ident("a shape such as ring").map_err(|e| e.hint(form))?;
+            shape = LAMPS.into_iter().find(|x| x.0 == w);
+            if shape.is_none() {
+                let msg = format!("unknown shape of a lamp \"{w}\"");
+                let known = LAMPS.map(|x| x.0).join(", ");
+                return Err(err(span, "E0016", msg).hint(format!("shapes: {known}")));
+            }
+            continue;
+        }
         let (at, most) = match key.as_str() {
+            "size" => (&mut size, 3000.0),
             "lumens" => (&mut lumens, 1_000_000.0),
             "watts" => (&mut watts, 10_000.0),
             _ => {
@@ -2521,13 +2532,20 @@ fn lamp(c: &mut Cursor) -> R<StmtKind> {
         if at.is_some() {
             return Err(err(span, "E0018", format!("`{key}` given twice")));
         }
-        *at = Some(between(c, &key, 0.1, most)?);
+        let least = if key == "size" { 30.0 } else { 0.1 };
+        *at = Some(between(c, &key, least, most)?);
     }
     let (Some(lumens), Some(watts)) = (lumens, watts) else {
         let msg = format!("type lamp {name} needs `lumens` and `watts`");
         return Err(err(c.eol, "E0017", msg).hint(form));
     };
-    let lamp = Lamp { lumens, watts };
+    let (shape, usual) = shape.unwrap_or(LAMPS[0]);
+    let lamp = Lamp {
+        lumens,
+        watts,
+        shape,
+        size: size.unwrap_or(usual),
+    };
     Ok(StmtKind::Lamp { name, lamp })
 }
 

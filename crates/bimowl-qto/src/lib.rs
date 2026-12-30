@@ -25,7 +25,7 @@ mod finishes;
 pub mod summary;
 
 use bimowl_core::model::{
-    DrainPart, ElementData, ElementId, Kind, Layer, Mm, Point2, Project, core,
+    COVE, DrainPart, ElementData, ElementId, Kind, Layer, Mm, Point2, Project, core,
 };
 use bimowl_geom::frames::{GLASS, SPANDREL};
 use bimowl_geom::poly::covers;
@@ -127,7 +127,7 @@ impl Measure {
             Kind::Stair => &[Count, Risers, Length],
             Kind::Railing => &[Length, Height],
             Kind::Parking => &[Count, Area],
-            Kind::Piece | Kind::Lift => &[Count],
+            Kind::Piece | Kind::Lift | Kind::Lamp => &[Count],
             Kind::Footing => &[Count, Length, Area, Volume],
             Kind::Drain => &[Count, Length],
             Kind::Duct | Kind::Pipe => &[Length, Surface],
@@ -755,6 +755,7 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
         }
     }));
     rows.extend(cables(p, g));
+    rows.extend(lamps(p, g));
     Takeoff {
         rows,
         layers,
@@ -784,6 +785,37 @@ fn cables(p: &Project, g: &Geometry) -> Vec<Row> {
                 within: None,
                 down: false,
             }));
+        }
+    }
+    out
+}
+
+/// Lights with a type of lamp, each by itself; a line of light is a layer of its ceiling.
+fn lamps(p: &Project, g: &Geometry) -> Vec<Row> {
+    if p.works.is_some() || p.types.lamps.is_empty() {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    for x in &bimowl_points::points(p, g).points {
+        let Some((name, _)) = bimowl_points::lamp(p, x).filter(|l| l.0 != COVE) else {
+            continue;
+        };
+        let (level, id) = (&p.elements[x.room].level, x.id.rsplit('/').next());
+        for k in 0..x.count {
+            let mut id = id.unwrap_or_default().to_string();
+            if x.count > 1 {
+                id += &format!(".{}", k + 1);
+            }
+            out.push(Row {
+                id: ElementId::new(level, Kind::Lamp, &id),
+                kind: Kind::Lamp,
+                type_name: name.to_string(),
+                level: level.clone(),
+                material: String::new(),
+                q: Vec::new(),
+                within: None,
+                down: false,
+            });
         }
     }
     out

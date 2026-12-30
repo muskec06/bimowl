@@ -214,9 +214,13 @@ fn defined(p: &Project, kind: Kind, name: &str) -> String {
         }
         Kind::Piece => format!("{:?} {:?}", t.piece(name), t.products.get(name)),
         // what rooms wear is told by room
-        Kind::Space | Kind::Opening | Kind::Stair | Kind::Ramp | Kind::Parking | Kind::Cable => {
-            String::new()
-        }
+        Kind::Space
+        | Kind::Opening
+        | Kind::Stair
+        | Kind::Ramp
+        | Kind::Parking
+        | Kind::Cable
+        | Kind::Lamp => String::new(),
     };
     let key = (kind, name.to_string());
     format!("{own} {:?} {:?}", t.worn.get(&key), t.density.get(&key))

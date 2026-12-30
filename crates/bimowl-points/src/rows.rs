@@ -24,13 +24,31 @@ struct Grid {
     uneven: f64,
 }
 
+/// The first of the longest edges of an outline.
+fn longest(ring: &[Point2]) -> Option<Point2> {
+    let k = ring.len();
+    let edges = (0..k).map(|i| sub(ring[(i + 1) % k], ring[i]));
+    edges.reduce(|a, b| if dot(b, b) > dot(a, a) + 1.0 { b } else { a })
+}
+
+/// Which way a long lamp lies in a room with that outline: as the room does.
+pub fn way(ring: &[Point2]) -> Point2 {
+    let long = longest(ring).unwrap_or(Point2::new(1.0, 0.0));
+    let l = long.x.hypotenuse(long.y).max(1e-9);
+    // the same whichever end one begins at
+    let turn = if long.x < -1e-6 * l || (long.x < 1e-6 * l && long.y < 0.0) {
+        -l
+    } else {
+        l
+    };
+    Point2::new(long.x / turn, long.y / turn)
+}
+
 /// The best rows of just `n` lamps in an outline, away from what hangs there; none where the outline has no
 /// place for them.
 fn grid(ring: &[Point2], n: u32, there: &[Point2]) -> Option<Grid> {
     // along the longest edge, or across it: the same rows
-    let k = ring.len();
-    let edges = (0..k).map(|i| sub(ring[(i + 1) % k], ring[i]));
-    let long = edges.reduce(|a, b| if dot(b, b) > dot(a, a) + 1.0 { b } else { a })?;
+    let long = longest(ring)?;
     let l = long.x.hypotenuse(long.y);
     let u = match long.x.abs() + 1e-6 * l < long.y.abs() {
         true => Point2::new(long.y / l, -long.x / l),

@@ -7,7 +7,7 @@
 use crate::fitters::{self, SIGN};
 use crate::labels::{self, inside};
 use crate::{Drawing, Shape, TEXT, area, len, outline, say, sub, svg, tell};
-use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project};
+use bimowl_core::model::{COVE, ElementData, Kind, Lamp, Mm, Point2, Project};
 use bimowl_geom::layers::{Edge, Slabs};
 use bimowl_geom::{Geometry, Prism, poly::shared};
 use bimowl_points::Point;
@@ -354,8 +354,12 @@ pub(crate) fn draw(p: &Project, g: &Geometry, level: &str, n: f64, d: &mut Drawi
         let way = x
             .out
             .map_or(Point2::new(1.0, 0.0), |w| Point2::new(w.y, -w.x));
-        for (_, shapes) in fitters::signs("light", x.count, place(x), way, n) {
-            for s in shapes {
+        let lamp = bimowl_points::lamp(p, x).map(|l| l.1);
+        let ring = || bimowl_geom::furniture::clear(p, &g.items, &g.items[x.room]);
+        let long = lamp.filter(|l| l.shape == "line" && x.out.is_none());
+        let along = long.map_or(way, |_| bimowl_points::way(&ring()));
+        for (at, shapes) in fitters::signs("light", x.count, place(x), way, n) {
+            for s in lamp.map_or(shapes, |l| seen(&l, at, along, n)) {
                 d.push(fitters::layer("light"), Some(&x.id), s);
             }
         }
@@ -412,12 +416,31 @@ pub(crate) fn draw(p: &Project, g: &Geometry, level: &str, n: f64, d: &mut Drawi
         let s = fitters::beside(at, &text, None, &mut taken, &lines, n);
         d.push(EDGE, None, s);
     }
-    legend(
-        p,
-        (!lights.is_empty(), !grilles.is_empty(), !beams.is_empty()),
-        n,
-        d,
-    );
+    legend(p, &lights, (!grilles.is_empty(), !beams.is_empty()), n, d);
+}
+
+/// A lamp as one sees it from below, in its size where that can be read.
+fn seen(l: &Lamp, at: Point2, u: Point2, n: f64) -> Vec<Shape> {
+    let r = (l.size / 2.0).max(SIGN * n);
+    let on = |a: Mm, b: Mm| Point2::new(at.x + u.x * a - u.y * b, at.y + u.y * a + u.x * b);
+    let block = |a: Mm, b: Mm| Shape::Polygon(vec![on(-a, -b), on(a, -b), on(a, b), on(-a, b)]);
+    match l.shape {
+        "ring" => vec![Shape::Circle(at, r), Shape::Circle(at, 0.75 * r)],
+        "panel" => vec![
+            block(r, r),
+            Shape::Line(on(-r, -r), on(r, r)),
+            Shape::Line(on(-r, r), on(r, -r)),
+        ],
+        "line" => {
+            let b = 0.35 * SIGN * n;
+            vec![
+                block(r.max(3.0 * b), b),
+                Shape::Line(on(-r, 0.0), on(r, 0.0)),
+            ]
+        }
+        "pendant" => vec![Shape::Circle(at, r), Shape::Circle(at, 0.3 * r)],
+        _ => fitters::sign("light", at, r),
+    }
 }
 
 fn grille(at: Point2, r: Mm) -> [Shape; 2] {
@@ -428,12 +451,42 @@ fn grille(at: Point2, r: Mm) -> [Shape; 2] {
 }
 
 /// What the signs mean, in a row under the plan.
-fn legend(p: &Project, (lights, grilles, beams): (bool, bool, bool), n: f64, d: &mut Drawing) {
+fn legend(p: &Project, lights: &[Point], (grilles, beams): (bool, bool), n: f64, d: &mut Drawing) {
     let (left, y) = crate::foot(d);
     let (mut x, mut y) = (left, y - 5.0 * n);
     let r = SIGN * n;
     let mut rows: Vec<(&str, &'static str)> = Vec::new();
-    rows.extend(lights.then_some(("light", fitters::layer("light"))));
+    // each type with its count on this level and what one gives and takes
+    let mut lamps: BTreeMap<&str, (Lamp, u32)> = BTreeMap::new();
+    let mut plain = false;
+    for x in lights {
+        match bimowl_points::lamp(p, x) {
+            Some((w, l)) if w != COVE => lamps.entry(w).or_insert((l, 0)).1 += x.count,
+            _ => plain = true,
+        }
+    }
+    let types: Vec<(Lamp, String)> = lamps
+        .iter()
+        .map(|(w, (l, k))| (*l, format!("{w} x{k}, {} lm, {} W", l.lumens, l.watts)))
+        .collect();
+    for (l, text) in &types {
+        let small = Lamp { size: 0.0, ..*l };
+        let c = Point2::new(x + r, y);
+        for s in seen(&small, c, Point2::new(1.0, 0.0), n) {
+            d.push(fitters::layer("light"), None, s);
+        }
+        x += 3.2 * n;
+        let long = labels::text_box(Point2::default(), 0.8 * TEXT, text, n);
+        let w = long.2 - long.0;
+        let c = Point2::new(x + w / 2.0, y);
+        d.push("A-ANNO", None, Shape::Text(c, 0.8 * TEXT, text.clone()));
+        x += w + 6.0 * n;
+        // four to a line
+        if x > left + 150.0 * n {
+            (x, y) = (left, y - 4.0 * n);
+        }
+    }
+    rows.extend(plain.then_some(("light", fitters::layer("light"))));
     rows.extend(grilles.then_some(("grille of extract", GRILLE)));
     rows.extend(beams.then_some(("beam in sight, its lower edge", BEAM)));
     rows.push((

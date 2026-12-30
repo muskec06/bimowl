@@ -2398,7 +2398,7 @@ fn cables_from_the_board() {
     let with = said
         .lines()
         .filter(|l| l.contains(" m of cable, farthest "));
-    assert_eq!(with.count(), 14, "{said}");
+    assert_eq!(with.count(), 18, "{said}");
     let sum = said.lines().find_map(|l| l.strip_prefix("cable: lights "));
     let lights: f64 = sum.unwrap().split(' ').next().unwrap().parse().unwrap();
     let rows = bimowl(&["qto", &villa]);
@@ -2599,9 +2599,38 @@ fn rooms_say_how_bright_they_are() {
     let villa = golden("../../examples/villa");
     let text = said(&["light", &villa, "--lux", "100"]);
     let of = |room: &str| text.lines().find(|l| l.contains(room)).unwrap();
-    assert!(of("villa.living ").contains("1 light and a lit border (not counted"));
+    // rows beside the lamp over the table and the line in the edge
+    let living = of("villa.living ");
+    assert!(living.contains(" m of lit border, "), "{living}");
+    assert!(living.ends_with("100 lx are there"), "{living}");
     assert!(of("villa.pass ").ends_with("100 lx are there"), "{text}");
     let json = said(&["light", &villa, "--json"]);
     assert!(json.starts_with("{\"rooms\":[{\"room\":\"L00/space/villa.living\",\"area\":51."));
+    // the list, the takeoff and the plan count the same
+    let list = said(&["light", &villa, "--lamps"]);
+    let qto = said(&["qto", &villa, "--json"]);
+    for name in ["SPOT", "DROP", "light"] {
+        let line = list.lines().find(|l| l.trim_start().starts_with(name));
+        let line = line.unwrap_or_else(|| panic!("{list}"));
+        let count = line.split(" W): ").nth(1).and_then(|x| x.split(',').next());
+        let count: usize = count.and_then(|x| x.parse().ok()).expect("a count");
+        let rows = qto
+            .matches(&format!("\"kind\":\"lamp\",\"type\":\"{name}\""))
+            .count();
+        assert!(count > 1 && rows > 0, "{line}\n{rows}");
+        let mut drawn = 0;
+        for level in ["L00", "L01"] {
+            let file =
+                std::env::temp_dir().join(format!("lamps-{level}-{}.svg", std::process::id()));
+            let to = file.to_str().unwrap();
+            said(&["draw", &villa, "--level", level, "--ceilings", "-o", to]);
+            let svg = std::fs::read_to_string(&file).unwrap();
+            std::fs::remove_file(&file).unwrap();
+            let own = svg.split(&format!(">{name} x")).nth(1);
+            let own = own.and_then(|x| x.split(',').next()?.parse::<usize>().ok());
+            drawn += own.unwrap_or(0);
+        }
+        assert_eq!(drawn, count, "{name}");
+    }
     assert!(said(&["light", &villa, "--lux", "bright"]).contains("--lux takes a number"));
 }

@@ -3,6 +3,12 @@ style warm-minimal
 # lower along the walls, as low as the beam, with a line of light in that edge
 finish living ceiling board drop 60 border 600 drop 240 cove
 
+# example lamps; what a room needs is for you to say
+type lamp SPOT lumens 500 watts 6
+type lamp DROP lumens 900 watts 10 shape pendant
+type lamp light lumens 1500 watts 14 shape ring size 400     # every other one
+type lamp cove lumens 400 watts 5                             # a metre of the line in the edge
+
 type piece TABLE-8 shape table size 2200x1000 height 750
 type piece R18 shape radiator size 1800x100 height 600 look white watts 1550    # two panels, water of 55 degrees: about
 type piece R12 shape radiator size 1200x100 height 600 look white watts 1030    # half of what they give with 75
@@ -57,6 +63,6 @@ override L01
   furnish villa.bath: R8 under bath as radiator
 
 # where water, waste, power and light come beside the usual places
-points villa.kitchen: socket x2 on west from north 450 height 300
-points villa.living: socket x2 on north from east 1700, switch on west from north 300
+points villa.kitchen: socket x2 on west from north 450 height 300, SPOT x6, DROP of pendant
+points villa.living: socket x2 on north from east 1700, switch on west from north 300, SPOT x12, DROP of pendant
 points villa.master, villa.child-1: data on south from west 900

@@ -668,7 +668,20 @@ pub struct Types {
 pub struct Lamp {
     pub lumens: f64,
     pub watts: f64,
+    /// What it looks like, one of [`LAMPS`], and how wide or long.
+    pub shape: &'static str,
+    pub size: Mm,
 }
+
+/// What a lamp can look like, with its usual size: a hole in the ceiling, a round and a square plate and a
+/// line under it, a shade on a cable.
+pub const LAMPS: [(&str, Mm); 5] = [
+    ("spot", 90.0),
+    ("ring", 600.0),
+    ("panel", 600.0),
+    ("line", 1200.0),
+    ("pendant", 400.0),
+];
 
 /// The type of lamp that a light has which names none, and that of the line of light in a border.
 pub const LIGHT: &str = "light";

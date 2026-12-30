@@ -73,6 +73,10 @@ impl Ifc<'_> {
             let args = format!("'{name}',$,{class}({}),$", real(v));
             all.push(self.st.add("IFCPROPERTYSINGLEVALUE", &args));
         }
+        let args = format!("'Shape',$,IFCLABEL({}),$", s(l.shape));
+        all.push(self.st.add("IFCPROPERTYSINGLEVALUE", &args));
+        let args = format!("'Size',$,IFCPOSITIVELENGTHMEASURE({}),$", real(l.size));
+        all.push(self.st.add("IFCPROPERTYSINGLEVALUE", &args));
         let g = self.gid(&format!("{}/lamp", x.id));
         let set = format!("{g},$,'Bimowl_Lamp',$,{}", list(&all));
         let set = self.st.add("IFCPROPERTYSET", &set);

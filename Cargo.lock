@@ -303,6 +303,7 @@ dependencies = [
  "bimowl-geom",
  "bimowl-homes",
  "bimowl-pipes",
+ "bimowl-points",
  "bimowl-power",
 ]
 
