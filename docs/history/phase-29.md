@@ -49,3 +49,11 @@
 - Run: `bimowl draw examples/residential-6 --risers -o out`, `cargo test -p bimowl-changes --test works a_new_bath`
 - Decision: a duct that gets too thin for what joins it comes down and is new, as it has another size
 - Open: new ducts do not prefer the ways of old ones (pipes do, `stood`); no fan and no grille in the IFC, as no line of the model names one
+
+### phase-29/05-phase-end — done (1caeec8)
+- What exists: task `house-air` with its reference run; runs opus-1, sonnet-1 of it and opus-4, sonnet-4 of `house-pipes` (clean after 31, 30, 27 and 34 calls); docs/steps/phase-30; docs/reports/2026-12-30-phase-29-phase-end.md
+- Mended: `looks` in bimowl-homes/src/area.rs gives a window to the nearest room, also to one that no rule or home names
+- Next step will use: `Runs::Duct` and the lattice in bimowl-pipes/src/way.rs, the lint of W0542, `not_again` and the line for circuits of `test --final` in bimowl-cli/src/main.rs
+- Run: `python3 scripts/eval.py house-air`
+- Decision: D-250
+- Open: trials of the owner (AutoCAD 2024, Revit, a phone), docs/RELEASE.md

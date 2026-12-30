@@ -10,4 +10,6 @@
 
 **Done when:** the sheets of the villa and the office floor are looked at and in the set.
 
+**Other than planned:** a light in the middle of its room has no distances, as a note under the plan says; with them small rooms had no place for their names.
+
 **Out of scope:** Light calculation.

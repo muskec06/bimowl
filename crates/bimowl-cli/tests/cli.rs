@@ -2108,6 +2108,25 @@ fn one_call_answers_all() {
         &["draw", &golden("../../examples/office"), "--site", "--tell"],
         1,
     );
+    let office = golden("../../examples/office");
+    let o = run(
+        &["draw", &office, "--level", "L01", "--ceilings", "--tell"],
+        0,
+    );
+    assert!(
+        o.starts_with("L01 ceilings: 4 rooms, heights over the floor in mm\n")
+            && o.contains("\noffice, meeting: board at 2615, 1 light\n"),
+        "{o}"
+    );
+    // in the set of a model that says something of its ceilings
+    for (model, has) in [("office", true), ("house", false)] {
+        let model = golden(&format!("../../examples/{model}"));
+        let dir = std::env::temp_dir().join(format!("bimowl-ceilings-{}", std::process::id()));
+        let to = dir.display().to_string();
+        let set = run(&["draw", &model, "--all", "--dxf", "-o", &to], 0);
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(set.contains("-L01-ceilings.dxf"), has, "{set}");
+    }
     let o = run(&["test", &golden("../../examples/villa"), "--final"], 0);
     assert!(
         o.contains("\nsheets of walls from inside: L00/villa.kitchen"),
@@ -2119,7 +2138,7 @@ fn one_call_answers_all() {
         0,
     );
     assert!(
-        o.contains("\nair: 10 rooms, 0 without, the longest way 1.3 m to riser-"),
+        o.contains("\nair: 10 rooms, 0 without, the longest way 0.9 m to riser-"),
         "{o}"
     );
 }

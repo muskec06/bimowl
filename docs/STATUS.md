@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-30/03-the-plan-of-ceilings.md
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-30/04-ceilings-one-shows.md
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-30-phase-29-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29
 
@@ -50,11 +50,19 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-what-the-runs-met](steps/phase-30/01-what-the-runs-met.md) | done | fa5c5c2 |
 | [02-what-hangs-over-a-room](steps/phase-30/02-what-hangs-over-a-room.md) | done | a60d7e1 |
-| [03-the-plan-of-ceilings](steps/phase-30/03-the-plan-of-ceilings.md) | pending | |
+| [03-the-plan-of-ceilings](steps/phase-30/03-the-plan-of-ceilings.md) | done | HASH51 |
 | [04-ceilings-one-shows](steps/phase-30/04-ceilings-one-shows.md) | pending | |
 | [05-phase-end](steps/phase-30/05-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-30/03-the-plan-of-ceilings — done (HASH51)
+- What exists: `draw --ceilings` (crates/bimowl-draw/src/ceilings.rs: `draw`, `tags`, `told`, `levels`), `For::Ceilings`, `View::Ceilings`, kind 15 in the set; sheets of the villa, the office and residential-6 looked at
+- Found on the way: the grille of extract hung on the light, so it is 400 mm beside it (`above` in bimowl-air); the row under a plan could push it to a smaller scale after its words had their places (`--power` too)
+- Next step will use: `layers::ceilings` in bimowl-geom, `edges` and `all` of ceilings.rs, `Over` of bimowl-ceilings
+- Run: `cargo test -p bimowl-draw --test ceilings`, `bimowl draw examples/office --level L01 --ceilings -o a.svg`
+- Decision: the set has it only where a `finish … ceiling` or a `points` line is written, as every room has a usual light
+- Open: patterns of tiles or boards on ceilings; lights in rows are not placed by themselves
 
 ### phase-30/02-what-hangs-over-a-room — done (a60d7e1)
 - What exists: crate `bimowl-ceilings` (`over`, `Over { things, under, needs, has, may }`, `drops`, `warnings`), crates/bimowl-cli/src/over.rs (`seen`: the note of `check`, `line`: `show` of a room); `bimowl_pipes::warnings` takes the drops, so that W0592 and W0599 name one
@@ -69,14 +77,6 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: `bimowl_pipes::{seen, least, may, parts_of}`, `bimowl_air::{passed, untold, parts_of}`, `waste_seen` in bimowl-cli/src/main.rs
 - Run: `cargo test -p bimowl-air ducts_do_not`, `bimowl test examples/residential-6 --final`
 - Open: no list of plans that changed since they were drawn: a command knows nothing of the one before it
-
-### phase-29/05-phase-end — done (1caeec8)
-- What exists: task `house-air` with its reference run; runs opus-1, sonnet-1 of it and opus-4, sonnet-4 of `house-pipes` (clean after 31, 30, 27 and 34 calls); docs/steps/phase-30; docs/reports/2026-12-30-phase-29-phase-end.md
-- Mended: `looks` in bimowl-homes/src/area.rs gives a window to the nearest room, also to one that no rule or home names
-- Next step will use: `Runs::Duct` and the lattice in bimowl-pipes/src/way.rs, the lint of W0542, `not_again` and the line for circuits of `test --final` in bimowl-cli/src/main.rs
-- Run: `python3 scripts/eval.py house-air`
-- Decision: D-250
-- Open: trials of the owner (AutoCAD 2024, Revit, a phone), docs/RELEASE.md
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

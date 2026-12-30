@@ -54,7 +54,7 @@ Commands:
                      level and volume per kind. The commands that only read
                      (check, test, clash, qto, cost, show, where, draw,
                      preview, stats) also take the .ifc in place of a model.
-  draw <file|dir> (--level L01 [--services | --power | --foundations | --works [--services]] | --section S1 [--works] | --elevation north [--works] | --site [-o file]
+  draw <file|dir> (--level L01 [--services | --power | --ceilings | --foundations | --works [--services]] | --section S1 [--works] | --elevation north [--works] | --site [-o file]
                   | --room kitchen | --risers | --boards | --lists [--csv] [-o dir] | --all [--cover picture.jpg] [-o dir]) [--tell] [--since <old>] [--paper A1] [--pdf | --png [--width 1568] | --dxf | --lisp | --dwg [--converter program]]
                      Floor plans cut 1.2 m above the level, a declared section or
                      an elevation (the facade seen from north/south/east/west),
@@ -83,6 +83,7 @@ Commands:
                      names both.
                      --paper A2 or A1: up to that size where A3 is too small for
                      1:100. --power: lights, switches and sockets with their circuits;
+                     --ceilings: what one sees looking up, with heights and lights;
                      --boards: every board as a diagram. --services: the ducts,
                      pipes and trays of the level over its plan in grey (--all
                      has it for each level with any). --pdf, or -o with a name
@@ -391,6 +392,7 @@ fn main() -> ExitCode {
                 (Some(l), None, None, false) => {
                     let asks = |w: &str| args.iter().any(|a| a == w);
                     Some(match (asks("--services"), asks("--foundations")) {
+                        _ if asks("--ceilings") => View::Ceilings(l.to_string()),
                         _ if asks("--power") => View::Power(l.to_string()),
                         (true, _) if asks("--works") => View::WorksPipes(l.to_string()),
                         _ if asks("--works") => View::Works(l.to_string()),
@@ -492,7 +494,7 @@ fn main() -> ExitCode {
                 ),
                 _ => {
                     eprintln!(
-                        "bimowl draw: needs <file|dir> and one of --level <L> [--services | --power | --foundations | --works], --section <S> [--works], --elevation <north|south|east|west> [--works], --room <L00/kitchen>, --site, --risers, --boards, --lists or --all\n  hint: bimowl draw examples/house --level L00 -o plan.svg"
+                        "bimowl draw: needs <file|dir> and one of --level <L> [--services | --power | --ceilings | --foundations | --works], --section <S> [--works], --elevation <north|south|east|west> [--works], --room <L00/kitchen>, --site, --risers, --boards, --lists or --all\n  hint: bimowl draw examples/house --level L00 -o plan.svg"
                     );
                     ExitCode::from(2)
                 }
@@ -1270,7 +1272,8 @@ fn no_works(command: &str) -> ExitCode {
 }
 
 /// Flags that stand alone; every other one is followed by its value.
-const SWITCHES: [&str; 32] = [
+const SWITCHES: [&str; 33] = [
+    "--ceilings",
     "--power",
     "--boards",
     "--recount",
@@ -4647,6 +4650,7 @@ enum View {
     Services(String),
     /// Lights and sockets of a level with their circuits.
     Power(String),
+    Ceilings(String),
     /// The boards as diagrams.
     Boards,
     Foundations(String),
@@ -4963,11 +4967,20 @@ fn cover(
 /// Writes drawings.
 /// A sheet in words.
 fn told(path: Option<&str>, view: Option<&View>) -> ExitCode {
-    let (Some(path), Some(View::Plan(_) | View::Power(_) | View::Room(_) | View::Site | View::All)) =
-        (path, view)
+    let (
+        Some(path),
+        Some(
+            View::Plan(_)
+            | View::Power(_)
+            | View::Ceilings(_)
+            | View::Room(_)
+            | View::Site
+            | View::All,
+        ),
+    ) = (path, view)
     else {
         println!(
-            "bimowl draw: --tell is for the plan of a level (--power too), a room, the plot (--site) and --all\n  hint: bimowl draw examples/house --level L00 --tell; other sheets: --png"
+            "bimowl draw: --tell is for the plan of a level (--power and --ceilings too), a room, the plot (--site) and --all\n  hint: bimowl draw examples/house --level L00 --tell; other sheets: --png"
         );
         return ExitCode::from(2);
     };
@@ -4978,6 +4991,17 @@ fn told(path: Option<&str>, view: Option<&View>) -> ExitCode {
         Some(View::Room(w)) => {
             let known = p.room_words().join(", ");
             (bimowl_draw::tell::room(&p, &g, w), "room", w, known)
+        }
+        Some(View::Ceilings(l)) => {
+            let lines = bimowl_draw::ceilings::told(&p, &g, l);
+            if lines.is_empty() {
+                println!(
+                    "bimowl draw: no ceilings on \"{l}\"\n  hint: finish living ceiling board drop 150"
+                );
+                return ExitCode::from(1);
+            }
+            println!("{}", lines.join("\n"));
+            return ExitCode::SUCCESS;
         }
         Some(View::Power(l)) => {
             let lines = bimowl_draw::power::told(&p, &g, l);
@@ -5128,8 +5152,13 @@ fn draw(
         View::All => bimowl_draw::power::levels(&p, &g),
         _ => Vec::new(),
     };
+    let hung = match view {
+        View::All => bimowl_draw::ceilings::levels(&p),
+        _ => Vec::new(),
+    };
     // (name, kind): 0 plan, 1 section, 2 elevation, 3 services, 4 foundations, 5 site, 6 list, 7 works, 8 room,
-    // 9 and 10 works in a section and in an elevation, 11 riser diagrams, 13 electricity, 14 its boards
+    // 9 and 10 works in a section and in an elevation, 11 riser diagrams, 13 electricity, 14 its boards,
+    // 15 ceilings
     let risers = match view {
         View::Risers | View::All => bimowl_draw::risers::sheets(&p, &g, &largest),
         _ => Vec::new(),
@@ -5198,6 +5227,7 @@ fn draw(
         View::Plan(l) => vec![(l, 0)],
         View::Services(l) => vec![(l, 3)],
         View::Power(l) => vec![(l, 13)],
+        View::Ceilings(l) => vec![(l, 15)],
         View::Boards => boards.iter().map(|s| (s.0.clone(), 14)).collect(),
         View::Foundations(l) => vec![(l, 4)],
         View::Works(l) => vec![(l, 7)],
@@ -5217,6 +5247,7 @@ fn draw(
             .chain(upright.0.iter().map(|s| (s.clone(), 9)))
             .chain(upright.1.iter().map(|l| (l.name().to_string(), 10)))
             .chain(served(&p).into_iter().map(|l| (l, 3)))
+            .chain(hung.into_iter().map(|l| (l, 15)))
             .chain(powered.iter().map(|l| (l.clone(), 13)))
             .chain(risers.iter().map(|s| (s.0.clone(), 11)))
             .chain(boards.iter().map(|s| (s.0.clone(), 14)))
@@ -5239,7 +5270,7 @@ fn draw(
     let known = (&limits, worked.as_ref());
     let mut drawn: Vec<Option<bimowl_draw::Drawing>> = jobs.iter().map(|_| None).collect();
     let mut least = 0.0;
-    for kinds in [&[5][..], &[0, 3, 4, 7, 12, 13], &[1, 2, 9, 10]] {
+    for kinds in [&[5][..], &[0, 3, 4, 7, 12, 13, 15], &[1, 2, 9, 10]] {
         let (at, views): (Vec<usize>, Vec<set::View>) = (jobs.iter().enumerate())
             .filter(|(_, (_, kind))| kinds.contains(kind))
             .filter_map(|(i, (name, kind))| Some((i, since::view(name, *kind, known)?)))
@@ -5293,6 +5324,12 @@ fn draw(
                 );
                 return ExitCode::from(1);
             }
+            if matches!(kind, 15) && p.level(name).is_some() {
+                println!(
+                    "bimowl draw: no rooms on \"{name}\"\n  hint: space living within A/1 .. C/3 as living"
+                );
+                return ExitCode::from(1);
+            }
             if matches!(kind, 4) && p.level(name).is_some() {
                 let hint = match founded(&p).join(", ") {
                     s if s.is_empty() => "add some: bimowl forms foundations".to_string(),
@@ -5331,6 +5368,7 @@ fn draw(
         let of = usize::from(match *kind {
             11 | 14 => 9,
             13 => 3,
+            15 => 0,
             k if k > 8 => 7,
             k => k,
         });
@@ -5358,6 +5396,7 @@ fn draw(
             3 => &format!("{name}-services"),
             4 => &format!("{name}-foundations"),
             13 => &format!("{name}-power"),
+            15 => &format!("{name}-ceilings"),
             7 | 9 | 10 => &format!("{name}-works"),
             12 => &format!("{name}-works-services"),
             11 => &format!("risers-{name}"),

@@ -53,7 +53,7 @@ space lobby x1: area 165.600 m2, net_area 155.414 m2, perimeter 51.600 m, volume
 space shop x2: area 165.600 m2, net_area 158.240 m2, perimeter 79.200 m, volume 662.400 m3
 stair - x6: count 6, length 47.160 m, risers 113
 railing R11 x87: length 165.490 m
-duct extract-100 x12: length 13.875 m, surface 4.359 m2
+duct extract-100 x12: length 9.875 m, surface 3.102 m2
 duct extract-125 x2: length 6.000 m, surface 2.356 m2
 duct extract-160 x2: length 6.000 m, surface 3.016 m2
 duct extract-200 x6: length 13.000 m, surface 8.168 m2
@@ -61,7 +61,7 @@ lift P8 x1: count 1
 footing R6 x1: count 1, area 378.000 m2, volume 226.800 m3
 drain R100 x5: count 5, length 38.760 m
 $ bimowl cost --prices examples/sample.prices
-Residential 6: cost from sample.prices, 15 items, total TRY 9,912,303.80
+Residential 6: cost from sample.prices, 15 items, total TRY 9,910,053.80
 CONC-WALL         131.496 m3  x     4,000.00 =       525,984.00  Reinforced concrete walls
 MAS-WALL         1115.250 m2  x       900.00 =     1,003,725.00  Masonry walls (one face area)
 GYP-WALL          911.220 m2  x       600.00 =       546,732.00  Gypsum board partitions
@@ -75,7 +75,7 @@ STAIR               6.000 pcs x    60,000.00 =       360,000.00  Stair flight, c
 LIFT                1.000 pcs x   900,000.00 =       900,000.00  Lift, installed (whatever its stops)
 SCREED           1576.350 m2  x       700.00 =     1,103,445.00  Floor screed and finish
 RAILING           165.492 m   x     2,500.00 =       413,730.00  Steel railings
-DUCT               17.894 m2  x     1,800.00 =        32,209.20  Sheet steel ducts (surface)
+DUCT               16.644 m2  x     1,800.00 =        29,959.20  Sheet steel ducts (surface)
 DOWNPIPE           38.760 m   x       600.00 =        23,256.00  Gutters and downpipes, with outlets
 examples/sample.prices:33:1 warning W0202 map CURTAIN wall matches no element
 examples/sample.prices:40:1 warning W0202 map RAMP ramp matches no element

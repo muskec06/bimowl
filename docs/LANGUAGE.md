@@ -218,7 +218,7 @@ rule room extract min 40 for bath, kitchen # m3 an hour out of those without eno
 `bimowl air <model> [--json]` tells for each room of these uses whether it has a window (skylights count, a door to the hall does not), the nearest `shaft … for air`
 that opens its level and how far it is (`rule room shaft max 6000 for air`: one farther away is none), or a duct of the medium air that comes into it, and adds up the extract. W0598 names rooms with none of them. Without such a rule nothing is said:
 `rules tr` and `rules de` have one each (docs/RULES.md). With `rule room extract` ducts are found too: from the middle of the ceiling of each such room to its shaft, joined where that is shorter, over doors or through walls that
-are not of concrete, and up the shaft with what each level brings, to 500 mm over the roof. Round sizes (100 to 1250) by speed alone: `rule duct speed max` without `for`, else 3 m/s.
+are not of concrete, and up the shaft with what each level brings, to 500 mm over the roof. The grille is 400 mm beside the middle, where the light hangs. Round sizes (100 to 1250) by speed alone: `rule duct speed max` without `for`, else 3 m/s.
 `air` tells metres, sizes and what they need under the slab (the size and 50 mm); W0599 names a room without a way, a shaft too narrow for its duct and a ceiling that hangs too high.
 A duct can move and a waste pipe with its fall cannot: where they meet, or a beam is in the way, the duct goes under it, with 25 mm between, and `air`, `check` and `heat --pipes` say one `drop` that hides all. `show <model> 'L00/space/*'` tells for each room what
 is over it, how far each thing comes down from the slab, that `drop` and the height that is left. In 3D and IFC ducts are not moved: they lie right under the slab.
@@ -910,6 +910,9 @@ Meaning of the clauses:
 - `draw --level L00 --power` is the plan for the electrician: signs of lights, switches, sockets and fixed connections over the plan in grey, beside each the
   circuit it hangs on (`bimowl circuits`), a dashed line from each switch to the lights of its room, the board as a box; `--tell` says it room by room. `draw --boards` draws every
   board as a diagram of one line: its circuits, what hangs on them and where, metres of cable; boards with the same circuits once. No breakers and no sizes of cables: those are for an electrician. `--all` has both where a `fuseboard` is written (plans in the 200s, boards in the 900s).
+- `draw --level L00 --ceilings` is the plan of what one sees looking up, as if the floor were a mirror, so that it lies over the plan of the level: under the name of each
+  room its ceiling and how high it is over the floor (`board +2640`, `slab +2840` where none is written), a line where that height changes and no wall stands, beams in sight (dashed, with their lower edge), lights with
+  their distances from the walls (one in the middle has none), grilles of extract. A beam over a wall is not in sight. `--tell` says it room by room. `--all` has it, after the plans, for models with a `finish … ceiling` or a `points` line.
 - `draw --room kitchen` (or `L00/bath`, `flat-1.bath`; a name or a use, all rooms it fits) draws a room at 1:20 or 1:25: its plan with a mark for each
   wall, and each wall from inside with what stands at it, doors, windows, skirting and tiles, with sizes in both directions. The plan has rows of sizes for what
   stands at the walls and how deep it is, for doors and windows, and for the room; no sizes of chairs, rugs, plants, lamps and curtains. What is too much for one sheet goes on

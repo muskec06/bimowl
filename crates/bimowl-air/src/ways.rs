@@ -20,6 +20,8 @@ pub const ROUND: [Mm; 12] = [
 pub const SPEED: f64 = 3.0;
 /// No faster than this is proposed in a shaft (m/s): it would be loud.
 const FAST: f64 = 8.0;
+/// So far from the middle of a room its grille is, as the light is there.
+const ASIDE: Mm = 400.0;
 /// A duct needs so much more than its size: to hang it, and the board under it (mm).
 const ROOM: Mm = 50.0;
 /// Rooms are looked for along a duct in steps no longer than this (mm).
@@ -59,9 +61,10 @@ pub struct Floor {
 
 impl Floor {
     /// Where the air leaves the rooms that have a way.
-    pub fn ends(&self, g: &Geometry) -> Vec<Point2> {
+    pub fn ends(&self, p: &Project, g: &Geometry) -> Vec<Point2> {
         let with = self.from.iter().filter(|x| x.1.is_some());
-        with.map(|x| above(g, x.0)).collect()
+        let root = middle(&p.shafts[self.shaft].outline(p));
+        with.map(|x| above(g, x.0, root)).collect()
     }
 }
 
@@ -117,7 +120,7 @@ pub fn ways(p: &Project, g: &Geometry) -> Ways {
     for ((shaft, l), from) in &each {
         let level = &p.levels[*l].name;
         let root = middle(&p.shafts[*shaft].outline(p));
-        let to: Vec<Point2> = from.iter().map(|(r, _)| above(g, r.room)).collect();
+        let to: Vec<Point2> = from.iter().map(|(r, _)| above(g, r.room, root)).collect();
         let mut lattice = Cables::ducts(p, g, level, root, &to);
         let mut key = lattice.key();
         key.extend(
@@ -288,15 +291,31 @@ pub(crate) fn middle(o: &[Point2]) -> Point2 {
     Point2::new(of(|q| q.x), of(|q| q.y))
 }
 
-/// Where the air leaves a room: the middle of its ceiling, or of its corners if that is outside.
-fn above(g: &Geometry, room: usize) -> Point2 {
+/// Where the air leaves a room: beside the middle of its ceiling, where the light hangs, on the way to the
+/// shaft; the middle of its corners if that is outside.
+fn above(g: &Geometry, room: usize, root: Point2) -> Point2 {
     let Some(Profile::Polygon { outer, .. }) = g.items[room].solids.first().map(|s| &s.profile)
     else {
         return Point2::new(0.0, 0.0);
     };
     let q = middle(outer);
-    if inside(q, outer) {
-        return q;
+    let long = |f: fn(&Point2) -> Mm| {
+        2.0 * outer
+            .iter()
+            .map(|o| (f(o) - f(&q)).abs())
+            .fold(0.0, Mm::max)
+    };
+    let (x, y) = (long(|o| o.x), long(|o| o.y));
+    // along the longer side
+    let way = |to: Mm, long: Mm| if to < 0.0 { -1.0 } else { 1.0 } * ASIDE.min(long / 4.0);
+    let aside = match x >= y {
+        true => Point2::new(q.x + way(root.x - q.x, x), q.y),
+        false => Point2::new(q.x, q.y + way(root.y - q.y, y)),
+    };
+    for q in [aside, q] {
+        if inside(q, outer) {
+            return q;
+        }
     }
     let n = outer.len() as f64;
     let sum = |f: fn(&Point2) -> Mm| outer.iter().map(f).sum::<Mm>() / n;

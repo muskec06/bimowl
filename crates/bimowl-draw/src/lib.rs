@@ -25,6 +25,7 @@ use labels::{Field, Rect};
 mod airs;
 pub mod board;
 pub mod catalogue;
+pub mod ceilings;
 pub mod colour;
 mod dormers;
 pub mod fitters;
@@ -942,6 +943,20 @@ enum For {
     Building,
     Services,
     Power,
+    Ceilings,
+}
+
+/// What one sees looking up on `level`, over its walls; `None` without rooms.
+pub(crate) fn ceilings_on(
+    p: &Project,
+    g: &Geometry,
+    level: &str,
+    paper: &Paper,
+) -> Option<Drawing> {
+    let mut d = drawn(p, g, level, CUT, For::Ceilings, paper)
+        .filter(|_| p.numbered_on(level).any(|(_, e)| e.kind() == Kind::Space))?;
+    d.title = say::say(&p.language, "{0} ceilings {1}", &[&p.name, level]);
+    Some(d)
 }
 
 /// The lights, switches and sockets of `level` with their circuits over its plan in grey; `None` if it has
@@ -1533,10 +1548,32 @@ fn drawn(
     grid(p, &[&out[..], &laid, &far].concat(), &mut under);
     d.prims.splice(0..0, under.prims);
     dimensions(p, (level, lv.elevation), (&out, &laid), &measured, &mut d);
-    let n = svg::scale(&d);
+    let mut n = svg::scale(&d);
+    if matches!(of, For::Power | For::Ceilings) {
+        // the rows under the plan may ask for a smaller scale
+        let (x, y) = foot(&d);
+        let row = Point2::new(x, y - 11.0 * n);
+        d.push("A-ANNO", None, Shape::Line(row, row));
+        n = svg::scale(&d);
+        d.prims.pop();
+    }
     labels::settle_dims(&mut d, n);
     if of == For::Power {
         power::draw(p, g, level, n, &mut d);
+    }
+    let mut over = BTreeMap::new();
+    if of == For::Ceilings {
+        // what stands on the floor is not seen in it
+        let floor = ["A-FURN", "P-FIXT", "A-PRKG", "P-STRM", "A-HRAL"];
+        d.prims
+            .retain(|x| !floor.contains(&x.layer) && !matches!(x.shape, Shape::Hatch(..)));
+        for x in &mut d.prims {
+            if ["A-DOOR", "A-STAIR", "A-LIFT"].contains(&x.layer) {
+                x.layer = "A-BGND";
+            }
+        }
+        ceilings::draw(p, g, level, n, &mut d);
+        over = ceilings::tags(p, g, level);
     }
     if of == For::Services {
         for (i, it) in on.iter().filter(|(_, it)| it.kind.is_run()) {
@@ -1550,7 +1587,14 @@ fn drawn(
     };
     let nets = bimowl_homes::nets(p, g, Some(level));
     let highs = bimowl_homes::highs(p, g, Some(level));
-    annotate(p, (&on, &nets, &highs), &cut_walls, (&ups, of), n, &mut d);
+    annotate(
+        p,
+        (&on, &nets, &highs),
+        &cut_walls,
+        (&ups, of, &over),
+        n,
+        &mut d,
+    );
     if !services {
         // the shaft a pipe goes down has its name on every plan
         let down =
@@ -1736,7 +1780,7 @@ fn annotate(
     p: &Project,
     (on, nets, highs): (&[(usize, &Item)], &Areas, &Areas),
     cut_walls: &[Vec<Point2>],
-    (ups, of): (&[Way], For),
+    (ups, of, over): (&[Way], For, &BTreeMap<usize, String>),
     n: f64,
     d: &mut Drawing,
 ) {
@@ -1759,7 +1803,7 @@ fn annotate(
     }
     let mut field = Field::of(d);
     match of {
-        For::Power => {
+        For::Power | For::Ceilings => {
             field.told(d, n);
             field.signs(d);
         }
@@ -1829,8 +1873,11 @@ fn annotate(
             spare.push((lines.len() - 1, 20.0));
         }
         // the well of a stair on an upper level has no floor
-        if net >= 0.05 {
-            lines.push((size_of, TEXT * 0.8));
+        match over.get(i) {
+            Some(t) => lines.push((t.clone(), TEXT * 0.8)),
+            None if of == For::Ceilings => {}
+            None if net >= 0.05 => lines.push((size_of, TEXT * 0.8)),
+            None => {}
         }
         // what of it is high enough under a slope
         if let Some(high) = highs.get(i) {
@@ -2067,7 +2114,7 @@ fn annotate(
         let at = at[field.take(&places, margin)];
         d.push("A-ANNO", None, Shape::Text(at, h, text));
     }
-    if of == For::Power {
+    if matches!(of, For::Power | For::Ceilings) {
         return;
     }
     if of == For::Services {

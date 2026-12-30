@@ -329,6 +329,8 @@ pub fn over_of(p: &Project, g: &Geometry, nets: &[Net], w: &Ways) -> Vec<Over> {
             if things.is_empty() {
                 continue;
             }
+            // the deepest first
+            under.sort_by(|a, b| a.duct.cmp(&b.duct).then(b.deep.total_cmp(&a.deep)));
             things.sort_by(|a, b| (a.sort, &a.name).cmp(&(b.sort, &b.name)));
             let hides = things.iter().filter(|t| t.sort != Sort::Beam);
             let worn = p.worn(e).filter(|f| f.ceiling.is_some());
@@ -387,11 +389,8 @@ pub fn warnings(
             n => format!(" (and {} more)", n - 1),
         };
         let deepest = (o.things.iter()).find(|t| t.sort != Sort::Beam && t.low == o.needs)?;
-        let mut under: Vec<&Under> = o.under.iter().filter(|u| u.duct == deepest.name).collect();
-        under.sort_by(|a, b| b.deep.total_cmp(&a.deep));
-        let under = under
-            .first()
-            .map_or(String::new(), |u| format!("goes under {} and ", u.what));
+        let under = o.under.iter().find(|u| u.duct == deepest.name);
+        let under = under.map_or(String::new(), |u| format!("goes under {} and ", u.what));
         let msg = format!(
             "{}: {} {under}needs {:.0} mm under the slab, its ceiling hangs {:.0}{more}",
             p.elements[o.room].id(),

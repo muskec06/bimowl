@@ -87,7 +87,7 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | standing-new | reference (hand-written) | 1 | 1/1 | 3 | 1 | 4,043 (est.) |
 | storey-new | claude opus (subagent) | 2 | 1/2 | 30.5 | 21.5 | 91,161 |
 | storey-new | claude sonnet (subagent) | 2 | 2/2 | 20.5 | 13.5 | 89,483 |
-| storey-new | reference (hand-written) | 1 | 1/1 | 4 | 1 | 4,720 (est.) |
+| storey-new | reference (hand-written) | 1 | 1/1 | 4 | 1 | 4,756 (est.) |
 | tower-columns | claude haiku (subagent) | 1 | 1/1 | 6 | – | 70,566 |
 | tower-columns | claude sonnet (subagent) | 1 | 1/1 | 12 | – | 67,325 |
 | tower-columns | reference (hand-written) | 1 | 1/1 | 4 | – | 4,414 (est.) |

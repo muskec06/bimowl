@@ -235,7 +235,7 @@ fn legend(p: &Project, all: &[Placed], n: f64, d: &mut Drawing) {
         for s in fitters::sign(sort, Point2::new(x + SIGN * n, y), SIGN * n) {
             d.push(fitters::layer(sort), None, s);
         }
-        let w = fitters::width(word) * 0.8 * TEXT / 100.0 * n;
+        let w = fitters::width(word) * crate::svg::text_size(0.8 * TEXT, n) * n;
         let c = Point2::new(x + 3.2 * n + w / 2.0, y);
         d.push("A-ANNO", None, Shape::Text(c, 0.8 * TEXT, word.into()));
         x += w + 9.0 * n;

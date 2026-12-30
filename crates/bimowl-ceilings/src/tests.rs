@@ -15,8 +15,8 @@ type wall W20 thickness 200 material masonry
 type slab S20 thickness 200 material concrete
 type beam B40 section 300x500 material concrete
 type door D90 size 900x2100
-shaft soil within C/1+(-500,1800) .. C/1+(-100,2200) levels L00..L02 for drain
-shaft vent within C/1+(-500,800) .. C/1+(-100,1200) levels L00..L02 for air
+shaft soil within C/1+(-500,2600) .. C/1+(-100,3000) levels L00..L02 for drain
+shaft vent within C/1+(-500,1800) .. C/1+(-100,2200) levels L00..L02 for air
 MORE
 override L00..L02
   slab S20 within A/1 .. C/2
@@ -61,14 +61,14 @@ fn as_counted_by_hand() {
     // 500 deep with the slab of 200
     assert_eq!(low(hall, Sort::Beam), Some(300.0), "{hall:#?}");
     let waste = low(hall, Sort::Waste).unwrap();
-    // 110 thick and 2 cm down on each metre: 7.3 m across and 1.4 m along are 284, told as 290
-    assert_eq!(waste, 290.0, "{hall:#?}");
+    // 110 thick and 2 cm down on each metre: 7.3 m across and 2.2 m along are 300
+    assert_eq!(waste, 300.0, "{hall:#?}");
     // 60 m3/h at 3 m/s: 84 mm across, so 100; under the beam, with 25 above and below it
     let duct = low(hall, Sort::Duct).unwrap();
     assert_eq!(duct, 450.0, "{hall:#?}");
     assert_eq!((hall.needs, hall.has, hall.may), (duct, None, None));
     let met: Vec<&str> = hall.under.iter().map(|u| u.what.as_str()).collect();
-    assert_eq!(met, ["waste-110x2.7", "B40"], "{hall:#?}");
+    assert_eq!(met, ["B40", "waste-110x2.7"], "{hall:#?}");
     assert!(hall.bare() && !hall.low());
 }
 

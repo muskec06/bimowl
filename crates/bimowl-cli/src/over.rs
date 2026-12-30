@@ -77,11 +77,8 @@ pub fn line(o: &Over) -> String {
             }
             _ => t.name.clone(),
         };
-        let mut under: Vec<_> = o.under.iter().filter(|u| u.duct == t.name).collect();
-        under.sort_by(|a, b| b.deep.total_cmp(&a.deep));
-        let under = under
-            .first()
-            .map_or(String::new(), |u| format!(" (under {})", u.what));
+        let under = o.under.iter().find(|u| u.duct == t.name);
+        let under = under.map_or(String::new(), |u| format!(" (under {})", u.what));
         format!("{name} {:.0}{under}", t.low)
     };
     let things: Vec<String> = o.things.iter().map(of).collect();

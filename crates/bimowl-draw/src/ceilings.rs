@@ -1,0 +1,462 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! The plan of ceilings: what one sees looking up, drawn as if the floor were a mirror, so that it lies over
+//! the plan of its level. Ceilings with their material and height, their edges, beams that stay in sight,
+//! lights with their distances from the walls, and the grilles of extract.
+
+use crate::fitters::{self, SIGN};
+use crate::labels::{self, inside};
+use crate::{Drawing, Shape, TEXT, area, len, outline, say, sub, svg, tell};
+use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project};
+use bimowl_geom::layers::Slabs;
+use bimowl_geom::{Geometry, Prism, poly::shared};
+use bimowl_points::Point;
+use std::collections::BTreeMap;
+
+const EDGE: &str = "A-CLNG";
+const BEAM: &str = "A-OVHD";
+const GRILLE: &str = "M-HVAC-EXHS";
+/// Half the side of a grille.
+const HALF: Mm = 100.0;
+/// A beam that is over less of a room (mm²) only touches it.
+const TOUCH: f64 = 20_000.0;
+/// With so much of it over walls a beam lies on them.
+const ON_WALL: f64 = 0.6;
+/// Every so far one looks what is on both sides of an edge, and how far beside it.
+const EVERY: Mm = 50.0;
+const BESIDE: Mm = 30.0;
+/// Distances to both sides that differ by less are the same.
+const MIDDLE: Mm = 110.0;
+
+/// The ceiling of a room, or the slab where it has none.
+struct Ceiling<'a> {
+    room: usize,
+    ring: &'a [Point2],
+    /// Its finish; `None` for the slab.
+    of: Option<&'a str>,
+    /// Over the floor; `None` under a slope.
+    high: Option<Mm>,
+}
+
+fn middle(ring: &[Point2]) -> Point2 {
+    let n = ring.len().max(1) as f64;
+    let sum = ring.iter().fold((0.0, 0.0), |s, q| (s.0 + q.x, s.1 + q.y));
+    Point2::new(sum.0 / n, sum.1 / n)
+}
+
+/// The rooms of a level with something over them.
+fn all<'a>(p: &'a Project, g: &'a Geometry, level: &str) -> Vec<Ceiling<'a>> {
+    let slabs = Slabs::new(p, &g.items);
+    let mut out = Vec::new();
+    for (i, e) in p.numbered_on(level) {
+        let it = &g.items[i];
+        let (ElementData::Space(_), Some(body)) = (&e.data, it.solids.first()) else {
+            continue;
+        };
+        let Some(ring) = outline(&body.profile) else {
+            continue;
+        };
+        let worn = p.worn(e);
+        let of = worn.and_then(|f| f.ceiling.as_deref());
+        let clear = slabs.headroom(level, it);
+        let (top, mid) = (body.z0 + clear, middle(ring));
+        let covered = g.items.iter().any(|x| {
+            let over = |s: &Prism| {
+                (s.z0 - top).abs() < 1.0 && outline(&s.profile).is_some_and(|o| inside(o, mid))
+            };
+            x.kind == Kind::Slab && x.solids.iter().any(over)
+        });
+        let sloped = !it.loft.is_empty();
+        if of.is_none() && !covered && !sloped {
+            continue;
+        }
+        let drop = worn.filter(|_| of.is_some()).map_or(0.0, |f| f.drop);
+        out.push(Ceiling {
+            room: i,
+            ring,
+            of,
+            high: (!sloped).then_some(clear - drop),
+        });
+    }
+    // a flat that holds rooms is no room
+    let holds = |c: &Ceiling| {
+        let within = |o: &Ceiling| o.room != c.room && inside(c.ring, middle(o.ring));
+        let smaller = |o: &Ceiling| area(o.ring).abs() < 0.95 * area(c.ring).abs();
+        out.iter().any(|o| within(o) && smaller(o))
+    };
+    let whole: Vec<usize> = out.iter().filter(|c| holds(c)).map(|c| c.room).collect();
+    out.retain(|c| !whole.contains(&c.room));
+    out
+}
+
+/// A beam that stays in sight in a room: its outline, and how high its lower edge is over the floor.
+struct Beam<'a> {
+    at: usize,
+    ring: &'a [Point2],
+    high: Mm,
+    rooms: Vec<usize>,
+}
+
+fn beams<'a>(p: &Project, g: &'a Geometry, level: &str, rooms: &[Ceiling]) -> Vec<Beam<'a>> {
+    let Some(l) = p.level(level) else {
+        return Vec::new();
+    };
+    let up = p.level_above(level).map_or(Mm::MAX, |x| x.elevation);
+    let walls = walls(p, g, level);
+    // one that lies on a wall is not seen as a beam, though it may be a little wider
+    let on_wall = |ring: &[Point2]| {
+        let held: f64 = walls.iter().map(|w| shared(w, ring)).sum();
+        held > ON_WALL * area(ring).abs()
+    };
+    let mut out = Vec::new();
+    for (at, it) in g
+        .items
+        .iter()
+        .enumerate()
+        .filter(|x| x.1.kind == Kind::Beam)
+    {
+        for s in &it.solids {
+            let here = s.z0 > l.elevation + 1000.0 && s.z0 < up;
+            let Some(ring) = outline(&s.profile).filter(|_| here) else {
+                continue;
+            };
+            let high = s.z0 - l.elevation;
+            let sees = |c: &&Ceiling| {
+                c.high.is_some_and(|h| high < h - 1.0) && shared(c.ring, ring) > TOUCH
+            };
+            let rooms: Vec<usize> = rooms.iter().filter(sees).map(|c| c.room).collect();
+            if !rooms.is_empty() && !on_wall(ring) {
+                out.push(Beam {
+                    at,
+                    ring,
+                    high,
+                    rooms,
+                });
+            }
+        }
+    }
+    out
+}
+
+/// The lights of a level: at its ceilings, and those before a wall.
+fn lights(p: &Project, g: &Geometry, level: &str) -> Vec<Point> {
+    let found = bimowl_points::points(p, g).points.into_iter();
+    let here = |x: &Point| x.sort == "light" && p.elements[x.room].level == level;
+    found.filter(here).collect()
+}
+
+/// Where extract leaves the rooms of a level.
+fn grilles(p: &Project, g: &Geometry, level: &str) -> Vec<Point2> {
+    let w = bimowl_air::ways(p, g);
+    let here = w.floors.iter().filter(|f| f.level == level);
+    here.flat_map(|f| f.ends(p, g)).collect()
+}
+
+/// The levels with a sheet in a set: those with rooms, if a ceiling or a line of `points` is written for
+/// some. Without one there is only the usual light in the middle of each room.
+pub fn levels(p: &Project) -> Vec<String> {
+    let rooms = |l: &str| p.numbered_on(l).filter(|(_, e)| e.kind() == Kind::Space);
+    let hung = |l: &str| rooms(l).any(|(_, e)| p.worn(e).is_some_and(|f| f.ceiling.is_some()));
+    let all = p.levels.iter().map(|l| l.name.clone());
+    all.filter(|l| hung(l) || !p.points.is_empty() && rooms(l).next().is_some())
+        .collect()
+}
+
+/// What stands under the name of a room: `gypsum board +2650`, `slab +2800`, `gypsum board, sloped`.
+pub(crate) fn tags(p: &Project, g: &Geometry, level: &str) -> BTreeMap<usize, String> {
+    let one = |c: &Ceiling| {
+        let what = match c.of {
+            Some(m) => say::stuff(p, m),
+            None => say::word(&p.language, "slab").to_string(),
+        };
+        let text = match c.high {
+            Some(h) => format!("{what} {h:+.0}"),
+            None => format!("{what}, {}", say::word(&p.language, "sloped")),
+        };
+        (c.room, text)
+    };
+    all(p, g, level).iter().map(one).collect()
+}
+
+/// The outlines of the walls of a level, their doors and windows not cut out.
+fn walls<'a>(p: &Project, g: &'a Geometry, level: &str) -> Vec<&'a [Point2]> {
+    let all = p.numbered_on(level).filter(|(_, e)| e.kind() == Kind::Wall);
+    let solids = all.flat_map(|(i, _)| &g.items[i].solids);
+    solids.filter_map(|s| outline(&s.profile)).collect()
+}
+
+/// Edges of ceilings where the height changes and no wall stands: each once, from the lower side.
+fn edges(p: &Project, g: &Geometry, level: &str, rooms: &[Ceiling], d: &mut Drawing) {
+    let walls = walls(p, g, level);
+    for c in rooms {
+        let Some(high) = c.high else { continue };
+        let id = p.elements[c.room].id().to_string();
+        let n = c.ring.len();
+        for k in 0..n {
+            let (a, b) = (c.ring[k], c.ring[(k + 1) % n]);
+            let long = len(sub(b, a));
+            let steps = (long / EVERY).ceil().max(1.0) as usize;
+            let on = |t: f64| Point2::new(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
+            let side = Point2::new((b.y - a.y) / long.max(1.0), (a.x - b.x) / long.max(1.0));
+            let shows = |i: usize| {
+                let q = on((i as f64 + 0.5) / steps as f64);
+                if walls.iter().any(|w| inside(w, q)) {
+                    return false;
+                }
+                let at = |s: Mm| Point2::new(q.x + side.x * s, q.y + side.y * s);
+                let there = |q: Point2| {
+                    let mut others = rooms.iter().filter(|o| o.room != c.room);
+                    others.find(|o| inside(o.ring, q))
+                };
+                match there(at(BESIDE)).or_else(|| there(at(-BESIDE))) {
+                    Some(o) => o.high.is_none_or(|h| h > high + 1.0),
+                    None => c.of.is_some(),
+                }
+            };
+            let mut from = None;
+            for i in 0..=steps {
+                match (from, i < steps && shows(i)) {
+                    (None, true) => from = Some(i),
+                    (Some(f), false) => {
+                        let t = |i: usize| on(i as f64 / steps as f64);
+                        d.push(EDGE, Some(&id), Shape::Line(t(f), t(i)));
+                        from = None;
+                    }
+                    _ => {}
+                }
+            }
+        }
+    }
+}
+
+/// Where a line from `q` along an axis meets the first wall, else the outline of the room.
+fn reach(q: Point2, (x, y): (f64, f64), walls: &[(Point2, Point2)], ring: &[Point2]) -> Option<Mm> {
+    let meets = |(a, b): (Point2, Point2)| {
+        // along the way, and across it
+        let on = |s: Point2| (s.x - q.x) * x + (s.y - q.y) * y;
+        let off = |s: Point2| (s.y - q.y) * x - (s.x - q.x) * y;
+        let (u, v) = (off(a), off(b));
+        if (u > 0.0) == (v > 0.0) || (u - v).abs() < 1e-6 {
+            return None;
+        }
+        let t = u / (u - v);
+        Some(on(a) + (on(b) - on(a)) * t).filter(|s| *s > 1.0)
+    };
+    let edge = (0..ring.len()).filter_map(|i| meets((ring[i], ring[(i + 1) % ring.len()])));
+    let edge = edge.reduce(Mm::min)?;
+    let wall = walls.iter().filter_map(|w| meets(*w)).reduce(Mm::min);
+    Some(wall.filter(|w| *w < edge + 1.0).unwrap_or(edge))
+}
+
+/// Distances of the lights of a room from its walls and from one another: a row across and one up.
+fn sizes(own: &[&Point], ring: &[Point2], walls: &[(Point2, Point2)], d: &mut Drawing) {
+    let Some(first) = own.first().map(|x| x.at) else {
+        return;
+    };
+    for (x, y) in [(1.0, 0.0), (0.0, 1.0)] {
+        let on = |q: Point2| (q.x - first.x) * x + (q.y - first.y) * y;
+        let mut all: Vec<Mm> = own.iter().map(|q| on(q.at)).collect();
+        let (Some(a), Some(b)) = (
+            reach(first, (-x, -y), walls, ring),
+            reach(first, (x, y), walls, ring),
+        ) else {
+            continue;
+        };
+        // one light in the middle needs no size
+        if own.len() == 1 && (a - b).abs() < MIDDLE {
+            continue;
+        }
+        all.extend([-a, b]);
+        all.retain(|v| (-a..=b).contains(v));
+        all.sort_by(Mm::total_cmp);
+        all.dedup_by(|u, v| (*u - *v).abs() < 20.0);
+        for w in all.windows(2) {
+            let at = |t: Mm| Point2::new(first.x + x * t, first.y + y * t);
+            let s = Shape::Dim(at(w[0]), at(w[1]), 0.0, Point2::new(0.0, 0.0));
+            d.push("A-DIMS", None, s);
+        }
+    }
+}
+
+/// Everything over the rooms, before their names look for a place.
+pub(crate) fn draw(p: &Project, g: &Geometry, level: &str, n: f64, d: &mut Drawing) {
+    let rooms = all(p, g, level);
+    let walls: Vec<(Point2, Point2)> = d
+        .prims
+        .iter()
+        .filter(|x| ["A-WALL", "S-COLS", "A-GLAZ"].contains(&x.layer))
+        .flat_map(|x| match &x.shape {
+            Shape::Line(a, b) => vec![(*a, *b)],
+            Shape::Polygon(v) => (0..v.len()).map(|i| (v[i], v[(i + 1) % v.len()])).collect(),
+            _ => Vec::new(),
+        })
+        .collect();
+    edges(p, g, level, &rooms, d);
+    let beams = beams(p, g, level, &rooms);
+    for b in &beams {
+        let id = p.elements[b.at].id().to_string();
+        d.push(BEAM, Some(&id), Shape::Polygon(b.ring.to_vec()));
+    }
+    let mut lights = lights(p, g, level);
+    lights.retain(|x| rooms.iter().any(|r| r.room == x.room));
+    // before the signs, which lie on their lines
+    for r in &rooms {
+        let own = lights
+            .iter()
+            .filter(|x| x.room == r.room && x.out.is_none());
+        let own: Vec<&Point> = own.collect();
+        sizes(&own, r.ring, &walls, d);
+    }
+    labels::settle_dims(d, n);
+    // one at a wall stands before it
+    let place = |x: &Point| match x.out {
+        Some(w) => Point2::new(x.at.x + w.x * 1.7 * n, x.at.y + w.y * 1.7 * n),
+        None => x.at,
+    };
+    for x in &lights {
+        let way = x
+            .out
+            .map_or(Point2::new(1.0, 0.0), |w| Point2::new(w.y, -w.x));
+        for (_, shapes) in fitters::signs("light", x.count, place(x), way, n) {
+            for s in shapes {
+                d.push(fitters::layer("light"), Some(&x.id), s);
+            }
+        }
+    }
+    let grilles = grilles(p, g, level);
+    for at in &grilles {
+        for s in grille(*at, HALF) {
+            d.push(GRILLE, None, s);
+        }
+    }
+    let mut taken = labels::taken(d, n);
+    for x in &lights {
+        taken.push(labels::Rect::round(place(x), SIGN * n));
+    }
+    let mut lines = walls;
+    for b in &beams {
+        let k = b.ring.len();
+        lines.extend((0..k).map(|i| (b.ring[i], b.ring[(i + 1) % k])));
+    }
+    for b in &beams {
+        let at = middle(b.ring);
+        let text = format!("{:+.0}", b.high);
+        let s = fitters::beside(at, &text, None, &mut taken, &lines, n);
+        d.push(BEAM, None, s);
+    }
+    legend(
+        p,
+        (!lights.is_empty(), !grilles.is_empty(), !beams.is_empty()),
+        n,
+        d,
+    );
+}
+
+fn grille(at: Point2, r: Mm) -> [Shape; 2] {
+    let c = |x: Mm, y: Mm| Point2::new(at.x + x * r, at.y + y * r);
+    let ring = vec![c(-1.0, -1.0), c(1.0, -1.0), c(1.0, 1.0), c(-1.0, 1.0)];
+    let across = Shape::Line(ring[0], ring[2]);
+    [Shape::Polygon(ring), across]
+}
+
+/// What the signs mean, in a row under the plan.
+fn legend(p: &Project, (lights, grilles, beams): (bool, bool, bool), n: f64, d: &mut Drawing) {
+    let (left, y) = crate::foot(d);
+    let (mut x, mut y) = (left, y - 5.0 * n);
+    let r = SIGN * n;
+    let mut rows: Vec<(&str, &'static str)> = Vec::new();
+    rows.extend(lights.then_some(("light", fitters::layer("light"))));
+    rows.extend(grilles.then_some(("grille of extract", GRILLE)));
+    rows.extend(beams.then_some(("beam in sight, its lower edge", BEAM)));
+    rows.push((
+        "heights over the floor, mm; drawn as if the floor were a mirror; a light without sizes is in the middle",
+        "",
+    ));
+    for (word, layer) in rows {
+        // the note has a line of its own
+        if layer.is_empty() && x > left {
+            (x, y) = (left, y - 4.0 * n);
+        }
+        let c = Point2::new(x + r, y);
+        let signs = match layer {
+            "" => Vec::new(),
+            GRILLE => grille(c, r).to_vec(),
+            BEAM => {
+                // long enough for its dashes
+                let left = x;
+                let on = |u: Mm, v: Mm| Point2::new(left + u * n, y + v * r);
+                x += 5.0 * n;
+                [0.5, -0.5]
+                    .map(|v| Shape::Line(on(0.0, v), on(7.0, v)))
+                    .to_vec()
+            }
+            _ => fitters::sign("light", c, r),
+        };
+        x += if signs.is_empty() { 0.0 } else { 3.2 * n };
+        for s in signs {
+            d.push(layer, None, s);
+        }
+        let word = say::word(&p.language, word);
+        let w = fitters::width(word) * svg::text_size(0.8 * TEXT, n) * n;
+        let c = Point2::new(x + w / 2.0, y);
+        d.push("A-ANNO", None, Shape::Text(c, 0.8 * TEXT, word.into()));
+        x += w + 6.0 * n;
+    }
+}
+
+/// The sheet in words, room by room.
+pub fn told(p: &Project, g: &Geometry, level: &str) -> Vec<String> {
+    let rooms = all(p, g, level);
+    let (beams, lights) = (beams(p, g, level, &rooms), lights(p, g, level));
+    let ends = grilles(p, g, level);
+    let line = |c: &Ceiling| {
+        let what = c.of.unwrap_or("slab");
+        let mut said = vec![match c.high {
+            Some(h) => format!("{what} at {h:.0}"),
+            None => format!("{what}, sloped"),
+        }];
+        for (at, wall) in [("", false), (" at a wall", true)] {
+            let own = lights.iter();
+            let own = own.filter(|x| x.room == c.room && x.out.is_some() == wall);
+            match own.map(|x| x.count).sum::<u32>() {
+                0 => {}
+                1 => said.push(format!("1 light{at}")),
+                n => said.push(format!("{n} lights{at}")),
+            }
+        }
+        if ends.iter().any(|q| inside(c.ring, *q)) {
+            said.push("a grille of extract".into());
+        }
+        let low = beams.iter().filter(|b| b.rooms.contains(&c.room));
+        let (count, low) = low.fold((0, Mm::MAX), |a, b| (a.0 + 1, a.1.min(b.high)));
+        match count {
+            0 => {}
+            1 => said.push(format!("a beam in sight at {low:.0}")),
+            k => said.push(format!("{k} beams in sight, the lowest at {low:.0}")),
+        }
+        (p.elements[c.room].name.clone(), said.join(", "))
+    };
+    // rooms that are alike are one line
+    let mut rows: Vec<(Vec<String>, String)> = Vec::new();
+    for (name, said) in rooms.iter().map(line) {
+        match rows.iter_mut().find(|r| r.1 == said) {
+            Some(r) => r.0.push(name),
+            None => rows.push((vec![name], said)),
+        }
+    }
+    if rows.is_empty() {
+        return Vec::new();
+    }
+    let mut out = vec![format!(
+        "{level} ceilings: {} rooms, heights over the floor in mm",
+        rooms.len()
+    )];
+    let (count, most) = (rows.len(), tell::MOST - 1);
+    let shown = if count > most { most - 1 } else { count };
+    let of = |r: &(Vec<String>, String)| format!("{}: {}", tell::some(&r.0), r.1);
+    out.extend(rows[..shown].iter().map(of));
+    if shown < count {
+        out.push(format!("and {} more kinds of rooms", count - shown));
+    }
+    out
+}

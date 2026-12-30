@@ -1,0 +1,136 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! The plan of ceilings: heights, edges, beams in sight, lights with their distances and grilles.
+
+use bimowl_core::model::{Point2, Project};
+use bimowl_core::resolve::{FsLoader, MemLoader, load_sources};
+use bimowl_draw::labels::text_box;
+use bimowl_draw::set::{View, draw};
+use bimowl_draw::{Drawing, Paper, Shape, ceilings, svg};
+
+const FLAT: &str = r#"building "Flat"
+grid x A B C at 0 5000 9000
+grid y 1 2 3 at 0 4000 6000
+level L00 at 0
+level L01 at 3000
+type wall W20 thickness 200 material masonry
+type slab S20 thickness 200 material concrete
+type beam B40 section 300x500 material concrete
+type door D90 size 900x2100
+rule room extract min 40 for bath
+shaft vent within C/3+(-600,-600) .. C/3+(-200,-200) levels L00..L01 for air
+finish living ceiling board drop 100
+finish kitchen ceiling board drop 300
+points living: light over table
+override L00..L01
+  slab S20 within A/1 .. C/3
+override L01
+  beam B40 from A/1+(2500,0) to A/2+(2500,0) as cross
+override L00
+  wall W20 loop A/1 C/1 C/3 A/3 as ring
+  wall W20 along 2 from A to C
+  door D90 on 2 between B and C as bath
+  space living within A/1 .. B/2 as living
+  space kitchen within B/1 .. C/2 as kitchen
+  space bath within A/2 .. C/3 as bath
+  furnish living: table on south from west 300 gap 600
+"#;
+
+fn words(d: &Drawing) -> Vec<&str> {
+    let all = d.prims.iter().filter_map(|x| match &x.shape {
+        Shape::Text(_, _, t) => Some(t.as_str()),
+        _ => None,
+    });
+    all.collect()
+}
+
+fn sheet(p: &Project, level: &str) -> Option<Drawing> {
+    let g = bimowl_geom::build(p);
+    draw(p, &g, &View::Ceilings(level), &Paper::default())
+}
+
+#[test]
+fn a_flat_from_below() {
+    let l = load_sources(
+        "m.bimowl",
+        &MemLoader([("m.bimowl".into(), FLAT.into())].into()),
+    );
+    let p = l.project.unwrap_or_else(|| panic!("{:?}", l.diags));
+    let g = bimowl_geom::build(&p);
+    assert_eq!(ceilings::levels(&p), ["L00"]);
+    let d = sheet(&p, "L00").expect("a sheet");
+    let said = words(&d);
+    // 3000 less the slab of 200 and the drop; the beam is 500 deep with its slab
+    for word in ["board +2700", "board +2500", "slab +2800", "+2500"] {
+        assert!(said.contains(&word), "{word}: {said:?}");
+    }
+    // the kitchen hangs lower than the living room, and no wall stands between them
+    let edges = d.prims.iter().filter(|x| x.layer == "A-CLNG");
+    let edges: Vec<&Shape> = edges.map(|x| &x.shape).collect();
+    let [Shape::Line(a, b)] = edges[..] else {
+        panic!("{edges:?}");
+    };
+    let (low, high) = (a.y.min(b.y), a.y.max(b.y));
+    assert_eq!((a.x, b.x), (5000.0, 5000.0));
+    assert!((50.0..=150.0).contains(&low) && (3850.0..=3950.0).contains(&high));
+    // the light over the table has its distances, that in the middle of the kitchen has none
+    let sizes = d.prims.iter().filter_map(|x| match &x.shape {
+        Shape::Dim(a, b, off, _) if *off == 0.0 => Some((b.x - a.x).abs() + (b.y - a.y).abs()),
+        _ => None,
+    });
+    let mut sizes: Vec<f64> = sizes.map(f64::round).collect();
+    sizes.sort_by(f64::total_cmp);
+    assert_eq!(sizes, [1050.0, 1100.0, 2750.0, 3800.0]);
+    let on = |layer: &str| d.prims.iter().filter(|x| x.layer == layer).count();
+    assert!(on("M-HVAC-EXHS") > 0 && on("A-FURN") == 0 && on("P-FIXT") == 0);
+    let told = ceilings::told(&p, &g, "L00");
+    assert_eq!(
+        told[1..],
+        [
+            "living: board at 2700, 1 light, a beam in sight at 2500",
+            "kitchen: board at 2500, 1 light",
+            "bath: slab at 2800, 1 light, a grille of extract",
+        ]
+    );
+}
+
+/// No word lies on another one or on a light, in every language.
+#[test]
+fn words_keep_clear() {
+    let root = env!("CARGO_MANIFEST_DIR");
+    for model in ["villa/main.bimowl", "office/main.bimowl"] {
+        let file = format!("{root}/../../examples/{model}");
+        let mut p = load_sources(&file, &FsLoader).project.expect("resolves");
+        for language in ["", "tr", "de"] {
+            p.language = language.into();
+            for level in ["L00", "L01"] {
+                let d = sheet(&p, level).expect("a sheet");
+                let n = svg::scale(&d);
+                let all = d.prims.iter().filter_map(|x| match &x.shape {
+                    Shape::Text(c, h, t) => Some((t, text_box(*c, *h, t, n))),
+                    _ => None,
+                });
+                let all: Vec<_> = all.collect();
+                for (i, a) in all.iter().enumerate() {
+                    for b in &all[i + 1..] {
+                        assert!(!a.1.meets(&b.1), "{model} {level}: {} on {}", a.0, b.0);
+                    }
+                }
+                let lights = d.prims.iter().filter(|x| x.layer == "E-LITE");
+                let lights = lights.filter_map(|x| match &x.shape {
+                    Shape::Circle(c, _) => Some(*c),
+                    _ => None,
+                });
+                let lights: Vec<Point2> = lights.collect();
+                assert!(!lights.is_empty());
+                for (t, b) in &all {
+                    let on = |q: &&Point2| q.x > b.0 && q.x < b.2 && q.y > b.1 && q.y < b.3;
+                    assert!(
+                        !lights.iter().any(|q| on(&q)),
+                        "{model} {level}: {t} on a light"
+                    );
+                }
+            }
+        }
+    }
+}
