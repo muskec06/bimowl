@@ -8,9 +8,9 @@ On `house-ceilings` both ended clean for the first time, Opus after 97 calls, So
 ## Completed steps (since the interim report)
 | Step | Commit | One sentence |
 | --- | --- | --- |
-| 04a a list of lamps | HASH60 | shapes of lamps on the plan of ceilings, `light --lamps`, kind `lamp` in the takeoff |
-| 04b lamps one sees | HASH61 | bodies with a face that shines in 3D; a picture by night lit by the lamps of the model |
-| 05 phase end | HASH62 | task `house-light`, four live runs, `forms light`, no lamp of a row in the void of a stair, plan of phase 32 |
+| 04a a list of lamps | 92a9fea | shapes of lamps on the plan of ceilings, `light --lamps`, kind `lamp` in the takeoff |
+| 04b lamps one sees | 7bf05dc | bodies with a face that shines in 3D; a picture by night lit by the lamps of the model |
+| 05 phase end | 3b2a2fa | task `house-light`, four live runs, `forms light`, no lamp of a row in the void of a stair, plan of phase 32 |
 
 ## Acceptance (docs/PROJECT.md §7)
 | Criterion | State |

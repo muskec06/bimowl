@@ -24,7 +24,7 @@
 - Next step will use: `PointItem::Ceiling` (one place), `Around::middle_of` in bimowl-points, `Room::lacks` in bimowl-light
 - Open: `works` does not see that only the type of a lamp changes; no price for lamps (04); no pack has a number for `rule room light`
 
-### phase-31/03-lamps-in-rows — done (HASH59)
+### phase-31/03-lamps-in-rows — done (1325e0f)
 - What exists: `points living: SPOT x6`, `light for 300 lux` (`PointItem::Rows`, `Rows::{Count, Lux}`): crates/bimowl-points/src/rows.rs (`grid`, `Around::rows`), in the field inside a border, round the other lamps (W0575 where they meet); the light sum moved to `bimowl_points::bright` (`Shape`)
 - W0604 now says the line that is enough; plan of ceilings with one chain across and one along; from IFC back as rows of so many (`in_rows` in bimowl-ifcin/src/fitted.rs)
 - Run: `cargo test -p bimowl-points rows`, `cargo test -p bimowl-draw --test ceilings rows`
@@ -39,7 +39,7 @@
 | [01-what-the-runs-met](../steps/phase-31/01-what-the-runs-met.md) | done | 506f8e2 |
 | [02a-how-bright](../steps/phase-31/02a-how-bright.md) | done | 55357a8 |
 | [02b-lamps-that-say-it](../steps/phase-31/02b-lamps-that-say-it.md) | done | bea0b03 |
-| [03-lamps-in-rows](../steps/phase-31/03-lamps-in-rows.md) | done | HASH59 |
-| [04a-a-list-of-lamps](../steps/phase-31/04a-a-list-of-lamps.md) | done | HASH60 |
-| [04b-lamps-one-sees](../steps/phase-31/04b-lamps-one-sees.md) | done | HASH61 |
-| [05-phase-end](../steps/phase-31/05-phase-end.md) | done | HASH62 |
+| [03-lamps-in-rows](../steps/phase-31/03-lamps-in-rows.md) | done | 1325e0f |
+| [04a-a-list-of-lamps](../steps/phase-31/04a-a-list-of-lamps.md) | done | 92a9fea |
+| [04b-lamps-one-sees](../steps/phase-31/04b-lamps-one-sees.md) | done | 7bf05dc |
+| [05-phase-end](../steps/phase-31/05-phase-end.md) | done | 3b2a2fa |

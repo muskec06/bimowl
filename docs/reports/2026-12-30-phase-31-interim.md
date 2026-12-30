@@ -12,7 +12,7 @@ The most useful finding: our own guess of one light a room (1500 lm) makes the l
 | 01 what the runs met | 506f8e2 | `furnish --pipes` looks for bathrooms whose waste reaches a shaft |
 | 02a how bright | 55357a8 | crate `bimowl-light`: mean lux on the table by light from surface to surface |
 | 02b lamps that say it | bea0b03 | `type lamp` with lumens and watts, in the takeoff, in IFC and back; W0604 |
-| 03 lamps in rows | HASH59 | `SPOT x6`, `SPOT for 300 lux`, round the other lamps, with sizes on the plan |
+| 03 lamps in rows | 1325e0f | `SPOT x6`, `SPOT for 300 lux`, round the other lamps, with sizes on the plan |
 
 ## Metrics
 | Metric | Value | Previous | Target |

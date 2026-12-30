@@ -58,20 +58,20 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-31/05-phase-end — done (HASH62)
+### phase-31/05-phase-end — done (3b2a2fa)
 - What exists: task `house-light` with four live runs (two of them of `house-ceilings`); `forms light`; `WASH over basin` is the light the basin has, `SPOT` alone hangs in the middle, `no light` that takes nothing says so (W0575); rows keep off a hole of the slab above (`Around::open` in crates/bimowl-points/src/rows.rs)
 - Next step will use: W0592 and its hints (crates/bimowl-lint, bimowl-ceilings `drops`), `furnish --pipes`, docs/FORMS.md
 - Run: `python3 scripts/eval.py house-light`, `cargo test -p bimowl-points`
 - Decision: D-256, D-257
 - Open: whether the fixes save calls is not measured; the default lamp of a hall may still hang in the void of its stair
 
-### phase-31/04b-lamps-one-sees — done (HASH61)
+### phase-31/04b-lamps-one-sees — done (7bf05dc)
 - What exists: `bimowl_glb::{lamps, is_piece}` (crates/bimowl-glb/src/lamps.rs: spot, ring, panel, line, pendant, box at a wall; look `light` shines), in GLB, viewer, shots; `own` in bimowl-render/src/lamps.rs and `shine` in render.py: a room with typed lamps is lit by just those, by their lumens
 - Run: `bimowl render examples/villa --shot lounge`, `cargo test -p bimowl-glb lamp`, `cargo test -p bimowl-render`
 - Next step will use: all of phase 31 in live runs (05): `type lamp`, `SPOT x6`, `light for 300 lux`, `rule room light`, `light --lamps`
 - Open: no example office by night (the office has no furniture); a light without a type has no body in 3D; from outside lamps are small squares as before
 
-### phase-31/04a-a-list-of-lamps — done (HASH60)
+### phase-31/04a-a-list-of-lamps — done (92a9fea)
 - What exists: `type lamp HALO lumens 2000 watts 18 shape ring size 600` (`LAMPS`, `Lamp::{shape, size}`), `Kind::Lamp` rows in the takeoff (crates/bimowl-qto/src/lib.rs `lamps`), `bimowl_light::list`, `bimowl light --lamps [--json]`
 - Plan of ceilings: `seen` (signs in their size) and a legend of types with counts; `bimowl_points::way(ring)` is how a long lamp lies; the villa has SPOT, DROP, light and cove
 - Run: `bimowl light examples/villa --lamps`, `bimowl draw examples/villa --level L00 --ceilings -o c.png`
