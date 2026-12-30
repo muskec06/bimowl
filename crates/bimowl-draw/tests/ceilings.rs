@@ -230,3 +230,19 @@ fn words_keep_clear() {
         }
     }
 }
+
+/// Rows of lamps have one chain of sizes across and one along, from wall to wall.
+#[test]
+fn rows_with_sizes() {
+    let src = FLAT.replace("light over table", "light x4");
+    let l = load_sources("m.bimowl", &MemLoader([("m.bimowl".into(), src)].into()));
+    let d = sheet(&l.project.expect("reads"), "L00").expect("a sheet");
+    let long = d.prims.iter().filter_map(|x| match &x.shape {
+        Shape::Dim(a, b, _, _) => Some((b.x - a.x + b.y - a.y).abs().round() as i64),
+        _ => None,
+    });
+    let long: Vec<i64> = long.collect();
+    // 4900 to the edge of the kitchen and 3800 between the walls, two by two
+    let many = |mm: i64| long.iter().filter(|x| **x == mm).count();
+    assert_eq!([1225, 2450, 950, 1900].map(many), [2, 1, 2, 1], "{long:?}");
+}

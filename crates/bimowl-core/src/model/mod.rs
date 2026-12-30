@@ -21,7 +21,7 @@ mod style;
 mod types;
 mod words;
 pub use pack::{PACKS, Pack};
-pub use points::{POINTS, PointItem, Points};
+pub use points::{POINTS, PointItem, Points, Rows};
 pub(crate) use project::storeys;
 pub use project::{
     AIR_RULES, Board, Climb, Demand, HEAT_PARTS, HeatRule, HomeLine, LANGUAGES, Load, Office,

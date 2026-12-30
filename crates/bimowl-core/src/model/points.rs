@@ -41,6 +41,12 @@ pub enum PointItem {
         over: Option<String>,
         name: Option<String>,
     },
+    /// `SPOT x6`, `SPOT for 300 lux`: even rows under the ceiling, half a step from the walls.
+    Rows {
+        lamp: Option<String>,
+        many: Rows,
+        name: Option<String>,
+    },
     /// `water of basin height 600`, `SPOT of basin`
     Change {
         sort: &'static str,
@@ -55,12 +61,21 @@ pub enum PointItem {
     },
 }
 
+/// How many lamps hang in rows.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Rows {
+    Count(u32),
+    /// As many as make the room so bright, with its other lamps.
+    Lux(f64),
+}
+
 impl PointItem {
     /// The type of lamp it names.
     pub fn lamp(&self) -> Option<&str> {
         match self {
             PointItem::On { lamp, .. }
             | PointItem::Ceiling { lamp, .. }
+            | PointItem::Rows { lamp, .. }
             | PointItem::Change { lamp, .. } => lamp.as_deref(),
             PointItem::No { .. } => None,
         }
@@ -69,7 +84,7 @@ impl PointItem {
     /// The piece it goes by, as the line calls it.
     pub fn of(&self) -> Option<&str> {
         match self {
-            PointItem::On { .. } => None,
+            PointItem::On { .. } | PointItem::Rows { .. } => None,
             PointItem::Ceiling { over: of, .. } | PointItem::No { of, .. } => of.as_deref(),
             PointItem::Change { of, .. } => Some(of),
         }
@@ -113,6 +128,14 @@ impl std::fmt::Display for PointItem {
                 match over {
                     Some(x) => write!(f, "{sort} over {x}")?,
                     None => write!(f, "{sort} centre")?,
+                }
+                named(f, name)
+            }
+            PointItem::Rows { many, name, .. } => {
+                let sort = word("light");
+                match many {
+                    Rows::Count(n) => write!(f, "{sort} x{n}")?,
+                    Rows::Lux(v) => write!(f, "{sort} for {v} lux")?,
                 }
                 named(f, name)
             }

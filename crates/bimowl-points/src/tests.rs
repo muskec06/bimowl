@@ -161,3 +161,74 @@ fn errors_name_what_is_there() {
     assert_eq!(codes("points bath: water centre"), ["E0011"]);
     assert_eq!(codes("points bath: socket x9 on north"), ["E0011"]);
 }
+
+/// Where the lights of a room without furniture hang, in mm from its south-west corner.
+fn hung(finish: &str, line: &str) -> Vec<(i64, i64)> {
+    let src = format!(
+        "building \"R\"
+grid x A B at 0 8200
+grid y 1 2 at 0 5200
+level L00 at 0
+level RF at 3000
+type wall W20 thickness 200 material masonry
+type slab S20 thickness 200 material concrete
+type lamp SPOT lumens 600 watts 7
+{finish}
+override L00
+  slab S20 within A/1 .. B/2
+  wall W20 along 1, 2
+  wall W20 along A, B
+  space hall within A/1 .. B/2 as hall
+points hall: {line}
+override RF
+  slab S20 within A/1 .. B/2
+"
+    );
+    let l = bimowl_core::resolve::load_sources(
+        "m.bimowl",
+        &bimowl_core::resolve::MemLoader([("m.bimowl".into(), src)].into()),
+    );
+    let p = l.project.unwrap_or_else(|| panic!("{:?}", l.diags));
+    let g = bimowl_geom::build(&p);
+    assert!(crate::warnings(&p, &g).is_empty());
+    let all = crate::points(&p, &g).points.into_iter();
+    let all = all.filter(|x| x.sort == "light" && x.out.is_none() && !x.id.ends_with(".cove"));
+    all.map(|x| {
+        (
+            (x.at.x - 100.0).round() as i64,
+            (x.at.y - 100.0).round() as i64,
+        )
+    })
+    .collect()
+}
+
+#[test]
+fn rows_of_lamps() {
+    // 8000 x 5000 between the walls: three by two, half a step of 2667 and of 2500 from them
+    let six = [
+        (1333, 1250),
+        (4000, 1250),
+        (6667, 1250),
+        (1333, 3750),
+        (4000, 3750),
+        (6667, 3750),
+    ];
+    assert_eq!(hung("", "SPOT x6"), six);
+    // by hand: 40 m2, 2050 over the table, so that 0.7502 of the light comes there; 100 lux take 6665 lm
+    // or 12 of 600; four by three
+    let many = hung("", "SPOT for 100 lux");
+    assert_eq!(
+        (many.len(), many[0], many[11]),
+        (12, (1000, 833), (7000, 4167))
+    );
+    // what hangs there already counts: with a light of 1500 lm nine are missing; three by three would meet
+    // it in the middle, ten do not
+    assert_eq!(hung("", "SPOT for 100 lux, light centre").len(), 1 + 10);
+    // inside a border of 500, the trough of its light beside it
+    let in_field = hung(
+        "finish hall ceiling board drop 60 border 500 drop 240 cove",
+        "SPOT x6",
+    );
+    assert_eq!(in_field.len(), 6);
+    assert!(in_field[0].0 > 1500 && in_field[0].1 > 1375, "{in_field:?}");
+}

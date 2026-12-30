@@ -614,6 +614,9 @@ type lamp light lumens 1200 watts 10            # every light that names no type
 type lamp SPOT lumens 600 watts 7
 type lamp cove lumens 1000 watts 11             # each metre of a lit border (`finish … cove`); it lights the ceiling
 points bath: SPOT x2 on north height 2400, SPOT centre, SPOT of basin            # a type in place of `light`; `of`: that of a piece, where it is
+points living: SPOT x6                          # rows under the ceiling, half a step from the walls, inside a border; they go
+                                                # round the other lamps of the room (W0575 where they cannot)
+points office: PANEL for 500 lux                # as many as make it so bright with the other lamps, a few more where that makes even rows
 rule room light min 100 for living              # lux; W0604 where the lamps of a room make less
 ```
 They are counted by `qto --by point` and come back from an IFC of ours (`Bimowl_Lamp`: flux and power of each light).

@@ -8,7 +8,7 @@ use crate::import::Notes;
 use crate::solid::Solids;
 use crate::step::{Entity, StepFile, Value};
 use bimowl_core::model::{
-    COVE, ElementData, LIGHT, Lamp, Look, Mm, POINTS, Point2, PointItem, Points, Project,
+    COVE, ElementData, LIGHT, Lamp, Look, Mm, POINTS, Point2, PointItem, Points, Project, Rows,
 };
 use bimowl_geom::furniture::{clear, frames, wall};
 use bimowl_geom::{Geometry, Profile};
@@ -158,6 +158,71 @@ fn placed(p: &Project, g: &Geometry, room: usize, b: &Fitted, floor: Mm) -> Opti
     })
 }
 
+fn line(rooms: Vec<usize>, items: Vec<PointItem>) -> Points {
+    Points {
+        rooms,
+        items,
+        at: (String::new(), 0, 0),
+    }
+}
+
+/// Lamps of one type that hang in rows, where rows of just so many lead to all of them.
+fn in_rows(p: &mut Project, g: &Geometry, rooms: &mut [Room], set: &dyn Fn(&mut Project, &[Room])) {
+    for k in 0..rooms.len() {
+        let r = &rooms[k];
+        let mut others = Vec::new();
+        let mut kinds: Vec<(Option<String>, Option<String>, Vec<&Fitted>)> = Vec::new();
+        let hang = |b: &&&Fitted| b.sort == "light" && b.count == 1 && b.z.1 - r.floor > 1000.0;
+        for b in r.boxes.iter().filter(hang) {
+            // on no wall and over no piece; rows go round the others
+            let name = match placed(p, g, r.at, b, r.floor) {
+                Some(PointItem::Ceiling {
+                    over: None, name, ..
+                }) => name,
+                Some(x @ PointItem::Ceiling { .. }) => {
+                    others.push(x);
+                    continue;
+                }
+                _ => continue,
+            };
+            match kinds.iter_mut().find(|x| x.0 == b.lamp && x.1 == name) {
+                Some(x) => x.2.push(b),
+                None => kinds.push((b.lamp.clone(), name, vec![b])),
+            }
+        }
+        kinds.retain(|x| x.1.as_deref() != Some("cove"));
+        for (_, _, all) in kinds.iter().filter(|x| x.2.len() == 1) {
+            others.extend(placed(p, g, r.at, all[0], r.floor));
+        }
+        kinds.retain(|x| x.2.len() > 1);
+        if kinds.is_empty() {
+            continue;
+        }
+        let (at, floor) = (r.at, r.floor);
+        let mut found = others;
+        for (lamp, name, all) in kinds {
+            let many = Rows::Count(all.len() as u32);
+            let item = PointItem::Rows { lamp, many, name };
+            let mut one = p.points.clone();
+            one.truncate(1);
+            let all_of = [&found[..], &[item.clone()]].concat();
+            one.push(line(vec![at], all_of));
+            let before = std::mem::replace(&mut p.points, one);
+            let now = points(p, g).points;
+            p.points = before;
+            let here = |b: &&Fitted| {
+                let mut of = now.iter().filter(|x| x.room == at);
+                of.any(|x| same(x, b, floor, true) && x.lamp == b.lamp)
+            };
+            if all.iter().all(here) {
+                found.push(item);
+            }
+        }
+        rooms[k].items.extend(found);
+    }
+    set(p, rooms);
+}
+
 /// A room with its boxes and the line that is found for it.
 struct Room<'a> {
     at: usize,
@@ -177,11 +242,6 @@ pub(crate) fn lines(
     if all.is_empty() {
         return;
     }
-    let line = |rooms: Vec<usize>, items| Points {
-        rooms,
-        items,
-        at: (String::new(), 0, 0),
-    };
     // one for no room: there are lines, whatever they say
     p.points.push(line(Vec::new(), Vec::new()));
     let own = points(p, g).points;
@@ -257,6 +317,7 @@ pub(crate) fn lines(
         let some = some.map(|r| line(vec![r.at], r.items.clone()));
         p.points.extend(some);
     };
+    in_rows(p, g, &mut rooms, &set);
     // a line that names a sort takes the place of the room's own: look again after each round
     let mut lost: Vec<u64> = Vec::new();
     for _ in 0..4 {

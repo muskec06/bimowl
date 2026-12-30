@@ -339,7 +339,10 @@ pub(crate) fn draw(p: &Project, g: &Geometry, level: &str, n: f64, d: &mut Drawi
             .iter()
             .filter(|x| x.room == r.room && x.out.is_none() && !in_cove(x));
         let own: Vec<&Point> = own.collect();
-        sizes(&own, r.ring, &walls, d);
+        // between the walls, also where a door is in one
+        let clear = bimowl_geom::furniture::clear(p, &g.items, &g.items[r.room]);
+        let ring = if clear.len() > 2 { &clear } else { r.ring };
+        sizes(&own, ring, &walls, d);
     }
     labels::settle_dims(d, n);
     // one at a wall stands before it

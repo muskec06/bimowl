@@ -4,6 +4,7 @@
 //! handbooks, rounded; none is a rule of any place (D-202).
 
 use crate::{Around, HALF, JAMB, NEAR, Place, REACH, Stands, asked, dot, go, nearest, sub};
+use bimowl_core::math::Exact;
 use bimowl_core::model::drain::clip;
 use bimowl_core::model::{ElementData, Mm, Point2, Points};
 use bimowl_geom::furniture::Frame;
@@ -213,6 +214,40 @@ impl Around<'_> {
         }
     }
 
+    /// Finds where rows of lamps hang and how long the light in a border is.
+    pub(crate) fn field(&mut self, g: &Geometry) {
+        self.field.clone_from(&self.ring);
+        let part = g.items[self.room].parts.first();
+        let Some(edge) = part.and_then(bimowl_geom::layers::border) else {
+            return;
+        };
+        if let Some((back, _)) = &edge.trough {
+            let each = edge.pieces(back).into_iter();
+            let each = each.map(|(a, b)| sub(b, a)).map(|v| v.x.hypotenuse(v.y));
+            self.line = each.sum::<Mm>() / 1000.0;
+        }
+        let outer = part.and_then(|x| x.solids.first()).map(|s| &s.profile);
+        let Some(Profile::Polygon { outer, .. }) = outer else {
+            return;
+        };
+        match (&edge.line[..], edge.closed) {
+            (_, true) => self.field.clone_from(outer),
+            ([a, b], _) => {
+                let along = sub(*b, *a);
+                let side = |q: Point2| {
+                    let v = sub(q, *a);
+                    along.x * v.y - along.y * v.x
+                };
+                let up: f64 = outer.iter().map(|q| side(*q)).sum();
+                self.field = clip(&self.ring, |q| side(q) * up.signum());
+            }
+            _ => {}
+        }
+        if self.field.len() < 3 {
+            self.field.clone_from(&self.ring);
+        }
+    }
+
     /// A light in the middle where no pendant hangs, a switch and a socket beside the door.
     pub(crate) fn own_room<'a>(
         &mut self,
@@ -224,22 +259,9 @@ impl Around<'_> {
         let edge = room.parts.first().and_then(bimowl_geom::layers::border);
         if !hung && !asked(lines.clone(), "light") {
             // beside a strip along one wall in the middle of what hangs higher
-            let field = edge.as_ref().filter(|e| !e.closed);
-            let field = field.and_then(|_| Some(&room.parts[0].solids.first()?.profile));
-            let high = match (field, edge.as_ref().map(|e| &e.line[..])) {
-                (Some(Profile::Polygon { outer, .. }), Some([a, b])) => {
-                    let along = sub(*b, *a);
-                    let side = |q: Point2| {
-                        let v = sub(q, *a);
-                        along.x * v.y - along.y * v.x
-                    };
-                    let up: f64 = outer.iter().map(|q| side(*q)).sum();
-                    clip(&self.ring, |q| side(q) * up.signum())
-                }
-                _ => Vec::new(),
-            };
-            let at = match high.len() > 2 {
-                true => self.middle_of(&high),
+            let strip = edge.as_ref().is_some_and(|e| !e.closed);
+            let at = match strip && self.field.len() > 2 {
+                true => self.middle_of(&self.field),
                 false => self.middle(),
             };
             self.push("light", "light", None, 1, (at, self.height, None));

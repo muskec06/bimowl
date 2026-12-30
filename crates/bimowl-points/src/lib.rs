@@ -8,7 +8,9 @@
 //! - W0575 a point of a `points` line without a place: no wall there, or a door or window in it
 //! - W0576 a socket or switch of a `points` line within reach of a bath or shower, a fixed connection over one
 
+pub mod bright;
 mod own;
+mod rows;
 
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::math::Exact;
@@ -124,6 +126,10 @@ struct Around<'a> {
     ring: Vec<Point2>,
     floor: Mm,
     height: Mm,
+    /// Where rows of lamps hang: the outline, inside a border what hangs higher.
+    field: Vec<Point2>,
+    /// Metres of light in a border.
+    line: f64,
     walls: Vec<&'a Item>,
     pieces: Vec<Stands<'a>>,
     points: Vec<Point>,
@@ -184,18 +190,24 @@ pub fn points(p: &Project, g: &Geometry) -> Found {
                 .filter_map(|(k, _)| g.items.get(k))
                 .collect(),
             pieces: pieces.collect(),
+            field: Vec::new(),
+            line: 0.0,
             ring,
             points: Vec::new(),
         };
+        a.field(g);
         if !OPEN.contains(&s.usage.as_str()) {
             a.own_pieces();
             a.own_room(g, lines.clone().map(|x| x.1));
         }
-        for (k, line) in lines {
-            for (j, x) in line.items.iter().enumerate() {
-                if let Err((code, msg, hint)) = a.apply(x) {
-                    out.faults.push((k, j, code, msg, hint));
-                }
+        // rows go round the other lamps, whatever comes first in the line
+        let all = lines.flat_map(|(k, l)| l.items.iter().enumerate().map(move |(j, x)| (k, j, x)));
+        let all: Vec<_> = all.collect();
+        let rows = |x: &&(usize, usize, &PointItem)| matches!(x.2, PointItem::Rows { .. });
+        let last = all.iter().filter(rows);
+        for (k, j, x) in all.iter().filter(|x| !rows(x)).chain(last) {
+            if let Err((code, msg, hint)) = a.apply(x) {
+                out.faults.push((*k, *j, code, msg, hint));
             }
         }
         out.points.append(&mut a.points);
@@ -347,6 +359,9 @@ impl Around<'_> {
                     let hint = format!("add one where it is: {word} on north height {z}");
                     return Err(("W0575", msg, hint));
                 }
+            }
+            PointItem::Rows { many, name, .. } => {
+                return self.rows(*many, name.as_deref().unwrap_or("light"), x);
             }
             PointItem::Ceiling {
                 sort, over, name, ..
@@ -531,6 +546,7 @@ fn asked<'a>(mut lines: impl Iterator<Item = &'a Points>, sort: &str) -> bool {
     lines.any(|l| {
         l.items.iter().any(|x| match x {
             PointItem::On { sort: s, .. } | PointItem::Ceiling { sort: s, .. } => *s == sort,
+            PointItem::Rows { .. } => sort == "light",
             _ => false,
         })
     })

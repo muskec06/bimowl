@@ -861,7 +861,12 @@ override RF
         )
         .replace("light centre,", "SPOT x2 on west from south 2000 height 2000 as pair, light centre,");
     let higher = lamps.replace("SPOT of basin", "SPOT of basin height 2100");
-    for src in [src, &lamps, &higher] {
+    // rows, one beside the light over the table; a guess by lux comes back as the count it gave
+    let rows = lamps.replace("light centre,", "RING for 400 lux,").replace(
+        "light on west from south 900,",
+        "SPOT x6 as row, light on west from south 900,",
+    );
+    for src in [src, &lamps, &higher, &rows] {
         found_again(src);
     }
 }

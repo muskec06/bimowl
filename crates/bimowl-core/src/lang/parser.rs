@@ -1039,7 +1039,7 @@ fn sheets(c: &mut Cursor) -> R<StmtKind> {
     })
 }
 
-const POINTS_OF: &str = "e.g. points bath: socket on east from south 300 height 1100, water of basin height 600, no light";
+const POINTS_OF: &str = "e.g. points bath: socket on east from south 300 height 1100, water of basin height 600, no light, light x6 (rows), light for 300 lux";
 
 /// `points bath: socket x2 on east from south 300 height 1100, light over table, no socket of basin`
 fn points(c: &mut Cursor) -> R<StmtKind> {
@@ -1062,7 +1062,9 @@ fn points(c: &mut Cursor) -> R<StmtKind> {
 }
 
 fn point(c: &mut Cursor) -> R<crate::model::PointItem> {
-    use crate::model::{POINTS, PointItem};
+    use crate::model::{POINTS, PointItem, Rows};
+    /// Lamps in the rows of one room.
+    const MOST: u32 = 200;
     let no = c.eat_word("no");
     let (w, span) = c
         .ident("a point such as socket")
@@ -1094,6 +1096,33 @@ fn point(c: &mut Cursor) -> R<crate::model::PointItem> {
     };
     c.pos += usize::from(count.is_some());
     let on = c.eat_word("on");
+    let next = c.peek_at(0).cloned();
+    let lux = matches!(&next, Some(Tok::Ident(w)) if w == "for");
+    let ends = match next {
+        None | Some(Tok::Comma) => true,
+        Some(Tok::Ident(w)) => w == "as",
+        _ => false,
+    };
+    if sort == "light" && !on && ((count.is_none() && lux) || (count.is_some() && ends)) {
+        let many = match count {
+            Some(n) if (1..=MOST).contains(&n) => Rows::Count(n),
+            Some(n) => {
+                let msg = format!("x{n} are no rows");
+                let hint = format!("one to {MOST} lamps: light x6, or light for 300 lux");
+                return Err(err(at, "E0011", msg).hint(hint));
+            }
+            None => {
+                c.word("for")?;
+                let v = between(c, "light for", 1.0, 20_000.0)?;
+                if !c.eat_word("lx") {
+                    c.word("lux").map_err(|e| e.hint("light for 300 lux"))?;
+                }
+                Rows::Lux(v)
+            }
+        };
+        let name = named(c)?;
+        return Ok(PointItem::Rows { lamp, many, name });
+    }
     let count = count.unwrap_or(1);
     if !(1..=6).contains(&count) || (count > 1 && !on) {
         let msg = format!("x{count} does not go with this point");

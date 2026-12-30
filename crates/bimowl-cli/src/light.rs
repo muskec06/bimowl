@@ -32,7 +32,7 @@ fn line(p: &Project, r: &Room, wanted: Option<f64>) -> String {
         _ => " and a lit border (not counted, `type lamp cove` says what a metre gives)".into(),
     };
     let watts = r.watts.map_or(String::new(), |w| {
-        format!(", {w:.0} W ({:.1} per m2)", w / r.area)
+        format!(", {w:.0} W ({:.1} per m2)", w / r.shape.area)
     });
     let takes = wanted.map_or(String::new(), |lux| {
         let more = r.lacks(lux);
@@ -45,8 +45,8 @@ fn line(p: &Project, r: &Room, wanted: Option<f64>) -> String {
         "{} ({}, {:.1} m2, {:.0} high): {lights}{lit}, {:.0} lm{watts}, {:.0} lx{takes}",
         p.elements[r.room].name,
         usage(p, r),
-        r.area,
-        r.over + TABLE,
+        r.shape.area,
+        r.shape.over + TABLE,
         r.lumens + r.up,
         r.lux()
     )
@@ -54,14 +54,14 @@ fn line(p: &Project, r: &Room, wanted: Option<f64>) -> String {
 
 fn json(p: &Project, rooms: &[Room]) -> String {
     let one = |r: &Room| {
-        let [c, w, f] = r.back;
+        let [c, w, f] = r.shape.back;
         format!(
             "{{\"room\":\"{}\",\"area\":{:.3},\"over\":{:.0},\"back\":[{c:.3},{w:.3},{f:.3}],\"used\":[{:.4},{:.4}],\"lights\":{},\"line\":{:.3},\"lumens\":[{:.0},{:.0}],\"watts\":{},\"lux\":{:.1}}}",
             p.elements[r.room].id(),
-            r.area,
-            r.over,
-            r.used,
-            r.used_up,
+            r.shape.area,
+            r.shape.over,
+            r.shape.used,
+            r.shape.used_up,
             r.lights,
             r.line,
             r.lumens,

@@ -76,21 +76,21 @@ fn an_office_and_a_living_room() {
     let all = read("");
     assert_eq!(all.len(), 2);
     let r = &all[0];
-    assert!((r.area - 30.0).abs() < 1e-9, "{}", r.area);
-    assert_eq!((r.over, r.lights, r.lumens), (2050.0, 1, 1500.0));
+    assert!((r.shape.area - 30.0).abs() < 1e-9, "{}", r.shape.area);
+    assert_eq!((r.shape.over, r.lights, r.lumens), (2050.0, 1, 1500.0));
     // worked out apart from this: the formula for two rectangles, 0.5093, and three equations
-    assert!((r.used - 0.70274).abs() < 0.0005, "{}", r.used);
+    assert!((r.shape.used - 0.70274).abs() < 0.0005, "{}", r.shape.used);
     assert!((r.lux() - 28.11).abs() < 0.02, "{}", r.lux());
     // twice as bright takes as much again
     assert!((r.lacks(2.0 * r.lux()) - 1500.0).abs() < 1e-6);
     assert_eq!((r.lacks(10.0), r.plain, r.watts), (0.0, 1, None));
     // a ceiling that hangs lower and dark walls
     let low = read("finish office walls concrete ceiling board drop 300");
-    assert_eq!(low[0].over, 1750.0);
+    assert_eq!(low[0].shape.over, 1750.0);
     assert!(
-        low[0].back[0] > 0.8 && low[0].back[1] < 0.5,
+        low[0].shape.back[0] > 0.8 && low[0].shape.back[1] < 0.5,
         "{:?}",
-        low[0].back
+        low[0].shape.back
     );
 }
 
@@ -122,9 +122,9 @@ fn a_lit_border_lights_the_ceiling() {
     assert!((r.up - 1000.0 * r.line).abs() < 1e-6);
     // the ceiling gives it back as if it were a lamp of so much less
     assert!(
-        (r.used_up - r.back[0] * r.used).abs() < 1e-9,
+        (r.shape.used_up - r.shape.back[0] * r.shape.used).abs() < 1e-9,
         "{}",
-        r.used_up
+        r.shape.used_up
     );
     assert!(r.lux() > none[0].lux() + 100.0);
 }
@@ -145,6 +145,11 @@ fn a_rule_for_light() {
         "{dark:?}"
     );
     assert!(dark[0].contains("3836 lm more"), "{dark:?}");
+    // what the hint says is enough
+    assert!(dark[0].contains("light for 100 lux"), "{dark:?}");
+    assert!(
+        told("rule room light min 100 for office\npoints office: light for 100 lux").is_empty()
+    );
     let none = told("rule room light min 100\npoints living: no light");
     assert_eq!(none.len(), 2);
     assert!(none[1].contains("0 lx bright") && none[1].contains("light centre"));
