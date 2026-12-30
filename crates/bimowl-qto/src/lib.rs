@@ -604,7 +604,7 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
                 q
             }
             ElementData::Drain(x) if matches!(x.part, DrainPart::Outlet | DrainPart::Overflow) => {
-                vec![(Count, 1.0)]
+                vec![(Measure::Count, 1.0)]
             }
             ElementData::Drain(x) => {
                 let run = match x.part {
@@ -625,7 +625,7 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
                 };
                 vec![(Count, 1.0), (Length, run * M)]
             }
-            ElementData::Piece(_) | ElementData::Lift(_) => vec![(Count, 1.0)],
+            ElementData::Piece(_) | ElementData::Lift(_) => vec![(Measure::Count, 1.0)],
             ElementData::Footing(x) => {
                 let area: f64 = it.soles().map(|s| s.profile.area()).sum();
                 let mut q = vec![
@@ -652,7 +652,7 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
                 ]
             }
             ElementData::Stair(s) => {
-                let mut q = vec![(Count, 1.0)];
+                let mut q = vec![(Measure::Count, 1.0)];
                 match p.climb(&e.level, s).filter(|_| s.back.is_some()) {
                     Some(c) => q.extend([(Risers, c.risers as f64), (Length, c.length() * M)]),
                     None => {
@@ -812,7 +812,7 @@ fn lamps(p: &Project, g: &Geometry) -> Vec<Row> {
                 type_name: name.to_string(),
                 level: level.clone(),
                 material: String::new(),
-                q: Vec::new(),
+                q: vec![(Measure::Count, 1.0)],
                 within: None,
                 down: false,
             });

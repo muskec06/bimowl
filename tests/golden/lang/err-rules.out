@@ -1,16 +1,22 @@
 1:1 rule beam span/depth max 14 min 5 for B50, B60
 2:1 rule slab span/thickness max 28.5
 8:1 template t
+10:1 rule light watts max 500
+11:1 rule light watts max 4.5 per m2 for office, hall
 --- diagnostics
 err-rules.bimowl:3:6 error E0033 no rule for "wall"
-  hint: rule beam span/depth max 14, rule slab span/thickness max 30, rule column stress max 10 [min 1] [for C40], rule ramp slope max 15
+  hint: rule beam span/depth max 14, rule slab span/thickness max 30, rule column stress max 10 [min 1] [for C40], rule ramp slope max 15, rule room light min 100 for living, rule light watts max 500
 err-rules.bimowl:4:16 error E0011 expected `span/depth` or `bending`, found "thickness"
   hint: rule beam span/depth max 14 [min 5] [for B50], rule beam bending max 2.4
 err-rules.bimowl:5:19 error E0033 a rule needs `max` or `min`, and max above min
-  hint: rule beam span/depth max 14, rule slab span/thickness max 30, rule column stress max 10 [min 1] [for C40], rule ramp slope max 15
+  hint: rule beam span/depth max 14, rule slab span/thickness max 30, rule column stress max 10 [min 1] [for C40], rule ramp slope max 15, rule room light min 100 for living, rule light watts max 500
 err-rules.bimowl:6:31 error E0033 a rule needs `max` or `min`, and max above min
-  hint: rule beam span/depth max 14, rule slab span/thickness max 30, rule column stress max 10 [min 1] [for C40], rule ramp slope max 15
+  hint: rule beam span/depth max 14, rule slab span/thickness max 30, rule column stress max 10 [min 1] [for C40], rule ramp slope max 15, rule room light min 100 for living, rule light watts max 500
 err-rules.bimowl:7:26 error E0011 expected `max`, `min` or `for`, once each, found "max"
-  hint: rule beam span/depth max 14, rule slab span/thickness max 30, rule column stress max 10 [min 1] [for C40], rule ramp slope max 15
+  hint: rule beam span/depth max 14, rule slab span/thickness max 30, rule column stress max 10 [min 1] [for C40], rule ramp slope max 15, rule room light min 100 for living, rule light watts max 500
 err-rules.bimowl:9:3 error E0022 `rule` inside a block
   hint: write it at the start of the line, not indented
+err-rules.bimowl:12:12 error E0011 expected `watts`, found "watt"
+  hint: rule light watts max 500 [for office]: all lamps together; rule light watts max 5 per m2 [for office]: in each room; how bright: rule room light min 100 for living
+err-rules.bimowl:13:28 error E0011 expected `m2`, found "m"
+  hint: rule light watts max 500 [for office]: all lamps together; rule light watts max 5 per m2 [for office]: in each room; how bright: rule room light min 100 for living

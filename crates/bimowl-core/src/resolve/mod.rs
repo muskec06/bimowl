@@ -2101,7 +2101,7 @@ impl<'a> Ctx<'a> {
                     let part = ["half", "one"].map(String::from);
                     t.lift.keys().cloned().chain(part).collect()
                 }
-                Kind::Space => {
+                Kind::Space | Kind::Lamp => {
                     let usage = |e: &Element| match &e.data {
                         ElementData::Space(s) => Some(s.usage.clone()),
                         _ => None,

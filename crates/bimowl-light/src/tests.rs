@@ -154,3 +154,58 @@ fn a_rule_for_light() {
     assert_eq!(none.len(), 2);
     assert!(none[1].contains("0 lx bright") && none[1].contains("light centre"));
 }
+
+#[test]
+fn watts_have_a_limit() {
+    let told = |more: &str| {
+        let (p, g, origins) = load(more);
+        let all = warnings(&p, &g, &origins);
+        all.iter().map(ToString::to_string).collect::<Vec<_>>()
+    };
+    let lamps = "type lamp light lumens 1500 watts 15\ntype lamp SPOT lumens 600 watts 7\npoints office: SPOT x6";
+    // 42 in the office of 30 m2, 15 in the living room of as much
+    assert!(told(&format!("{lamps}\nrule light watts max 57")).is_empty());
+    let all = told(&format!("{lamps}\nrule light watts max 50"));
+    assert_eq!(all.len(), 1, "{all:?}");
+    let says = "W0605 all lamps take 57 W (max 50), 42 of them in L00/space/office";
+    assert!(all[0].contains(says), "{all:?}");
+    let one = told(&format!("{lamps}\nrule light watts max 14 for living"));
+    assert!(
+        one[0].contains("lamps in rooms for living take 15 W (max 14)"),
+        "{one:?}"
+    );
+    // in each room; a use with a line of its own keeps to that
+    let each = told(&format!("{lamps}\nrule light watts max 1 per m2"));
+    assert_eq!(each.len(), 1);
+    assert!(
+        each[0].contains("office take 1.4 W per m2 (max 1)"),
+        "{each:?}"
+    );
+    let own = "rule light watts max 1 per m2\nrule light watts max 2 per m2 for office";
+    assert!(told(&format!("{lamps}\n{own}")).is_empty());
+    // nobody knows what a guess takes
+    let none = told("rule light watts max 500");
+    assert!(
+        none[0].contains("no type says what lamps in L00/space/office (and 1 room more) take"),
+        "{none:?}"
+    );
+}
+
+/// The smallest of several rooms takes one lamp of a type that is too strong for it.
+#[test]
+fn a_lamp_too_strong_for_a_small_room() {
+    let of = |lumens: f64, lux: u32| {
+        let more =
+            format!("type lamp PANEL lumens {lumens} watts 40\npoints office: PANEL for {lux} lux");
+        let (p, g, _) = load(&more);
+        let lit = rooms(&p, &g);
+        (strong(&p, &g, &lit), lit)
+    };
+    let (all, _) = of(4500.0, 50);
+    assert_eq!(all.len(), 1);
+    assert_eq!((all[0].at, all[0].lamp.as_deref()), (0, Some("PANEL")));
+    // 1500 lm give 28.1 lx: 50 take 2668
+    assert_eq!(all[0].enough, 2700.0);
+    let (none, lit) = of(all[0].enough, 50);
+    assert!(none.is_empty() && lit[0].lux() >= 50.0 && lit[0].lights == 1);
+}

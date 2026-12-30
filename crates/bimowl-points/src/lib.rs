@@ -131,6 +131,8 @@ struct Around<'a> {
     field: Vec<Point2>,
     /// Holes in the slab above, where no ceiling is.
     open: Vec<Vec<Point2>>,
+    /// Beams under its ceiling, for rows of lamps.
+    beams: Vec<Vec<Point2>>,
     /// Metres of light in a border.
     line: f64,
     walls: Vec<&'a Item>,
@@ -195,12 +197,17 @@ pub fn points(p: &Project, g: &Geometry) -> Found {
             pieces: pieces.collect(),
             field: Vec::new(),
             open: Vec::new(),
+            beams: Vec::new(),
             line: 0.0,
             ring,
             points: Vec::new(),
         };
         a.field(g);
         a.open(g);
+        let has = |l: &Points| l.items.iter().any(|x| matches!(x, PointItem::Rows { .. }));
+        if lines.clone().any(|(_, l)| has(l)) {
+            a.beams(g);
+        }
         if !OPEN.contains(&s.usage.as_str()) {
             a.own_pieces();
             a.own_room(g, lines.clone().map(|x| x.1));

@@ -62,7 +62,7 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | office-interior | reference (hand-written) | 1 | 1/1 | 7 | 5 | 5,947 (est.) |
 | office-new | claude haiku (subagent) | 1 | 1/1 | 22 | – | 90,113 |
 | office-new | claude sonnet (subagent) | 1 | 1/1 | 5 | – | 67,869 |
-| office-new | reference (hand-written) | 1 | 1/1 | 8 | – | 5,304 (est.) |
+| office-new | reference (hand-written) | 1 | 1/1 | 8 | – | 5,321 (est.) |
 | office-services | claude haiku (subagent) | 2 | 2/2 | 19 | 16.5 | 108,299 |
 | office-services | claude sonnet (subagent) | 2 | 1/2 | 23.5 | 21.5 | 81,606 |
 | office-services | reference (hand-written) | 1 | 1/1 | 7 | 4 | 6,360 (est.) |
@@ -78,7 +78,7 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | refit-pipes | reference (hand-written) | 1 | 1/1 | 3 | 1 | 5,101 (est.) |
 | residential-budget | claude haiku (subagent) | 1 | 1/1 | 9 | 5 | 66,822 |
 | residential-budget | claude sonnet (subagent) | 1 | 1/1 | 8 | 5 | 65,588 |
-| residential-budget | reference (hand-written) | 1 | 1/1 | 6 | 4 | 3,702 (est.) |
+| residential-budget | reference (hand-written) | 1 | 1/1 | 6 | 4 | 3,719 (est.) |
 | residential-sales | claude haiku (subagent) | 2 | 0/2 | 13 | – | 80,253 |
 | residential-sales | claude sonnet (subagent) | 2 | 1/2 | 19.5 | 12 | 75,722 |
 | residential-sales | reference (hand-written) | 1 | 1/1 | 7 | 3 | 4,377 (est.) |

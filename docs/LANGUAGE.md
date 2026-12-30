@@ -632,12 +632,15 @@ points bath: SPOT x2 on north height 2400, SPOT centre, SPOT of basin           
 points bath: SPOT over basin                    # the light a basin has becomes a SPOT, as with `of`
 points wc: SPOT                                 # one alone hangs in the middle
 points living: SPOT x6                          # rows under the ceiling, half a step from the walls, inside a border, off the
-                                                # void of a stair; they go round the other lamps of the room (W0575 where they cannot)
+                                                # void of a stair; they go round the other lamps and beams under the ceiling (W0575 where they cannot)
 points office: PANEL for 500 lux                # as many as make it so bright with the other lamps, a few more where that makes even rows
 rule room light min 100 for living              # lux; W0604 where the lamps of a room make less
+rule light watts max 500                        # all lamps together, `for office` those of a use; W0605 where they take more
+rule light watts max 5 per m2 for office        # in each room; a use with a line of its own keeps to that
 ```
+Where `for … lux` makes a room half as bright again as asked (one lamp too strong for the smallest of several rooms), `light` says it and how many lumens would do. Air that leaves a room by found ducts does so beside its lamps.
 A lamp is a `spot` in the ceiling (90 mm) unless its type says `shape ring size 600`, `panel` (600), `line` (1200) or `pendant` (400): the plan of ceilings draws it in that size, with a legend of types, counts, lumens and watts.
-`bimowl light <model> --lamps [--json]` is the list to order from: each type with its count, watts and rooms. The takeoff counts the same (`qto`, kind `lamp`; `map LAMP lamp type SPOT measure count` prices them), and an IFC of ours carries them
+`bimowl light <model> --lamps [--json]` is the list to order from: each type with its count, watts and rooms. The takeoff counts the same (`qto`, kind `lamp`; `map LAMP lamp type SPOT measure count` prices them; in `works` a lamp of another type in the same place is a new one), and an IFC of ours carries them
 (`Bimowl_Lamp`: flux, power, shape and size of each light) and brings them back.
 In 3D (GLB, viewer, pictures) each has a body and a face that shines; a picture at `mood dusk` lights a room with typed lamps by just those, each by its lumens, a room without by usual ones of the picture.
 

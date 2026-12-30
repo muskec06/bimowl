@@ -22,6 +22,8 @@ pub const SPEED: f64 = 3.0;
 const FAST: f64 = 8.0;
 /// So far from the middle of a room its grille is, as the light is there.
 const ASIDE: Mm = 400.0;
+/// Half a grille and a hand more: a lamp is no nearer than that, and it is moved in such steps.
+const GRILLE: Mm = 100.0;
 /// A duct needs so much more than its size: to hang it, and the board under it (mm).
 const ROOM: Mm = 50.0;
 /// Rooms are looked for along a duct in steps no longer than this (mm).
@@ -57,14 +59,15 @@ pub struct Floor {
     pub legs: Vec<Leg>,
     /// The rooms it takes air from, and how far each is from the shaft; `None`: no way.
     pub from: Vec<(usize, Option<Mm>)>,
+    /// Where the air leaves each of them.
+    grilles: Vec<Point2>,
 }
 
 impl Floor {
     /// Where the air leaves the rooms that have a way.
-    pub fn ends(&self, p: &Project, g: &Geometry) -> Vec<Point2> {
-        let with = self.from.iter().filter(|x| x.1.is_some());
-        let root = middle(&p.shafts[self.shaft].outline(p));
-        with.map(|x| above(g, x.0, root)).collect()
+    pub fn ends(&self) -> Vec<Point2> {
+        let all = self.from.iter().zip(&self.grilles);
+        all.filter(|x| x.0.1.is_some()).map(|x| *x.1).collect()
     }
 }
 
@@ -115,12 +118,21 @@ pub fn ways(p: &Project, g: &Geometry) -> Ways {
             each.entry((shaft, l)).or_default().push((r, flow));
         }
     }
+    let lamps = match each.is_empty() {
+        true => Vec::new(),
+        false => bimowl_points::points(p, g).points,
+    };
     // storeys are often alike: their ways are found once
     let mut known: HashMap<Vec<u64>, Wired> = HashMap::new();
     for ((shaft, l), from) in &each {
         let level = &p.levels[*l].name;
         let root = middle(&p.shafts[*shaft].outline(p));
-        let to: Vec<Point2> = from.iter().map(|(r, _)| above(g, r.room, root)).collect();
+        let to: Vec<Point2> = (from.iter())
+            .map(|(r, _)| {
+                let here = lamps.iter().filter(|x| x.room == r.room);
+                above(g, r.room, root, &hung(p, g, here))
+            })
+            .collect();
         let mut lattice = Cables::ducts(p, g, level, root, &to);
         let mut key = lattice.key();
         key.extend(
@@ -142,6 +154,7 @@ pub fn ways(p: &Project, g: &Geometry) -> Ways {
                 .map(|(r, _)| r.room)
                 .zip(wired.far.iter().copied())
                 .collect(),
+            grilles: to,
         });
     }
     let mut shafts: Vec<usize> = each.keys().map(|k| k.0).collect();
@@ -292,8 +305,8 @@ pub(crate) fn middle(o: &[Point2]) -> Point2 {
 }
 
 /// Where the air leaves a room: beside the middle of its ceiling, where the light hangs, on the way to the
-/// shaft; the middle of its corners if that is outside.
-fn above(g: &Geometry, room: usize, root: Point2) -> Point2 {
+/// shaft, farther where a lamp of a row hangs there; the middle of its corners if that is outside.
+fn above(g: &Geometry, room: usize, root: Point2, lamps: &[Hung]) -> Point2 {
     let Some(Profile::Polygon { outer, .. }) = g.items[room].solids.first().map(|s| &s.profile)
     else {
         return Point2::new(0.0, 0.0);
@@ -307,11 +320,21 @@ fn above(g: &Geometry, room: usize, root: Point2) -> Point2 {
     };
     let (x, y) = (long(|o| o.x), long(|o| o.y));
     // along the longer side
-    let way = |to: Mm, long: Mm| if to < 0.0 { -1.0 } else { 1.0 } * ASIDE.min(long / 4.0);
-    let aside = match x >= y {
-        true => Point2::new(q.x + way(root.x - q.x, x), q.y),
-        false => Point2::new(q.x, q.y + way(root.y - q.y, y)),
+    let way = |to: Mm, far: Mm| if to < 0.0 { -far } else { far };
+    let place = |far: Mm| match x >= y {
+        true => Point2::new(q.x + way(root.x - q.x, far), q.y),
+        false => Point2::new(q.x, q.y + way(root.y - q.y, far)),
     };
+    let (long, near) = (x.max(y), ASIDE.min(x.max(y) / 4.0));
+    let free = |q: &Point2| inside(*q, outer) && !lamps.iter().any(|l| l.meets(*q));
+    // on the way to the shaft first, then on the other side, a grille clear of the wall
+    let tries = |sign: f64| {
+        let far = (0..).map(move |k| near + GRILLE * f64::from(k));
+        far.take_while(move |f| *f <= (long / 2.0 - 2.0 * GRILLE).max(near))
+            .map(move |f| sign * f)
+    };
+    let aside = tries(1.0).chain(tries(-1.0)).map(place).find(free);
+    let aside = aside.unwrap_or_else(|| place(near));
     for q in [aside, q] {
         if inside(q, outer) {
             return q;
@@ -320,6 +343,41 @@ fn above(g: &Geometry, room: usize, root: Point2) -> Point2 {
     let n = outer.len() as f64;
     let sum = |f: fn(&Point2) -> Mm| outer.iter().map(f).sum::<Mm>() / n;
     Point2::new(sum(|q| q.x), sum(|q| q.y))
+}
+
+/// A lamp under a ceiling: the line from end to end, and how far it reaches from that.
+struct Hung(Point2, Point2, Mm);
+
+impl Hung {
+    fn meets(&self, q: Point2) -> bool {
+        let v = Point2::new(self.1.x - self.0.x, self.1.y - self.0.y);
+        let l = (v.x * v.x + v.y * v.y).max(1e-9);
+        let t = ((q.x - self.0.x) * v.x + (q.y - self.0.y) * v.y) / l;
+        let t = t.clamp(0.0, 1.0);
+        let (dx, dy) = (self.0.x + v.x * t - q.x, self.0.y + v.y * t - q.y);
+        dx * dx + dy * dy < self.2 * self.2
+    }
+}
+
+/// The lamps at the ceiling of a room, a grille's width wider than they are.
+fn hung<'a>(
+    p: &Project,
+    g: &Geometry,
+    here: impl Iterator<Item = &'a bimowl_points::Point>,
+) -> Vec<Hung> {
+    let own = here.filter(|x| x.sort == "light" && x.out.is_none() && !x.id.ends_with(".cove"));
+    own.map(|x| {
+        let lamp = bimowl_points::lamp(p, x).map(|l| l.1);
+        let (shape, size) = lamp.map_or(("spot", 0.0), |l| (l.shape, l.size));
+        if shape != "line" {
+            return Hung(x.at, x.at, size / 2.0 + GRILLE);
+        }
+        let ring = bimowl_geom::furniture::clear(p, &g.items, &g.items[x.room]);
+        let u = bimowl_points::way(&ring);
+        let end = |s: f64| Point2::new(x.at.x + u.x * s * size, x.at.y + u.y * s * size);
+        Hung(end(-0.5), end(0.5), GRILLE + 50.0)
+    })
+    .collect()
 }
 
 /// The point of a straight piece that is nearest to another one, and how far that is.

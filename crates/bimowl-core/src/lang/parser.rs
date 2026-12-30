@@ -1814,14 +1814,15 @@ fn site(c: &mut Cursor) -> R<SiteStmt> {
 /// `rule beam span/depth max 14 [min 5] [for B50, B60]`
 fn rule(c: &mut Cursor) -> R<StmtKind> {
     let form = "rule beam span/depth max 14, rule slab span/thickness max 30, \
-                rule column stress max 10 [min 1] [for C40], rule ramp slope max 15";
+                rule column stress max 10 [min 1] [for C40], rule ramp slope max 15, \
+                rule room light min 100 for living, rule light watts max 500";
     let (w, span) = c
-        .ident("beam, slab, column, stair, ramp, door, railing, lift, parking, piece, room, wet, circuit or heat")
+        .ident("beam, slab, column, stair, ramp, door, railing, lift, parking, piece, room, light, wet, circuit or heat")
         .map_err(|e| e.hint(form))?;
     if w == "room" {
-        let form = "rule room height min 2500 [for corridor]; also area, width, passage, headroom; temperature min 22 (degrees), air min 0.5 (volumes per hour), window min 0.09 (m2 to the open air), extract min 40 (m3 per hour), light min 100 (lux of its lamps); rule room way max 30000 [for office]; rule room shaft max 6000 [for drain]";
+        let form = "rule room height min 2500 [for corridor]; also area, width, passage, headroom; temperature min 22 (degrees), air min 0.5 (volumes per hour), window min 0.09 (m2 to the open air), extract min 40 (m3 per hour), light min 100 (lux of its lamps; what they take: rule light watts max 500); rule room way max 30000 [for office]; rule room shaft max 6000 [for drain]";
         for measure in rule_measures(Kind::Space) {
-            if !c.eat_word(measure) {
+            if !(c.eat_word(measure) || (*measure == "light" && c.eat_word("lux"))) {
                 continue;
             }
             let bound = if *measure == "way" { "max" } else { "min" };
@@ -1863,6 +1864,29 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
             false => Vec::new(),
         };
         return Ok(StmtKind::RoomShaft { max, media });
+    }
+    if ["light", "lights", "lamp", "lamps"].contains(&w.as_str()) {
+        let form = "rule light watts max 500 [for office]: all lamps together; rule light watts max 5 per m2 [for office]: in each room; how bright: rule room light min 100 for living";
+        c.word("watts").map_err(|e| e.hint(form))?;
+        c.word("max").map_err(|e| e.hint(form))?;
+        let max = between(c, "max", 0.0, 1_000_000.0).map_err(|e| e.hint(form))?;
+        let each = c.eat_word("per");
+        if each {
+            c.word("m2").map_err(|e| e.hint(form))?;
+        }
+        let types = match c.eat_word("for") {
+            true => c.uses("a use such as living")?,
+            false => Vec::new(),
+        };
+        return Ok(StmtKind::Rule {
+            kind: Kind::Lamp,
+            measure: if each { "watts/m2" } else { "watts" },
+            max: Some(max),
+            min: None,
+            types,
+            one: false,
+            when: When::default(),
+        });
     }
     if w == "heat" {
         return heat(c).map_err(|e| {

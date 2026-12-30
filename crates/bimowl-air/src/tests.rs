@@ -257,3 +257,32 @@ fn ducts_do_not_lie_in_walls() {
         assert!(off >= 220.0, "{off}: {l:?}");
     }
 }
+
+/// Air leaves a room beside its lamps, not through one.
+#[test]
+fn a_grille_keeps_clear_of_lamps() {
+    let ends = |more: &str| {
+        let rules = format!(
+            "rule room extract min 40 for bath\nshaft vent within A/1+(100,100) .. A/1+(700,700) levels L00..L01 for air\n{more}"
+        );
+        let (_, _, p) = said(&rules, "");
+        let g = bimowl_geom::build(&p);
+        let w = ways(&p, &g);
+        let lamps = bimowl_points::points(&p, &g).points;
+        let lamps = lamps
+            .into_iter()
+            .filter(|x| x.sort == "light" && p.elements[x.room].name == "bath");
+        (
+            w.floors[0].ends()[0],
+            lamps.map(|x| x.at).collect::<Vec<_>>(),
+        )
+    };
+    // 2800 square between the walls, the shaft to the west: 400 to that side of the middle
+    let (usual, _) = ends("");
+    assert_eq!((usual.x, usual.y), (4100.0, 1500.0));
+    // a panel of 1200 in the middle reaches farther than that
+    let (at, lamps) =
+        ends("type lamp PANEL lumens 3000 watts 30 shape panel size 1200\npoints bath: PANEL");
+    assert_eq!(lamps, [bimowl_core::model::Point2::new(4500.0, 1500.0)]);
+    assert_eq!((at.x, at.y), (3800.0, 1500.0));
+}

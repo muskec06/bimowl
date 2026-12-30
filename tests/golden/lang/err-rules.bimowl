@@ -7,3 +7,7 @@ rule column stress max 5 min 8
 rule column stress max 5 max 8
 template t
   rule column stress max 5
+rule light watts max 500
+rule light watts max 4.5 per m2 for office, hall
+rule light watt max 500
+rule light watts max 5 per m

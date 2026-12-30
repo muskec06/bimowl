@@ -74,11 +74,12 @@ SCREED          15876.840 m2  x       700.00 =    11,113,788.00  Floor screed an
 RAILING           441.658 m   x     2,500.00 =     1,104,145.00  Steel railings
 examples/sample.prices:1:1 warning W0201 no price for 8 parkings
   hint: map <item> parking measure <...>
-examples/sample.prices:31:1 warning W0202 map MAS-WALL wall matches no element
-examples/sample.prices:32:1 warning W0202 map GYP-WALL wall matches no element
-examples/sample.prices:39:1 warning W0202 map WINDOW window matches no element
-examples/sample.prices:44:1 warning W0202 map DUCT duct matches no element
-examples/sample.prices:45:1 warning W0202 map PIPE pipe matches no element
-examples/sample.prices:46:1 warning W0202 map TRAY tray matches no element
-examples/sample.prices:47:1 warning W0202 map DOWNPIPE drain matches no element
-8 warnings
+examples/sample.prices:32:1 warning W0202 map MAS-WALL wall matches no element
+examples/sample.prices:33:1 warning W0202 map GYP-WALL wall matches no element
+examples/sample.prices:40:1 warning W0202 map WINDOW window matches no element
+examples/sample.prices:44:1 warning W0202 map LAMP lamp matches no element
+examples/sample.prices:46:1 warning W0202 map DUCT duct matches no element
+examples/sample.prices:47:1 warning W0202 map PIPE pipe matches no element
+examples/sample.prices:48:1 warning W0202 map TRAY tray matches no element
+examples/sample.prices:49:1 warning W0202 map DOWNPIPE drain matches no element
+9 warnings

@@ -88,7 +88,7 @@ fn extract(p: &Project, g: &Geometry, level: &str, d: &mut Drawing, texts: &mut 
     }
     // the grille each begins at
     for f in w.floors.iter().filter(|f| f.level == level) {
-        for end in f.ends(p, g) {
+        for end in f.ends() {
             let c = |x: Mm, y: Mm| Point2::new(end.x + x * GRILLE, end.y + y * GRILLE);
             let ring = [c(-1.0, -1.0), c(1.0, -1.0), c(1.0, 1.0), c(-1.0, 1.0)];
             for i in 0..4 {

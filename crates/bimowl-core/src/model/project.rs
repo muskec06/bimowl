@@ -587,6 +587,8 @@ pub fn rule_measures(kind: Kind) -> &'static [&'static str] {
         ],
         Kind::Footing => &["pressure", "slope"],
         Kind::Drain => &["rain"],
+        // of the building or a use together, and of each room
+        Kind::Lamp => &["watts", "watts/m2"],
         Kind::Duct | Kind::Pipe => &["speed"],
         _ => &["stress", "push"],
     }

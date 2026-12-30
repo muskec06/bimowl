@@ -9,7 +9,7 @@ pub use list::{Entry, list};
 
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::math::Exact;
-use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project};
+use bimowl_core::model::{ElementData, Kind, LIGHT, Mm, Point2, PointItem, Project, Rows};
 use bimowl_geom::layers::{Slabs, border};
 use bimowl_geom::{Geometry, furniture};
 
@@ -106,13 +106,175 @@ fn count(p: &Project, g: &Geometry, r: &mut Room, x: &bimowl_points::Point) {
     r.watts = watts.map(|(w, l)| w + l.watts * n);
 }
 
+/// A room that rows of lamps `for … lux` make far brighter than that.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Strong {
+    /// Its place in the list of rooms.
+    pub at: usize,
+    pub asked: f64,
+    /// The type of lamp of the rows; `None`: that of all lights.
+    pub lamp: Option<String>,
+    /// Lumens of one lamp that would do, as many as there are now.
+    pub enough: f64,
+}
+
+/// So much brighter than asked is far too bright: half as much again.
+const FAR: f64 = 1.5;
+
+/// The rooms of `lit` whose rows of lamps are too strong for what they were asked for.
+pub fn strong(p: &Project, g: &Geometry, lit: &[Room]) -> Vec<Strong> {
+    let mut out: Vec<Strong> = Vec::new();
+    let points = bimowl_points::points(p, g).points;
+    for x in p
+        .points
+        .iter()
+        .flat_map(|l| l.items.iter().map(move |x| (l, x)))
+    {
+        let (
+            line,
+            PointItem::Rows {
+                many: Rows::Lux(asked),
+                lamp,
+                ..
+            },
+        ) = x
+        else {
+            continue;
+        };
+        for (at, r) in lit.iter().enumerate() {
+            let own = points
+                .iter()
+                .filter(|q| q.room == r.room && q.sort == "light");
+            let own = own.filter(|q| q.of.is_none() && q.lamp == *lamp);
+            let own = own.filter(|q| q.out.is_none() && !q.id.ends_with(".cove"));
+            let n: u32 = own.map(|q| q.count).sum();
+            if !line.rooms.contains(&r.room) || n == 0 || r.lux() <= FAR * asked {
+                continue;
+            }
+            let one = match p.types.lamps.get(lamp.as_deref().unwrap_or(LIGHT)) {
+                Some(l) => l.lumens,
+                None => USUAL,
+            };
+            // without the other lamps it is not so bright any more
+            let rest = r.lux() - r.shape.lux(one * f64::from(n), 0.0);
+            let enough = r.shape.takes(asked - rest).max(0.0) / f64::from(n);
+            out.push(Strong {
+                at,
+                asked: *asked,
+                lamp: lamp.clone(),
+                enough: (enough / 50.0).ceil() * 50.0,
+            });
+        }
+    }
+    out
+}
+
+/// W0605: the lamps of the building, of a use or of a room take more than `rule light watts max`.
+fn watts(p: &Project, lit: &[Room], origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
+    let usage = |r: &Room| match &p.elements[r.room].data {
+        ElementData::Space(s) => s.usage.as_str(),
+        _ => "",
+    };
+    let mut out = Vec::new();
+    for rule in p.rules.iter().filter(|r| r.kind == Kind::Lamp) {
+        let Some(max) = rule.max else { continue };
+        let each = rule.measure == "watts/m2";
+        // a use with a line of its own keeps to that, room by room
+        let own = |u: &str| {
+            let mut all = p.rules.iter();
+            all.any(|o| {
+                o.kind == Kind::Lamp && o.measure == rule.measure && o.types.iter().any(|t| t == u)
+            })
+        };
+        let of = |r: &&Room| match rule.types.is_empty() {
+            true => !each || !own(usage(r)),
+            false => rule.types.iter().any(|t| t == usage(r)),
+        };
+        let here: Vec<&Room> = lit.iter().filter(of).collect();
+        let word = rule.types.first().map_or("", String::as_str);
+        let by = p.by(&format!("lamp {}", rule.measure), word);
+        let mut say = |r: &Room, msg: String, hint: &str| {
+            if let Some((file, line, col)) = origins.get(r.room) {
+                out.push(Diagnostic::warning(file, *line, *col, "W0605", msg).with_hint(hint));
+            }
+        };
+        let silent: Vec<&&Room> = here.iter().filter(|r| r.watts.is_none()).collect();
+        if let Some(r) = silent.first() {
+            let id = p.elements[r.room].id();
+            let more = match silent.len() {
+                1 => String::new(),
+                2 => " (and 1 room more)".into(),
+                n => format!(" (and {} rooms more)", n - 1),
+            };
+            let msg = format!(
+                "no type says what lamps in {id}{more} take, and at most {max} W are allowed{by}"
+            );
+            say(
+                r,
+                msg,
+                "every light without a type of its own: `type lamp light lumens 1200 watts 10`; the line in a border: `type lamp cove`",
+            );
+        }
+        let takes = |r: &Room| r.watts.unwrap_or(0.0);
+        let hint = "lamps that give more lumens for a watt, or fewer: `bimowl light --lamps` lists them, `bimowl light` tells how bright each room is";
+        if each {
+            let much = |r: &Room| takes(r) / r.shape.area;
+            let over: Vec<&&Room> = here.iter().filter(|r| much(r) > max + 0.05).collect();
+            let worst = over
+                .iter()
+                .copied()
+                .reduce(|a, b| if much(b) > much(a) { b } else { a });
+            if let Some(r) = worst {
+                let more = match over.len() {
+                    1 => String::new(),
+                    2 => " (and 1 room more)".into(),
+                    n => format!(" (and {} rooms more)", n - 1),
+                };
+                let id = p.elements[r.room].id();
+                say(
+                    r,
+                    format!(
+                        "lamps in {id} take {:.1} W per m2 (max {max}{by}){more}",
+                        much(r)
+                    ),
+                    hint,
+                );
+            }
+            continue;
+        }
+        let all: f64 = here.iter().map(|r| takes(r)).sum();
+        let most = here
+            .iter()
+            .copied()
+            .reduce(|a, b| if takes(b) > takes(a) { b } else { a });
+        if let Some(r) = most.filter(|_| all > max + 0.5) {
+            let id = p.elements[r.room].id();
+            let whose = match rule.types.is_empty() {
+                true => "all lamps".to_string(),
+                false => format!("lamps in rooms for {}", rule.types.join(", ")),
+            };
+            say(
+                r,
+                format!(
+                    "{whose} take {all:.0} W (max {max}{by}), {:.0} of them in {id}",
+                    takes(r)
+                ),
+                hint,
+            );
+        }
+    }
+    out
+}
+
 /// W0604: `rule room light min` is not met by the lights of a room; once for each use, the darkest.
+/// W0605: more watts than `rule light watts max`.
 pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
-    let of = |r: &&bimowl_core::model::Rule| r.kind == Kind::Space && r.measure == "light";
-    if p.rules.iter().find(of).is_none() {
+    let bright = |r: &bimowl_core::model::Rule| r.kind == Kind::Space && r.measure == "light";
+    if !p.rules.iter().any(|r| bright(r) || r.kind == Kind::Lamp) {
         return Vec::new();
     }
     let lit = rooms(p, g);
+    let much = watts(p, &lit, origins);
     let mut worst: Vec<(&str, usize, f64, f64, f64, usize)> = Vec::new();
     for (i, e) in p.elements.iter().enumerate() {
         let ElementData::Space(s) = &e.data else {
@@ -155,7 +317,8 @@ pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Ve
         };
         Some(Diagnostic::warning(file, *line, *col, "W0604", msg).with_hint(&hint))
     };
-    worst.into_iter().filter_map(one).collect()
+    let dark = worst.into_iter().filter_map(one);
+    dark.chain(much).collect()
 }
 
 #[cfg(test)]

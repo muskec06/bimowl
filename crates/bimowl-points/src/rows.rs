@@ -49,7 +49,13 @@ pub fn way(ring: &[Point2]) -> Point2 {
 
 /// The best rows of just `n` lamps in an outline, away from what hangs there; none where the outline has no
 /// place for them.
-fn grid(ring: &[Point2], open: &[Vec<Point2>], n: u32, there: &[Point2]) -> Option<Grid> {
+fn grid(
+    ring: &[Point2],
+    open: &[Vec<Point2>],
+    n: u32,
+    there: &[Point2],
+    beams: &[Vec<Point2>],
+) -> Option<Grid> {
     // along the longest edge, or across it: the same rows
     let long = longest(ring)?;
     let l = long.x.hypotenuse(long.y);
@@ -93,8 +99,10 @@ fn grid(ring: &[Point2], open: &[Vec<Point2>], n: u32, there: &[Point2]) -> Opti
             if at.len() != n as usize {
                 continue;
             }
-            // rows that meet another lamp only where the others are far worse
-            let meets = at.iter().any(|q| there.iter().any(|x| near(*q, *x)));
+            // rows that meet another lamp or a beam only where the others are far worse
+            let meets = at
+                .iter()
+                .any(|q| there.iter().any(|x| near(*q, *x)) || by(beams, *q));
             let cost = if meets { 2.0 * uneven } else { uneven };
             if best.as_ref().is_none_or(|x| cost < x.uneven - 1e-3) {
                 best = Some(Grid { at, uneven: cost });
@@ -102,6 +110,12 @@ fn grid(ring: &[Point2], open: &[Vec<Point2>], n: u32, there: &[Point2]) -> Opti
         }
     }
     best
+}
+
+/// Whether a place is under or right beside one of those outlines.
+fn by(beams: &[Vec<Point2>], q: Point2) -> bool {
+    let near = |o: &Vec<Point2>| nearest(o, q).is_some_and(|x| x.1 < EDGE);
+    beams.iter().any(|o| inside(q, o) || near(o))
 }
 
 fn near(a: Point2, b: Point2) -> bool {
@@ -131,6 +145,21 @@ impl Around<'_> {
         }
     }
 
+    /// Beams that come down through the ceiling of this room.
+    pub(crate) fn beams(&mut self, g: &Geometry) {
+        let (low, top) = (self.floor + 1800.0, self.floor + self.height - 10.0);
+        let all = self.p.elements.iter().zip(&g.items);
+        let all = all.filter(|(e, _)| e.kind() == Kind::Beam);
+        for x in all.flat_map(|(_, i)| &i.solids) {
+            if let Profile::Polygon { outer, .. } = &x.profile
+                && (low..top).contains(&x.z0)
+                && x.z1 > low
+            {
+                self.beams.push(outer.clone());
+            }
+        }
+    }
+
     pub(crate) fn rows(
         &mut self,
         many: Rows,
@@ -146,7 +175,7 @@ impl Around<'_> {
                 at: vec![self.middle_of(&self.field)],
                 uneven: 1.0,
             }),
-            n => grid(&self.field, &self.open, n, &hang),
+            n => grid(&self.field, &self.open, n, &hang, &self.beams),
         };
         let found = match many {
             Rows::Count(n) => match of(n) {
@@ -207,6 +236,7 @@ impl Around<'_> {
             }
         };
         let meets = found.at.iter().any(|q| hang.iter().any(|x| near(*q, *x)));
+        let under = found.at.len() > 1 && found.at.iter().any(|q| by(&self.beams, *q));
         let (n, height, who) = (found.at.len(), self.height, room.name.clone());
         for at in found.at {
             self.push_as(name, "light", 1, (at, height, None), x);
@@ -218,6 +248,13 @@ impl Around<'_> {
                 msg,
                 "another count, or `no light of <piece>`".into(),
             ));
+        }
+        if under {
+            let msg =
+                format!("one of the {n} lamps in rows in {who} hangs under or right beside a beam");
+            let hint =
+                "another count, or a ceiling under the beams: `finish … ceiling board drop <mm>`";
+            return Err(("W0575", msg, hint.into()));
         }
         Ok(())
     }

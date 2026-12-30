@@ -77,8 +77,9 @@ SCREED           1576.350 m2  x       700.00 =     1,103,445.00  Floor screed an
 RAILING           165.492 m   x     2,500.00 =       413,730.00  Steel railings
 DUCT               16.644 m2  x     1,800.00 =        29,959.20  Sheet steel ducts (surface)
 DOWNPIPE           38.760 m   x       600.00 =        23,256.00  Gutters and downpipes, with outlets
-examples/sample.prices:33:1 warning W0202 map CURTAIN wall matches no element
-examples/sample.prices:40:1 warning W0202 map RAMP ramp matches no element
-examples/sample.prices:45:1 warning W0202 map PIPE pipe matches no element
-examples/sample.prices:46:1 warning W0202 map TRAY tray matches no element
-4 warnings
+examples/sample.prices:34:1 warning W0202 map CURTAIN wall matches no element
+examples/sample.prices:41:1 warning W0202 map RAMP ramp matches no element
+examples/sample.prices:44:1 warning W0202 map LAMP lamp matches no element
+examples/sample.prices:47:1 warning W0202 map PIPE pipe matches no element
+examples/sample.prices:48:1 warning W0202 map TRAY tray matches no element
+5 warnings

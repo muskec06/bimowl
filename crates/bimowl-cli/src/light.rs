@@ -10,6 +10,26 @@ use std::process::ExitCode;
 /// So many rooms of a level are told one by one.
 const SHOWN: usize = 12;
 
+/// `note: PANEL makes house.wc 412 lx bright, 100 were asked for: one of 1000 lm would do`
+fn too_strong(p: &Project, g: &bimowl_geom::Geometry, rooms: &[Room]) -> Vec<String> {
+    let all = bimowl_light::strong(p, g, rooms);
+    let one = |s: &bimowl_light::Strong| {
+        let r = &rooms[s.at];
+        let lamp = s.lamp.as_deref().unwrap_or("its lamp");
+        let name = &p.elements[r.room].name;
+        let does = match s.enough > 0.0 {
+            true => format!("lamps of {:.0} lm would do", s.enough),
+            false => "its other lamps are enough".into(),
+        };
+        format!(
+            "note: {lamp} makes {name} {:.0} lx bright, {} were asked for: {does}, on a `points {name}` line of its own",
+            r.lux(),
+            s.asked
+        )
+    };
+    all.iter().map(one).collect()
+}
+
 /// What the numbers rest on.
 const NOTE: &str = "note: the mean at the height of a table, by light that goes from surface to surface; no daylight, furniture, floor lamps or glare; what a room needs is for you to say (--lux)";
 
@@ -198,6 +218,9 @@ pub fn run(path: &str, wanted: Option<&str>, lamps: bool, as_json: bool) -> Exit
             let least = rest.iter().map(|r| r.lux()).fold(f64::MAX, f64::min);
             println!("  and {} more, {least:.0} lx or more", rest.len());
         }
+    }
+    for x in too_strong(&p, &g, &rooms) {
+        println!("{x}");
     }
     println!("{NOTE}");
     ExitCode::SUCCESS

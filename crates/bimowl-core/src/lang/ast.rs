@@ -1340,12 +1340,17 @@ impl Display for StmtKind {
             } => {
                 let word = match kind {
                     Kind::Space => "room".to_string(),
+                    Kind::Lamp => "light".to_string(),
                     k => k.to_string(),
+                };
+                let (measure, per) = match (kind, measure.split_once('/')) {
+                    (Kind::Lamp, Some((m, per))) => (m, format!(" per {per}")),
+                    _ => (*measure, String::new()),
                 };
                 write!(f, "rule {word} {measure}")?;
                 for (word, v) in [("max", max), ("min", min)] {
                     if let Some(v) = v {
-                        write!(f, " {word} {v}")?;
+                        write!(f, " {word} {v}{per}")?;
                     }
                 }
                 if !types.is_empty() {

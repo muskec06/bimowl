@@ -15,6 +15,7 @@ item WINDOW     "Windows, supply and fit"          unit m2  price 3500
 item RAMP       "Car ramp, concrete slab"          unit m3  price 5000
 item STAIR      "Stair flight, concrete"           unit pcs price 60000
 item LIFT       "Lift, installed (whatever its stops)" unit pcs price 900000
+item LAMP       "Lamps with their type, hung"      unit pcs price 1500
 item SCREED     "Floor screed and finish"          unit m2  price 700
 item RAILING    "Steel railings"                   unit m   price 2500
 item DUCT       "Sheet steel ducts (surface)"      unit m2  price 1800
@@ -40,6 +41,7 @@ map WINDOW     window measure area
 map RAMP       ramp   measure volume
 map STAIR      stair  measure count
 map LIFT       lift   measure count
+map LAMP       lamp   measure count
 map RAILING    railing measure length
 map DUCT       duct   measure surface
 map PIPE       pipe   measure length
@@ -63,7 +65,7 @@ map OUT-PIECE  down piece  measure count
 map OUT-DOOR   down door   measure count
 map OUT-WALL   down wall material gypsum measure net_side_area
 map OUT-WALL   down wall material stud   measure net_side_area
-# lamps with a type: item LAMP … and `map LAMP lamp type SPOT measure count`
+# lamps by type instead of one price for all: `map SPOT lamp type SPOT measure count` for each, and no line without a type
 # a ceiling: item CEILING … and `map CEILING layer on ceiling material board measure area`, as in office.prices
 
 # For `bimowl schedule`: what a crew does in a day, level by level upwards. Made up as well.

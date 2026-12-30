@@ -390,3 +390,18 @@ fn a_new_bath_has_a_new_duct() {
     let of = |f: Fate| pieces.iter().filter(|x| x.fate == f).count();
     assert!(of(Fate::Stands) > 0 && of(Fate::New) > 0 && of(Fate::Down) == 0);
 }
+
+/// A lamp of another type in the same place is another lamp.
+#[test]
+fn a_lamp_that_changes_its_type_is_new() {
+    let text = refit_pipes("points house.child-1: SPOT").replacen(
+        "\nworks\n",
+        "\ntype lamp SPOT lumens 600 watts 7\nworks\n",
+        1,
+    );
+    let (_, w) = works(&text);
+    assert_eq!(w.power.gone, [("light", 1)]);
+    assert_eq!(w.power.new.len(), 1, "{:?}", w.power.new);
+    assert_eq!((w.power.new[0].count, w.power.new[0].switches), (1, 0));
+    assert_eq!(w.power.new[0].rooms, ["house.child-1"]);
+}

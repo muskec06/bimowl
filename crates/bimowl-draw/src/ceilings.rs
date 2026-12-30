@@ -168,7 +168,7 @@ fn in_cove(x: &Point) -> bool {
 fn grilles(p: &Project, g: &Geometry, level: &str) -> Vec<Point2> {
     let w = bimowl_air::ways(p, g);
     let here = w.floors.iter().filter(|f| f.level == level);
-    here.flat_map(|f| f.ends(p, g)).collect()
+    here.flat_map(|f| f.ends()).collect()
 }
 
 /// The levels with a sheet in a set: those with rooms, if a ceiling or a line of `points` is written for

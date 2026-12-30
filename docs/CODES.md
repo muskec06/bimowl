@@ -133,6 +133,7 @@ stops nothing.
 | W0602 | elements bimowl has no kind for, or that are not read (sockets, switches and lights of other tools; coverings without a material) |
 | W0603 | an opening that is not cut |
 | W0604 | a room whose lamps make it less bright than `rule room light min` asks |
+| W0605 | lamps take more watts than `rule light watts max` allows, or no type says how many |
 
 ## Warnings about a file (W00 to W03)
 | Code | When |

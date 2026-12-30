@@ -279,3 +279,30 @@ points bath: SPOT x4";
         told(&f)
     );
 }
+
+/// A beam under the slab where rows would hang: another count of rows, a word where none was asked for.
+#[test]
+fn rows_keep_off_beams() {
+    let all = |many: &str, y: u32| {
+        let more = format!(
+            "type lamp SPOT lumens 600 watts 7
+type beam B30 section 300x500 material concrete
+points bath: SPOT {many}
+override RF
+  beam B30 from A/1+(0,{y}) to B/1+(0,{y}) as low"
+        );
+        let (_, f, w) = found(&more);
+        let lights = f
+            .points
+            .iter()
+            .filter(|x| x.sort == "light" && x.out.is_none());
+        let ys: Vec<i64> = lights.map(|x| x.at.y.round() as i64).collect();
+        (ys, w)
+    };
+    let (free, w) = all("x4", 100);
+    assert!(w.is_empty() && free.len() == 4, "{free:?} {w:?}");
+    // a beam right where the first of them hangs
+    let (_, w) = all("x4", free[0] as u32);
+    assert_eq!(w.len(), 1, "{w:?}");
+    assert!(w[0].message.contains("beside a beam"), "{w:?}");
+}

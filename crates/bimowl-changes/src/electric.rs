@@ -90,7 +90,11 @@ fn side(p: &Project, g: &Geometry) -> Side {
     let points = f.points.iter().map(|x| {
         let z = ground(p, &p.elements[x.room].level) + x.z;
         SORTS.contains(&x.sort).then(|| Thing {
-            what: x.sort.to_string(),
+            // another type of lamp in the same place is another lamp
+            what: match &x.lamp {
+                Some(l) => format!("{} {l}", x.sort),
+                None => x.sort.to_string(),
+            },
             count: x.count,
             at: [x.at.x, x.at.y, z],
         })

@@ -2656,6 +2656,13 @@ fn rooms_say_how_bright_they_are() {
     // the list, the takeoff and the plan count the same
     let list = said(&["light", &villa, "--lamps"]);
     let qto = said(&["qto", &villa, "--json"]);
+    let costs = said(&[
+        "cost",
+        &villa,
+        "--prices",
+        &golden("../../examples/sample.prices"),
+    ]);
+    let mut all = 0;
     for name in ["SPOT", "DROP", "light"] {
         let line = list.lines().find(|l| l.trim_start().starts_with(name));
         let line = line.unwrap_or_else(|| panic!("{list}"));
@@ -2665,6 +2672,7 @@ fn rooms_say_how_bright_they_are() {
             .matches(&format!("\"kind\":\"lamp\",\"type\":\"{name}\""))
             .count();
         assert!(count > 1 && rows > 0, "{line}\n{rows}");
+        all += count;
         let mut drawn = 0;
         for level in ["L00", "L01"] {
             let file =
@@ -2679,6 +2687,10 @@ fn rooms_say_how_bright_they_are() {
         }
         assert_eq!(drawn, count, "{name}");
     }
+    // and each of them is paid once
+    let row = costs.lines().find(|l| l.starts_with("LAMP ")).unwrap();
+    let paid = row.split_whitespace().nth(1);
+    assert_eq!(paid, Some(&format!("{all}.000")[..]), "{row}");
     assert!(said(&["light", &villa, "--lux", "bright"]).contains("--lux takes a number"));
 }
 

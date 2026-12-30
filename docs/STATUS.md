@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-32/04-lamps-left-over.md
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-32/05-phase-end.md
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-30-phase-32-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30
 
@@ -54,10 +54,17 @@ Rules: CLAUDE.md → "Session routine".
 | [02-shafts-one-boxes-in](steps/phase-32/02-shafts-one-boxes-in.md) | done | f9bee6e |
 | [03-a-place-for-a-shaft](steps/phase-32/03-a-place-for-a-shaft.md) | done | c03aafa |
 | [03b-a-place-for-air](steps/phase-32/03b-a-place-for-air.md) | done | HASH66 |
-| [04-lamps-left-over](steps/phase-32/04-lamps-left-over.md) | pending | |
+| [04-lamps-left-over](steps/phase-32/04-lamps-left-over.md) | done | HASH67 |
 | [05-phase-end](steps/phase-32/05-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-32/04-lamps-left-over — done (HASH67)
+- What exists: `rule light watts max` parsed as `Rule { kind: Lamp, measure: "watts" | "watts/m2" }`, W0605 by `bimowl_light::watts`; `bimowl_light::strong` behind the note of `light`; `Around::beams` for rows; `bimowl_air::ways` places grilles beside lamps (`Hung`, `Floor::ends()` without arguments)
+- Next step will use: `bimowl light`, `rule light watts`, `air --shaft` in the live runs
+- Run: `cargo test -q -p bimowl-light -p bimowl-air -p bimowl-points -p bimowl-changes`
+- Decision: D-265
+- Open: `map … lamp measure count` counted 0 until now (no quantity in the rows), fixed; `works` tells a changed lamp to the electrician, the cost of works still leaves lamps out; the note of `light` is not in its JSON
 
 ### phase-32/03b-a-place-for-air — done (HASH66)
 - What exists: crates/bimowl-cli/src/places.rs (`air`, `Wanted`: name, line and place of a shaft; `levels`, `airs`), air.rs (`shaft`); layouts of rooms over 5 m2 are looked for in fewer looks (search.rs `LARGE`)
@@ -72,14 +79,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl furnish evals/tasks/house-ceilings/start house.shower --pipes` (5 s)
 - Decision: D-263
 - Open: only for a room whose furniture has lines of its own; turned parts of a grid get no places; beams were tried in no test
-
-### phase-32/02-shafts-one-boxes-in — done (f9bee6e)
-- What exists: `shaft … cased IW [access 600x600 [on east]]`: `Cased` in lang/ast.rs, `B::cased` in crates/bimowl-core/src/resolve/casings.rs (walls `soil.south` …, opening `soil.panel`); `Shaft::closed` in model/project.rs says whether a wall closes a side
-- `check`: a note of stacks that stand open (`bare_stacks` in bimowl-lint), W0529 of a shaft in the open names the same words (`boxed`); goldens resolve/cased, err-cased
-- Run: `cargo test -p bimowl-cli --test cli a_shaft_is_boxed_in`
-- Next step will use: `Shaft::closed`, `bimowl_pipes::enough`, the trials of `furnish … --pipes` (crates/bimowl-cli/src/shafts.rs)
-- Decision: D-260
-- Open: `works` cannot say that a casing goes; a casing does not look at windows behind it
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).
