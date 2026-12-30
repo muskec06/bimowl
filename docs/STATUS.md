@@ -57,7 +57,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-30/05-phase-end — done (HASH55)
+### phase-30/05-phase-end — done (74731b1)
 - What exists: task `house-ceilings` with its reference run; runs opus-1, sonnet-1 of it and opus-2, sonnet-2 of `house-air`; docs/steps/phase-31; docs/reports/2026-12-30-phase-30-phase-end.md
 - Mended: the light of a room beside a strip hangs in the middle of what is high (`middle_of` in bimowl-points), a strip of light ends at the faces of the walls; a task whose `expect` the start does not meet needs no other brief (scripts/eval.py)
 - Next step will use: `Over::strip`, `needs` and `hangs` in bimowl-pipes/src/waste.rs, `suggest`-like places in bimowl-cli `furnish`, FORMS topics

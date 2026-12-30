@@ -40,4 +40,4 @@
 | [04a-a-border](../steps/phase-30/04a-a-border.md) | done | 33a88ee |
 | [04b-light-and-pictures](../steps/phase-30/04b-light-and-pictures.md) | done | 2556b79 |
 | [04c-a-strip-that-hides](../steps/phase-30/04c-a-strip-that-hides.md) | done | f32dccf |
-| [05-phase-end](../steps/phase-30/05-phase-end.md) | done | HASH55 |
+| [05-phase-end](../steps/phase-30/05-phase-end.md) | done | 74731b1 |

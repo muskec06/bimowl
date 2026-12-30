@@ -9,7 +9,7 @@ On the new task Opus did all that was asked, in 51 calls instead of 25; Sonnet w
 | --- | --- | --- |
 | 04b light and pictures | 2556b79 | `cove`: a line of light behind the lip of a border; the villa has one |
 | 04c a strip that hides | f32dccf | `border north 600 drop 300`, proposed by `check`, `show` and the hints |
-| 05 phase end | HASH55 | task `house-ceilings`, four live runs, lights in the middle of what is high, plan of phase 31 |
+| 05 phase end | 74731b1 | task `house-ceilings`, four live runs, lights in the middle of what is high, plan of phase 31 |
 
 ## Acceptance (docs/PROJECT.md §7)
 | Criterion | State |
