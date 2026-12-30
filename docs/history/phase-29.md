@@ -32,4 +32,4 @@
 | [03-ways-of-extract](../steps/phase-29/03-ways-of-extract.md) | done | f16d485 |
 | [04a-sheets-ifc-and-quantities](../steps/phase-29/04a-sheets-ifc-and-quantities.md) | done | ff9188e |
 | [04b-ducts-of-works](../steps/phase-29/04b-ducts-of-works.md) | done | de7393a |
-| [05-phase-end](../steps/phase-29/05-phase-end.md) | done | HASH48 |
+| [05-phase-end](../steps/phase-29/05-phase-end.md) | done | 1caeec8 |

@@ -8,7 +8,7 @@ The worst finding was our own: `bimowl air` gave a bath without a window the win
 | Step | Commit | One sentence |
 | --- | --- | --- |
 | 04b ducts of works | de7393a | ducts that stand, go and are new are told apart; a riser diagram for extract |
-| 05 phase end | HASH48 | task `house-air`, four live runs, a window belongs to its own room, plan of phase 30 |
+| 05 phase end | 1caeec8 | task `house-air`, four live runs, a window belongs to its own room, plan of phase 30 |
 
 ## Acceptance (docs/PROJECT.md §7)
 | Criterion | State |
