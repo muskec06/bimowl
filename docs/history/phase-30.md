@@ -38,6 +38,14 @@
 - Decision: no body for the strip in IFC, its light is a fixture there as all points are
 - Open: a price for `light-strip` in the lists of the examples
 
+### phase-30/04c-a-strip-that-hides — done (f32dccf)
+- What exists: `border <side> <width> …` (`Along`, `Border::side`), `Edge { line, closed, … }` and `layers::drop_at` (how far a ceiling hangs at a place), read back from IFC
+- `Over::strip` finds the narrowest strip along one wall that hides all; `check`, `show`, W0592 and W0599 write it out; `Over::has` is the ceiling where things are
+- Next step will use: `bimowl show <model> "L00/space/*"`, `draw --ceilings`; the unplaced idea of a task: a hall under a bath with a rule for its height
+- Run: `cargo test -p bimowl-ceilings`
+- Decision: D-253
+- Open: strips of two walls in one room; a strip wider than 1200 is not proposed
+
 ## Phase 30
 
 | Step | Status | Commit |

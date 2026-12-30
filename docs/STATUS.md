@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-31/02-how-much-light.md
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-31/02b-lamps-that-say-it.md
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-30-phase-30-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30
 
@@ -50,12 +50,21 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-what-the-runs-met](steps/phase-31/01-what-the-runs-met.md) | done | 506f8e2 |
-| [02-how-much-light](steps/phase-31/02-how-much-light.md) | pending | |
+| [02a-how-bright](steps/phase-31/02a-how-bright.md) | done | HASH57 |
+| [02b-lamps-that-say-it](steps/phase-31/02b-lamps-that-say-it.md) | pending | |
 | [03-lamps-in-rows](steps/phase-31/03-lamps-in-rows.md) | pending | |
 | [04-lamps-one-knows](steps/phase-31/04-lamps-one-knows.md) | pending | |
 | [05-phase-end](steps/phase-31/05-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-31/02a-how-bright — done (HASH57)
+- What exists: crate `bimowl-light` (`rooms`, `Room::{lux, takes}`, `used`, `gives_back`), `bimowl light <model> [--lux 300] [--json]` (crates/bimowl-cli/src/light.rs)
+- Three surfaces that give light to one another instead of a table of a handbook; an office agrees with a count apart from it (28.1 lx)
+- Seen: one light of 1500 lm in each room leaves the living room of the villa at 30 lx and the office at 21
+- Run: `bimowl light examples/villa --lux 100`, `cargo test -p bimowl-light`
+- Next step will use: `count` and `USUAL` in bimowl-light, `PointItem::Ceiling` in bimowl-core/src/model/points.rs, points in bimowl-ifc and bimowl-ifcin
+- Open: lit borders, floor lamps and rooms under a slope (measured under a flat ceiling)
 
 ### phase-31/01-what-the-runs-met — done (506f8e2)
 - What exists: `bimowl furnish <model> <bath> --pipes` (crates/bimowl-cli/src/shafts.rs, `bimowl_layout::layouts`): the layout whose waste hangs least low, compared with what stands, and the rooms no layout is enough for; MCP argument `pipes`
@@ -73,14 +82,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `python3 scripts/eval.py house-ceilings`
 - Decision: D-254
 - Open: trials of the owner (AutoCAD 2024, Revit, a phone), docs/RELEASE.md
-
-### phase-30/04c-a-strip-that-hides — done (f32dccf)
-- What exists: `border <side> <width> …` (`Along`, `Border::side`), `Edge { line, closed, … }` and `layers::drop_at` (how far a ceiling hangs at a place), read back from IFC
-- `Over::strip` finds the narrowest strip along one wall that hides all; `check`, `show`, W0592 and W0599 write it out; `Over::has` is the ceiling where things are
-- Next step will use: `bimowl show <model> "L00/space/*"`, `draw --ceilings`; the unplaced idea of a task: a hall under a bath with a rule for its height
-- Run: `cargo test -p bimowl-ceilings`
-- Decision: D-253
-- Open: strips of two walls in one room; a strip wider than 1200 is not proposed
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

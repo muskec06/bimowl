@@ -2589,3 +2589,19 @@ fn a_bath_is_laid_out_for_its_pipes() {
     }
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+#[test]
+fn rooms_say_how_bright_they_are() {
+    let said = |args: &[&str]| {
+        let out = bimowl(args);
+        String::from_utf8(out.stdout).unwrap() + &String::from_utf8(out.stderr).unwrap()
+    };
+    let villa = golden("../../examples/villa");
+    let text = said(&["light", &villa, "--lux", "100"]);
+    let of = |room: &str| text.lines().find(|l| l.contains(room)).unwrap();
+    assert!(of("villa.living ").contains("1 light and a lit border, 1500 lm, 30 lx; 100 lx take"));
+    assert!(of("villa.pass ").ends_with("100 lx are there"), "{text}");
+    let json = said(&["light", &villa, "--json"]);
+    assert!(json.starts_with("{\"rooms\":[{\"room\":\"L00/space/villa.living\",\"area\":51."));
+    assert!(said(&["light", &villa, "--lux", "bright"]).contains("--lux takes a number"));
+}

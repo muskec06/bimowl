@@ -11,6 +11,7 @@ mod compare;
 mod furnish;
 mod heat;
 mod homes;
+mod light;
 mod load;
 mod options;
 mod over;
@@ -173,6 +174,10 @@ Commands:
                      and which have none, for the uses a `rule room window|extract` names;
                      the ways of extract to a shaft for air, their sizes and what they
                      need under the slab.
+  light <file|dir> [--lux <n>] [--json]
+                     How bright the lights of each room make a table in it on the
+                     mean, by its size, height and colours; --lux: the lumens that
+                     make it so bright. What a room needs is not said.
   people <file|dir> [--json]
                      Persons per level, waits for the lifts, how far they walk.
   ways <file|dir> [--rooms] [--json]
@@ -773,6 +778,17 @@ fn main() -> ExitCode {
             }
             None => {
                 eprintln!("bimowl heat: missing <file|dir>\n  hint: bimowl heat examples/villa");
+                ExitCode::from(2)
+            }
+        },
+        Some("light") => match positional(&args) {
+            Some(path) => light::run(
+                path,
+                flag(&args, "--lux"),
+                args.iter().any(|a| a == "--json"),
+            ),
+            None => {
+                eprintln!("bimowl light: missing <file|dir>\n  hint: bimowl light examples/villa");
                 ExitCode::from(2)
             }
         },
@@ -3586,7 +3602,7 @@ fn forms(asked: &[&str]) -> ExitCode {
             | "pipe" | "waste" | "meter" => "heat",
             "points" | "finish" | "finishes" | "ceiling" | "ceilings" | "border" | "cove"
             | "circuits" | "electricity" | "fuseboard" | "socket" | "sockets" | "power"
-            | "circuit" | "lights" | "cable" => "interiors",
+            | "circuit" | "light" | "lights" | "lamp" | "lamps" | "cable" => "interiors",
             "air" | "ventilation" | "extract" | "fan" | "shaft" | "shafts" | "duct" | "ducts" => {
                 "services"
             }

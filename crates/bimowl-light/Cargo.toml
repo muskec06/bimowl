@@ -1,0 +1,18 @@
+[package]
+name = "bimowl-light"
+description = "How bright the lamps of a bimowl model make its rooms, by light that goes from surface to surface. No external dependencies."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+bimowl-core = { path = "../bimowl-core" }
+bimowl-geom = { path = "../bimowl-geom" }
+bimowl-points = { path = "../bimowl-points" }
+
+[lints]
+workspace = true
