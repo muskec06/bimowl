@@ -220,3 +220,26 @@ fn a_file_says_where_light_goes() {
         even.most()
     );
 }
+
+/// Lamps that all have a file: `bimowl light` and `check` say what the places say; a guess among them, and
+/// they count by lumens again.
+#[test]
+fn rooms_say_what_their_places_say() {
+    let main = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../tests/fixtures/lamps/main.bimowl"
+    );
+    let l = load(main, &FsLoader);
+    let p = l.0.unwrap_or_else(|| panic!("{:?}", l.1));
+    let g = bimowl_geom::build(&p);
+    let all = rooms(&p, &g);
+    let places = fields(&p, &g, |_| true);
+    assert_eq!(all.len(), places.len());
+    for (r, f) in all.iter().zip(&places) {
+        assert_eq!((r.room, r.seen), (f.room, Some(f.mean())));
+        assert_eq!(r.lux(), f.mean());
+    }
+    let p = model("DISC x4");
+    let g = bimowl_geom::build(&p);
+    assert_eq!(rooms(&p, &g), bimowl_light::rooms(&p, &g));
+}

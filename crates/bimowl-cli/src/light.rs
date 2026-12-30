@@ -170,8 +170,8 @@ const PLACES: &str = "note: lux at the height of a table, after some years, 500 
 pub const GLARE: &str = "; glare: the rating of the CIE (UGR, by its formula) for the worst of the seats before the middle of the walls, less is better, to compare lamps and not a proof";
 
 /// `, glare 17` where it is known.
-pub fn glare(f: &bimowl_lux::Field) -> String {
-    f.glare.map_or(String::new(), |g| format!(", glare {g:.0}"))
+pub fn glare(g: Option<f64>) -> String {
+    g.map_or(String::new(), |g| format!(", glare {g:.0}"))
 }
 
 fn field_line(p: &Project, f: &bimowl_lux::Field) -> String {
@@ -186,7 +186,7 @@ fn field_line(p: &Project, f: &bimowl_lux::Field) -> String {
         f.mean(),
         f.most(),
         f.even(),
-        glare(f)
+        glare(f.glare)
     )
 }
 
@@ -395,7 +395,7 @@ pub fn run(path: &str, wanted: Option<&str>, lamps: bool, as_json: bool) -> Exit
         list(&p, &g, as_json);
         return ExitCode::SUCCESS;
     }
-    let rooms = bimowl_light::rooms(&p, &g);
+    let rooms = bimowl_lux::rooms(&p, &g);
     if as_json {
         println!("{}", json(&p, &rooms));
         return ExitCode::SUCCESS;
@@ -442,7 +442,7 @@ pub fn run(path: &str, wanted: Option<&str>, lamps: bool, as_json: bool) -> Exit
     println!("{NOTE}");
     if !p.types.photos.is_empty() {
         println!(
-            "note: here lamps with a file count by their lumens alone; `--points` lets them shine where it says"
+            "note: where every lamp of a room has a file it is the mean of many places, 500 mm and more from walls (`--points` shows them); else lamps count by their lumens alone"
         );
     }
     ExitCode::SUCCESS

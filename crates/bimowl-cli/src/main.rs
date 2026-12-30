@@ -1079,7 +1079,11 @@ fn lints(
     v.extend(bimowl_services::warnings(p, g, origins));
     v.extend(bimowl_product::warnings(p));
     v.extend(bimowl_points::warnings(p, g));
-    v.extend(bimowl_light::warnings(p, g, origins));
+    v.extend(bimowl_light::warnings(
+        p,
+        || bimowl_lux::rooms(p, g),
+        origins,
+    ));
     v.extend(bimowl_lux::warnings(p, g, origins));
     v.extend(bimowl_heat::warnings(p, g, origins));
     v.extend(bimowl_power::warnings(p, g, origins));

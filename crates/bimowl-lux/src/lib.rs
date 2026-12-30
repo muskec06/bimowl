@@ -67,6 +67,25 @@ pub fn fields(p: &Project, g: &Geometry, wanted: impl Fn(usize) -> bool) -> Vec<
     all.into_iter().map(|x| x.0).collect()
 }
 
+/// The rooms of [`bimowl_light::rooms`]; those whose lamps all have a file with the mean of their points.
+pub fn rooms(p: &Project, g: &Geometry) -> Vec<bimowl_light::Room> {
+    let mut all = bimowl_light::rooms(p, g);
+    if p.types.photos.is_empty() {
+        return all;
+    }
+    let known = |i: usize| {
+        all.iter()
+            .any(|r| r.room == i && r.plain == 0 && r.lights > 0)
+    };
+    let known = fields(p, g, known);
+    for f in known.iter().filter(|f| f.plain == 0) {
+        if let Some(r) = all.iter_mut().find(|r| r.room == f.room) {
+            r.seen = Some(f.mean());
+        }
+    }
+    all
+}
+
 /// The same with a finer net that goes nearer to the walls, for curves and colours.
 pub fn nets(p: &Project, g: &Geometry, wanted: impl Fn(usize) -> bool) -> Vec<(Field, Net)> {
     let all = found(p, g, wanted, true);

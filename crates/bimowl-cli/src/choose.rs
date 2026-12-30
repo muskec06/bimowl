@@ -33,22 +33,50 @@ struct Try {
     count: u32,
     /// Of all lamps of the room.
     watts: f64,
+    /// The darkest of the rooms the line hangs it in, m² and id of it.
     field: Field,
+    area: f64,
+    id: String,
+    /// The least even and the most dazzling of them.
+    even: f64,
+    glare: Option<f64>,
+    /// All of them.
+    rooms: Vec<String>,
 }
 
 impl Try {
-    fn does(&self, w: &Wish) -> bool {
-        self.field.mean() >= w.lux
-            && w.even.is_none_or(|e| self.field.even() >= e)
-            && (w.glare).is_none_or(|m| self.field.glare.is_some_and(|g| g.round() <= m))
+    /// What is not as asked for, the first of brightness, evenness and glare; `None` if it does.
+    fn lacks(&self, w: &Wish) -> Option<&'static str> {
+        let dazzles = |m: f64| self.glare.is_none_or(|g| g.round() > m);
+        if self.field.mean() < w.lux {
+            Some("too dark")
+        } else if w.even.is_some_and(|e| self.even < e) {
+            Some("not even enough")
+        } else if w.glare.is_some_and(dazzles) {
+            Some("dazzles too much")
+        } else {
+            None
+        }
+    }
+
+    /// The more, the nearer to what is asked for.
+    fn worth(&self, w: &Wish) -> (u8, f64) {
+        match self.lacks(w) {
+            Some("too dark") => (0, self.field.mean()),
+            Some("not even enough") => (1, self.even),
+            Some(_) => (2, 0.0),
+            None => (3, 0.0),
+        }
     }
 }
 
 struct Lamp {
     name: String,
+    /// The type of the model that has this very file.
+    known: Option<String>,
     file: String,
-    /// The best count and whether it does, or what is wrong with the file.
-    found: Result<(Try, bool), String>,
+    /// The best count, or what is wrong with the file.
+    found: Result<Try, String>,
 }
 
 /// `spot-90.ies` is `SPOT-90`, another name if the model has that.
@@ -129,6 +157,7 @@ fn room(p: &Project, word: &str) -> Result<usize, String> {
     let ways = [by(&named), by(&short), by(&|i| usage(i) == Some(word))];
     let Some(found) = ways.iter().find(|w| !w.is_empty()) else {
         let mut all: Vec<&str> = rooms.iter().map(|i| p.elements[*i].name.as_str()).collect();
+        all.sort_unstable();
         all.dedup();
         all.truncate(12);
         return Err(format!(
@@ -157,12 +186,11 @@ struct Place<'a> {
     after: usize,
     lines: usize,
     room: String,
-    id: String,
 }
 
 impl Place<'_> {
-    fn edit(&self, name: &str, file: &str, rows: &str) -> (Edit, [String; 2]) {
-        let lines = [
+    fn edit(&self, name: &str, file: &str, rows: &str) -> (Edit, Vec<String>) {
+        let lines = vec![
             format!("type lamp {name} file \"{file}\""),
             format!("points {}: {name} {rows}", self.room),
         ];
@@ -172,35 +200,57 @@ impl Place<'_> {
         (e, lines)
     }
 
+    /// Rows of a lamp the model has already.
+    fn more(&self, name: &str, rows: &str) -> (Edit, Vec<String>) {
+        let lines = vec![format!("points {}: {name} {rows}", self.room)];
+        let mut e = Edit::default();
+        e.add(&self.entry, self.lines, lines.clone());
+        (e, lines)
+    }
+
     /// The room with these rows of the lamp.
     fn hang(&self, name: &str, file: &str, rows: &str) -> Option<Try> {
         let (q, _) = places::load(self.w.path, &self.edit(name, file, rows).0)?;
         let g = bimowl_geom::build(&q);
-        let at = q.elements.iter().position(|e| e.id().as_str() == self.id)?;
-        let field = bimowl_lux::fields(&q, &g, |i| i == at).pop()?;
-        let own = |x: &&bimowl_points::Point| x.room == at && x.lamp.as_deref() == Some(name);
         let points = bimowl_points::points(&q, &g).points;
-        let count = points.iter().filter(own).map(|x| x.count).sum();
+        let own: Vec<_> = (points.iter())
+            .filter(|x| x.lamp.as_deref() == Some(name))
+            .collect();
+        let ours = |i: usize| own.iter().any(|x| x.room == i);
+        let mut fields = bimowl_lux::fields(&q, &g, ours);
+        fields.sort_by(|a, b| a.mean().total_cmp(&b.mean()));
+        let even = fields.iter().map(Field::even).fold(f64::MAX, f64::min);
+        let glare = fields.iter().map(|f| f.glare).collect::<Option<Vec<f64>>>();
+        let id = |i: usize| q.elements[i].id().to_string();
+        let mut rooms: Vec<String> = fields.iter().map(|f| id(f.room)).collect();
+        rooms.sort_unstable();
+        let field = fields.into_iter().next()?;
+        let count = own.iter().filter(|x| x.room == field.room);
         let all = bimowl_light::rooms(&q, &g);
-        let watts = all.iter().find(|r| r.room == at)?.watts.unwrap_or(0.0);
-        (count > 0).then_some(Try {
-            count,
-            watts,
+        let room = all.iter().find(|r| r.room == field.room)?;
+        Some(Try {
+            count: count.map(|x| x.count).sum(),
+            watts: room.watts.unwrap_or(0.0),
+            area: room.shape.area,
+            id: id(field.room),
             field,
+            even,
+            glare: glare.and_then(|g| g.into_iter().reduce(f64::max)),
+            rooms,
         })
     }
 
-    fn best(&self, name: &str, file: &str) -> Result<(Try, bool), String> {
+    fn best(&self, name: &str, file: &str) -> Result<Try, String> {
         let none = || "the room has no place for it".to_string();
         let one = self.hang(name, file, "x1").ok_or_else(none)?;
-        if one.does(self.w) {
-            return Ok((one, true));
+        if one.lacks(self.w).is_none() {
+            return Ok(one);
         }
         // each lamp adds about the same to the mean
         let four = self.hang(name, file, "x4").ok_or_else(none)?;
         let each = (four.field.mean() - one.field.mean()) / 3.0;
         if each <= 0.0 {
-            return Ok((four, false));
+            return Ok(four);
         }
         let need = 1.0 + (self.w.lux - one.field.mean()) / each;
         let first = ((0.93 * need).floor().max(2.0) as u32).min(MOST);
@@ -209,19 +259,14 @@ impl Place<'_> {
             let Some(t) = self.hang(name, file, &format!("x{n}")) else {
                 continue;
             };
-            if t.does(self.w) {
-                return Ok((t, true));
+            if t.lacks(self.w).is_none() {
+                return Ok(t);
             }
-            // the most even of those that are bright enough, else the brightest
-            let worth = |t: &Try| {
-                let (m, e) = (t.field.mean(), t.field.even());
-                (m >= self.w.lux, if m >= self.w.lux { e } else { m })
-            };
-            if worth(&t) > worth(&last) {
+            if t.worth(self.w) > last.worth(self.w) {
                 last = t;
             }
         }
-        Ok((last, false))
+        Ok(last)
     }
 }
 
@@ -257,7 +302,6 @@ pub fn run(w: &Wish) -> ExitCode {
         after: after(&text),
         lines: text.lines().count(),
         room: e.name.clone(),
-        id: e.id().to_string(),
         entry,
     };
     let base = Path::new(&place.entry).parent().map(Path::to_path_buf);
@@ -279,6 +323,16 @@ pub fn run(w: &Wish) -> ExitCode {
     let mut lamps: Vec<Lamp> = places::each(&ready, |(name, rel, file)| {
         let read = std::fs::read(file).map_err(|e| e.to_string());
         let read = read.and_then(|b| bimowl_photo::read(&b).map_err(|e| e.to_string()));
+        // but not one that says something else of it: other watts, another shape
+        let plain = |n: &String, x: &bimowl_photo::Photo| {
+            let t = p.types.lamps.get(n);
+            t.is_some_and(|t| x.watts.is_some_and(|w| (t.watts - w).abs() < 1e-6))
+        };
+        let known = read.as_ref().ok().and_then(|x| {
+            let mut all = p.types.photos.iter();
+            all.find(|(n, y)| ***y == *x && plain(n, x))
+                .map(|(n, _)| n.clone())
+        });
         let found = match read {
             Ok(x) if x.watts.is_none() => Err("it says no watts".to_string()),
             Ok(_) => place.best(name, rel),
@@ -286,13 +340,14 @@ pub fn run(w: &Wish) -> ExitCode {
         };
         Lamp {
             name: name.clone(),
+            known,
             file: rel.clone(),
             found,
         }
     });
     let order = |l: &Lamp| match &l.found {
-        Ok((t, true)) => (0, t.watts, t.count),
-        Ok((t, false)) => (1, -t.field.even(), t.count),
+        Ok(t) if t.lacks(w).is_none() => (0, t.watts, t.count),
+        Ok(t) => (1, -f64::from(t.worth(w).0), t.count),
         Err(_) => (2, 0.0, 0),
     };
     lamps.sort_by(|a, b| {
@@ -302,34 +357,47 @@ pub fn run(w: &Wish) -> ExitCode {
             .then(x.2.cmp(&y.2))
             .then(a.name.cmp(&b.name))
     });
-    let g = m.geometry(&p);
-    let area = bimowl_light::rooms(&p, &g);
-    let area = area.iter().find(|r| r.room == at).map(|r| r.shape.area);
+    let rooms = lamps.iter().find_map(|l| l.found.as_ref().ok());
+    let rooms = rooms.map_or(&[][..], |t| &t.rooms[..]);
+    let many = rooms.len() > 1;
     let even = w.even.map_or(String::new(), |e| format!(" and {e} even"));
     let even = even + &w.glare.map_or(String::new(), |g| format!(" and glare {g}"));
     println!(
         "{}{}: {} lx{even} asked, {} files of lamps in even rows, the fewest watts first",
         place.room,
-        area.map_or(String::new(), |a| format!(" ({a:.1} m2)")),
+        if many {
+            format!(
+                " (`points {}` hangs so many in each of {}; the worst of them is told)",
+                place.room,
+                rooms.join(", ")
+            )
+        } else {
+            String::new()
+        },
         w.lux,
         lamps.len()
     );
     for l in lamps.iter().take(TOLD) {
-        let (name, file) = (&l.name, &l.file);
+        let (name, file) = (l.known.as_ref().unwrap_or(&l.name), &l.file);
         match &l.found {
-            Ok((t, does)) => {
-                let per = area.map_or(String::new(), |a| format!(" ({:.1} per m2)", t.watts / a));
+            Ok(t) => {
+                let on = if many {
+                    format!(" in {}", t.id)
+                } else {
+                    String::new()
+                };
                 let f = &t.field;
-                let less = if *does { "" } else { ", not enough" };
+                let less = t.lacks(w).map_or(String::new(), |l| format!(", {l}"));
                 println!(
-                    "  {name} x{}: {:.0} W{per}, {:.0} lx ({:.0}-{:.0}), {:.2} even{}{less}; {file}",
+                    "  {name} x{}: {:.0} W ({:.1} per m2), {:.0} lx ({:.0}-{:.0}){on}, {:.2} even{}{less}; {file}",
                     t.count,
                     t.watts,
+                    t.watts / t.area,
                     f.mean(),
                     f.least(),
                     f.most(),
-                    f.even(),
-                    crate::light::glare(f)
+                    t.even,
+                    crate::light::glare(t.glare)
                 );
             }
             Err(e) => println!("  {name}: {e}; {file}"),
@@ -342,37 +410,27 @@ pub fn run(w: &Wish) -> ExitCode {
         "note: the mean at the height of a table, 500 mm and more from walls, with the lamps the room has by other lines; no daylight or furniture{}",
         crate::light::GLARE
     );
-    let Some((l, t)) = lamps.iter().find_map(|l| match &l.found {
-        Ok((t, true)) => Some((l, t)),
-        _ => None,
-    }) else {
+    let best = lamps.iter().find_map(|l| {
+        let t = l.found.as_ref().ok().filter(|t| t.lacks(w).is_none())?;
+        Some((l, t))
+    });
+    let Some((l, t)) = best else {
         return say("none does\n  hint: fewer lux, less even, more glare, or files of other lamps");
     };
-    // the line speaks of all rooms of the name
-    let more = p.elements.iter().enumerate();
-    let more = more
-        .filter(|(i, x)| *i != at && x.name == e.name && matches!(x.data, ElementData::Space(_)));
-    let more: Vec<&str> = more.map(|(_, x)| x.level.as_str()).collect();
-    if !more.is_empty() {
-        println!(
-            "note: the line hangs them in {} on {} too, the numbers are of {}; `light {} --points {}` tells all",
-            place.room,
-            more.join(", "),
-            e.level,
-            w.path,
-            place.room
-        );
-    }
-    let (edit, lines) = place.edit(&l.name, &l.file, &format!("x{}", t.count));
+    let rows = format!("x{}", t.count);
+    let (edit, lines) = match &l.known {
+        Some(name) => place.more(name, &rows),
+        None => place.edit(&l.name, &l.file, &rows),
+    };
     if !w.write {
-        println!("write: {}\n       {}", lines[0], lines[1]);
+        println!("write: {}", lines.join("\n       "));
         return ExitCode::SUCCESS;
     }
     for (file, text) in edit.texts().unwrap_or_default() {
         if !crate::write_out(&file, text.as_bytes()) {
             return ExitCode::from(1);
         }
-        println!("light: wrote {file}: {}; {}", lines[0], lines[1]);
+        println!("light: wrote {file}: {}", lines.join("; "));
     }
     crate::check(w.path, true)
 }

@@ -1,0 +1,14 @@
+{
+  "start": "start", "model": ".", "max_calls": 25,
+  "expect": [
+    ["check", "^ok(?![\\s\\S]*warning)"],
+    ["light --points", "(?m)^  \\S+ \\(office\\): \\d+ least, (?:[5-9]\\d\\d|\\d{4}) mean, \\d+ most, (?:0\\.[6-9]\\d|1\\.00) even, glare (?:1?\\d|20)\\n[\\s\\S]*^  \\S+ \\(office\\): \\d+ least, (?:[5-9]\\d\\d|\\d{4}) mean, \\d+ most, (?:0\\.[6-9]\\d|1\\.00) even, glare (?:1?\\d|20)\\n"],
+    ["light --points", "(?m)^  \\S+ \\(meeting\\): \\d+ least, (?:[5-9]\\d\\d|\\d{4}) mean, \\d+ most, (?:0\\.[6-9]\\d|1\\.00) even, glare (?:1?\\d|20)\\n[\\s\\S]*^  \\S+ \\(meeting\\): \\d+ least, (?:[5-9]\\d\\d|\\d{4}) mean, \\d+ most, (?:0\\.[6-9]\\d|1\\.00) even, glare (?:1?\\d|20)\\n"],
+    ["light --points", "(?m)^  \\S+ \\(lobby\\): \\d+ least, (?:[2-9]\\d\\d|\\d{4}) mean, \\d+ most, (?:0\\.[4-9]\\d|1\\.00) even, glare (?:1?\\d|2[0-5])\\n[\\s\\S]*^  \\S+ \\(lobby\\): \\d+ least, (?:[2-9]\\d\\d|\\d{4}) mean, \\d+ most, (?:0\\.[4-9]\\d|1\\.00) even, glare (?:1?\\d|2[0-5])\\n"],
+    ["light --points", "(?m)^  \\S+ \\(wc\\): \\d+ least, (?:[2-9]\\d\\d|\\d{4}) mean, \\d+ most, (?:0\\.[4-9]\\d|1\\.00) even, glare (?:1?\\d|2[0-5])\\n"],
+    ["light --points", "(?m)^  \\S+ \\(corridor\\): \\d+ least, (?:[1-9]\\d\\d|\\d{4}) mean, \\d+ most, (?:0\\.[4-9]\\d|1\\.00) even, glare (?:1?\\d|2[0-5])\\n"],
+    ["light --points", "(?m)^  \\S+ \\(plant\\): \\d+ least, (?:[1-9]\\d\\d|\\d{4}) mean"],
+    ["light --lamps", "^[^\\n]* (?:\\d?\\d?\\d|1[0-3]\\d\\d) W\\n(?![\\s\\S]*no type)"],
+    ["light", "^Office: 9 rooms, [^\\n]*(?<!guess\\)); after"]
+  ]
+}

@@ -69,6 +69,7 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: `light --choose` for a new live task "an office lit from a folder"
 - Run: `RADIANCE=<unpacked pyradiance>/pyradiance python3 scripts/light-check.py` (a minute)
 - Decision: Radiance only as a tool beside (D-269); its wheel is loaded by hand, never by check or CI
+- After it: `--choose` counts for all rooms of the name (choose.rs `hang`), met while preparing the task
 - Open: glare not compared (evalglare is in the same wheel); a room with a corner or columns not compared; the owner may still try DIALux by docs/LIGHT.md
 
 ### phase-33/06a-cases-with-an-answer — done (dd6c6da)

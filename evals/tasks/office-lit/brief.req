@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+# What the office was designed for; `bimowl test examples/office` checks it (docs/BRIEF.md).
+brief "Office"
+require levels = 3
+require height <= 8 m
+require space type office area >= 120 m2
+require elements space >= 8
+require space type plant area >= 5 % of gross
+require structure warnings = 0
+require wall material stud net_side_area >= 100 m2
+require grid x spacing <= 6 m

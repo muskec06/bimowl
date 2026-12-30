@@ -32,11 +32,19 @@ pub struct Room {
     /// What all of them take, in W, where every one says so.
     pub watts: Option<f64>,
     pub shape: Shape,
+    /// Lux on the mean of many places, where every lamp has a file that says where its light goes
+    /// (`bimowl_lux::rooms`); it counts before what the lumens alone say.
+    pub seen: Option<f64>,
 }
 
 impl Room {
     /// Lux on the table, on the mean, after some years.
     pub fn lux(&self) -> f64 {
+        self.seen.unwrap_or_else(|| self.even())
+    }
+
+    /// The same by the lumens alone, as if the lamps shone to all sides below them.
+    fn even(&self) -> f64 {
         self.shape.lux(self.lumens, self.up)
     }
 
@@ -75,6 +83,7 @@ pub fn rooms(p: &Project, g: &Geometry) -> Vec<Room> {
             up: 0.0,
             watts: Some(0.0),
             shape,
+            seen: None,
         };
         count(p, g, &mut r, x);
         out.push(r);
@@ -148,7 +157,7 @@ pub fn strong(p: &Project, g: &Geometry, lit: &[Room]) -> Vec<Strong> {
             let own = own.filter(|q| q.of.is_none() && q.lamp == *lamp);
             let own = own.filter(|q| q.out.is_none() && !q.id.ends_with(".cove"));
             let n: u32 = own.map(|q| q.count).sum();
-            if !line.rooms.contains(&r.room) || n == 0 || r.lux() <= FAR * asked {
+            if !line.rooms.contains(&r.room) || n == 0 || r.even() <= FAR * asked {
                 continue;
             }
             let one = match p.types.lamps.get(lamp.as_deref().unwrap_or(LIGHT)) {
@@ -156,7 +165,7 @@ pub fn strong(p: &Project, g: &Geometry, lit: &[Room]) -> Vec<Strong> {
                 None => USUAL,
             };
             // without the other lamps it is not so bright any more
-            let rest = r.lux() - r.shape.lux(one * f64::from(n), 0.0);
+            let rest = r.even() - r.shape.lux(one * f64::from(n), 0.0);
             let enough = r.shape.takes(asked - rest).max(0.0) / f64::from(n);
             out.push(Strong {
                 at,
@@ -268,12 +277,17 @@ fn watts(p: &Project, lit: &[Room], origins: &[(String, u32, u32)]) -> Vec<Diagn
 
 /// W0604: `rule room light min` is not met by the lights of a room; once for each use, the darkest.
 /// W0605: more watts than `rule light watts max`.
-pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
+/// `lit`: the rooms with what is known of them, asked only if there is a rule.
+pub fn warnings(
+    p: &Project,
+    lit: impl FnOnce() -> Vec<Room>,
+    origins: &[(String, u32, u32)],
+) -> Vec<Diagnostic> {
     let bright = |r: &bimowl_core::model::Rule| r.kind == Kind::Space && r.measure == "light";
     if !p.rules.iter().any(|r| bright(r) || r.kind == Kind::Lamp) {
         return Vec::new();
     }
-    let lit = rooms(p, g);
+    let lit = lit();
     let much = watts(p, &lit, origins);
     let mut worst: Vec<(&str, usize, f64, f64, f64, usize)> = Vec::new();
     for (i, e) in p.elements.iter().enumerate() {

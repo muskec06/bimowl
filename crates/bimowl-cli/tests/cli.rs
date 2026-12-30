@@ -2844,7 +2844,7 @@ fn a_lamp_is_chosen_from_a_folder() {
     };
     let does = rows
         .iter()
-        .filter(|l| l.contains(" even, glare ") && !l.contains("not enough"));
+        .filter(|l| l.contains(" even, glare ") && !l.contains("too dark"));
     let does: Vec<f64> = does.map(|l| watts(l)).collect();
     assert!(does.len() >= 2 && does.is_sorted(), "{said}");
     assert!(said.contains("  BAD: line 2: neither IES"), "{said}");
@@ -2855,6 +2855,21 @@ fn a_lamp_is_chosen_from_a_folder() {
     assert!(!ok && said.contains("rooms: desks, hall"), "{said}");
     let (ok, said) = run(&["--room", "desks", "--lux", "300", "--even", "0.99"]);
     assert!(!ok && said.contains("light: none does"), "{said}");
+    // two rooms of one name and unlike size: as many as the larger needs
+    let office = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/office");
+    let out = Command::new(env!("CARGO_BIN_EXE_bimowl"))
+        .args(["light", office, "--choose", "lamps"])
+        .args(["--room", "meeting", "--lux", "300"])
+        .current_dir(&dir)
+        .output()
+        .unwrap();
+    let said = String::from_utf8(out.stdout).unwrap();
+    assert!(out.status.success(), "{said}");
+    assert!(
+        said.contains("each of L00/space/meeting, L01/space/meeting"),
+        "{said}"
+    );
+    assert!(said.contains(") in L01/space/meeting, "), "{said}");
     // one that dazzles is left out
     let (ok, said) = run(&[&ask[..], &["--glare", "1"]].concat());
     assert!(!ok && said.contains("and glare 1 asked"), "{said}");
@@ -2868,6 +2883,11 @@ fn a_lamp_is_chosen_from_a_folder() {
         now.contains("points desks: ") && now.contains("type lamp "),
         "{now}"
     );
+    // the next room takes the type that is there for the same file
+    let (ok, said) = run(&["--room", "hall", "--lux", "200", "--write"]);
+    let now = std::fs::read_to_string(&model).unwrap();
+    assert!(ok && now.contains("points hall: "), "{said}");
+    assert!(now.contains("type lamp ") && !now.contains("-2 "), "{now}");
     std::fs::remove_dir_all(&dir).unwrap();
 }
 

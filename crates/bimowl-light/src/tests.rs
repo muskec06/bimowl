@@ -133,7 +133,7 @@ fn a_lit_border_lights_the_ceiling() {
 fn a_rule_for_light() {
     let told = |more: &str| {
         let (p, g, origins) = load(more);
-        let all = warnings(&p, &g, &origins);
+        let all = warnings(&p, || rooms(&p, &g), &origins);
         all.iter().map(ToString::to_string).collect::<Vec<_>>()
     };
     assert!(told("").is_empty());
@@ -159,7 +159,7 @@ fn a_rule_for_light() {
 fn watts_have_a_limit() {
     let told = |more: &str| {
         let (p, g, origins) = load(more);
-        let all = warnings(&p, &g, &origins);
+        let all = warnings(&p, || rooms(&p, &g), &origins);
         all.iter().map(ToString::to_string).collect::<Vec<_>>()
     };
     let lamps = "type lamp light lumens 1500 watts 15\ntype lamp SPOT lumens 600 watts 7\npoints office: SPOT x6";
