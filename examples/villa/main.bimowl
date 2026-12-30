@@ -56,7 +56,7 @@ region steps  of mid east 2300
 region skin   of steps north 160                       # the half of the wall that stands in it
 region flight of steps without skin north 3240 inset 100x0
 shaft soil   within laundry.nw+(150,-450) .. laundry.nw+(450,-150) levels L00..L01 for drain    # waste goes down here
-shaft soil-2 within ensuite.ne+(-450,-450) .. ensuite.ne+(-150,-150) levels L00..L01 for drain
+shaft soil-2 within ensuite.ne+(-450,-450) .. ensuite.ne+(-150,-150) levels L00..L01 for drain cased IW   # through the study, boxed in
 home villa joins L00..L01
 sheets rooms villa.kitchen, villa.bath               # their walls from inside, in the set
 

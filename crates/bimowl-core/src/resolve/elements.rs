@@ -447,6 +447,7 @@ impl B<'_, '_> {
                 media,
                 cars,
                 walls,
+                cased,
             } = &s.kind
             else {
                 continue;
@@ -559,6 +560,10 @@ impl B<'_, '_> {
                         );
                     }
                 }
+            }
+            if let Some(c) = cased {
+                let on = self.between(foot, top);
+                self.cased(loc, name, c, &boundary, &on);
             }
             if let Some(c) = cars {
                 self.lifts(loc, name, c, &boundary, &self.between(foot, top));
@@ -686,7 +691,7 @@ impl B<'_, '_> {
     }
 
     /// The level over number `li`.
-    fn over(&self, li: usize) -> Option<usize> {
+    pub(super) fn over(&self, li: usize) -> Option<usize> {
         let all: Vec<&Level> = self.cx.levels.iter().map(|l| &l.0).collect();
         project::next(&all, li)
     }

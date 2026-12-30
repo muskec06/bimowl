@@ -1,0 +1,20 @@
+building "Boxed in"
+grid x A..B every 6000
+grid y 1..2 every 5000
+level L00 at 0 use typ
+level L01 at 3000 use upper
+level RF at 6000 use top
+type wall W20 thickness 200 material concrete
+type wall IW layers board 12.5, stud 75 wool, board 12.5
+type slab S20 thickness 200 material concrete
+shaft soil within A/1+(100,2000) .. A/1+(1000,2300) levels L00..RF for drain cased IW access 600x600
+shaft corner within B/1+(-400,100) .. B/1+(-100,400) levels L00..L01 for drain cased IW access 200x300 on west
+template typ
+  slab S20 within A/1 .. B/2
+  wall W20 loop A/1 .. B/2 as w
+template upper
+  slab S20 within A/1 .. B/2
+  wall W20 loop A/1 .. B/2 as w
+  wall IW from A/1+(0,2350) to B/1+(0,2350) as across
+template top
+  slab S20 within A/1 .. B/2

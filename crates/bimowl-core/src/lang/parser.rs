@@ -846,6 +846,10 @@ fn stmt(c: &mut Cursor) -> R<StmtKind> {
                 true => Some(c.name("a wall type")?),
                 false => None,
             };
+            let cased = match walls.is_none() && c.eat_word("cased") {
+                true => Some(cased(c)?),
+                false => None,
+            };
             StmtKind::Shaft {
                 name,
                 within,
@@ -853,6 +857,7 @@ fn stmt(c: &mut Cursor) -> R<StmtKind> {
                 media,
                 cars,
                 walls,
+                cased,
             }
         }
         "home" => {
@@ -1510,7 +1515,24 @@ fn look(c: &mut Cursor) -> R<StmtKind> {
     Ok(StmtKind::Look { name, finish })
 }
 
-/// A side of the plot: north, south, east or west.
+/// What comes after `cased`: a wall type, and the size of a panel with the side it is on.
+fn cased(c: &mut Cursor) -> R<Cased> {
+    let form = "shaft soil within … levels L00..L01 for drain cased IW access 600x600 on east";
+    let wall = c.name("a wall type").map_err(|e| e.hint(form))?;
+    let access = match c.eat_word("access") {
+        true => {
+            let size = c.size().map_err(|e| e.hint(form))?;
+            let on = match c.eat_word("on") {
+                true => Some(side(c)?),
+                false => None,
+            };
+            Some((size, on))
+        }
+        false => None,
+    };
+    Ok(Cased { wall, access })
+}
+
 /// What comes after `cars`: how many, a lift type and the side of the doors.
 fn cars(c: &mut Cursor) -> R<Cars> {
     let form = "shaft lift within lift levels B1..L12 cars 2 P13 doors south";
@@ -1540,6 +1562,7 @@ fn cars(c: &mut Cursor) -> R<Cars> {
     })
 }
 
+/// A side of the plot or of a shaft: north, south, east or west.
 fn side(c: &mut Cursor) -> R<Look> {
     let (w, span) = c.ident("north, south, east or west")?;
     Look::parse(&w).ok_or_else(|| {

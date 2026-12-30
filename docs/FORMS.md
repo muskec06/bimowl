@@ -264,7 +264,7 @@ override RF
 ```
 `bimowl heat <file> --rooms` tells the W each room needs on the coldest day, with `site cold -12` in the model.
 Radiators: `type piece R22 shape radiator size 1200x100 height 600 watts 1900`, then `furnish living: R22 under <window> as radiator`; `check` names a room with too few (W0583). `furnish laundry: boiler on east, meter on north` lays pipes to all of them, cold and hot water to every tap; `shaft soil within … levels L00..L01 for drain` takes the waste (`furnish <model> bath --pipes`: the layout whose waste hangs least low): `bimowl heat <file> --pipes`, `draw --level L00 --services`, `draw --risers`, `preview --services`.
-Pipes lie in what is over the core of a slab: 60 is enough for one kind, 80 to 100 where several cross (`layers screed 80, concrete 180`). A shaft of 500x500 against a wall of the wet rooms, boxed in on its open sides, takes stack and water.
+Pipes lie in what is over the core of a slab: 60 is enough for one kind, 80 to 100 where several cross (`layers screed 80, concrete 180`). A shaft of 500x500 against a wall of the wet rooms, `… for drain, water cased W10` (thin walls on its open sides), takes stack and water.
 `bimowl heat` lists what each type lets through, its limit and what each material counts; `check` names what is too thin with the layer that would do (W0578).
 Known words: concrete, masonry, gypsum, plaster, render, screed, wood, board, stone, tile, wool, eps, xps, membrane, air and more; another word needs a `conducts` line.
 
@@ -668,5 +668,5 @@ override RF
   slab S20 within A/1 .. C/2
 ```
 A ceiling hides what the part of it hangs under that lies over it: waste falls 20 mm a metre and is deepest at its shaft, so a strip there is often enough.
-Too little height for it: other places for the fixtures (`furnish <model> <bath above> --pipes`), or a shaft of its own near them, boxed in where it passes a room.
+Too little height for it: other places for the fixtures (`furnish <model> <bath above> --pipes`), or a shaft of its own near them, boxed in by `cased IW` at the end of its line.
 `draw --level L00 --ceilings` is the plan (`--tell` in words), `heat --pipes` what each net needs, lamps: `forms light`.

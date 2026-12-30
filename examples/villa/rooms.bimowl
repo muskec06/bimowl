@@ -31,7 +31,7 @@ override L00
   furnish villa.laundry: open-wardrobe on west from south 0 as linen
   furnish villa.living: R18 on north from west 900 as radiator-1, R12 on north from east 300 as radiator-2
   furnish villa.kitchen: R12 under kitchen as radiator
-  furnish villa.study: R8 on north from east 400 as radiator
+  furnish villa.study: R8 on north from east 500 as radiator
   furnish villa.entrance: R8 on west from north 300 as radiator, fuseboard on west from south 1800
   furnish villa.wc: R4 on west from north 100 as radiator
   furnish villa.laundry: R8 under laundry as radiator

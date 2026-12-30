@@ -48,7 +48,7 @@ use bimowl_core::diag::Diagnostic;
 use bimowl_core::math::Exact;
 use bimowl_core::model::{
     Arc, Edge, Element, ElementData, Kind, Mm, Mood, Opening, OpeningHost, Point2, Project,
-    Section, Track,
+    Section, Shaft, Track,
 };
 use bimowl_geom::poly::{covers, inside};
 use bimowl_geom::{Geometry, Prism, Profile, Slope, furniture, outward, parking, shots};
@@ -77,6 +77,8 @@ const TOUCH: Mm = 1.0;
 /// How far an element may reach beyond the outer grid axes (mm).
 const GRID_MARGIN: Mm = 1000.0;
 
+/// More than a slab and what lies on it (mm).
+const SLAB: Mm = 700.0;
 /// A shaft for media no wider than this is the casing of one stack.
 const CASING: Mm = 500.0;
 
@@ -1627,13 +1629,83 @@ fn shafts(p: &Project, g: &Geometry, warn: &mut impl FnMut(usize, &'static str, 
                 true => {
                     "add a door in the wall beside it, or a panel: opening in <wall> at 500 size 600x600 sill 900 as panel"
                 }
-                false => {
-                    "it stands open in a room: box it in with thin walls round it (`wall <type> from <shaft>.nw to <shaft>.ne as case`), then opening in case at 500 size 600x600 sill 900 as panel"
-                }
+                false => &boxed(p, " access 600x600"),
             };
             warn(own, "W0529", msg, hint);
         }
     }
+}
+
+/// A line that names the stacks which stand open in rooms people live or work in; no warning, as for
+/// pipes under a ceiling.
+pub fn bare_stacks(p: &Project) -> Option<String> {
+    let bare = p.shafts.iter().filter_map(|s| {
+        let ring = s.outline(p);
+        let long = |a: Point2, b: Point2| (a.x - b.x).hypotenuse(a.y - b.y);
+        let [a, b, c, _] = ring[..] else {
+            return None;
+        };
+        let slim = long(a, b).max(long(b, c)) <= CASING && !s.media.is_empty();
+        if !slim {
+            return None;
+        }
+        let rooms = in_sight(p, s, &ring);
+        (!rooms.is_empty()).then(|| format!("{} in {}", s.name, rooms.join(", ")))
+    });
+    let bare: Vec<String> = bare.collect();
+    let word = thinnest(p);
+    (!bare.is_empty()).then(|| {
+        format!("note: shafts stand open in rooms: {}; `cased {word}` at the end of the line of each boxes it in", bare.join("; "))
+    })
+}
+
+fn thinnest(p: &Project) -> &str {
+    let all = p.types.wall.iter();
+    let thin = all.min_by(|a, b| a.1.thickness.total_cmp(&b.1.thickness));
+    thin.map_or("<wall type>", |x| x.0.as_str())
+}
+
+/// The end of the line of a shaft that boxes it in, with the thinnest wall there is.
+fn boxed(p: &Project, access: &str) -> String {
+    let word = thinnest(p);
+    format!("it stands open in a room: end its line with `cased {word}{access}`")
+}
+
+/// The rooms people live or work in where a side of a shaft stands open.
+fn in_sight(p: &Project, s: &Shaft, ring: &[Point2]) -> Vec<String> {
+    let mid = Point2::new((ring[0].x + ring[2].x) / 2.0, (ring[0].y + ring[2].y) / 2.0);
+    let mut out = Vec::new();
+    let up = |l: &String| p.level(l).map_or(0.0, |x| x.elevation);
+    for two in s.levels.windows(2) {
+        let level = &two[0];
+        // one from an IFC says its height, up to the slab
+        let whole = up(&two[1]) - up(level) - SLAB;
+        let walls = p.elements_on(level).filter_map(|e| match &e.data {
+            ElementData::Wall(w) if w.height.is_none_or(|h| h > whole) => {
+                let t = p.types.wall.get(&w.wall_type)?;
+                Some((p.wall_track(&w.path)?, t.thickness))
+            }
+            _ => None,
+        });
+        let walls: Vec<_> = walls.collect();
+        let shut = |k: usize| {
+            let ends = (ring[k], ring[(k + 1) % 4]);
+            let by = |w: &(Track, Mm)| Shaft::closed(ends, mid, &w.0, w.1).is_some();
+            walls.iter().any(by)
+        };
+        if (0..4).all(shut) {
+            continue;
+        }
+        let room = p.elements_on(level).find(|e| match &e.data {
+            ElementData::Space(x) => {
+                let at = x.boundary.iter().filter_map(|a| p.grid.resolve(a));
+                limits::LIVED.contains(&x.usage.as_str()) && inside(mid, &at.collect::<Vec<_>>())
+            }
+            _ => false,
+        });
+        out.extend(room.map(|e| e.id().to_string()));
+    }
+    out
 }
 
 /// The least height between a ramp and a slab or beam above it, and that element.

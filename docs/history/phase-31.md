@@ -39,6 +39,12 @@
 - Next step will use: `bimowl_points::{points, lamp, way}`, look `light` (glows), `lamps()` in bimowl-render/src/lamps.rs, `spots`/`hang` in render.py
 - Open: a changed lamp type is no work of its own in `works`; the border light is `light` in the legend, its metres only in the list
 
+### phase-31/04b-lamps-one-sees — done (7bf05dc)
+- What exists: `bimowl_glb::{lamps, is_piece}` (crates/bimowl-glb/src/lamps.rs: spot, ring, panel, line, pendant, box at a wall; look `light` shines), in GLB, viewer, shots; `own` in bimowl-render/src/lamps.rs and `shine` in render.py: a room with typed lamps is lit by just those, by their lumens
+- Run: `bimowl render examples/villa --shot lounge`, `cargo test -p bimowl-glb lamp`, `cargo test -p bimowl-render`
+- Next step will use: all of phase 31 in live runs (05): `type lamp`, `SPOT x6`, `light for 300 lux`, `rule room light`, `light --lamps`
+- Open: no example office by night (the office has no furniture); a light without a type has no body in 3D; from outside lamps are small squares as before
+
 ## Phase 31 steps
 
 | Step | Status | Commit |

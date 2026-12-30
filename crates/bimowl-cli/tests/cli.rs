@@ -2646,3 +2646,34 @@ fn a_ceiling_is_as_low_as_the_pipe_over_it() {
     assert!(said.contains("house.hall (drop 250)"), "{said}");
     assert!(said.contains("house.wc (drop 330)"), "{said}");
 }
+
+/// A stack between two windows of a living room, boxed in by the end of its line; an IFC keeps the walls.
+#[test]
+fn a_shaft_is_boxed_in_by_one_word() {
+    let start = golden("../../evals/tasks/house-ceilings/start/main.bimowl");
+    let start = std::fs::read_to_string(start).unwrap();
+    let dir = std::env::temp_dir().join(format!("bimowl-cased-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let (file, ifc) = (dir.join("main.bimowl"), dir.join("main.ifc"));
+    let (file, ifc) = (file.to_str().unwrap(), ifc.to_str().unwrap());
+    let said = |end: &str| {
+        let line =
+            "shaft pipes within wash.nw+(150,-950) .. wash.nw+(500,-700) levels L00..RF for drain";
+        let text = start.replacen("\nshaft vent", &format!("\n{line}{end}\nshaft vent"), 1);
+        std::fs::write(file, text).unwrap();
+        String::from_utf8(bimowl(&["check", file]).stdout).unwrap()
+    };
+    let open = said("");
+    assert!(
+        open.contains("shafts stand open in rooms: pipes in L00/space/house.living"),
+        "{open}"
+    );
+    assert!(open.contains("`cased IW` at the end of the line"), "{open}");
+    let shut = said(" cased IW access 250x400");
+    assert!(!shut.contains("stand open"), "{shut}");
+    assert!(shut.contains("27 walls, 3 slabs, 8 openings"), "{shut}");
+    assert!(bimowl(&["build", file, "-o", ifc]).status.success());
+    let back = String::from_utf8(bimowl(&["check", ifc]).stdout).unwrap();
+    assert!(back.contains("27 walls, 3 slabs, 8 openings"), "{back}");
+    assert!(!back.contains("stand open"), "{back}");
+}

@@ -322,6 +322,25 @@ impl Shaft {
         let at = self.boundary.iter();
         at.filter_map(|a| p.grid.resolve(a)).collect()
     }
+
+    /// How far outside the side from `a` to `b` of a shaft with that middle the line of a wall
+    /// stands that closes it: beside all of it, with no more than a hand between them.
+    pub fn closed(ends: (Point2, Point2), mid: Point2, wall: &Track, thick: Mm) -> Option<Mm> {
+        const HAND: Mm = 150.0;
+        const SLIP: Mm = 20.0;
+        let (a, b) = ends;
+        let ((u0, v0), (u1, v1)) = (wall.local(a), wall.local(b));
+        let past = |u: Mm| u > -SLIP && u < wall.length() + SLIP;
+        if wall.arc.is_some() || (v0 - v1).abs() > SLIP || !past(u0) || !past(u1) {
+            return None;
+        }
+        // outwards is away from the middle
+        let out = match wall.local(mid).1 > v0 {
+            true => v0,
+            false => -v0,
+        };
+        (out > -thick / 2.0 - SLIP && out - thick / 2.0 <= HAND).then_some(out)
+    }
 }
 
 /// Where a wall path starts and ends; `None` if an axis is unknown.

@@ -1,0 +1,7 @@
+err-cased.bimowl:10:84 error E0104 unknown wall type "IX"
+  hint: wall types: IW, W20
+err-cased.bimowl:11:1 error E0132 shaft corner: a wall stands on its east side on every level
+  hint: `access … on` names a side the casing closes; without `on` it takes the longest
+err-cased.bimowl:12:1 error E0132 shaft wide: access 600 wide in a side of 300
+  hint: a smaller panel, `on` a longer side, or none: a casing up to 500 wide is opened where a piece joins it
+3 errors

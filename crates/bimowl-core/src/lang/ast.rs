@@ -437,6 +437,7 @@ pub enum StmtKind {
         cars: Option<Cars>,
         /// `walls W20`: a wall along each side, on every level of it.
         walls: Option<Name>,
+        cased: Option<Cased>,
     },
     /// `region lift of core [without hall, ...] [west 3400] [inset 200 | 200x0]`
     Region {
@@ -478,6 +479,13 @@ pub struct Cars {
     pub doors: Look,
     /// `stops L00, L15..L29`: levels with a door; empty: all.
     pub stops: Vec<NameItem>,
+}
+
+/// `cased IW access 600x600 on east`: thin walls beside the open sides of a shaft, and a panel on every level.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Cased {
+    pub wall: Name,
+    pub access: Option<((f64, f64), Option<Look>)>,
 }
 
 /// A statement inside a `template` or `override` block.
@@ -1622,6 +1630,7 @@ impl Display for StmtKind {
                 media,
                 cars,
                 walls,
+                cased,
             } => {
                 write!(f, "shaft {name} within {} .. {} levels ", r.0, r.1)?;
                 list(f, levels, ", ")?;
@@ -1642,6 +1651,15 @@ impl Display for StmtKind {
                 }
                 if let Some(w) = walls {
                     write!(f, " walls {w}")?;
+                }
+                if let Some(c) = cased {
+                    write!(f, " cased {}", c.wall)?;
+                    if let Some(((w, h), on)) = &c.access {
+                        write!(f, " access {w}x{h}")?;
+                        if let Some(on) = on {
+                            write!(f, " on {}", on.name())?;
+                        }
+                    }
                 }
                 Ok(())
             }

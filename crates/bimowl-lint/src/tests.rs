@@ -644,6 +644,26 @@ fn a_blocked_shaft_gives_one_warning() {
     ] {
         assert_eq!(in_it(line), [want], "{line}");
     }
+    // one stack that stands open where people work, and the end of its line that boxes it in
+    let stack = |end: &str| {
+        let line = format!(
+            "shaft riser within A/1+(600,3000) .. A/1+(900,3300) levels L00..RF for drain{end}"
+        );
+        let old = "shaft riser within bay levels L00..RF for air, water";
+        let text = format!("{SHAFT}  space office within A/1 .. C/3 as desks\n");
+        let l = MemLoader([("m.bimowl".to_string(), text.replace(old, &line))].into());
+        let loaded = load_sources("m.bimowl", &l);
+        let p = loaded.project.unwrap();
+        let d = lint(&p, &bimowl_geom::build(&p), &loaded.origins);
+        assert_eq!(d.len(), 0, "{d:?}");
+        super::bare_stacks(&p)
+    };
+    let open = stack("").unwrap();
+    assert!(
+        open.contains("riser in L01/space/desks; `cased W20`"),
+        "{open}"
+    );
+    assert_eq!(stack(" cased W20"), None);
     // a stair well has no media: its stair stands in it and nobody reaches into it
     let well = SHAFT.replace(" for air, water", "");
     let d = run(&format!("{well}  remove door hatch\n"));

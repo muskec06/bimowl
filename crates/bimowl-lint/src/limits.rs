@@ -309,10 +309,7 @@ pub(crate) fn low(p: &Project, g: &Geometry, warn: &mut Warn) {
         let ElementData::Space(s) = &e.data else {
             continue;
         };
-        let used = [
-            "living", "bedroom", "child", "kitchen", "dining", "study", "office",
-        ];
-        if !used.contains(&s.usage.as_str()) || high * 2.0 >= all {
+        if !LIVED.contains(&s.usage.as_str()) || high * 2.0 >= all {
             continue;
         }
         let msg = format!(
@@ -324,6 +321,11 @@ pub(crate) fn low(p: &Project, g: &Geometry, warn: &mut Warn) {
         warn(i, "W0588", msg, hint);
     }
 }
+
+/// Uses of rooms people live or work in.
+pub(crate) const LIVED: [&str; 7] = [
+    "living", "bedroom", "child", "kitchen", "dining", "study", "office",
+];
 
 /// Doors, stairs, railings, ramps and parking rows; doors and railings once for each type.
 fn members(p: &Project, g: &Geometry, warn: &mut Warn) {

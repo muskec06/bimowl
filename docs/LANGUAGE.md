@@ -132,6 +132,12 @@ fire are the usual ones. `check` warns of what stands in it or opens the floor t
 with `for` of storeys without a door or opening into it (W0529; not one up to 500 mm wide, the casing of a stack). E0132: one level only, or named
 twice.
 
+`shaft soil within … levels L00..L01 for drain cased IW [access 600x600 [on east]]` boxes it in, at the end of its line: a wall of that type
+beside each side that stands open, on every level, outside the shaft and joined to its neighbours (`soil.south`, `.east`, `.north`, `.west`). A side
+is closed where a wall up to the slab runs past all of it, 150 or less away. `access` puts an opening into one of them on every level, 900 over
+the floor (`soil.panel`): on that side, or else on the longest that is open; E0132 where it is wider than the side. `check` ends with a note of those
+up to 500 wide that stand open in a room people live or work in; W0529 says it of a wider one.
+
 ### Lifts
 `cars [2] P13 doors east` puts the cars side by side in the shaft, 200 from its door side and from each other, and a door of the
 type into the wall before each car on every level of the shaft: write the walls, no doors. One car is called after the shaft
