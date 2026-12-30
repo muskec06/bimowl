@@ -4,7 +4,7 @@
 //! but a rendering knows them. Which are on follows from where they are, so every run agrees.
 
 use bimowl_core::math::Exact;
-use bimowl_core::model::{Kind, Mm, Point2, Project};
+use bimowl_core::model::{COVE, Kind, Mm, Point2, Project};
 use bimowl_geom::{Geometry, Item, Prism, Profile, poly, shots};
 
 /// From lamp to lamp.
@@ -34,6 +34,46 @@ pub struct Lamp {
     /// A small square one of a room, not the long one of a hall.
     pub small: bool,
     pub warm: bool,
+    /// One of the model: what it gives in lm, and how wide it shines in mm, 0 for a spot.
+    pub own: Option<(f64, Mm)>,
+}
+
+/// The lamps with a type that the model hangs under ceilings and on walls, by room. A light of the model
+/// that names no type leaves its room to the usual ones.
+fn own(p: &Project, g: &Geometry) -> Vec<(usize, Lamp)> {
+    if p.types.lamps.is_empty() {
+        return Vec::new();
+    }
+    let one = |x: bimowl_points::Point| {
+        let (name, l) = bimowl_points::lamp(p, &x)?;
+        let floor = g.items[x.room].solids.first()?.z0;
+        if name == COVE {
+            return None;
+        }
+        // before the face of its shape
+        let (n, z) = match x.out {
+            Some(n) => (n, x.z),
+            None => (Point2::default(), x.z - 80.0),
+        };
+        let out = 80.0;
+        let lumens = l.lumens * f64::from(x.count);
+        let wide = if l.shape == "spot" { 0.0 } else { l.size };
+        Some((
+            x.room,
+            Lamp {
+                at: [x.at.x + n.x * out, x.at.y + n.y * out, floor + z],
+                small: true,
+                warm: true,
+                own: Some((lumens, wide)),
+            },
+        ))
+    };
+    let all = bimowl_points::points(p, g).points;
+    // the light of a pendant or a floor lamp is its shade
+    all.into_iter()
+        .filter(|x| !bimowl_glb::is_piece(p, x))
+        .filter_map(one)
+        .collect()
 }
 
 fn over(p: &Prism, q: Point2) -> bool {
@@ -152,9 +192,19 @@ pub fn lamps(p: &Project, g: &Geometry) -> Vec<Lamp> {
         let mut all = sloped.iter();
         all.any(|i| (i.solids[0].z0 - floor).abs() < 500.0 && i.over(q).is_some())
     };
-    let mut out = Vec::new();
+    let typed = own(p, g);
+    let lit: Vec<&Item> = typed.iter().map(|x| &g.items[x.0]).collect();
+    // where the model says which lamps hang the picture has no others
+    let said = |q: Point2, floor: Mm| {
+        let of = |i: &&Item| {
+            let body = i.solids.first();
+            body.is_some_and(|b| over(b, q) && (b.z0 - floor).abs() < 500.0)
+        };
+        lit.iter().any(of)
+    };
+    let mut out: Vec<Lamp> = typed.iter().map(|x| x.1).collect();
     let mut hang = |q: Point2, floor: Mm, z: Mm, small: bool, switch: [i64; 3]| {
-        if aloft(q, floor) {
+        if aloft(q, floor) || said(q, floor) {
             return;
         }
         let street = floor < ground + STREET;
@@ -164,6 +214,7 @@ pub fn lamps(p: &Project, g: &Geometry) -> Vec<Lamp> {
                 at: [q.x, q.y, z],
                 small,
                 warm: street || key(2) < WARM,
+                own: None,
             });
         }
     };
@@ -260,6 +311,24 @@ mod tests {
         assert_eq!(small[0].at[..2], [1500.0, 1500.0], "{small:?}");
         let near = |l: &&Lamp| l.at[2] == 3780.0 && l.at[0] < 3000.0 && l.at[1] < 3000.0;
         assert_eq!(all.iter().filter(near).count(), 1);
+    }
+
+    /// Six spots and one panel where the model has them, and nothing beside them; the other room has the
+    /// usual ones of a picture.
+    #[test]
+    fn a_room_with_lamps_has_just_those() {
+        let all = of(&format!(
+            "{HALL}type lamp SPOT lumens 600 watts 7\ntype lamp TILE lumens 3000 watts 24 shape panel\n\
+             points hall: SPOT x6, TILE centre\npoints side: light centre\ntemplate t\n  slab S within A/1 .. C/3\n\
+             override L00\n  space hall within A/1 .. B/3 as hall\n  space side within B/1 .. C/2 as side\n"
+        ));
+        let own: Vec<(f64, Mm)> = all.iter().filter_map(|l| l.own).collect();
+        assert_eq!(own.iter().filter(|x| **x == (600.0, 0.0)).count(), 6);
+        assert_eq!(own.iter().filter(|x| **x == (3000.0, 600.0)).count(), 1);
+        let low = all.iter().filter(|l| l.at[2] < 4000.0);
+        let (hall, side): (Vec<&Lamp>, Vec<&Lamp>) = low.partition(|l| l.at[0] < 8400.0);
+        assert_eq!(hall.len(), 7, "{hall:?}");
+        assert!(!side.is_empty() && side.iter().all(|l| l.own.is_none()));
     }
 
     #[test]

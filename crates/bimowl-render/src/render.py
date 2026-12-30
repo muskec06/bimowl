@@ -264,9 +264,28 @@ if any(frame["wet"] for frame in job["frames"]):
 lamps = []
 
 
+def shine(rows):
+    """The lamps of the model by what they give; the GLB has their bodies."""
+    for x, y, z, _, _, lumens, wide in rows:
+        light = bpy.data.lights.new("own", "AREA" if wide else "SPOT")
+        light.color = (1.0, 0.74, 0.50)
+        if wide:
+            # all of it goes down; the energy of a spot is that of a whole ball
+            light.shape, light.size, power = "DISK", min(wide, 0.6), lumens * 0.00085
+        else:
+            light.spot_size, light.spot_blend = math.radians(105), 0.9
+            light.shadow_soft_size, power = 0.04, lumens * 0.0043
+        put = bpy.data.objects.new("own", light)
+        put.location = (x, y, z)
+        # nobody sees the light itself, only its lamp
+        put.visible_camera = False
+        scene.collection.objects.link(put)
+        lamps.append((put, light, "energy", power))
+
+
 def spots(rows):
     """The small lamps of a room looked at from inside: a spot in a ring in the ceiling."""
-    for x, y, z, _, _ in rows:
+    for x, y, z, *_ in rows:
         ring = Matrix.Translation((x, y, z + 0.012))
         turned(ring, [(0.052, 0.004), (0.052, 0.0), (0.040, 0.0), (0.036, 0.006)], stuff("ring", (0.7, 0.7, 0.68), 0.5))
         face = turned(ring, [(0.037, 0.005), (0.0, 0.005)], stuff("spot"))
@@ -310,7 +329,8 @@ def hang(rows, small, warm):
 room = job["room"]
 for small in (0, 1):
     if small and room:
-        spots([r for r in job["lamps"] if r[3]])
+        spots([r for r in job["lamps"] if r[3] and not r[5]])
+        shine([r for r in job["lamps"] if r[5]])
         continue
     for warm in (0, 1):
         hang([r for r in job["lamps"] if (r[3], r[4]) == (small, warm)], small, warm)

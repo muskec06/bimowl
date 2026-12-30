@@ -148,6 +148,7 @@ dependencies = [
  "bimowl-core",
  "bimowl-geom",
  "bimowl-pipes",
+ "bimowl-points",
 ]
 
 [[package]]
@@ -317,6 +318,7 @@ dependencies = [
  "bimowl-geom",
  "bimowl-glb",
  "bimowl-pipes",
+ "bimowl-points",
 ]
 
 [[package]]

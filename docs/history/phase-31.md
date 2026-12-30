@@ -16,3 +16,10 @@
 - Run: `bimowl light examples/villa --lux 100`, `cargo test -p bimowl-light`
 - Next step will use: `count` and `USUAL` in bimowl-light, `PointItem::Ceiling` in bimowl-core/src/model/points.rs, points in bimowl-ifc and bimowl-ifcin
 - Open: lit borders, floor lamps and rooms under a slope (measured under a flat ceiling)
+
+### phase-31/02b-lamps-that-say-it — done (bea0b03)
+- What exists: `type lamp SPOT lumens 600 watts 7` (`Lamp`, `Types::lamps`, names `LIGHT` and `COVE` for all others and for a metre of border), its name as a word in `points` lines (`PointItem::lamp`, `Point::lamp`, `bimowl_points::lamp`), in IFC and back (`Bimowl_Lamp`), `qto --by point`
+- `bimowl light` counts them with W and W/m2 and the lit border by way of the ceiling (`used_up` = what the ceiling gives back times `used`); `rule room light min 100 for living`, W0604
+- Run: `cargo test -p bimowl-light`, `cargo test -p bimowl-ifcin --test import points`
+- Next step will use: `PointItem::Ceiling` (one place), `Around::middle_of` in bimowl-points, `Room::lacks` in bimowl-light
+- Open: `works` does not see that only the type of a lamp changes; no price for lamps (04); no pack has a number for `rule room light`

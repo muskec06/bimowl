@@ -8,6 +8,8 @@
 //! boxes on levels that have nothing else.
 
 use bimowl_core::math::Exact;
+mod lamps;
+pub use lamps::{is_piece, lamps};
 pub mod glb;
 pub mod services;
 pub mod svg;

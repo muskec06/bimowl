@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-31/04b-lamps-one-sees.md
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-31/05-phase-end.md
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-30-phase-31-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30
 
@@ -51,13 +51,19 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-what-the-runs-met](steps/phase-31/01-what-the-runs-met.md) | done | 506f8e2 |
 | [02a-how-bright](steps/phase-31/02a-how-bright.md) | done | 55357a8 |
-| [02b-lamps-that-say-it](steps/phase-31/02b-lamps-that-say-it.md) | done | HASH58 |
+| [02b-lamps-that-say-it](steps/phase-31/02b-lamps-that-say-it.md) | done | bea0b03 |
 | [03-lamps-in-rows](steps/phase-31/03-lamps-in-rows.md) | done | HASH59 |
 | [04a-a-list-of-lamps](steps/phase-31/04a-a-list-of-lamps.md) | done | HASH60 |
-| [04b-lamps-one-sees](steps/phase-31/04b-lamps-one-sees.md) | pending | |
+| [04b-lamps-one-sees](steps/phase-31/04b-lamps-one-sees.md) | done | HASH61 |
 | [05-phase-end](steps/phase-31/05-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-31/04b-lamps-one-sees — done (HASH61)
+- What exists: `bimowl_glb::{lamps, is_piece}` (crates/bimowl-glb/src/lamps.rs: spot, ring, panel, line, pendant, box at a wall; look `light` shines), in GLB, viewer, shots; `own` in bimowl-render/src/lamps.rs and `shine` in render.py: a room with typed lamps is lit by just those, by their lumens
+- Run: `bimowl render examples/villa --shot lounge`, `cargo test -p bimowl-glb lamp`, `cargo test -p bimowl-render`
+- Next step will use: all of phase 31 in live runs (05): `type lamp`, `SPOT x6`, `light for 300 lux`, `rule room light`, `light --lamps`
+- Open: no example office by night (the office has no furniture); a light without a type has no body in 3D; from outside lamps are small squares as before
 
 ### phase-31/04a-a-list-of-lamps — done (HASH60)
 - What exists: `type lamp HALO lumens 2000 watts 18 shape ring size 600` (`LAMPS`, `Lamp::{shape, size}`), `Kind::Lamp` rows in the takeoff (crates/bimowl-qto/src/lib.rs `lamps`), `bimowl_light::list`, `bimowl light --lamps [--json]`
@@ -73,13 +79,6 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: `Types::lamps`, `Lamp` (04: shapes and a list of lamps), `Shape::takes`
 - Decision: D-255
 - Open: rows do not look at beams under a ceiling nor at grilles; a room with skew walls has rows along its longest edge
-
-### phase-31/02b-lamps-that-say-it — done (HASH58)
-- What exists: `type lamp SPOT lumens 600 watts 7` (`Lamp`, `Types::lamps`, names `LIGHT` and `COVE` for all others and for a metre of border), its name as a word in `points` lines (`PointItem::lamp`, `Point::lamp`, `bimowl_points::lamp`), in IFC and back (`Bimowl_Lamp`), `qto --by point`
-- `bimowl light` counts them with W and W/m2 and the lit border by way of the ceiling (`used_up` = what the ceiling gives back times `used`); `rule room light min 100 for living`, W0604
-- Run: `cargo test -p bimowl-light`, `cargo test -p bimowl-ifcin --test import points`
-- Next step will use: `PointItem::Ceiling` (one place), `Around::middle_of` in bimowl-points, `Room::lacks` in bimowl-light
-- Open: `works` does not see that only the type of a lamp changes; no price for lamps (04); no pack has a number for `rule room light`
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

@@ -610,6 +610,7 @@ pub fn write_geometry(
 /// Preview of a shot: the building on its site as its camera sees it, without shadows.
 pub fn write_shot(p: &Project, g: &bimowl_geom::Geometry, c: &Camera) -> Preview {
     let mut shapes = super::shapes(g, None, true);
+    shapes.extend(super::lamps(p, g, None));
     shapes.extend(super::site(p, g));
     let faces = view::seen(&shapes, c);
     let scene = arrange((faces, view::size(c)));

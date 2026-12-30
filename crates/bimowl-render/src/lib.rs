@@ -259,7 +259,9 @@ fn job(
     let lamps = lamps.iter().map(|l| {
         let kind = |b: bool| if b { 1.0 } else { 0.0 };
         let at = l.at.map(|v| v / 1000.0);
-        list(at.into_iter().chain([kind(l.small), kind(l.warm)]))
+        let (lumens, wide) = l.own.unwrap_or_default();
+        let own = [kind(l.small), kind(l.warm), lumens, wide / 1000.0];
+        list(at.into_iter().chain(own))
     });
     let (samples, noise) = match q {
         Quality::Rough => (24, 0.2),

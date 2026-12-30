@@ -324,6 +324,7 @@ pub fn write(p: &Project, level: Option<&str>) -> Vec<u8> {
 /// The same with the geometry that is there already.
 pub fn write_built(p: &Project, g: &Geometry, level: Option<&str>) -> Vec<u8> {
     let mut shapes: Vec<Shape> = super::shapes(g, level, true);
+    shapes.extend(super::lamps(p, g, level));
     if level.is_none() {
         super::finishes(p, g, &mut shapes);
         shapes.extend(super::site(p, g));
