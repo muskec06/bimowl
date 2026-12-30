@@ -52,14 +52,14 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-what-the-runs-met](steps/phase-32/01-what-the-runs-met.md) | done | 1998c12 |
 | [02-shafts-one-boxes-in](steps/phase-32/02-shafts-one-boxes-in.md) | done | f9bee6e |
-| [03-a-place-for-a-shaft](steps/phase-32/03-a-place-for-a-shaft.md) | done | HASH65 |
+| [03-a-place-for-a-shaft](steps/phase-32/03-a-place-for-a-shaft.md) | done | c03aafa |
 | [03b-a-place-for-air](steps/phase-32/03b-a-place-for-air.md) | pending | |
 | [04-lamps-left-over](steps/phase-32/04-lamps-left-over.md) | pending | |
 | [05-phase-end](steps/phase-32/05-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-32/03-a-place-for-a-shaft — done (HASH65)
+### phase-32/03-a-place-for-a-shaft — done (c03aafa)
 - What exists: crates/bimowl-cli/src/places.rs (`search`, `Edit`: lines that go and come), shafts.rs (`best`, `lines`); bimowl-layout: a basin `HAND` of 450 where no other fits, `found` keeps the layouts that make do with the least
 - Next step will use: `places::search`, `levels`, `taken` for a shaft for air
 - Run: `bimowl furnish evals/tasks/house-ceilings/start house.shower --pipes` (5 s)
