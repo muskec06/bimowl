@@ -49,7 +49,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-what-the-runs-met](steps/phase-31/01-what-the-runs-met.md) | done | HASH56 |
+| [01-what-the-runs-met](steps/phase-31/01-what-the-runs-met.md) | done | 506f8e2 |
 | [02-how-much-light](steps/phase-31/02-how-much-light.md) | pending | |
 | [03-lamps-in-rows](steps/phase-31/03-lamps-in-rows.md) | pending | |
 | [04-lamps-one-knows](steps/phase-31/04-lamps-one-knows.md) | pending | |
@@ -57,7 +57,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-31/01-what-the-runs-met — done (HASH56)
+### phase-31/01-what-the-runs-met — done (506f8e2)
 - What exists: `bimowl furnish <model> <bath> --pipes` (crates/bimowl-cli/src/shafts.rs, `bimowl_layout::layouts`): the layout whose waste hangs least low, compared with what stands, and the rooms no layout is enough for; MCP argument `pipes`
 - `heat --pipes` names the four farthest pieces of waste; `forms ceilings` leads to `interiors`; the hint of a room that may not lose enough names the command
 - Seen: the shower room Sonnet tried 50 times by hand has 32 layouts, 300 to 340 mm, where 150 are free: said in 0.8 s
