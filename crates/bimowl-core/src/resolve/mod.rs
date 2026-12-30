@@ -14,6 +14,7 @@ mod flights;
 mod footings;
 mod furnish;
 mod homes;
+mod lamps;
 mod lifts;
 mod regions;
 mod rooms;
@@ -156,6 +157,7 @@ fn load_state(
         stmts,
         mut diags,
         stands,
+        photos,
     } = files::collect(entry, loader, v);
     let mut options: Vec<String> = Vec::new();
     for s in &stmts {
@@ -187,6 +189,7 @@ fn load_state(
     let names: Vec<String> = files.iter().map(|f| f.0.clone()).collect();
     let mut cx = Ctx::new(&names);
     cx.stood = stood;
+    cx.photos = photos;
     cx.declare(&stmts);
     cx.style(&stmts, v.style.as_deref());
     let project = cx.build(&stmts);
@@ -338,6 +341,8 @@ pub(crate) struct FileStmt {
 }
 
 pub(crate) struct Ctx<'a> {
+    /// What the files of lamps hold.
+    photos: files::Photos,
     pub files: &'a [String],
     pub diags: Vec<Diagnostic>,
     pub name: Option<String>,
@@ -375,6 +380,7 @@ impl<'a> Ctx<'a> {
     fn new(files: &'a [String]) -> Self {
         Self {
             files,
+            photos: Default::default(),
             diags: Vec::new(),
             name: None,
             grid: Grid::default(),
@@ -1898,23 +1904,6 @@ impl<'a> Ctx<'a> {
             });
         }
         out
-    }
-
-    /// What lamps give; of two lines for one the second is an error.
-    fn lamps(&mut self, stmts: &[FileStmt]) {
-        for s in stmts {
-            let StmtKind::Lamp { name, lamp } = &s.kind else {
-                continue;
-            };
-            if self.types.lamps.insert(name.text.clone(), *lamp).is_some() {
-                let loc = Loc {
-                    file: s.file,
-                    span: name.span,
-                };
-                let msg = format!("type lamp {name} is given twice");
-                self.error(loc, "E0102", msg, Some("write one line".into()));
-            }
-        }
     }
 
     /// What materials let through; of two lines for one the second is an error.

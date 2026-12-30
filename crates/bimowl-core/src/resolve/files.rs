@@ -9,11 +9,18 @@ use crate::lang::{
     ast::{Span, Stmt, StmtKind},
     imports, parse_with,
 };
+use bimowl_photo::Photo;
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 /// Source of file contents, so tests can resolve projects without touching the disk.
 pub trait Loader {
     fn read(&self, path: &str) -> Result<String, String>;
+
+    /// A file that need not be UTF-8, and no larger than one of a lamp is.
+    fn bytes(&self, path: &str) -> Result<Vec<u8>, String> {
+        self.read(path).map(String::into_bytes)
+    }
 }
 
 /// Reads from the file system.
@@ -22,6 +29,17 @@ pub struct FsLoader;
 impl Loader for FsLoader {
     fn read(&self, path: &str) -> Result<String, String> {
         std::fs::read_to_string(path).map_err(|e| e.to_string())
+    }
+
+    fn bytes(&self, path: &str) -> Result<Vec<u8>, String> {
+        let meta = std::fs::metadata(path).map_err(|e| e.to_string())?;
+        if !meta.is_file() {
+            return Err("this is no file".into());
+        }
+        if meta.len() > bimowl_photo::LARGEST as u64 {
+            return Err(format!("larger than {} MB", bimowl_photo::LARGEST >> 20));
+        }
+        std::fs::read(path).map_err(|e| e.to_string())
     }
 }
 
@@ -113,6 +131,7 @@ pub(super) fn collect(entry: &str, loader: &dyn Loader, v: &Variant) -> Collecte
         stmts: st.stmts,
         diags: st.diags,
         stands,
+        photos: st.photos,
     }
 }
 
@@ -126,7 +145,11 @@ pub(super) struct Collected {
     pub diags: Vec<Diagnostic>,
     /// If there is a `works` line: file and line of the statements before it.
     pub stands: Option<BTreeSet<(String, u32)>>,
+    pub photos: Photos,
 }
+
+/// What the files of lamps hold, by their path; or what is wrong with one.
+pub(super) type Photos = BTreeMap<String, Result<Arc<Photo>, String>>;
 
 /// The level a line starts with.
 fn first_level(k: &StmtKind) -> Option<&str> {
@@ -161,6 +184,7 @@ struct State {
     stack: Vec<String>,
     /// Statements before the `works` line.
     works: Option<usize>,
+    photos: Photos,
 }
 
 impl State {
@@ -295,6 +319,17 @@ impl State {
                     self.works = Some(self.stmts.len());
                 }
                 continue;
+            }
+            if let StmtKind::Lamp { lamp, .. } = &s.kind
+                && let Some(rel) = &lamp.file
+            {
+                let target = join(path, rel);
+                self.photos.entry(target).or_insert_with_key(|target| {
+                    let bytes = loader.bytes(target);
+                    let bytes = bytes.map_err(|e| format!("cannot read \"{target}\": {e}"))?;
+                    let photo = bimowl_photo::read(&bytes);
+                    photo.map(Arc::new).map_err(|e| format!("{target}, {e}"))
+                });
             }
             if let StmtKind::Let { .. } = &s.kind {
                 continue; // its value is already in the numbers

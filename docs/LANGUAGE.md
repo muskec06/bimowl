@@ -627,6 +627,7 @@ and no number of what a room needs: none was read in the text of a standard. Wha
 ```
 type lamp light lumens 1200 watts 10            # every light that names no type
 type lamp SPOT lumens 600 watts 7
+type lamp DOWN file "lamps/down.ies"            # lumens, watts and size from the file of its maker, beside this file
 type lamp cove lumens 1000 watts 11             # each metre of a lit border (`finish … cove`); it lights the ceiling
 points bath: SPOT x2 on north height 2400, SPOT centre, SPOT of basin            # a type in place of `light`; `of`: that of a piece, where it is
 points bath: SPOT over basin                    # the light a basin has becomes a SPOT, as with `of`
@@ -642,6 +643,8 @@ Where `for … lux` makes a room half as bright again as asked (one lamp too str
 A lamp is a `spot` in the ceiling (90 mm) unless its type says `shape ring size 600`, `panel` (600), `line` (1200) or `pendant` (400): the plan of ceilings draws it in that size, with a legend of types, counts, lumens and watts.
 `bimowl light <model> --lamps [--json]` is the list to order from: each type with its count, watts and rooms. The takeoff counts the same (`qto`, kind `lamp`; `map LAMP lamp type SPOT measure count` prices them; in `works` a lamp of another type in the same place is a new one), and an IFC of ours carries them
 (`Bimowl_Lamp`: flux, power, shape and size of each light) and brings them back.
+`file` takes IES LM-63 and EULUMDAT (.ldt) files, which makers offer for each lamp; what the line says itself counts more, and W0606 tells where it is more than a tenth off or the candela of
+a file do not make its lumens. E0150 names a file that is not there, or its line that cannot be read. `bimowl light --file lamps/down.ies` tells what one holds: lumens, watts, beam, size.
 In 3D (GLB, viewer, pictures) each has a body and a face that shines; a picture at `mood dusk` lights a room with typed lamps by just those, each by its lumens, a room without by usual ones of the picture.
 
 `bimowl circuits` says which of them hang on which circuit. `furnish hall: fuseboard on east` puts the board of a home (`shape fuseboard`, 400x110, its top at 2000) where its circuits begin; without one they are told all the same. Lights and sockets

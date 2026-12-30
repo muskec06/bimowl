@@ -659,6 +659,8 @@ pub struct Types {
     pub conducts: BTreeMap<String, f64>,
     /// `type lamp` lines. [`LIGHT`] is every light without a type, [`COVE`] a metre of the lit border.
     pub lamps: BTreeMap<String, Lamp>,
+    /// Where their light goes, of those with a `file`.
+    pub photos: BTreeMap<String, std::sync::Arc<bimowl_photo::Photo>>,
     /// `watts` of radiators that give them.
     pub watts: BTreeMap<String, f64>,
 }

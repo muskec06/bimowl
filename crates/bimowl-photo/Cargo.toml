@@ -1,0 +1,16 @@
+[package]
+name = "bimowl-photo"
+description = "Reads the files makers of lamps say their light with: IES LM-63 and EULUMDAT. No external dependencies."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+bimowl-math = { path = "../bimowl-math" }
+
+[lints]
+workspace = true

@@ -1,0 +1,13 @@
+[package]
+name = "bimowl-math"
+description = "Sine, arctangent and their like with the same bits on every machine. No dependencies."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true

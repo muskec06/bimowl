@@ -160,6 +160,57 @@ fn list(p: &Project, g: &bimowl_geom::Geometry, as_json: bool) {
     }
 }
 
+/// `--file lamps/spot.ies`: what the file of a maker holds.
+pub fn file(path: &str) -> ExitCode {
+    use bimowl_core::resolve::{FsLoader, Loader};
+    let read = FsLoader
+        .bytes(path)
+        .map_err(|e| format!("cannot read file: {e}"));
+    let x = match read.and_then(|b| bimowl_photo::read(&b).map_err(|e| e.to_string())) {
+        Ok(x) => x,
+        Err(e) => {
+            println!("{path}: {e}\n  hint: IES LM-63 (.ies) and EULUMDAT (.ldt) are read");
+            return ExitCode::from(1);
+        }
+    };
+    let name = match x.name.is_empty() {
+        true => String::new(),
+        false => format!(", \"{}\"", x.name),
+    };
+    println!("{path}: {}{name}", x.format.name());
+    let watts = x.watts.map_or(", it says no watts".into(), |w| {
+        format!(", {w} W, {:.0} lm/W", x.lumens / w)
+    });
+    let bare = x.bare.filter(|b| (b - x.lumens).abs() > 0.005 * b);
+    let bare = bare.map_or(String::new(), |b| {
+        format!(", {:.0} % of the {b:.0} lm inside", 100.0 * x.lumens / b)
+    });
+    println!("  {:.0} lm{bare}{watts}", x.lumens);
+    if (x.summed - x.lumens).abs() > 0.05 * x.lumens {
+        println!("  warning: its candela make {:.0} lm", x.summed);
+    }
+    let beam = match x.beam() {
+        [Some(a), Some(b)] if x.even() || (a - b).abs() < 1.0 => format!("beam {a:.0} degrees"),
+        [Some(a), Some(b)] => format!("beam {a:.0} degrees along it, {b:.0} across"),
+        _ => "brightest beside its middle".into(),
+    };
+    println!(
+        "  {beam}, at most {:.0} cd, {:.0} % of the light goes down",
+        x.brightest(),
+        100.0 * x.down()
+    );
+    let o = x.opening;
+    match (o.long > 0.0, o.wide > 0.0) {
+        (false, _) => println!("  it says no size"),
+        (_, false) => println!("  round, {:.0} mm", o.long),
+        _ => println!("  {:.0} x {:.0} mm", o.long, o.wide),
+    }
+    println!(
+        "  in the model: type lamp SPOT file \"{path}\"  (the path beside the file with the line)"
+    );
+    ExitCode::SUCCESS
+}
+
 pub fn run(path: &str, wanted: Option<&str>, lamps: bool, as_json: bool) -> ExitCode {
     let wanted = match wanted.map(str::parse::<f64>) {
         None => None,

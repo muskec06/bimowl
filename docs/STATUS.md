@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-33/02-files-of-lamps.md
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-33/03-lux-from-place-to-place.md
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-30-phase-32-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32
 
@@ -51,8 +51,8 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-what-the-runs-met](steps/phase-33/01-what-the-runs-met.md) | done | 5caf65e |
-| [02-files-of-lamps](steps/phase-33/02-files-of-lamps.md) | pending | |
+| [01-what-the-runs-met](steps/phase-33/01-what-the-runs-met.md) | done | HASH69 |
+| [02-files-of-lamps](steps/phase-33/02-files-of-lamps.md) | done | HASH70 |
 | [03-lux-from-place-to-place](steps/phase-33/03-lux-from-place-to-place.md) | pending | |
 | [04-curves-and-colours](steps/phase-33/04-curves-and-colours.md) | pending | |
 | [05-a-lamp-from-a-folder](steps/phase-33/05-a-lamp-from-a-folder.md) | pending | |
@@ -61,7 +61,14 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-33/01-what-the-runs-met — done (5caf65e)
+### phase-33/02-files-of-lamps — done (HASH70)
+- What exists: crate `bimowl-photo` (`read(&[u8]) -> Photo`: `candela(around_from_length, up)`, `beam`, `down`), crate `bimowl-math`; `Loader::bytes`, crates/bimowl-core/src/resolve/lamps.rs, `Types::photos`; E0150, W0606; `light --file`; tests/fixtures/lamps with files made by scripts/lamp-files.py
+- Next step will use: `Types::photos`, `bimowl_light::Room`, `bimowl_points::lamp`
+- Run: `bimowl light --file tests/fixtures/lamps/lamps/spot.ies`
+- Decision: D-266
+- Open: only type C is read; a negative width as a round opening, the number of 2019 and 0 degrees along an IES lamp are from what we know, not from a page read; tried on files of our own only, those of makers are with the owner
+
+### phase-33/01-what-the-runs-met — done (HASH69)
 - What exists: `bimowl_ceilings::{words, lines}` and `Over::field` (a strip with a little ceiling beside it); shafts.rs `stands` (what is there does), places.rs `kept` (a shaft that leaves the pieces alone comes first); casings.rs `by_casing`/`reach` (casings of two shafts meet); `Steep::there`; `clear_of` in draw/ceilings.rs
 - Next step will use: `Loader` in bimowl-core/src/resolve/files.rs, `lamp` in lang/parser.rs, `Types::lamps`
 - Run: `bimowl furnish evals/tasks/house-ceilings/start house.shower --pipes`
@@ -72,13 +79,6 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: `shafts::best` and the notes of crates/bimowl-pipes/src/waste.rs (`enough`), crates/bimowl-core/src/resolve/casings.rs, `bare_stacks` in bimowl-lint
 - Run: `python3 scripts/eval.py house-ceilings`
 - Open: files of lamps from the owner for 33/02 on; without them only our own test files
-
-### phase-32/04-lamps-left-over — done (2d05cbe)
-- What exists: `rule light watts max` parsed as `Rule { kind: Lamp, measure: "watts" | "watts/m2" }`, W0605 by `bimowl_light::watts`; `bimowl_light::strong` behind the note of `light`; `Around::beams` for rows; `bimowl_air::ways` places grilles beside lamps (`Hung`, `Floor::ends()` without arguments)
-- Next step will use: `bimowl light`, `rule light watts`, `air --shaft` in the live runs
-- Run: `cargo test -q -p bimowl-light -p bimowl-air -p bimowl-points -p bimowl-changes`
-- Decision: D-265
-- Open: `map … lamp measure count` counted 0 until now (no quantity in the rows), fixed; `works` tells a changed lamp to the electrician, the cost of works still leaves lamps out; the note of `light` is not in its JSON
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

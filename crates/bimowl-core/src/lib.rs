@@ -7,7 +7,7 @@
 pub mod diag;
 pub mod json;
 pub mod lang;
-pub mod math;
+pub use bimowl_math as math;
 pub mod model;
 pub mod resolve;
 

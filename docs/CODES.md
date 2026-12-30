@@ -90,6 +90,7 @@ stops nothing.
 | E0147 | the mark of an `office` is not an SVG file |
 | E0148 | a `board` names something the model does not have, or a word it does not know |
 | E0149 | `works` in an imported file, or `--before` on a model without a `works` line |
+| E0150 | the file of a `type lamp` is not there or cannot be read (its line is named), or it says no lumens or watts |
 
 ## Briefs (E03, T00)
 | Code | When |
@@ -134,6 +135,7 @@ stops nothing.
 | W0603 | an opening that is not cut |
 | W0604 | a room whose lamps make it less bright than `rule room light min` asks |
 | W0605 | lamps take more watts than `rule light watts max` allows, or no type says how many |
+| W0606 | a `type lamp` says other lumens or watts than its file, or the candela of a file do not make its lumens |
 
 ## Warnings about a file (W00 to W03)
 | Code | When |

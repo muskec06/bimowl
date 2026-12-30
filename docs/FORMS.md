@@ -597,7 +597,7 @@ type window F14 size 1400x1400 sill 900
 type lamp SPOT lumens 600 watts 7                       # `spot` in the ceiling, 90 wide, unless it says so
 type lamp RING lumens 2000 watts 18 shape ring size 400  # under it; also panel, line, pendant
 type lamp WASH lumens 800 watts 9 shape line size 600
-type lamp DROP lumens 1000 watts 11 shape pendant
+type lamp DROP lumens 1000 watts 11 shape pendant       # or `file "lamps/drop.ies"`, that of its maker (also .ldt), beside this file
 type lamp cove lumens 1200 watts 14                     # a metre of the light in a lower edge
 type lamp light lumens 800 watts 9                      # every lamp that no line names
 finish living floor oak walls paint ceiling board border 600 drop 200 cove

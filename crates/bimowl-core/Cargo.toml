@@ -9,5 +9,9 @@ authors.workspace = true
 repository.workspace = true
 publish = false
 
+[dependencies]
+bimowl-math = { path = "../bimowl-math" }
+bimowl-photo = { path = "../bimowl-photo" }
+
 [lints]
 workspace = true

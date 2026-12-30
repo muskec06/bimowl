@@ -189,6 +189,18 @@ pub struct When {
     pub climate: Option<(u8, u8)>,
 }
 
+/// What a line `type lamp` says; the rest is in its file, or usual.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct LampLine {
+    /// As it is written, beside the file with this line.
+    pub file: Option<String>,
+    pub lumens: Option<f64>,
+    pub watts: Option<f64>,
+    /// One of [`crate::model::LAMPS`].
+    pub shape: Option<&'static str>,
+    pub size: Option<f64>,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum StmtKind {
     Building(String),
@@ -281,7 +293,7 @@ pub enum StmtKind {
     /// `type lamp SPOT lumens 600 watts 7`
     Lamp {
         name: Name,
-        lamp: crate::model::Lamp,
+        lamp: LampLine,
     },
     /// `conducts masonry 0.33`, in W/mK
     Conducts {
@@ -1405,11 +1417,18 @@ impl Display for StmtKind {
                 }
                 Ok(())
             }
-            StmtKind::Lamp { name, lamp } => write!(
-                f,
-                "type lamp {name} lumens {} watts {} shape {} size {}",
-                lamp.lumens, lamp.watts, lamp.shape, lamp.size
-            ),
+            StmtKind::Lamp { name, lamp } => {
+                write!(f, "type lamp {name}")?;
+                if let Some(path) = &lamp.file {
+                    write!(f, " file \"{path}\"")?;
+                }
+                let numbers = [("lumens", lamp.lumens), ("watts", lamp.watts)];
+                for (word, v) in numbers {
+                    v.map_or(Ok(()), |v| write!(f, " {word} {v}"))?;
+                }
+                lamp.shape.map_or(Ok(()), |s| write!(f, " shape {s}"))?;
+                lamp.size.map_or(Ok(()), |v| write!(f, " size {v}"))
+            }
             StmtKind::Conducts { material, value } => write!(f, "conducts {material} {value}"),
             StmtKind::People {
                 each,

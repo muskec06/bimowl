@@ -2758,3 +2758,29 @@ fn a_shaft_is_boxed_in_by_one_word() {
     assert!(back.contains("27 walls, 3 slabs, 8 openings"), "{back}");
     assert!(!back.contains(" pipes in "), "{back}");
 }
+
+/// `light --file`: what the file of a lamp holds, before a model names it.
+#[test]
+fn a_file_of_a_lamp_is_told_in_a_few_lines() {
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../tests/fixtures/lamps");
+    let run = |args: &[&str]| {
+        let out = Command::new(env!("CARGO_BIN_EXE_bimowl"))
+            .args(args)
+            .current_dir(dir)
+            .output()
+            .unwrap();
+        (out.status.success(), String::from_utf8(out.stdout).unwrap())
+    };
+    let (ok, said) = run(&["light", "--file", "lamps/spot.ies"]);
+    assert!(ok, "{said}");
+    for part in [
+        "IES LM-63, \"Narrow spot\"",
+        "601 lm, 6.5 W",
+        "beam 36 degrees",
+        "round, 90 mm",
+    ] {
+        assert!(said.contains(part), "{part}: {said}");
+    }
+    let (ok, said) = run(&["light", "--file", "main.bimowl"]);
+    assert!(!ok && said.contains("line 2: neither IES"), "{said}");
+}

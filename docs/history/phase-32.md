@@ -30,6 +30,13 @@
 - Decision: D-264
 - Open: one shaft a call; turned parts of a grid get no places; the command was not tried on a tower without shafts
 
+### phase-32/04-lamps-left-over — done (2d05cbe)
+- What exists: `rule light watts max` parsed as `Rule { kind: Lamp, measure: "watts" | "watts/m2" }`, W0605 by `bimowl_light::watts`; `bimowl_light::strong` behind the note of `light`; `Around::beams` for rows; `bimowl_air::ways` places grilles beside lamps (`Hung`, `Floor::ends()` without arguments)
+- Next step will use: `bimowl light`, `rule light watts`, `air --shaft` in the live runs
+- Run: `cargo test -q -p bimowl-light -p bimowl-air -p bimowl-points -p bimowl-changes`
+- Decision: D-265
+- Open: `map … lamp measure count` counted 0 until now (no quantity in the rows), fixed; `works` tells a changed lamp to the electrician, the cost of works still leaves lamps out; the note of `light` is not in its JSON
+
 ## Phase 32 steps
 
 | Step | Status | Commit |

@@ -181,6 +181,8 @@ Commands:
                      mean, by its size, height and colours; --lux: the lumens that
                      it lacks to be so bright, --lamps: the list of lamps by type.
                      What a room needs is not said.
+  light --file <lamp.ies|lamp.ldt>
+                     What the file of a lamp holds: lumens, watts, beam and size.
   people <file|dir> [--json]
                      Persons per level, waits for the lifts, how far they walk.
   ways <file|dir> [--rooms] [--json]
@@ -787,6 +789,15 @@ fn main() -> ExitCode {
             }
         },
         Some("light") => match positional(&args) {
+            None if args.iter().any(|a| a == "--file") => match flag(&args, "--file") {
+                Some(path) => light::file(path),
+                None => {
+                    eprintln!(
+                        "bimowl light: --file takes the file of a lamp\n  hint: --file lamps/spot.ies"
+                    );
+                    ExitCode::from(2)
+                }
+            },
             Some(path) => light::run(
                 path,
                 flag(&args, "--lux"),

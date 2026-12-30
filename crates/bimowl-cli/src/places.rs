@@ -74,6 +74,10 @@ impl Loader for Over<'_> {
             .get(path)
             .map_or_else(|| FsLoader.read(path), |t| Ok(t.clone()))
     }
+
+    fn bytes(&self, path: &str) -> Result<Vec<u8>, String> {
+        FsLoader.bytes(path)
+    }
 }
 
 pub struct Ask<'a> {

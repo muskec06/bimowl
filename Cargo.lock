@@ -73,6 +73,7 @@ dependencies = [
  "bimowl-mcp",
  "bimowl-page",
  "bimowl-pdf",
+ "bimowl-photo",
  "bimowl-pipes",
  "bimowl-png",
  "bimowl-points",
@@ -88,6 +89,10 @@ dependencies = [
 [[package]]
 name = "bimowl-core"
 version = "0.1.0"
+dependencies = [
+ "bimowl-math",
+ "bimowl-photo",
+]
 
 [[package]]
 name = "bimowl-cost"
@@ -227,6 +232,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "bimowl-math"
+version = "0.1.0"
+
+[[package]]
 name = "bimowl-mcp"
 version = "0.1.0"
 dependencies = [
@@ -250,6 +259,13 @@ name = "bimowl-pdf"
 version = "0.1.0"
 dependencies = [
  "bimowl-svg",
+]
+
+[[package]]
+name = "bimowl-photo"
+version = "0.1.0"
+dependencies = [
+ "bimowl-math",
 ]
 
 [[package]]
