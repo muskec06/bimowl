@@ -50,13 +50,13 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-what-the-runs-met](steps/phase-30/01-what-the-runs-met.md) | done | fa5c5c2 |
 | [02-what-hangs-over-a-room](steps/phase-30/02-what-hangs-over-a-room.md) | done | a60d7e1 |
-| [03-the-plan-of-ceilings](steps/phase-30/03-the-plan-of-ceilings.md) | done | HASH51 |
+| [03-the-plan-of-ceilings](steps/phase-30/03-the-plan-of-ceilings.md) | done | 59c8d77 |
 | [04-ceilings-one-shows](steps/phase-30/04-ceilings-one-shows.md) | pending | |
 | [05-phase-end](steps/phase-30/05-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-30/03-the-plan-of-ceilings — done (HASH51)
+### phase-30/03-the-plan-of-ceilings — done (59c8d77)
 - What exists: `draw --ceilings` (crates/bimowl-draw/src/ceilings.rs: `draw`, `tags`, `told`, `levels`), `For::Ceilings`, `View::Ceilings`, kind 15 in the set; sheets of the villa, the office and residential-6 looked at
 - Found on the way: the grille of extract hung on the light, so it is 400 mm beside it (`above` in bimowl-air); the row under a plan could push it to a smaller scale after its words had their places (`--power` too)
 - Next step will use: `layers::ceilings` in bimowl-geom, `edges` and `all` of ceilings.rs, `Over` of bimowl-ceilings
