@@ -36,6 +36,15 @@ struct Ceiling<'a> {
     of: Option<&'a str>,
     /// Over the floor; `None` under a slope.
     high: Option<Mm>,
+    /// Where its border ends, and how high that hangs over the floor.
+    border: Option<(&'a [Point2], Mm)>,
+}
+
+impl Ceiling<'_> {
+    /// How high it is along the walls.
+    fn rim(&self) -> Option<Mm> {
+        self.border.map_or(self.high, |b| Some(b.1))
+    }
 }
 
 fn middle(ring: &[Point2]) -> Point2 {
@@ -76,6 +85,10 @@ fn all<'a>(p: &'a Project, g: &'a Geometry, level: &str) -> Vec<Ceiling<'a>> {
             ring,
             of,
             high: (!sloped).then_some(clear - drop),
+            border: it.parts.first().and_then(|x| {
+                let (ring, z, _) = bimowl_geom::layers::border(x).filter(|_| of.is_some())?;
+                Some((ring, z - body.z0))
+            }),
         });
     }
     // a flat that holds rooms is no room
@@ -189,7 +202,7 @@ fn walls<'a>(p: &Project, g: &'a Geometry, level: &str) -> Vec<&'a [Point2]> {
 fn edges(p: &Project, g: &Geometry, level: &str, rooms: &[Ceiling], d: &mut Drawing) {
     let walls = walls(p, g, level);
     for c in rooms {
-        let Some(high) = c.high else { continue };
+        let Some(high) = c.rim() else { continue };
         let id = p.elements[c.room].id().to_string();
         let n = c.ring.len();
         for k in 0..n {
@@ -209,7 +222,7 @@ fn edges(p: &Project, g: &Geometry, level: &str, rooms: &[Ceiling], d: &mut Draw
                     others.find(|o| inside(o.ring, q))
                 };
                 match there(at(BESIDE)).or_else(|| there(at(-BESIDE))) {
-                    Some(o) => o.high.is_none_or(|h| h > high + 1.0),
+                    Some(o) => o.rim().is_none_or(|h| h > high + 1.0),
                     None => c.of.is_some(),
                 }
             };
@@ -292,6 +305,12 @@ pub(crate) fn draw(p: &Project, g: &Geometry, level: &str, n: f64, d: &mut Drawi
         })
         .collect();
     edges(p, g, level, &rooms, d);
+    for r in &rooms {
+        if let Some((ring, _)) = r.border {
+            let id = p.elements[r.room].id().to_string();
+            d.push(EDGE, Some(&id), Shape::Polygon(ring.to_vec()));
+        }
+    }
     let beams = beams(p, g, level, &rooms);
     for b in &beams {
         let id = p.elements[b.at].id().to_string();
@@ -343,6 +362,24 @@ pub(crate) fn draw(p: &Project, g: &Geometry, level: &str, n: f64, d: &mut Drawi
         let text = format!("{:+.0}", b.high);
         let s = fitters::beside(at, &text, None, &mut taken, &lines, n);
         d.push(BEAM, None, s);
+    }
+    for r in &rooms {
+        let Some((ring, high)) = r.border else {
+            continue;
+        };
+        // on the band, between the middle of an edge and the wall
+        let k = ring.len();
+        let edges = (0..k).map(|i| (ring[i], ring[(i + 1) % k]));
+        let longest = edges.max_by(|a, b| len(sub(a.1, a.0)).total_cmp(&len(sub(b.1, b.0))));
+        let Some((a, b)) = longest else { continue };
+        let mid = middle(&[a, b]);
+        let near = r.ring.iter().zip(r.ring.iter().cycle().skip(1));
+        let wall = near.map(|(a, b)| middle(&[*a, *b]));
+        let wall = wall.min_by(|x, y| len(sub(*x, mid)).total_cmp(&len(sub(*y, mid))));
+        let at = middle(&[mid, wall.unwrap_or(mid)]);
+        let text = format!("{high:+.0}");
+        let s = fitters::beside(at, &text, None, &mut taken, &lines, n);
+        d.push(EDGE, None, s);
     }
     legend(
         p,
@@ -415,6 +452,7 @@ pub fn told(p: &Project, g: &Geometry, level: &str) -> Vec<String> {
             Some(h) => format!("{what} at {h:.0}"),
             None => format!("{what}, sloped"),
         }];
+        said.extend(c.border.map(|b| format!("a border at {:.0}", b.1)));
         for (at, wall) in [("", false), (" at a wall", true)] {
             let own = lights.iter();
             let own = own.filter(|x| x.room == c.room && x.out.is_some() == wall);

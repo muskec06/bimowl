@@ -216,6 +216,14 @@ fn layers_and_finishes_by_hand() {
         on(room, Face::Ceiling, "board").unwrap().get(Measure::Area),
         30.0,
     );
+    // a border of 600 from the faces of the walls hangs 200 lower: its upright edge comes on top
+    let src = LAYERED.replace("drop 500", "drop 500 border 600 drop 700");
+    let l = MemLoader([("t.bimowl".to_string(), src)].into());
+    let edged = load("t.bimowl", &l).0.unwrap();
+    let edged = takeoff(&edged, &bimowl_geom::build(&edged));
+    let board = edged.layers.iter().find(|r| r.0 == Face::Ceiling).unwrap();
+    let edge = 2.0 * (5.685 - 1.2 + 4.685 - 1.2) * 0.2;
+    close(board.1.get(Measure::Area), 30.0 + edge);
     // 3260 less the slab above and the drop; the four faces inside less the door
     let high = 3.26 - 0.26 - 0.5;
     let tile = on(room, Face::Walls, "tile").unwrap();

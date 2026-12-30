@@ -118,6 +118,16 @@ pub struct RoomFinish {
     pub skirting: Option<String>,
     /// How far the ceiling hangs below the slab.
     pub drop: Mm,
+    /// Its lower edge along the walls.
+    pub border: Option<Border>,
+}
+
+/// A band of a ceiling along all walls of a room that hangs lower than the rest.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Border {
+    pub width: Mm,
+    /// How far it hangs below the slab.
+    pub drop: Mm,
 }
 
 /// Cross-section of a column or beam.

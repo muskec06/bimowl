@@ -15,9 +15,6 @@ use bimowl_geom::{Geometry, Prism, Profile, poly::inside};
 use bimowl_pipes::{Medium, Net, Part, parts_of};
 use std::collections::BTreeMap;
 
-#[cfg(test)]
-mod tests;
-
 /// Every so far one looks which room a run is over; and what is shorter is only a stub at a wall.
 const EVERY: Mm = 50.0;
 const STUB: Mm = 300.0;
@@ -401,5 +398,34 @@ pub fn warnings(
         let hint = bimowl_pipes::cover(p, g, o.room, o.needs);
         Some(Diagnostic::warning(file, *line, *col, "W0599", msg).with_hint(&hint))
     };
-    worst.iter().filter_map(of).collect()
+    let mut out: Vec<Diagnostic> = worst.iter().filter_map(of).collect();
+    // a border that found no place
+    for ((e, it), (file, line, col)) in p.elements.iter().zip(&g.items).zip(origins) {
+        let worn = p.worn(e).filter(|f| f.ceiling.is_some());
+        let (ElementData::Space(s), Some(worn)) = (&e.data, worn) else {
+            continue;
+        };
+        let made = it.parts.first().and_then(bimowl_geom::layers::border);
+        let Some(b) = worn.border.filter(|_| made.is_none()) else {
+            continue;
+        };
+        let msg = format!(
+            "{}: no room for a border of {} mm in its ceiling, it has none",
+            e.id(),
+            b.width
+        );
+        let hint = format!(
+            "make it narrower, or leave it out there: finish {} levels {} ceiling {} drop {}",
+            s.usage,
+            e.level,
+            worn.ceiling.as_deref().unwrap_or("board"),
+            worn.drop
+        );
+        let w = Diagnostic::warning(file, *line, *col, "W0600", msg);
+        out.push(w.with_hint(&hint));
+    }
+    out
 }
+
+#[cfg(test)]
+mod tests;

@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-30/04-ceilings-one-shows.md
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-30-phase-29-phase-end.md
+**Next step:** phase-30/04b-light-and-pictures.md
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-30-phase-30-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29
 
 ## Phases
@@ -51,10 +51,19 @@ Rules: CLAUDE.md → "Session routine".
 | [01-what-the-runs-met](steps/phase-30/01-what-the-runs-met.md) | done | fa5c5c2 |
 | [02-what-hangs-over-a-room](steps/phase-30/02-what-hangs-over-a-room.md) | done | a60d7e1 |
 | [03-the-plan-of-ceilings](steps/phase-30/03-the-plan-of-ceilings.md) | done | 59c8d77 |
-| [04-ceilings-one-shows](steps/phase-30/04-ceilings-one-shows.md) | pending | |
+| [04a-a-border](steps/phase-30/04a-a-border.md) | done | HASH52 |
+| [04b-light-and-pictures](steps/phase-30/04b-light-and-pictures.md) | pending | |
 | [05-phase-end](steps/phase-30/05-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-30/04a-a-border — done (HASH52)
+- What exists: `finish … ceiling board drop 100 border 600 drop 300` (`Border` in bimowl-core, `layers::border`, `layers::split`, `poly::inset` in bimowl-geom), W0600; read back from IFC (`border` in bimowl-ifcin/src/worn.rs)
+- One Part with two solids: the field first, then the band round it, as deep as the edge is high; the takeoff adds that edge
+- Next step will use: `layers::border` (ring, height, height of the edge) for a strip of light along the ring
+- Run: `cargo test -p bimowl-geom border`, `cargo test -p bimowl-draw --test ceilings`
+- Decision: the band is measured from the faces of the walls, also where the room is drawn to the axes (D-252)
+- Open: a border on some sides only; the drop that hides ducts looks at the field, not at the band
 
 ### phase-30/03-the-plan-of-ceilings — done (59c8d77)
 - What exists: `draw --ceilings` (crates/bimowl-draw/src/ceilings.rs: `draw`, `tags`, `told`, `levels`), `For::Ceilings`, `View::Ceilings`, kind 15 in the set; sheets of the villa, the office and residential-6 looked at
@@ -70,13 +79,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo test -p bimowl-ceilings`, `bimowl show examples/residential-6 'L02/space/*'`
 - Decision: D-251
 - Open: ducts are not led lower in 3D and IFC; written runs are not told to go under something
-
-### phase-30/01-what-the-runs-met — done (fa5c5c2)
-- What exists: `Ground::Touch` and `HALF_IN` in bimowl-pipes/src/way.rs (ducts keep 120 mm off walls), `shafts` and `boxed` in bimowl-lint/src/usable.rs (W0541 and W0542 know shafts without walls of their own), `unheated` in bimowl-cli/src/main.rs, `air::told`
-- Found on the way: a toilet in the shaft of the villa and doors that open into one in four tasks, put right; house-pipes/sonnet-1 now fails for its basin in the shaft
-- Next step will use: `bimowl_pipes::{seen, least, may, parts_of}`, `bimowl_air::{passed, untold, parts_of}`, `waste_seen` in bimowl-cli/src/main.rs
-- Run: `cargo test -p bimowl-air ducts_do_not`, `bimowl test examples/residential-6 --final`
-- Open: no list of plans that changed since they were drawn: a command knows nothing of the one before it
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

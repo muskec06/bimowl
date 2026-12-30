@@ -1586,7 +1586,7 @@ impl<'a> Ctx<'a> {
             for x in of {
                 let x = &x.finish;
                 if x.ceiling.is_some() {
-                    f.drop = x.drop;
+                    (f.drop, f.border) = (x.drop, x.border);
                 }
                 for (to, from) in [
                     (&mut f.floor, &x.floor),

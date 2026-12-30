@@ -9,8 +9,8 @@ use super::params::{Params, allowed};
 use crate::diag::Diagnostic;
 use crate::model::Way;
 use crate::model::{
-    AxisDir, Compass, Curve, Fall, Finish, Ground, Hang, Infill, Kind, LANGUAGES, Layer, Lens,
-    Look, Mood, Neighbour, PIECES, Patch, Per, PieceType, Place, RoomFinish, STYLED, Street,
+    AxisDir, Border, Compass, Curve, Fall, Finish, Ground, Hang, Infill, Kind, LANGUAGES, Layer,
+    Lens, Look, Mood, Neighbour, PIECES, Patch, Per, PieceType, Place, RoomFinish, STYLED, Street,
     SunTime, TEXTURES, Trees, rule_measures, styled,
 };
 
@@ -1222,7 +1222,7 @@ fn style(c: &mut Cursor) -> R<StmtKind> {
 }
 
 /// `finish <use or room>[, …] [levels <range>] [floor <material>] [walls <material>] [skirting <material>]
-/// [ceiling <material> [drop <mm>]]`
+/// [ceiling <material> [drop <mm>] [border <width> drop <mm>]]`
 fn finish(c: &mut Cursor) -> R<StmtKind> {
     let shape = "e.g. finish bath, kitchen floor tile walls tile ceiling board drop 400";
     let mut uses = vec![c.usage("the use of a space")?];
@@ -1246,6 +1246,25 @@ fn finish(c: &mut Cursor) -> R<StmtKind> {
         let (key, at) = c.ident("floor, walls, skirting or ceiling")?;
         if key == "drop" && finish.ceiling.is_some() {
             finish.drop = between(c, "drop", 0.0, 3000.0)?;
+            continue;
+        }
+        if key == "border" && finish.ceiling.is_some() {
+            if finish.border.is_some() {
+                return Err(err(at, "E0018", "`border` given twice"));
+            }
+            let shape = "e.g. finish living ceiling board drop 100 border 600 drop 300";
+            let width = between(c, "border", 100.0, 3000.0)?;
+            if !c.eat_word("drop") {
+                let msg = "expected `drop` and how far the border hangs below the slab";
+                return Err(err(c.span(), "E0011", msg).hint(shape));
+            }
+            let on = c.span();
+            let drop = between(c, "drop", 0.0, 3000.0)?;
+            if drop < finish.drop + 50.0 {
+                let msg = "a border hangs 50 or more lower than the rest of the ceiling";
+                return Err(err(on, "E0011", msg).hint(shape));
+            }
+            finish.border = Some(Border { width, drop });
             continue;
         }
         let on = match key.as_str() {

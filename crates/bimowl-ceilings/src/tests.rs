@@ -114,6 +114,21 @@ fn a_ceiling_too_high_for_what_is_over_it() {
 }
 
 #[test]
+fn a_border_without_a_place() {
+    let hall = "finish hall ceiling board drop 450";
+    let fits = told(&format!("{hall} border 600 drop 600"));
+    assert!(fits.is_empty(), "{fits:?}");
+    let wide = told(&format!("{hall} border 2500 drop 600"));
+    assert_eq!(wide.len(), 1, "{wide:?}");
+    for says in [
+        "W0600 L00/space/hall: no room for a border of 2500 mm in its ceiling, it has none",
+        "leave it out there: finish hall levels L00 ceiling board drop 450",
+    ] {
+        assert!(wide[0].contains(says), "{wide:?}");
+    }
+}
+
+#[test]
 fn nothing_over_a_room_is_nothing_to_say() {
     let (p, all) = read("");
     assert!(

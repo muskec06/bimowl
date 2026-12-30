@@ -1,0 +1,8 @@
+err-border.bimowl:7:46 error E0011 expected `drop` and how far the border hangs below the slab
+  hint: e.g. finish living ceiling board drop 100 border 600 drop 300
+err-border.bimowl:8:52 error E0011 a border hangs 50 or more lower than the rest of the ceiling
+  hint: e.g. finish living ceiling board drop 100 border 600 drop 300
+err-border.bimowl:9:13 error E0016 unknown property "border" for a finish
+  hint: e.g. finish bath, kitchen floor tile walls tile ceiling board drop 400
+err-border.bimowl:10:47 error E0018 `border` given twice
+4 errors

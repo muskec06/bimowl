@@ -43,6 +43,50 @@ fn on_edge(p: Point2, poly: &[Point2]) -> bool {
     })
 }
 
+/// The ring `d` within a polygon, its edges parallel to those of that; `None` where there is no room for it.
+pub fn inset(ring: &[Point2], d: Mm) -> Option<Vec<Point2>> {
+    let n = ring.len();
+    if n < 3 {
+        return None;
+    }
+    let turn = signed(ring).signum();
+    let way = |a: Point2, b: Point2| {
+        let long = (b.x - a.x).hypotenuse(b.y - a.y);
+        ((b.x - a.x) / long, (b.y - a.y) / long)
+    };
+    let mut out = Vec::new();
+    for k in 0..n {
+        let (a, b, c) = (ring[(k + n - 1) % n], ring[k], ring[(k + 1) % n]);
+        let (u, v) = (way(a, b), way(b, c));
+        // both edges moved by d meet on the line that halves the corner
+        let half = 1.0 + u.0 * v.0 + u.1 * v.1;
+        if half < 0.05 {
+            return None;
+        }
+        let to = (-(u.1 + v.1) * turn, (u.0 + v.0) * turn);
+        out.push(Point2::new(b.x + to.0 * d / half, b.y + to.1 * d / half));
+    }
+    // no edge is turned round, and no corner is nearer to an edge than it should be
+    let kept = (0..n).all(|k| {
+        let (a, b) = (ring[k], ring[(k + 1) % n]);
+        let (p, q) = (out[k], out[(k + 1) % n]);
+        (b.x - a.x) * (q.x - p.x) + (b.y - a.y) * (q.y - p.y) > 1.0
+    });
+    let clear = |p: &Point2| {
+        let edges = (0..n).map(|k| (ring[k], ring[(k + 1) % n]));
+        inside(*p, ring) && edges.map(|(a, b)| away(*p, a, b)).all(|x| x > d - 0.5)
+    };
+    (kept && out.iter().all(clear)).then_some(out)
+}
+
+/// From a point to the nearest one of a line between two others.
+fn away(p: Point2, a: Point2, b: Point2) -> Mm {
+    let (x, y) = (b.x - a.x, b.y - a.y);
+    let t = ((p.x - a.x) * x + (p.y - a.y) * y) / (x * x + y * y).max(f64::MIN_POSITIVE);
+    let t = t.clamp(0.0, 1.0);
+    (p.x - a.x - x * t).hypotenuse(p.y - a.y - y * t)
+}
+
 /// Strictly inside a polygon (points on the boundary are not inside).
 pub fn inside(p: Point2, poly: &[Point2]) -> bool {
     // most points are nowhere near

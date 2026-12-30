@@ -6,9 +6,9 @@
 use crate::import::{Notes, Rels, material_name, whole};
 use crate::solid::Solids;
 use crate::step::StepFile;
-use bimowl_core::model::{ElementData, Mm, Project, RoomFinish};
-use bimowl_geom::Geometry;
+use bimowl_core::model::{Border, ElementData, Mm, Point2, Project, RoomFinish};
 use bimowl_geom::layers::Slabs;
+use bimowl_geom::{Geometry, Prism, Profile, poly};
 use std::collections::BTreeMap;
 
 /// The coverings of each room, by the entity of its space: those that say so, and those that lie in it.
@@ -73,7 +73,10 @@ pub(crate) fn rooms(
                 "CEILING" => {
                     has.ceiling = Some(material);
                     let body = whole(f, geo, rels, c).map(|b| b.solids).unwrap_or_default();
-                    let low = body.iter().map(|s| s.z0).reduce(Mm::min);
+                    // a field with a border round it hangs where the field does
+                    let field = body.iter().max_by(|a, b| a.z0.total_cmp(&b.z0));
+                    let low = field.map(|s| s.z0);
+                    let edge = field.zip(body.iter().min_by(|a, b| a.z0.total_cmp(&b.z0)));
                     let high = body.iter().map(|s| s.z1).reduce(Mm::max);
                     if let (Some(room), Some(low), Some(high)) = (it.solids.first(), low, high) {
                         let top = room.z0 + slabs.headroom(&e.level, it);
@@ -81,6 +84,10 @@ pub(crate) fn rooms(
                         if high < top - 0.5 {
                             has.drop = ((top - low) * 100.0).round() / 100.0;
                         }
+                        let edge = edge.filter(|_| body.len() == 2);
+                        let clear = bimowl_geom::furniture::clear(p, &g.items, it);
+                        has.border =
+                            edge.and_then(|(field, band)| border(field, band, &clear, top));
                     }
                 }
                 _ => notes.add(
@@ -113,4 +120,25 @@ pub(crate) fn rooms(
         }
     }
     bimowl_geom::layers::hang(p, g);
+}
+
+/// The border round the field of a ceiling, if a border as `finish` writes them is what it is.
+fn border(field: &Prism, band: &Prism, outer: &[Point2], top: Mm) -> Option<Border> {
+    let Profile::Polygon { outer: inner, .. } = &field.profile else {
+        return None;
+    };
+    let round = |v: Mm| (v * 100.0).round() / 100.0;
+    let (x, y) = (low(outer), low(inner));
+    let width = round(y.0 - x.0);
+    let same = |a: &Point2, b: &Point2| (a.x - b.x).abs() < 1.0 && (a.y - b.y).abs() < 1.0;
+    let made = poly::inset(outer, width).filter(|_| width >= 100.0)?;
+    let fits = made.iter().all(|a| inner.iter().any(|b| same(a, b)));
+    let drop = round(top - band.z0);
+    (fits && drop >= round(top - field.z0) + 50.0).then_some(Border { width, drop })
+}
+
+/// The least x and y of a ring.
+fn low(ring: &[Point2]) -> (Mm, Mm) {
+    let least = |f: fn(&Point2) -> Mm| ring.iter().map(f).fold(Mm::MAX, Mm::min);
+    (least(|q| q.x), least(|q| q.y))
 }

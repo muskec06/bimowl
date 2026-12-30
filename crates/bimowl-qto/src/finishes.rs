@@ -174,8 +174,19 @@ pub(crate) fn rows(p: &Project, g: &Geometry, rows: &[Row], out: &mut Vec<(Face,
         };
         // stairwells are neither floor nor ceiling
         let open: f64 = slabs.holes(&e.level, outline(it)).iter().map(hole).sum();
-        let ceiling = it.parts.first().and_then(|x| x.solids.first());
-        let ceiling = ceiling.map(|x| x.profile.area() * M2);
+        // with the upright edge of a border
+        let ceiling = it.parts.first().filter(|x| !x.solids.is_empty());
+        let ceiling = ceiling.map(|x| {
+            let flat: f64 = x.solids.iter().map(|s| s.profile.area()).sum();
+            let edge = bimowl_geom::layers::border(x).map_or(0.0, |(ring, _, high)| {
+                let next = ring.iter().cycle().skip(1);
+                let long = ring.iter().zip(next);
+                long.map(|(a, b)| (b.x - a.x).hypotenuse(b.y - a.y))
+                    .sum::<Mm>()
+                    * high
+            });
+            (flat + edge) * M2
+        });
         // under a slope: along that, and the walls up to it
         let inside = g.lining(p, i);
         let ceiling = inside.as_ref().map_or(ceiling, |l| Some(l.over() * M2));

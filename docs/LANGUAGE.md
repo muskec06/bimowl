@@ -827,11 +827,13 @@ Meaning of the clauses:
   the wall has one. Plans and sections fill layer by layer, with lines between them in the DXF and
   on sheets at 1:50; a slab shows its first layer above, its last below. Material words are free; known are also render, screed, stone, tile, board,
   stud, wool, eps, xps, membrane, carpet, paint, air (nothing to buy).
-- `finish <use or room>, … [levels L00..L02] [floor <m>] [walls <m>] [skirting <m>] [ceiling <m> [drop <mm>]]`: of each part the nearest line counts, a room before
+- `finish <use or room>, … [levels L00..L02] [floor <m>] [walls <m>] [skirting <m>] [ceiling <m> [drop <mm>] [border <width> drop <mm>]]`: of each part the nearest line counts, a room before
   its use on a level before its use everywhere (`finish hall levels L00 ceiling board drop 230` leaves the landing alone, `finish house.hall floor oak` is one room); areas from the room as drawn;
   `walls` where a wall that is not a curtain wall stands at its edge, up to the ceiling (`drop`
   below the slab above), less doors, windows and openings; floor and ceiling less slab openings; `skirting` (80 mm high) in metres along these walls, less doors. A
   ceiling is also a body (12.5 mm) in GLB, preview and sections, and GLB and pictures show floor and walls as 3 mm coats; all are IfcCovering of the room.
+  `finish living ceiling board drop 100 border 600 drop 300`: a band 600 wide along all walls, measured from their faces, hangs lower than the field in the
+  middle, with an upright edge between; its takeoff has that edge too. Heights of the room, its lights and what the ceiling hides count to the field. W0600: no place for it (narrow, sloped or a hole of the slab across its edge).
   Under a slope the ceiling lies in it, `drop` measured upright, and the walls go up to it, with the fronts and cheeks of dormers; both have
   the area one would paint. The sides of a skylight are not counted.
   They have no load. W0005 a use no space has, W0526 a ceiling below a door or window head, or

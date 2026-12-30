@@ -1258,9 +1258,12 @@ impl Display for StmtKind {
                         write!(f, " {on} {w}")?;
                     }
                 }
-                match x.drop > 0.0 {
-                    true => write!(f, " drop {}", x.drop),
-                    false => Ok(()),
+                if x.drop > 0.0 {
+                    write!(f, " drop {}", x.drop)?;
+                }
+                match x.border {
+                    Some(b) => write!(f, " border {} drop {}", b.width, b.drop),
+                    None => Ok(()),
                 }
             }
             StmtKind::Site(SiteStmt::Climate(n)) => write!(f, "site climate {n}"),

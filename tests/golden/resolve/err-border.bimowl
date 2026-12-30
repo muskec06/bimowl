@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+building "Borders of ceilings"
+grid x A..B every 4000
+grid y 1..2 at 0 4000
+level L00 at 0
+finish hall ceiling board drop 100 border 600
+finish hall ceiling board drop 300 border 600 drop 300
+finish hall border 600 drop 300
+finish hall ceiling board border 600 drop 300 border 500 drop 400
+override L00
+  space hall within A/1 .. B/2 as hall

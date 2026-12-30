@@ -94,6 +94,37 @@ fn a_flat_from_below() {
     );
 }
 
+/// A lower band along the walls: where it ends, and how high it hangs.
+#[test]
+fn a_border_along_the_walls() {
+    let src = FLAT.replace(
+        "living ceiling board drop 100",
+        "living ceiling board drop 100 border 600 drop 300",
+    );
+    let l = load_sources("m.bimowl", &MemLoader([("m.bimowl".into(), src)].into()));
+    let p = l.project.unwrap_or_else(|| panic!("{:?}", l.diags));
+    let g = bimowl_geom::build(&p);
+    let d = sheet(&p, "L00").expect("a sheet");
+    // as low as the kitchen beside it: no line between them, but the one round the field
+    let edges = d.prims.iter().filter(|x| x.layer == "A-CLNG");
+    let edges: Vec<&Shape> = edges.map(|x| &x.shape).collect();
+    let [Shape::Polygon(ring), Shape::Text(_, _, high)] = edges[..] else {
+        panic!("{edges:?}");
+    };
+    // from the faces of the walls, and from the axis to the kitchen
+    assert_eq!(
+        (ring[0], ring[2]),
+        (Point2::new(700.0, 700.0), Point2::new(4400.0, 3300.0))
+    );
+    assert_eq!(high, "+2500");
+    assert!(words(&d).contains(&"board +2700"));
+    let told = ceilings::told(&p, &g, "L00");
+    assert_eq!(
+        told[1],
+        "living: board at 2700, a border at 2500, 1 light, a beam in sight at 2500"
+    );
+}
+
 /// No word lies on another one or on a light, in every language.
 #[test]
 fn words_keep_clear() {

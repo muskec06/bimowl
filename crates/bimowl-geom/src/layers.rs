@@ -161,6 +161,40 @@ pub fn hang(p: &Project, g: &mut crate::Geometry) {
     }
 }
 
+/// The border of the ceiling `part` of a room: the ring where it ends, its height over the zero and how much
+/// higher the field in the middle hangs.
+pub fn border(part: &Part) -> Option<(&[Point2], Mm, Mm)> {
+    let [field, band] = &part.solids[..] else {
+        return None;
+    };
+    match &field.profile {
+        Profile::Polygon { outer, .. } => Some((outer, band.z0, field.z0 - band.z0)),
+        _ => None,
+    }
+}
+
+/// A ceiling as the field within `inner` and the band round it; `None` where a hole lies across the edge.
+fn split(whole: &Profile, inner: Vec<Point2>) -> Option<(Profile, Profile)> {
+    let Profile::Polygon { outer, holes } = whole else {
+        return None;
+    };
+    let (mut of_field, mut of_band) = (Vec::new(), vec![inner.clone()]);
+    for h in holes {
+        let next = h.iter().cycle().skip(1);
+        let mids = h.iter().zip(next);
+        let mids = mids.map(|(a, b)| Point2::new((a.x + b.x) / 2.0, (a.y + b.y) / 2.0));
+        let within = h.iter().copied().chain(mids);
+        let within = within.filter(|q| poly::inside(*q, &inner)).count();
+        match within {
+            0 if !inner.iter().any(|q| poly::inside(*q, h)) => of_band.push(h.clone()),
+            n if n == 2 * h.len() => of_field.push(h.clone()),
+            _ => return None,
+        }
+    }
+    let of = |outer, holes| Profile::Polygon { outer, holes };
+    Some((of(inner, of_field), of(outer.clone(), of_band)))
+}
+
 /// The ceilings that `finish` hangs in rooms, by element.
 pub(crate) fn ceilings(p: &Project, items: &[Item], lids: &[Lid]) -> Vec<(usize, Part)> {
     let mut all = p.types.finishes.values().chain(p.types.rooms.values());
@@ -210,7 +244,16 @@ pub(crate) fn ceilings(p: &Project, items: &[Item], lids: &[Lid]) -> Vec<(usize,
             {
                 holes.extend(slabs.holes(&l.name, outer));
             }
-            let solids = vec![Prism { profile, z0, z1 }];
+            let edge = f.border.and_then(|b| {
+                // from the faces of the walls
+                let clear = crate::furniture::clear(p, items, it);
+                let low = body.z0 + slabs.headroom(&e.level, it) - b.drop;
+                let inner = poly::inset(&clear, b.width).filter(|_| low > body.z0)?;
+                let (field, band) = split(&profile, inner)?;
+                let of = |profile, z0| Prism { profile, z0, z1 };
+                Some(vec![of(field, z0), of(band, low)])
+            });
+            let solids = edge.unwrap_or_else(|| vec![Prism { profile, z0, z1 }]);
             out.push((i, part(solids, Vec::new())));
         }
     }

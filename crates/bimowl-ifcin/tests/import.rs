@@ -920,13 +920,16 @@ override L00
         .replace("L00 at 0\n", "L00 at 0 use t\n")
         .replace("L01 at 3000", "L01 at 3000 use t");
     // one with a floor and a ceiling of its own goes there and comes back
-    let own = format!("{src}finish two levels L00 floor tile ceiling board drop 450\n");
+    let own = format!(
+        "{src}finish two levels L00 floor tile ceiling board drop 450 border 500 drop 600\n"
+    );
     let of = bimowl_core::resolve::MemLoader([("m.bimowl".to_string(), own)].into());
     let p = load_sources("m.bimowl", &of).project.expect("resolves");
     let back = import("x.ifc", &bimowl_ifc::write(&p, "x.ifc")).unwrap();
     assert_eq!(back.project.types.finishes, p.types.finishes);
     assert_eq!(back.project.types.rooms, p.types.rooms);
     assert_eq!(back.project.types.rooms["L00/space/two"].drop, 450.0);
+    assert!(back.project.types.rooms["L00/space/two"].border.is_some());
     let of = bimowl_core::resolve::MemLoader([("m.bimowl".to_string(), src)].into());
     let r = load_sources("m.bimowl", &of);
     let p = r.project.unwrap_or_else(|| panic!("{:?}", r.diags));
