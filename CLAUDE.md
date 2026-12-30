@@ -113,4 +113,4 @@ Before stopping because the context is nearly full or a problem cannot be solved
   `// Copyright (C) 2026 Mustafa Keceli` (`#` comments in scripts). See NOTICE.md (D-004).
 
 ## Current phase
-Phase 29 — Air one can breathe (rooms without air, ways of extract to a shaft, sheets, IFC and works; D-248).
+Phase 30 — Ceilings one looks up at (what hangs over a room, the plan of ceilings, ceilings with edges and light; D-250).

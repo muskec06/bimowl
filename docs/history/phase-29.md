@@ -14,3 +14,22 @@
 - Run: `cargo test -p bimowl-air`, `bimowl air examples/residential-6`
 - Decision: D-249
 - Open: size of an air shaft (0.60 x 0.60, PAİY 32(3)) is not checked; the air `heat` counts is another number (`rule room air`)
+
+### phase-29/03-ways-of-extract — done (f16d485)
+- What exists: `bimowl_air::{ways, passed, untold}` (`Floor.legs` with flows, `Stack.up`, `Ways::{size, metres}`), W0599, `Cables::ducts` in bimowl-pipes/src/way.rs, `cover_at` (roof over a place), ways in `bimowl air [--json]`
+- Seen: flats-40 with 40 m3/h a bath: 73.7 m of duct a storey through walls (117.5 over doors only); its riser of 900 mm is too narrow from L17 up at 3 m/s
+- Next step will use: `Floor.legs`, `Stack`, `bimowl_pipes::Line`, `heating` in bimowl-ifc/src/runs.rs as the pattern
+- Run: `cargo test -p bimowl-air`, `bimowl air <model>` with `rule room extract min 40 for bath`
+- Decision: round ducts by speed alone, 3 m/s where no rule says so; walls not of concrete may be gone through, at ten times the price of a free metre
+- Open: beams, fire dampers, pressure; a shaft shared with kitchens is not told (PAİY 29(6))
+
+## Steps
+
+| Step | Status | Commit |
+| --- | --- | --- |
+| [01-what-the-runs-met](../steps/phase-29/01-what-the-runs-met.md) | done | 17a1d05 |
+| [02-air-of-rooms](../steps/phase-29/02-air-of-rooms.md) | done | 1826cd3 |
+| [03-ways-of-extract](../steps/phase-29/03-ways-of-extract.md) | done | f16d485 |
+| [04a-sheets-ifc-and-quantities](../steps/phase-29/04a-sheets-ifc-and-quantities.md) | done | ff9188e |
+| [04b-ducts-of-works](../steps/phase-29/04b-ducts-of-works.md) | done | de7393a |
+| [05-phase-end](../steps/phase-29/05-phase-end.md) | done | HASH48 |

@@ -1,0 +1,10 @@
+{
+  "start": "start", "model": ".", "max_calls": 25,
+  "expect": [
+    ["check .", "^ok(?![\\s\\S]*warning)"],
+    ["air .", "^[^\\n]*: 3 rooms, 0 without air, 160 m3/h of extract"],
+    ["air .", "(?m)^  house\\.wc \\(wc\\): shaft \\S+?,.* 40 m3/h"],
+    ["air .", "(?m)^\\S+: 160 m3/h out over RF"],
+    ["air .", "^(?![\\s\\S]*longest way ([1-9]\\d\\.[1-9]|1[1-9]\\.|[2-9]\\d\\.))[\\s\\S]*longest way"]
+  ]
+}

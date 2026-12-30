@@ -3,10 +3,10 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-29/05-phase-end.md
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-29-phase-29-interim.md
-**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28
+**Next step:** phase-30/01-what-the-runs-met.md
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-30-phase-29-phase-end.md
+**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29
 
 ## Phases
 
@@ -41,20 +41,28 @@ Rules: CLAUDE.md → "Session routine".
 | 26 | Works one can price (finishes by room, works that cost what they cost, pipes of works in 3D, beams, renders, rooms under a roof) | done |
 | 27 | Pipes one need not look for (waste in sight, pipes that stand stay, radiators, crossings) | done |
 | 28 | Power one can wire (circuits from a board, ways of cables, sheets, IFC and works) | done |
-| 29 | Air one can breathe (rooms without air, ways of extract, sheets, IFC and works) | in progress |
+| 29 | Air one can breathe (rooms without air, ways of extract, sheets, IFC and works) | done |
+| 30 | Ceilings one looks up at (what hangs over a room, the plan of ceilings, ceilings with edges and light) | in progress |
 
-## Phase 29
+## Phase 30
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-what-the-runs-met](steps/phase-29/01-what-the-runs-met.md) | done | 17a1d05 |
-| [02-air-of-rooms](steps/phase-29/02-air-of-rooms.md) | done | 1826cd3 |
-| [03-ways-of-extract](steps/phase-29/03-ways-of-extract.md) | done | f16d485 |
-| [04a-sheets-ifc-and-quantities](steps/phase-29/04a-sheets-ifc-and-quantities.md) | done | ff9188e |
-| [04b-ducts-of-works](steps/phase-29/04b-ducts-of-works.md) | done | de7393a |
-| [05-phase-end](steps/phase-29/05-phase-end.md) | pending | |
+| [01-what-the-runs-met](steps/phase-30/01-what-the-runs-met.md) | pending | |
+| [02-what-hangs-over-a-room](steps/phase-30/02-what-hangs-over-a-room.md) | pending | |
+| [03-the-plan-of-ceilings](steps/phase-30/03-the-plan-of-ceilings.md) | pending | |
+| [04-ceilings-one-shows](steps/phase-30/04-ceilings-one-shows.md) | pending | |
+| [05-phase-end](steps/phase-30/05-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-29/05-phase-end — done (HASH48)
+- What exists: task `house-air` with its reference run; runs opus-1, sonnet-1 of it and opus-4, sonnet-4 of `house-pipes` (clean after 31, 30, 27 and 34 calls); docs/steps/phase-30; docs/reports/2026-12-30-phase-29-phase-end.md
+- Mended: `looks` in bimowl-homes/src/area.rs gives a window to the nearest room, also to one that no rule or home names
+- Next step will use: `Runs::Duct` and the lattice in bimowl-pipes/src/way.rs, the lint of W0542, `not_again` and the line for circuits of `test --final` in bimowl-cli/src/main.rs
+- Run: `python3 scripts/eval.py house-air`
+- Decision: D-250
+- Open: trials of the owner (AutoCAD 2024, Revit, a phone), docs/RELEASE.md
 
 ### phase-29/04b-ducts-of-works — done (de7393a)
 - What exists: ducts in `Laid` of bimowl-changes/src/works.rs (what stands, comes down, is new; takeoff, cost, plan and 3D of works), crates/bimowl-draw/src/airs.rs (`draw --risers`, sheet `air`)
@@ -71,14 +79,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl draw examples/residential-6 --services --level L02 -o a.svg`
 - Decision: a model with `works` has no found ducts until 04b, so that none is priced twice
 - Open: no fan and no grille in the IFC; ducts found are not in `clash`
-
-### phase-29/03-ways-of-extract — done (f16d485)
-- What exists: `bimowl_air::{ways, passed, untold}` (`Floor.legs` with flows, `Stack.up`, `Ways::{size, metres}`), W0599, `Cables::ducts` in bimowl-pipes/src/way.rs, `cover_at` (roof over a place), ways in `bimowl air [--json]`
-- Seen: flats-40 with 40 m3/h a bath: 73.7 m of duct a storey through walls (117.5 over doors only); its riser of 900 mm is too narrow from L17 up at 3 m/s
-- Next step will use: `Floor.legs`, `Stack`, `bimowl_pipes::Line`, `heating` in bimowl-ifc/src/runs.rs as the pattern
-- Run: `cargo test -p bimowl-air`, `bimowl air <model>` with `rule room extract min 40 for bath`
-- Decision: round ducts by speed alone, 3 m/s where no rule says so; walls not of concrete may be gone through, at ten times the price of a free metre
-- Open: beams, fire dampers, pressure; a shaft shared with kitchens is not told (PAİY 29(6))
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

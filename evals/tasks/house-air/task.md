@@ -1,0 +1,6 @@
+This house stands at the end of a row: nothing can open in its east wall, so the wc and the bath have no window, and nobody has thought of their air. Plan it in `main.bimowl`:
+- The master bedroom also gets a shower room of its own (use `bath`), carved out of it: shower, toilet and basin, a door of 1000 from the bedroom, no window. The bed, the nightstands and the wardrobe stay in the bedroom, which keeps its window and its door to the landing.
+- Air is taken out of all three rooms: 60 m3/h from each with a shower, 40 m3/h from the wc. No duct for it goes through an outer wall: it all leaves over the roof, through one shaft.
+- That shaft is at most 400 x 400, stands clear of the swing of every door and of the fixtures, and the air of no room goes farther than 10 m to it.
+Facades and stair stay as they are; inner doors may move along their walls, furniture within its room. Finish when `check` (without warnings), `test . --final` and `clash` are clean, and look at `./bw air .` and at the plans (`draw . --level L01 --services -o services.png`).
+In your report say in a few lines where the shaft stands and why there, how large the ducts are, and what an architect should know before building it like this.
