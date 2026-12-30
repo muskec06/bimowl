@@ -1103,7 +1103,9 @@ fn point(c: &mut Cursor) -> R<crate::model::PointItem> {
         Some(Tok::Ident(w)) => w == "as",
         _ => false,
     };
-    if sort == "light" && !on && ((count.is_none() && lux) || (count.is_some() && ends)) {
+    if sort == "light" && !on && (lux && count.is_none() || ends) {
+        // one alone is in the middle
+        let count = if lux { None } else { count.or(Some(1)) };
         let many = match count {
             Some(n) if (1..=MOST).contains(&n) => Rows::Count(n),
             Some(n) => {

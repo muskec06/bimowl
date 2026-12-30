@@ -3620,7 +3620,8 @@ fn forms(asked: &[&str]) -> ExitCode {
             | "pipe" | "waste" | "meter" => "heat",
             "points" | "finish" | "finishes" | "ceiling" | "ceilings" | "border" | "cove"
             | "circuits" | "electricity" | "fuseboard" | "socket" | "sockets" | "power"
-            | "circuit" | "light" | "lights" | "lamp" | "lamps" | "cable" => "interiors",
+            | "circuit" | "cable" => "interiors",
+            "lights" | "lamp" | "lamps" | "lux" => "light",
             "air" | "ventilation" | "extract" | "fan" | "shaft" | "shafts" | "duct" | "ducts" => {
                 "services"
             }

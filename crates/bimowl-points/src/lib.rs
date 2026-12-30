@@ -129,6 +129,8 @@ struct Around<'a> {
     height: Mm,
     /// Where rows of lamps hang: the outline, inside a border what hangs higher.
     field: Vec<Point2>,
+    /// Holes in the slab above, where no ceiling is.
+    open: Vec<Vec<Point2>>,
     /// Metres of light in a border.
     line: f64,
     walls: Vec<&'a Item>,
@@ -192,11 +194,13 @@ pub fn points(p: &Project, g: &Geometry) -> Found {
                 .collect(),
             pieces: pieces.collect(),
             field: Vec::new(),
+            open: Vec::new(),
             line: 0.0,
             ring,
             points: Vec::new(),
         };
         a.field(g);
+        a.open(g);
         if !OPEN.contains(&s.usage.as_str()) {
             a.own_pieces();
             a.own_room(g, lines.clone().map(|x| x.1));
@@ -329,6 +333,7 @@ impl Around<'_> {
         match x {
             PointItem::No { sort, of } => {
                 let of = of.as_ref().map(|w| pieces(self, w));
+                let before = self.points.len();
                 self.points.retain(|q| {
                     let mine = match (&of, q.of) {
                         (None, None) => true,
@@ -337,6 +342,20 @@ impl Around<'_> {
                     };
                     !(mine && q.sort == *sort)
                 });
+                // only those of pieces are there, and they stay: the line does nothing
+                let left = self.points.iter().find(|q| q.sort == *sort);
+                let piece = left.and_then(|q| q.of).filter(|_| of.is_none());
+                if let Some(k) = piece.filter(|_| self.points.len() == before) {
+                    let name = self
+                        .pieces
+                        .iter()
+                        .find(|s| s.at == k)
+                        .map_or("", |s| s.name);
+                    let msg = format!(
+                        "`no {sort}` takes nothing from {room}: the {sort} there is that of {name}"
+                    );
+                    return Err(("W0575", msg, format!("no {sort} of {name}")));
+                }
             }
             PointItem::Change {
                 sort,
@@ -375,6 +394,15 @@ impl Around<'_> {
                     }
                     Some(w) => {
                         for k in pieces(self, w) {
+                            // a basin has a light at its wall: that is the lamp over it
+                            let own = |q: &&mut Point| {
+                                q.sort == "light" && q.of == Some(k) && q.out.is_some()
+                            };
+                            let light = *sort == "light";
+                            if let Some(q) = self.points.iter_mut().find(own).filter(|_| light) {
+                                q.lamp = x.lamp().map(str::to_string).or(q.lamp.take());
+                                continue;
+                            }
                             let f = self.pieces.iter().find(|s| s.at == k).map(|s| s.f);
                             if let Some(f) = f {
                                 let at = f.at(0.0, f.depth / 2.0);

@@ -188,7 +188,8 @@ def replay(task, run, tmp, keep=None):
     lines = [json.loads(x) for x in run.read_text().splitlines() if x.strip()]
     nbytes = len(PROMPT.read_bytes()) + len((TASKS / task / "task.md").read_bytes())
     usage = [x for x in lines if x.get("type") == "usage"]
-    calls, errors = 0, 0
+    # what is left out of a record too long to keep counts all the same
+    calls, errors = sum(x.get("left_out", 0) for x in lines if x.get("type") == "meta"), 0
     right = None  # the call after which the design was without a fault and stayed so
     moved = any(x.get("moved") for x in lines if x.get("type") == "meta")
     mcp = Mcp(ws)

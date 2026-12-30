@@ -1,0 +1,12 @@
+{
+  "start": "start", "model": ".", "max_calls": 25,
+  "expect": [
+    ["check .", "^ok(?![\\s\\S]*warning)"],
+    ["light . --lamps", "^[^\\n]* (?:[1-4]?\\d?\\d|500) W\\n(?![\\s\\S]*no type)"],
+    ["light .", "house\\.living .* (?:1\\d\\d|[2-9]\\d\\d) lx"],
+    ["light .", "house\\.kitchen .* [2-9]\\d\\d lx"],
+    ["light .", "house\\.master .* (?:1\\d\\d|[2-9]\\d\\d) lx"],
+    ["light .", "house\\.bath .* [2-9]\\d\\d lx"],
+    ["light .", "house\\.landing .* (?:[5-9]\\d|\\d\\d\\d) lx"]
+  ]
+}

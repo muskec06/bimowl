@@ -579,3 +579,51 @@ override L00
 ```
 `remove` takes down, new lines are new, `replace wall x with W15` is both; doors go with their wall, furniture and radiators with their room: one of the same name keeps what is not removed. `bimowl works . --prices book` lists
 both parts with quantities and cost (a new `finish … ceiling` pays for a ceiling, not for its room), `draw --level L00 --works` (or `--section S1`, `--elevation north`) shows them in colour, `--before` gives any command the state before.
+
+## light
+Say what the lamps are, what a room needs, then hang them; every room has a lamp in its middle without a line.
+```bimowl
+building "Lamps"
+
+grid x A B C at 0 4600 9200
+grid y 1 2 at 0 5200
+level L00 at 0
+level RF at 3000
+
+type wall W20 thickness 200 material masonry
+type slab S20 thickness 200 material concrete
+type door D90 size 900x2100
+type window F14 size 1400x1400 sill 900
+type lamp SPOT lumens 600 watts 7                       # `spot` in the ceiling, 90 wide, unless it says so
+type lamp RING lumens 2000 watts 18 shape ring size 400  # under it; also panel, line, pendant
+type lamp WASH lumens 800 watts 9 shape line size 600
+type lamp DROP lumens 1000 watts 11 shape pendant
+type lamp cove lumens 1200 watts 14                     # a metre of the light in a lower edge
+type lamp light lumens 800 watts 9                      # every lamp that no line names
+finish living floor oak walls paint ceiling board border 600 drop 200 cove
+
+rule room light min 100 for living                      # lux on a table; W0604 tells where lamps make less
+rule room light min 200 for bath
+
+override L00
+  slab S20 within A/1 .. C/2 as plate
+  wall W20 along 1, 2
+  wall W20 along A, B, C
+  space living within A/1 .. B/2 as living
+  space bath within B/1 .. C/2 as bath
+  door D90 on B between 1 and 2 at 600 as bath
+  door D90 on 1 between A and B at 300 as entrance
+  window F14 on 2 between A and B at 1500 as living
+  furnish living: table on east from north 900 gap 900, chair x4 around table
+  furnish bath: basin on east from north 900, toilet on north from west 900
+
+override RF
+  slab S20 within A/1 .. C/2
+
+points living: SPOT x6, DROP over table                 # six in even rows round the other lamps
+points bath: RING for 200 lux, WASH over basin          # as many as that takes; the light a basin has becomes a WASH
+```
+`SPOT` alone hangs one in the middle, `SPOT x2 on north height 2200` on a wall, `BAR of pendant` makes the light a piece has one of these, `no light of basin`
+takes it away. Lines add up: one for `bath` and one for a room of it give that room both. Rows keep inside a border and off the void of a stair.
+`bimowl light` tells lux and W/m2 of each room, `light --lux 300` what is missing, `light --lamps` the list to order from, `draw --level L00 --ceilings` the plan with sizes.
+Light in a lower edge counts by the metre: `finish … border 600 drop 200 cove` and `type lamp cove`.

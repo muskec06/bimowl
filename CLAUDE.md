@@ -113,4 +113,4 @@ Before stopping because the context is nearly full or a problem cannot be solved
   `// Copyright (C) 2026 Mustafa Keceli` (`#` comments in scripts). See NOTICE.md (D-004).
 
 ## Current phase
-Phase 31 — Light one can plan (how bright lamps make a room, lamps in rows, lamps one knows; D-254).
+Phase 32 — Shafts one need not search (waste judged along its way, casings, a place for a shaft, lamps left over; D-257).

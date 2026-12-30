@@ -46,10 +46,10 @@ def check(prices, d, tmp):
     stats = json.loads(subprocess.run([BIMOWL, "stats", d, "--json"], check=True,
                                       capture_output=True, text=True).stdout)
     kinds = [r[1] for r in wb["Takeoff"].iter_rows(min_row=2, values_only=True)]
-    # pipes to radiators and taps, ducts and cables are no elements of the model (D-225)
+    # pipes to radiators and taps, ducts, cables and lamps are no elements of the model (D-225)
     pipes = json.loads(subprocess.run([BIMOWL, "qto", d, "--by", "element", "--json"], check=True,
                                       capture_output=True, text=True).stdout)["rows"]
-    pipes = sum(r.get("type", "").startswith(("heating-", "cold-", "hot-", "waste-", "extract-")) or r["id"].split("/")[1] == "cable" for r in pipes)
+    pipes = sum(r.get("type", "").startswith(("heating-", "cold-", "hot-", "waste-", "extract-")) or r["id"].split("/")[1] in ("cable", "lamp") for r in pipes)
     # layers and finishes come after the elements, then what is on the plot
     rows = sum(not k.startswith(("layer on ", "terrace ")) for k in kinds)
     taken = json.loads(subprocess.run([BIMOWL, "qto", d, "--by", "element", "--json"], check=True,
@@ -61,7 +61,7 @@ def check(prices, d, tmp):
     if plot != taken:
         errs.append(f"{len(plot)} parts of terraces differ from the {len(taken)} of qto")
     if rows != stats["elements"] + pipes:
-        errs.append(f"takeoff rows {rows} vs {stats['elements']} elements and {pipes} pipes and cables")
+        errs.append(f"takeoff rows {rows} vs {stats['elements']} elements and {pipes} pipes, cables and lamps")
     for e in errs:
         print(f"{name}: error {e}")
     if not errs:

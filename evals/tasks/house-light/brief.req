@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+brief "End house, its light"
+prices "sample.prices"
+require levels = 3
+require home 3+1 count = 1
+require space type bedroom area >= 40 m2
+require elements space type bath = 2
+require elements space type wc = 1
+require elements window = 7
+require elements piece type shower = 2
+require structure warnings = 0

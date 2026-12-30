@@ -5,8 +5,9 @@
 use super::bright::{Shape, USUAL};
 use super::{Around, dot, go, lamp, nearest, sub};
 use bimowl_core::math::Exact;
-use bimowl_core::model::{COVE, Mm, Point2, PointItem, Rows};
+use bimowl_core::model::{COVE, Kind, Mm, Point2, PointItem, Rows};
 use bimowl_geom::poly::{inside, signed};
+use bimowl_geom::{Geometry, Profile};
 
 /// No lamp of a row is nearer to a wall.
 const EDGE: Mm = 150.0;
@@ -14,6 +15,8 @@ const EDGE: Mm = 150.0;
 const NEAR: Mm = 400.0;
 /// A step may be so much longer than the one across it where rows of another count are not looked for.
 const EVEN: f64 = 1.6;
+/// A slab further over the ceiling is of another storey.
+const PLENUM: Mm = 1000.0;
 /// More lamps than that in one room are no answer.
 const MOST: u32 = 200;
 
@@ -46,7 +49,7 @@ pub fn way(ring: &[Point2]) -> Point2 {
 
 /// The best rows of just `n` lamps in an outline, away from what hangs there; none where the outline has no
 /// place for them.
-fn grid(ring: &[Point2], n: u32, there: &[Point2]) -> Option<Grid> {
+fn grid(ring: &[Point2], open: &[Vec<Point2>], n: u32, there: &[Point2]) -> Option<Grid> {
     // along the longest edge, or across it: the same rows
     let long = longest(ring)?;
     let l = long.x.hypotenuse(long.y);
@@ -62,7 +65,7 @@ fn grid(ring: &[Point2], n: u32, there: &[Point2]) -> Option<Grid> {
     };
     let ((u0, u1), (v0, v1)) = (span(u), span(v));
     let (wide, deep) = (u1 - u0, v1 - v0);
-    let full = signed(ring).abs() > 0.995 * wide * deep;
+    let full = open.is_empty() && signed(ring).abs() > 0.995 * wide * deep;
     let mut best: Option<Grid> = None;
     for a in 1..=if full { n } else { 3 * n } {
         for b in n.div_ceil(a)..=if full { n / a } else { 3 * n / a } {
@@ -77,8 +80,14 @@ fn grid(ring: &[Point2], n: u32, there: &[Point2]) -> Option<Grid> {
                 go(q, v, v0 + (f64::from(j) + 0.5) * dv)
             };
             let all = (0..b).flat_map(|j| (0..a).map(move |i| place(i, j)));
+            let hole = |q: Point2| {
+                let near = |o: &Vec<Point2>| nearest(o, q).is_some_and(|x| x.1 < EDGE);
+                open.iter().any(|o| inside(q, o) || near(o))
+            };
             let fits = |q: &Point2| {
-                inside(*q, ring) && (full || nearest(ring, *q).is_some_and(|x| x.1 > EDGE))
+                !hole(*q)
+                    && inside(*q, ring)
+                    && (full || nearest(ring, *q).is_some_and(|x| x.1 > EDGE))
             };
             let at: Vec<Point2> = all.filter(fits).collect();
             if at.len() != n as usize {
@@ -101,6 +110,27 @@ fn near(a: Point2, b: Point2) -> bool {
 }
 
 impl Around<'_> {
+    /// Holes of the slab above this room, such as over a stair: no lamp of a row hangs in one.
+    pub(crate) fn open(&mut self, g: &Geometry) {
+        let top = self.floor + self.height;
+        let slabs = (self.p.elements.iter().zip(&g.items)).filter(|(e, _)| e.kind() == Kind::Slab);
+        let above = slabs.filter(|(_, i)| {
+            let low = i.solids.iter().map(|s| s.z0).fold(Mm::MAX, Mm::min);
+            (top - 1.0..top + PLENUM).contains(&low)
+        });
+        for x in above.flat_map(|(_, i)| &i.solids) {
+            let Profile::Polygon { holes, .. } = &x.profile else {
+                continue;
+            };
+            for hole in holes {
+                let mut all = hole.iter().copied().chain([self.middle_of(hole)]);
+                if all.any(|q| inside(q, &self.ring)) {
+                    self.open.push(hole.clone());
+                }
+            }
+        }
+    }
+
     pub(crate) fn rows(
         &mut self,
         many: Rows,
@@ -116,7 +146,7 @@ impl Around<'_> {
                 at: vec![self.middle_of(&self.field)],
                 uneven: 1.0,
             }),
-            n => grid(&self.field, n, &hang),
+            n => grid(&self.field, &self.open, n, &hang),
         };
         let found = match many {
             Rows::Count(n) => match of(n) {
@@ -158,7 +188,7 @@ impl Around<'_> {
                     return Ok(());
                 }
                 // a few more where so many make no even rows
-                let tries = (n..=n + n / 3 + 2).filter_map(of);
+                let tries = (n..=n + n / 3 + 1).filter_map(of);
                 let mut best: Option<Grid> = None;
                 for g in tries {
                     let done = g.uneven < EVEN;

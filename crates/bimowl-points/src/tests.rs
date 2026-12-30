@@ -232,3 +232,50 @@ fn rows_of_lamps() {
     assert_eq!(in_field.len(), 6);
     assert!(in_field[0].0 > 1500 && in_field[0].1 > 1375, "{in_field:?}");
 }
+
+/// The light a basin has is the lamp over it; one word alone hangs one lamp; `no light` that finds none but
+/// that of a piece says so.
+#[test]
+fn a_lamp_over_a_basin_is_its_light() {
+    let more = "type lamp WASH lumens 800 watts 9
+type lamp RING lumens 2000 watts 18
+override L00
+  furnish bath: basin on west from south 500
+points bath: WASH over basin, RING";
+    let (_, f, w) = found(more);
+    assert!(w.is_empty(), "{w:?}");
+    let lights = f.points.iter().filter(|x| x.sort == "light");
+    let lights: Vec<_> = lights.map(|x| (x.lamp.as_deref(), x.z)).collect();
+    assert_eq!(lights, [(Some("WASH"), 1900.0), (Some("RING"), 2800.0)]);
+    let more = more.replace("WASH over basin, RING", "no light");
+    let (_, _, w) = found(&more);
+    assert!(w.is_empty(), "the light of the room is gone: {w:?}");
+    let twice = more.replace("no light", "no light, no light");
+    let (_, _, w) = found(&twice);
+    assert!(w[0].message.contains("that of basin"), "{w:?}");
+    assert_eq!(w[0].hint.as_deref(), Some("no light of basin"));
+}
+
+/// The slab above has a hole over the east half of the room: rows keep to the west.
+#[test]
+fn no_lamp_in_a_void() {
+    let more = "type lamp SPOT lumens 600 watts 7
+points bath: SPOT x4";
+    let (_, all, _) = found(more);
+    assert!(
+        all.points
+            .iter()
+            .any(|x| x.at.x > 2300.0 && x.sort == "light")
+    );
+    let hole =
+        format!("override RF\n  void within A/1+(2200,100) .. B/2+(-100,-100) as hole\n{more}");
+    let (_, f, w) = found(&hole);
+    assert!(w.is_empty(), "{w:?}");
+    let lights: Vec<_> = f.points.iter().filter(|x| x.sort == "light").collect();
+    assert_eq!(lights.len(), 4);
+    assert!(
+        lights.iter().all(|x| x.at.x < 2200.0 - 149.0),
+        "{:?}",
+        told(&f)
+    );
+}
