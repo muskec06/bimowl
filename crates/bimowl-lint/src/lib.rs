@@ -1672,7 +1672,12 @@ fn boxed(p: &Project, access: &str) -> String {
     format!("it stands open in a room: end its line with `cased {word}{access}`")
 }
 
-/// The rooms people live or work in where a side of a shaft stands open.
+/// Uses of rooms besides those one lives in where nobody wants to see a stack.
+const SEEN: [&str; 8] = [
+    "bath", "bathroom", "shower", "wc", "hall", "entrance", "corridor", "dressing",
+];
+
+/// The rooms people live or work in, or go through, where a side of a shaft stands open.
 fn in_sight(p: &Project, s: &Shaft, ring: &[Point2]) -> Vec<String> {
     let mid = Point2::new((ring[0].x + ring[2].x) / 2.0, (ring[0].y + ring[2].y) / 2.0);
     let mut out = Vec::new();
@@ -1700,7 +1705,9 @@ fn in_sight(p: &Project, s: &Shaft, ring: &[Point2]) -> Vec<String> {
         let room = p.elements_on(level).find(|e| match &e.data {
             ElementData::Space(x) => {
                 let at = x.boundary.iter().filter_map(|a| p.grid.resolve(a));
-                limits::LIVED.contains(&x.usage.as_str()) && inside(mid, &at.collect::<Vec<_>>())
+                let usage = x.usage.as_str();
+                (limits::LIVED.contains(&usage) || SEEN.contains(&usage))
+                    && inside(mid, &at.collect::<Vec<_>>())
             }
             _ => false,
         });

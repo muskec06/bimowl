@@ -23,6 +23,13 @@
 - Decision: D-263
 - Open: only for a room whose furniture has lines of its own; turned parts of a grid get no places; beams were tried in no test
 
+### phase-32/03b-a-place-for-air — done (9f38c1c)
+- What exists: crates/bimowl-cli/src/places.rs (`air`, `Wanted`: name, line and place of a shaft; `levels`, `airs`), air.rs (`shaft`); layouts of rooms over 5 m2 are looked for in fewer looks (search.rs `LARGE`)
+- Next step will use: bimowl_light, bimowl_points rows.rs, `rule light`
+- Run: `bimowl air evals/tasks/house-air/start --shaft`
+- Decision: D-264
+- Open: one shaft a call; turned parts of a grid get no places; the command was not tried on a tower without shafts
+
 ## Phase 32 steps
 
 | Step | Status | Commit |

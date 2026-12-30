@@ -248,6 +248,42 @@ fn edges(p: &Project, g: &Geometry, level: &str, rooms: &[Ceiling], d: &mut Draw
     }
 }
 
+/// The parts of a line that lie in no wall.
+fn clear_of(walls: &[&[Point2]], a: Point2, b: Point2) -> Vec<(Point2, Point2)> {
+    let v = sub(b, a);
+    let on = |t: f64| Point2::new(a.x + v.x * t, a.y + v.y * t);
+    // where it meets the faces of walls
+    let mut cuts = vec![0.0, 1.0];
+    for w in walls {
+        for (k, c) in w.iter().enumerate() {
+            let u = sub(w[(k + 1) % w.len()], *c);
+            let det = v.x * u.y - v.y * u.x;
+            if det.abs() < 1e-6 {
+                continue;
+            }
+            let q = sub(*c, a);
+            let (t, s) = ((q.x * u.y - q.y * u.x) / det, (q.x * v.y - q.y * v.x) / det);
+            if (0.0..=1.0).contains(&t) && (0.0..=1.0).contains(&s) {
+                cuts.push(t);
+            }
+        }
+    }
+    cuts.sort_by(f64::total_cmp);
+    cuts.dedup_by(|x, y| (*x - *y).abs() * len(v) < 1.0);
+    let mut out: Vec<(f64, f64)> = Vec::new();
+    for c in cuts.windows(2) {
+        let mid = on((c[0] + c[1]) / 2.0);
+        if walls.iter().any(|w| inside(w, mid)) {
+            continue;
+        }
+        match out.last_mut() {
+            Some(x) if x.1 == c[0] => x.1 = c[1],
+            _ => out.push((c[0], c[1])),
+        }
+    }
+    out.into_iter().map(|(s, t)| (on(s), on(t))).collect()
+}
+
 /// Where a line from `q` along an axis meets the first wall, else the outline of the room.
 fn reach(q: Point2, (x, y): (f64, f64), walls: &[(Point2, Point2)], ring: &[Point2]) -> Option<Mm> {
     let meets = |(a, b): (Point2, Point2)| {
@@ -311,6 +347,7 @@ pub(crate) fn draw(p: &Project, g: &Geometry, level: &str, n: f64, d: &mut Drawi
         })
         .collect();
     edges(p, g, level, &rooms, d);
+    let solid = self::walls(p, g, level);
     for r in &rooms {
         let Some((e, _)) = &r.border else { continue };
         let id = p.elements[r.room].id().to_string();
@@ -321,7 +358,11 @@ pub(crate) fn draw(p: &Project, g: &Geometry, level: &str, n: f64, d: &mut Drawi
         for (layer, line) in lines {
             let Some(line) = line else { continue };
             match (e.closed, &line[..]) {
-                (false, [a, b]) => d.push(layer, Some(&id), Shape::Line(*a, *b)),
+                (false, [a, b]) => {
+                    for (a, b) in clear_of(&solid, *a, *b) {
+                        d.push(layer, Some(&id), Shape::Line(a, b));
+                    }
+                }
                 _ => d.push(layer, Some(&id), Shape::Polygon(line.clone())),
             }
         }

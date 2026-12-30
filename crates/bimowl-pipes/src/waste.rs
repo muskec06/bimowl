@@ -161,6 +161,16 @@ pub struct Steep {
     pub under: Vec<usize>,
 }
 
+impl Steep {
+    /// What there is, in words.
+    pub fn there(&self) -> String {
+        match self.has > 0.0 {
+            true => format!("there are {:.0}", self.has),
+            false => "where the ceiling below lies right against it".into(),
+        }
+    }
+}
+
 /// A room without a ceiling in which waste pipes of the level above would be seen, one for each use.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Seen {
@@ -225,13 +235,18 @@ pub fn cover(p: &Project, g: &Geometry, room: usize, needs: Mm, strip: Option<St
             side.word()
         );
     }
+    let edge = p.worn(e).and_then(|f| f.border).map(|b| {
+        let side = b.side.map_or(String::new(), |s| format!(" {}", s.word()));
+        format!(" border{side} {:.0} drop {:.0}", b.width, b.drop)
+    });
+    let edge = edge.unwrap_or_default();
     match may(p, g, room) {
         Some(m) if m + 0.5 < needs => format!(
             "no ceiling hides it: {usage} may lose {m:.0} mm (rule room height){}; a shaft nearer, or other places for the taps: `bimowl furnish <model> <room above> --pipes`",
             enough(m)
         ),
         _ => format!(
-            "finish {usage} levels {} ceiling board drop {needs:.0}, or a shaft nearer to it (`finish` stands outside all blocks)",
+            "finish {usage} levels {} ceiling board drop {needs:.0}{edge}, or a shaft nearer to it (`finish` stands outside all blocks)",
             e.level
         ),
     }

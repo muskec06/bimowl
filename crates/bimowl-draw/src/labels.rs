@@ -133,6 +133,23 @@ pub struct Field {
 }
 
 impl Field {
+    /// Outlines of walls and columns, where nothing is filled that names keep clear of.
+    pub fn wall(&mut self, d: &Drawing) {
+        for p in &d.prims {
+            if !matches!(p.layer, "A-WALL" | "S-COLS") {
+                continue;
+            }
+            match &p.shape {
+                Shape::Line(a, b) => self.lines.push((*a, *b, ON_CUT)),
+                Shape::Polygon(v) => {
+                    let ends = (0..v.len()).map(|i| (v[i], v[(i + 1) % v.len()], ON_CUT));
+                    self.lines.extend(ends);
+                }
+                _ => {}
+            }
+        }
+    }
+
     /// Lines and cut areas of `d` (texts and dimensions are added as they are placed).
     pub fn of(d: &Drawing) -> Field {
         let mut f = Field::default();

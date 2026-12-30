@@ -169,11 +169,32 @@ fn a_strip_along_one_wall() {
     );
     let d = sheet(&p, "L00").expect("a sheet");
     let id = Some("L00/space/living");
-    let line = d.prims.iter().any(|x| {
-        let flat = matches!(&x.shape, Shape::Line(a, b) if (a.y - b.y).abs() < 1.0 && (a.x - b.x).abs() > 1000.0);
-        flat && x.id.as_deref() == id
+    let line = d.prims.iter().find_map(|x| match &x.shape {
+        Shape::Line(a, b) if (a.y - b.y).abs() < 1.0 && (a.x - b.x).abs() > 1000.0 => {
+            (x.id.as_deref() == id).then_some((a.x.min(b.x), a.x.max(b.x)))
+        }
+        _ => None,
     });
-    assert!(line);
+    // from face to face, not on through the walls
+    let (from, to) = line.expect("a line");
+    let walls = p
+        .numbered_on("L00")
+        .filter(|(_, e)| e.kind() == bimowl_core::model::Kind::Wall);
+    let solids: Vec<_> = walls.flat_map(|(i, _)| &g.items[i].solids).collect();
+    let in_wall = |x: f64| {
+        solids.iter().any(|s| match &s.profile {
+            bimowl_geom::Profile::Polygon { outer, .. } => {
+                let xs = outer.iter().map(|q| q.x);
+                let (a, b) = (
+                    xs.clone().fold(f64::MAX, f64::min),
+                    xs.fold(f64::MIN, f64::max),
+                );
+                b - a < 500.0 && a + 1.0 < x && x < b - 1.0
+            }
+            _ => false,
+        })
+    };
+    assert!(!in_wall(from) && !in_wall(to), "{from} {to}");
     // a light that nobody placed hangs in the middle of what is high: 300 nearer to the south
     let light = |src: String| {
         let l = load_sources("m.bimowl", &MemLoader([("m.bimowl".into(), src)].into()));

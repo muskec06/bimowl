@@ -91,6 +91,8 @@ pub struct Ask<'a> {
 pub struct Found {
     pub line: String,
     pub best: Best,
+    /// The pieces of the room stay as they are.
+    pub keeps: bool,
     /// Whether it stands free in a room, away from every wall.
     pub alone: bool,
     /// m² it takes, with its casing, of each room it goes through.
@@ -328,6 +330,7 @@ struct Tried {
     line: String,
     rect: Rect,
     best: Best,
+    keeps: bool,
     /// Levels where no wall stands beside it, and sides that need a casing on all of them.
     alone: usize,
     open: usize,
@@ -365,6 +368,14 @@ fn attempt(a: &Ask, e: &Edit, most: usize, name: &str) -> Option<(Best, usize, u
     Some((b, alone, open))
 }
 
+/// The same with the pieces of the rooms where they stand, if that is enough.
+fn kept(a: &Ask, e: &Edit, name: &str) -> Option<(Best, usize, usize)> {
+    let (q, _) = load(a.path, e)?;
+    let b = crate::shafts::stands(&q, &bimowl_geom::build(&q));
+    let (alone, open) = stands(&q, name)?;
+    b.enough().then_some((b, alone, open))
+}
+
 /// `f` of each, on as many threads as there are, in the order of `all`.
 pub fn each<T: Sync, R: Send>(all: &[T], f: impl Fn(&T) -> R + Sync) -> Vec<R> {
     let n = std::thread::available_parallelism().map_or(1, |n| n.get());
@@ -390,7 +401,7 @@ pub fn each<T: Sync, R: Send>(all: &[T], f: impl Fn(&T) -> R + Sync) -> Vec<R> {
 
 fn better(a: &Tried, b: &Tried) -> Ordering {
     // one that stands free in a room is a column nobody asked for
-    let key = |t: &Tried| (!t.best.enough(), t.alone, t.open);
+    let key = |t: &Tried| (!t.best.enough(), t.alone, !t.keeps, t.open);
     let by = a.best.worth.partial_cmp(&b.best.worth);
     key(a).cmp(&key(b)).then(by.unwrap_or(Ordering::Equal))
 }
@@ -407,6 +418,7 @@ fn counted(p: &Project, g: &Geometry, o: &[(String, u32, u32)]) -> BTreeMap<&'st
 }
 
 /// A shaft that is looked for.
+#[derive(Clone, Copy)]
 struct Wanted<'a> {
     path: &'a str,
     p: &'a Project,
@@ -523,10 +535,16 @@ pub fn search(a: &Ask) -> (Vec<Found>, usize) {
         medium: "drain",
         bare: a.bare,
     };
-    let taken = taken(p, a.g, a.rooms);
+    let clear = taken(p, a.g, a.rooms);
+    // where the pieces of the room stand in the way too
+    let (nothing, full) = (Edit::default(), taken(p, a.g, &[]));
+    let stay = Wanted {
+        bare: &nothing,
+        ..want
+    };
     let mut free: Vec<(Rect, (usize, usize))> = Vec::new();
     for r in along(p, a.g, room, SIDE) {
-        if let Some(l) = levels(p, a.g, room, &r, &taken, false)
+        if let Some(l) = levels(p, a.g, room, &r, &clear, false)
             && !free.iter().any(|f| f.0 == r)
         {
             free.push((r, l));
@@ -535,11 +553,15 @@ pub fn search(a: &Ask) -> (Vec<Found>, usize) {
     let name = want.name();
     let places = want.lines(&name, &free);
     let tried = each(&places, |(rect, line)| {
-        let (best, alone, open) = attempt(a, &want.put(line), FEW, &name)?;
+        let beside = levels(p, a.g, room, rect, &full, false).is_some();
+        let now = beside.then(|| kept(a, &stay.put(line), &name)).flatten();
+        let keeps = now.is_some();
+        let (best, alone, open) = now.or_else(|| attempt(a, &want.put(line), FEW, &name))?;
         Some(Tried {
             line: line.clone(),
             rect: *rect,
             best,
+            keeps,
             alone,
             open,
         })
@@ -559,13 +581,18 @@ pub fn search(a: &Ask) -> (Vec<Found>, usize) {
     }
     let before = counted(p, a.g, a.origins);
     let seen = each(&close, |t| {
-        let mut e = want.put(&t.line);
-        let (best, alone, open) = attempt(a, &e, MANY, &name)?;
+        let mut e = if t.keeps { &stay } else { &want }.put(&t.line);
+        let (best, alone, open) = match t.keeps {
+            true => kept(a, &e, &name)?,
+            false => attempt(a, &e, MANY, &name)?,
+        };
         if !best.enough() {
             return None;
         }
         // with its layout, as it would be written
-        crate::shafts::lines(&mut e, p, a.origins, room, &best.layout)?;
+        if !t.keeps {
+            crate::shafts::lines(&mut e, p, a.origins, room, &best.layout)?;
+        }
         let (q, origins) = load(a.path, &e)?;
         let g = bimowl_geom::build(&q);
         let now = counted(&q, &g, &origins);
@@ -576,6 +603,7 @@ pub fn search(a: &Ask) -> (Vec<Found>, usize) {
             line: t.line.clone(),
             rect: t.rect,
             best,
+            keeps: t.keeps,
             alone,
             open,
         };
@@ -588,6 +616,7 @@ pub fn search(a: &Ask) -> (Vec<Found>, usize) {
     let found = seen.into_iter().map(|(t, takes)| Found {
         line: t.line,
         best: t.best,
+        keeps: t.keeps,
         alone: t.alone > 0,
         takes,
     });

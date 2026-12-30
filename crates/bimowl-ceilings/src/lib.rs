@@ -77,6 +77,8 @@ pub struct Over {
     pub has: Option<Mm>,
     /// A lower strip along one wall that would hide all but the beams.
     pub strip: Option<Strip>,
+    /// How far the rest of the ceiling hangs beside that strip, where the room has none yet.
+    pub field: Mm,
     /// Whether the ceiling has a lower border.
     pub edge: bool,
     /// What the room may lose, where a `rule room height` says how high it must be.
@@ -415,14 +417,29 @@ pub fn over_of(p: &Project, g: &Geometry, nets: &[Net], w: &Ways) -> Vec<Over> {
             });
             let clear = bimowl_geom::furniture::clear(p, &g.items, it);
             let holes = above.map_or(Vec::new(), |l| slabs.holes(l, floor));
+            let may = bimowl_pipes::may(p, g, i);
+            let beside = |drop: Mm| strip(&clear, &spots, &holes, needs, drop);
+            let (mut field, mut edge) = (0.0, beside(worn.map_or(0.0, |f| f.drop)));
+            // the rest may hang a little too, as far as the room can lose it
+            if edge.is_none()
+                && worn.is_none()
+                && let Some(most) = may.filter(|m| *m + 0.5 < needs)
+            {
+                let steps = (5..).map(|k| f64::from(k) * 10.0);
+                let mut steps = steps.take_while(|d| *d <= most + 0.5);
+                if let Some((d, s)) = steps.find_map(|d| Some((d, beside(d)?))) {
+                    (field, edge) = (d, Some(s));
+                }
+            }
             out.push(Over {
                 room: i,
                 high,
                 needs,
                 has,
-                strip: strip(&clear, &spots, &holes, needs, worn.map_or(0.0, |f| f.drop)),
+                strip: edge,
+                field,
                 edge: worn.is_some_and(|f| f.border.is_some()),
-                may: bimowl_pipes::may(p, g, i),
+                may,
                 things,
                 under,
             });
@@ -439,13 +456,52 @@ pub fn over_of(p: &Project, g: &Geometry, nets: &[Net], w: &Ways) -> Vec<Over> {
     };
     let alike = |a: &Over| {
         let mut others = out.iter().filter(|b| b.needs > 0.0 && same(a, b));
-        others.all(|b| (b.strip, b.needs) == (a.strip, a.needs))
+        others.all(|b| (b.strip, b.needs, b.field) == (a.strip, a.needs, a.field))
     };
     let alike: Vec<bool> = out.iter().map(alike).collect();
     for (o, alike) in out.iter_mut().zip(alike) {
         o.strip = o.strip.filter(|_| alike);
     }
     out
+}
+
+/// `drop 100 border west 1200 drop 220`: the ceiling that hides all but the beams, if the room can have one.
+pub fn words(o: &Over) -> Option<String> {
+    match o.strip {
+        Some((side, wide)) => {
+            let rest = match o.field > 0.0 {
+                true => format!("drop {:.0} ", o.field),
+                false => String::new(),
+            };
+            Some(format!(
+                "{rest}border {} {wide:.0} drop {:.0}",
+                side.word(),
+                o.needs
+            ))
+        }
+        None => (!o.low()).then(|| format!("drop {:.0}", o.needs)),
+    }
+}
+
+/// The lines to write for rooms where something is seen, by the name of each.
+pub fn lines(p: &Project, all: &[Over]) -> Vec<String> {
+    let open = all
+        .iter()
+        .filter(|o| o.bare() || (o.has.is_some() && !o.hidden()));
+    let one = |o: &Over| {
+        let e = &p.elements[o.room];
+        let worn = p.worn(e);
+        let what = worn.and_then(|f| f.ceiling.as_deref()).unwrap_or("board");
+        // beside a strip the rest stays as it is written
+        let rest = worn.filter(|f| f.ceiling.is_some() && f.drop > 0.0 && o.strip.is_some());
+        let rest = rest.map_or(String::new(), |f| format!("drop {:.0} ", f.drop));
+        let words = words(o)?;
+        Some(format!(
+            "finish {} levels {} ceiling {what} {rest}{words}",
+            e.name, e.level
+        ))
+    };
+    open.filter_map(one).collect()
 }
 
 /// The drop that hides all over a room, for each that has something over it.

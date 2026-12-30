@@ -664,10 +664,50 @@ fn a_blocked_shaft_gives_one_warning() {
         "{open}"
     );
     assert_eq!(stack(" cased W20"), None);
+    let bath = open.replace("desks", "tub");
+    let bath_says = |usage: &str| {
+        let line = "shaft riser within A/1+(600,3000) .. A/1+(900,3300) levels L00..RF for drain";
+        let old = "shaft riser within bay levels L00..RF for air, water";
+        let text = format!("{SHAFT}  space {usage} within A/1 .. C/3 as tub\n");
+        let l = MemLoader([("m.bimowl".to_string(), text.replace(old, line))].into());
+        super::bare_stacks(&load_sources("m.bimowl", &l).project.unwrap())
+    };
+    assert_eq!(bath_says("bath"), Some(bath));
+    assert_eq!(bath_says("storage"), None);
     // a stair well has no media: its stair stands in it and nobody reaches into it
     let well = SHAFT.replace(" for air, water", "");
     let d = run(&format!("{well}  remove door hatch\n"));
     assert_eq!(d.len(), 0, "{d:?}");
+}
+
+/// Two shafts side by side, one deeper than the other: their casings meet, whatever the difference.
+#[test]
+fn casings_of_two_shafts_meet() {
+    for (deep, second) in [(500, 550), (900, 550), (450, 550), (900, 650)] {
+        let src = format!(
+            "building \"Two\"\ngrid x A B at 0 6000\ngrid y 1 2 at 0 5000\nlevel L00 at 0 use low\n\
+             level RF at 3000\ntype wall W20 thickness 200 material masonry\n\
+             type wall IW thickness 100 material board\n\
+             shaft soil within A/1+(100,100) .. A/1+(450,450) levels L00..RF for drain cased IW\n\
+             shaft vent within A/1+({second},100) .. A/1+(900,{deep}) levels L00..RF for air cased IW\n\
+             template low\n  wall W20 loop A/1 .. B/2 as w\n"
+        );
+        let l = MemLoader([("m.bimowl".to_string(), src)].into());
+        let loaded = load_sources("m.bimowl", &l);
+        let p = loaded
+            .project
+            .unwrap_or_else(|| panic!("{:?}", loaded.diags));
+        let d = lint(&p, &bimowl_geom::build(&p), &loaded.origins);
+        let ends: Vec<_> = d.iter().filter(|d| d.code == "W0502").collect();
+        assert!(ends.is_empty(), "{deep} {second}: {ends:?}");
+        let cases = p
+            .elements
+            .iter()
+            .filter(|e| e.name.contains('.') && e.kind() == Kind::Wall);
+        // one wall between them, not two
+        let n = cases.filter(|e| !e.name.starts_with("w.")).count();
+        assert_eq!(n, 4, "{deep} {second}");
+    }
 }
 
 /// Columns, beams, walls and the ground (W0536 to W0538), and which side of a wall is outside.

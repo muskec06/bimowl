@@ -5,6 +5,9 @@
 use bimowl_ceilings::{Over, Sort};
 use bimowl_core::model::{ElementData, Project};
 
+/// So many rooms are named.
+const MOST: usize = 8;
+
 fn usage(p: &Project, o: &Over) -> String {
     match &p.elements[o.room].data {
         ElementData::Space(s) => s.usage.clone(),
@@ -19,13 +22,8 @@ pub fn seen(p: &Project, all: &[Over]) -> Option<String> {
     let mut told: Vec<(String, String)> = Vec::new();
     let (mut waste, mut ducts) = (false, false);
     for o in all.iter().filter(|o| o.bare()) {
-        let more = match (o.strip, o.low()) {
-            (Some((side, wide)), _) => {
-                format!("border {} {wide:.0} drop {:.0}", side.word(), o.needs)
-            }
-            (_, true) => format!("{:.1} m", o.found().map(|t| t.long).sum::<f64>() / 1000.0),
-            (_, false) => format!("drop {:.0}", o.needs),
-        };
+        let long = || o.found().map(|t| t.long).sum::<f64>() / 1000.0;
+        let more = bimowl_ceilings::words(o).unwrap_or_else(|| format!("{:.1} m", long()));
         // levels are often alike
         let one = (usage(p, o), more.clone());
         if told.contains(&one) {
@@ -40,8 +38,14 @@ pub fn seen(p: &Project, all: &[Over]) -> Option<String> {
             .push((p.elements[o.room].id().to_string(), more));
     }
     let list = |v: &[(String, String)]| {
-        let more = if v.len() > 4 { " …" } else { "" };
-        let all = v.iter().take(4).map(|(id, what)| format!("{id} ({what})"));
+        let more = match v.len().saturating_sub(MOST) {
+            0 => String::new(),
+            n => format!(" and {n} more"),
+        };
+        let all = v
+            .iter()
+            .take(MOST)
+            .map(|(id, what)| format!("{id} ({what})"));
         format!("{}{more}", all.collect::<Vec<_>>().join(", "))
     };
     let mut said = Vec::new();
@@ -55,7 +59,7 @@ pub fn seen(p: &Project, all: &[Over]) -> Option<String> {
         // a duct can go another way, a waste pipe of the room above can not
         let why = match waste {
             true => {
-                "no fault: no layout of the wet room hides them, only its place over another room"
+                "`bimowl furnish <model> <wet room above> --pipes` looks for other places of its pieces or a shaft for it"
             }
             false => "a shaft nearer",
         };
@@ -104,8 +108,9 @@ pub fn line(o: &Over) -> String {
             _ => String::new(),
         };
         said += &format!("; {has}, {left:.0} mm are left{min}");
-        if let (false, Some((side, wide))) = (o.hidden(), o.strip) {
-            let what = format!("border {} {wide:.0} drop {:.0}", side.word(), o.needs);
+        if let (false, true, Some(what)) =
+            (o.hidden(), o.strip.is_some(), bimowl_ceilings::words(o))
+        {
             said += &format!("; a strip along one wall would do: `{what}`");
         }
     }

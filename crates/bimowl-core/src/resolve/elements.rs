@@ -439,6 +439,8 @@ impl B<'_, '_> {
     /// `shaft` lines: an opening in every floor above the foot of each.
     fn shafts(&mut self, stmts: &[FileStmt]) -> Vec<Shaft> {
         let mut out: Vec<Shaft> = Vec::new();
+        // casings of the shafts so far
+        let mut cases = Vec::new();
         for s in stmts {
             let StmtKind::Shaft {
                 name,
@@ -563,7 +565,7 @@ impl B<'_, '_> {
             }
             if let Some(c) = cased {
                 let on = self.between(foot, top);
-                self.cased(loc, name, c, &boundary, &on);
+                self.cased(loc, name, c, &boundary, &on, &mut cases);
             }
             if let Some(c) = cars {
                 self.lifts(loc, name, c, &boundary, &self.between(foot, top));

@@ -498,17 +498,28 @@ pub fn warnings(
         for x in steep(p, g, &n) {
             let (file, line, col) = origins.get(x.who).cloned().unwrap_or_default();
             let msg = format!(
-                "waste of {} falls {:.0} mm on {:.1} m to {} and needs {:.0} mm under the slab, there are {:.0}",
+                "waste of {} falls {:.0} mm on {:.1} m to {} and needs {:.0} mm under the slab, {}",
                 p.elements[x.who].id(),
                 FALL * x.far,
                 x.far / 1000.0,
                 n.source.label(p),
                 x.needs,
-                x.has
+                x.there()
             );
             // one ceiling hides what else is there too
             let all = x.under.iter().filter_map(|r| drops.get(r));
             let drop = all.clone().map(|d| d.0).fold(x.needs, Mm::max);
+            // where a strip hides the rest, the field has only to hide this
+            let fits = |mm: Mm| {
+                x.under
+                    .iter()
+                    .all(|r| may(p, g, *r).is_none_or(|m| m + 0.5 >= mm))
+            };
+            let drop = if fits(drop) || !fits(x.needs) {
+                drop
+            } else {
+                x.needs
+            };
             let hint = covers(p, g, &x.under, drop, all.map(|d| d.1).next().flatten());
             out.push(Diagnostic::warning(file, line, col, "W0592", msg).with_hint(&hint));
         }

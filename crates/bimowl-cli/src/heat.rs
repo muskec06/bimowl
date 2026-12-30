@@ -461,12 +461,12 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
         }
         for x in bimowl_pipes::steep(p, &g, n) {
             println!(
-                "  {}: {} falls {:.0} mm and needs {:.0} mm under the slab, there are {:.0}",
+                "  {}: {} falls {:.0} mm and needs {:.0} mm under the slab, {}",
                 x.level,
                 id(x.who),
                 FALL * x.far,
                 x.needs,
-                x.has
+                x.there()
             );
         }
         for i in n.lost.iter().take(4) {

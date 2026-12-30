@@ -738,6 +738,10 @@ fn edit_takes_many_places_and_finds_lines_that_moved() {
     // the line has moved, the text stands there once
     let (ok, said) = edit(&["--line", "2", "--old", "c", "--new", "C"]);
     assert!(ok && said.contains(":4 replaced (not at 2"), "{said}");
+    // a line past the end of the file: where the text stands is told
+    let (ok, said) = edit(&["--line", "99", "--old", "C", "--new", "C"]);
+    let hint = "E0902 no line 99 (file has 6 lines)\n  hint: line 4 reads so: --line 4";
+    assert!(!ok && said.contains(hint), "{said}");
     // one of two does not fit: nothing changes
     let before = now();
     let (ok, said) = edit(&["--old", "C", "--new", "x", "--old", "q", "--new", "y"]);
@@ -2289,7 +2293,7 @@ fn waste_in_sight_is_a_note_with_a_line_that_hides_it() {
     assert!(!said.contains("house.kitchen"), "{said}");
     let said = at(&format!("{start}\n{ceiling}\n"), &["check"]);
     assert!(said.contains("\nok") || said.starts_with("ok"), "{said}");
-    assert!(!said.contains("house.wc"), "{said}");
+    assert!(!said.contains("house.wc ("), "{said}");
     // `check` has the drop too; one much lower than that is told, one that would do is not
     assert!(note.contains(&format!("house.wc (drop {need})")), "{note}");
     let deep = ceiling.replace(&format!("drop {need}"), "drop 400");
@@ -2593,6 +2597,20 @@ fn a_bath_is_laid_out_for_its_pipes() {
     );
     // 150 may go in the living room, so that no place in the bath will do
     assert!(text.contains("L00/space/house.living needs 180 mm and may lose 150"));
+    // with the ceilings that go with the first
+    assert!(
+        text.contains("\nfinish house.living levels L00 ceiling board "),
+        "{text}"
+    );
+    // and `check` says where to look for one
+    let (check, ..) = said(&["check", &model]);
+    assert!(
+        check.contains(
+            "house.kitchen (4.7 m), too low for a ceiling (rule room height): `bimowl furnish"
+        ),
+        "{check}"
+    );
+    assert!(!check.contains(" …:"), "{check}");
     // so that a shaft of its own is looked for: by the outer wall, between two windows of the living room
     assert!(
         text.contains(
@@ -2613,7 +2631,7 @@ fn a_bath_is_laid_out_for_its_pipes() {
     let write = ["furnish", path, "house.shower", "--pipes", "--write"];
     let (text, _, code) = said(&write);
     assert_eq!(code, Some(0), "{text}");
-    assert!(text.contains("furnish: wrote ") && text.contains("\nok: 3 levels, 27 walls"));
+    assert!(text.contains("furnish: wrote ") && text.contains("\nok: 3 levels, 26 walls"));
     assert!(!text.contains("too low for a ceiling"), "{text}");
     let lines = std::fs::read_to_string(&new).unwrap();
     let of = |w: &str| lines.lines().filter(|l| l.contains(w)).count();
@@ -2623,7 +2641,11 @@ fn a_bath_is_laid_out_for_its_pipes() {
     );
     // and there is nothing left to do
     let (text, ..) = said(&write);
-    assert!(text.contains("nothing written, what stands there is as good"));
+    assert!(
+        text.contains("  what stands there does:\nfinish "),
+        "{text}"
+    );
+    assert!(text.contains("furnish: nothing written"));
     assert_eq!(std::fs::read_to_string(&new).unwrap(), lines);
     // only a wet room, and only what its pipes ask for
     for more in ["house.living", "house.shower --dressed"] {
@@ -2723,15 +2745,16 @@ fn a_shaft_is_boxed_in_by_one_word() {
     };
     let open = said("");
     assert!(
-        open.contains("shafts stand open in rooms: pipes in L00/space/house.living"),
+        open.contains("note: shafts stand open in rooms: ")
+            && open.contains("pipes in L00/space/house.living"),
         "{open}"
     );
     assert!(open.contains("`cased IW` at the end of the line"), "{open}");
     let shut = said(" cased IW access 250x400");
-    assert!(!shut.contains("stand open"), "{shut}");
+    assert!(!shut.contains(" pipes in "), "{shut}");
     assert!(shut.contains("27 walls, 3 slabs, 8 openings"), "{shut}");
     assert!(bimowl(&["build", file, "-o", ifc]).status.success());
     let back = String::from_utf8(bimowl(&["check", ifc]).stdout).unwrap();
     assert!(back.contains("27 walls, 3 slabs, 8 openings"), "{back}");
-    assert!(!back.contains("stand open"), "{back}");
+    assert!(!back.contains(" pipes in "), "{back}");
 }

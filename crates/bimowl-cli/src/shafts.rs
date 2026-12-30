@@ -13,6 +13,10 @@ use std::process::ExitCode;
 
 /// So many layouts are looked at with their pipes, evenly from all that were found.
 const LOOKED_AT: usize = 48;
+/// So many of the best are looked at more closely, where none of them is enough.
+const ROUND: usize = 4;
+/// So many lines of ceilings are written out.
+const LINES: usize = 8;
 
 /// What a layout comes to; the smaller the better, the first counting most.
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
@@ -21,9 +25,21 @@ pub struct Worth {
     pub lost: usize,
     /// Rooms that no ceiling the rules allow would hide it in, nor a strip along a wall.
     low: usize,
-    /// The deepest drop a room needs that may not lose so much, and all drops together.
+    /// The deepest drop a ceiling needs to hide the waste, all drops together, and what the pipes would
+    /// need if there were a room below all of them.
     pub deepest: Mm,
     all: Mm,
+    under: Mm,
+}
+
+impl Worth {
+    /// Under the slab over rooms; where none lies below, what the pipes would need.
+    pub fn comes_to(&self) -> Mm {
+        match self.deepest > 0.0 {
+            true => self.deepest,
+            false => self.under,
+        }
+    }
 }
 
 pub struct Ask<'a> {
@@ -42,6 +58,8 @@ pub struct Best {
     pub worth: Worth,
     /// Rooms that no ceiling hides its waste in.
     pub bad: Vec<String>,
+    /// The ceilings that hide it in the others.
+    pub lines: Vec<String>,
     pub layout: Layout,
     /// How many there are, and the drop of the worst that was looked at.
     pub found: usize,
@@ -64,29 +82,64 @@ pub fn best(
 ) -> Option<Best> {
     let mut all = bimowl_layout::layouts(p, g, *rooms.first()?, with);
     let found = all.len();
-    if found > most {
-        let mut k = 0;
-        all.retain(|_| {
-            k += 1;
-            (k * most) / found != ((k - 1) * most) / found
-        });
-    }
-    let come = crate::places::each(&all, |l| {
-        let q = put(p, rooms, l);
+    let look = |k: &usize| {
+        let q = put(p, rooms, &all[*k]);
         let (w, over) = worth(&q, &bimowl_geom::build(&q));
-        (w, told(&q, &over))
-    });
-    let worst = come.iter().map(|x| x.0.deepest).fold(0.0, Mm::max);
+        (w, told(&q, &over), bimowl_ceilings::lines(&q, &over))
+    };
+    let first: Vec<usize> = match found > most {
+        true => (0..most).map(|k| ((k + 1) * found - 1) / most).collect(),
+        false => (0..found).collect(),
+    };
+    let mut come: Vec<_> = first
+        .iter()
+        .copied()
+        .zip(crate::places::each(&first, look))
+        .collect();
+    // layouts beside each other are much alike: where none is enough yet, those round the best of them
+    let enough = |w: &Worth| w.lost == 0 && w.low == 0;
+    if found > most && most >= LOOKED_AT && !come.iter().any(|x| enough(&x.1.0)) {
+        let mut by: Vec<(Worth, usize)> = come.iter().map(|x| (x.1.0, x.0)).collect();
+        by.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+        let step = found.div_ceil(most);
+        let near = by.iter().take(ROUND).flat_map(|(_, k)| {
+            let (from, to) = (k.saturating_sub(step), (k + step).min(found - 1));
+            from..=to
+        });
+        let mut near: Vec<usize> = near.filter(|k| !first.contains(k)).collect();
+        near.sort_unstable();
+        near.dedup();
+        let every = near.len().div_ceil(most).max(1);
+        let near: Vec<usize> = near.into_iter().step_by(every).collect();
+        come.extend(near.iter().copied().zip(crate::places::each(&near, look)));
+        come.sort_by_key(|x| x.0);
+    }
+    let worst = come.iter().map(|x| x.1.0.deepest).fold(0.0, Mm::max);
     // the first of equal ones
-    let two = all.into_iter().zip(come);
-    let (layout, (worth, bad)) = two.reduce(|a, b| if b.1.0 < a.1.0 { b } else { a })?;
+    let (k, (worth, bad, lines)) = come
+        .into_iter()
+        .reduce(|a, b| if b.1.0 < a.1.0 { b } else { a })?;
     Some(Best {
         worth,
         bad,
-        layout,
+        lines,
+        layout: all.swap_remove(k),
         found,
         worst,
     })
+}
+
+/// What the pieces come to that stand in the model.
+pub fn stands(p: &Project, g: &Geometry) -> Best {
+    let (worth, over) = worth(p, g);
+    Best {
+        worth,
+        bad: told(p, &over),
+        lines: bimowl_ceilings::lines(p, &over),
+        layout: Layout::default(),
+        found: 0,
+        worst: 0.0,
+    }
 }
 
 pub fn run(a: &Ask) -> ExitCode {
@@ -120,13 +173,13 @@ pub fn run(a: &Ask) -> ExitCode {
         );
         return ExitCode::from(1);
     };
-    let (now, _) = worth(p, g);
+    let (now, over) = worth(p, g);
     println!(
         "{}: {} layouts pass the checks; waste comes to {:.0} mm under a slab with the best, {:.0} with the worst",
         e.id(),
         b.found,
-        b.worth.deepest,
-        b.worst
+        b.worth.comes_to(),
+        b.worst.max(b.worth.comes_to())
     );
     let say = |l: &Layout| {
         for t in l.text(&e.name).into_iter().chain(l.declarations()) {
@@ -137,7 +190,7 @@ pub fn run(a: &Ask) -> ExitCode {
     if !own.is_empty() {
         println!(
             "  in place of what stands there, which comes to {:.0} mm{}",
-            now.deepest,
+            now.comes_to(),
             if b.worth < now {
                 ""
             } else {
@@ -148,14 +201,21 @@ pub fn run(a: &Ask) -> ExitCode {
     if b.worth.lost > 0 {
         println!("  {} pieces have no way to a shaft", b.worth.lost);
     }
+    // what stands there may do, where no other layout is better
+    let stands = !own.is_empty() && now.lost == 0 && now.low == 0 && b.worth >= now;
+    if stands {
+        println!("  what stands there does:");
+        ceilings(&bimowl_ceilings::lines(p, &over));
+        if a.write {
+            println!("furnish: nothing written");
+        }
+        return ExitCode::SUCCESS;
+    }
     let bare = bare(a);
     if b.enough() {
-        println!("  a ceiling hides it in every room, `check` says which");
+        println!("  a ceiling hides it in every room:");
+        ceilings(&b.lines);
         if !a.write {
-            return ExitCode::SUCCESS;
-        }
-        if b.worth >= now && !own.is_empty() {
-            println!("furnish: nothing written, what stands there is as good");
             return ExitCode::SUCCESS;
         }
         return written(a, bare, None, &b.layout);
@@ -185,11 +245,14 @@ pub fn run(a: &Ask) -> ExitCode {
     println!("  a shaft of its own does, the best of {tried} free places by its walls:");
     for f in &found {
         println!("{}", f.line);
-        say(&f.best.layout);
+        match f.keeps {
+            true => println!("  every piece of the room stays where it is"),
+            false => say(&f.best.layout),
+        }
         let takes = f.takes.iter().map(|(r, m2)| format!("{m2:.2} m2 of {r}"));
         println!(
             "  waste comes to {:.0} mm; it takes {}{}",
-            f.best.worth.deepest,
+            f.best.worth.comes_to(),
             takes.collect::<Vec<_>>().join(", "),
             if f.alone {
                 "; it stands free in a room"
@@ -198,14 +261,34 @@ pub fn run(a: &Ask) -> ExitCode {
             }
         );
     }
+    if !first.best.lines.is_empty() {
+        println!("  ceilings that hide it with the first of them:");
+        ceilings(&first.best.lines);
+    }
     match a.write {
+        true if first.keeps => written(
+            a,
+            Some(Edit::default()),
+            Some(&first.line),
+            &first.best.layout,
+        ),
         true => written(a, Some(edit), Some(&first.line), &first.best.layout),
         false => {
             println!(
-                "furnish: not written; --write puts the first of them into the model, in place of what stands there"
+                "furnish: not written; --write puts the first of them into the model, without the lines of its ceilings"
             );
             ExitCode::SUCCESS
         }
+    }
+}
+
+/// The ceilings to write, outside all blocks.
+fn ceilings(lines: &[String]) {
+    for l in lines.iter().take(LINES) {
+        println!("{l}");
+    }
+    if lines.len() > LINES {
+        println!("  and {} more, `check` names them", lines.len() - LINES);
     }
 }
 
@@ -309,15 +392,20 @@ fn worth(p: &Project, g: &Geometry) -> (Worth, Vec<Over>) {
     let waste = nets
         .iter()
         .filter(|n| n.medium == bimowl_pipes::Medium::Waste);
-    let deepest = waste.clone().flat_map(|n| {
+    let under = waste.clone().flat_map(|n| {
         let on = n.levels.iter();
         on.filter_map(|l| bimowl_pipes::least(p, n, l))
     });
     let w = Worth {
         lost: waste.clone().map(|n| n.lost.len()).sum(),
         low: over.iter().filter(|o| hopeless(o)).count(),
-        deepest: deepest.fold(0.0, Mm::max),
+        deepest: {
+            let things = over.iter().flat_map(|o| &o.things);
+            let waste = things.filter(|t| t.sort == bimowl_ceilings::Sort::Waste);
+            waste.map(|t| t.low).fold(0.0, Mm::max)
+        },
         all: over.iter().map(|o| o.needs).sum(),
+        under: under.fold(0.0, Mm::max),
     };
     (w, over)
 }

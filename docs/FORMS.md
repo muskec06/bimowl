@@ -643,7 +643,7 @@ type wall W20 thickness 200 material masonry
 type slab S20 thickness 200 material concrete
 type door D90 size 900x2100
 type window F14 size 1400x1400 sill 900
-finish living ceiling board drop 60 border 600 drop 240 cove   # lower along all walls, a line of light behind its lip
+finish living ceiling board drop 60 border 600 drop 240 cove   # lower along all walls, a line of light behind its lip: 120 or more below the rest
 finish hall ceiling board border north 700 drop 250            # a strip along one side; the rest lies under the slab
 finish bath ceiling board drop 200                             # all of it so much below the slab
 finish house.wc ceiling board drop 300                         # one room before its use; `levels L00..L02` for some storeys

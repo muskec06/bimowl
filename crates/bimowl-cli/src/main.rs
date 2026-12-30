@@ -912,7 +912,7 @@ fn check(path: &str, lint: bool) -> ExitCode {
         let more = if n > 6 { ", …" } else { "" };
         let first = &along[..n.min(6)];
         println!(
-            "note: gone with the rooms removed: {}{more}; a new room there needs its own",
+            "note: gone with the rooms removed: {}{more}; a new room there needs its own, and what is written again in its place stands in `works` as it stood",
             first.join(", ")
         );
     }
@@ -4537,10 +4537,16 @@ fn place(lines: &[&str], s: &Swap) -> Result<usize, String> {
         ([one], None) => Ok(*one),
         // moved by edits before this one; farther off it is more likely a line of another floor
         ([one], Some(n)) if one.abs_diff(n) <= MOVED && !s.old.trim().is_empty() => Ok(*one),
-        (_, Some(n)) if n == 0 || n > lines.len() => Err(format!(
-            "{n}:1 error E0902 no line {n} (file has {} lines)",
-            lines.len()
-        )),
+        (all, Some(n)) if n == 0 || n > lines.len() => {
+            let there = match all {
+                [one] => format!("\n  hint: line {} reads so: --line {}", one + 1, one + 1),
+                _ => String::new(),
+            };
+            Err(format!(
+                "{n}:1 error E0902 no line {n} (file has {} lines){there}",
+                lines.len()
+            ))
+        }
         ([], Some(n)) => Err(format!(
             "{n}:1 error E0903 line {n} reads \"{}\", not the --old text, which stands nowhere in the file\n  hint: copy the line as it is, indentation included",
             lines[n - 1]

@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-33/01-what-the-runs-met.md
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-33/02-files-of-lamps.md
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-30-phase-32-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32
 
@@ -51,7 +51,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-what-the-runs-met](steps/phase-33/01-what-the-runs-met.md) | pending | |
+| [01-what-the-runs-met](steps/phase-33/01-what-the-runs-met.md) | done | HASH69 |
 | [02-files-of-lamps](steps/phase-33/02-files-of-lamps.md) | pending | |
 | [03-lux-from-place-to-place](steps/phase-33/03-lux-from-place-to-place.md) | pending | |
 | [04-curves-and-colours](steps/phase-33/04-curves-and-colours.md) | pending | |
@@ -60,6 +60,12 @@ Rules: CLAUDE.md → "Session routine".
 | [07-phase-end](steps/phase-33/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-33/01-what-the-runs-met — done (HASH69)
+- What exists: `bimowl_ceilings::{words, lines}` and `Over::field` (a strip with a little ceiling beside it); shafts.rs `stands` (what is there does), places.rs `kept` (a shaft that leaves the pieces alone comes first); casings.rs `by_casing`/`reach` (casings of two shafts meet); `Steep::there`; `clear_of` in draw/ceilings.rs
+- Next step will use: `Loader` in bimowl-core/src/resolve/files.rs, `lamp` in lang/parser.rs, `Types::lamps`
+- Run: `bimowl furnish evals/tasks/house-ceilings/start house.shower --pipes`
+- Open: a radiator written again where one stood already stood in `works`; the note of rooms removed says so now. Lamps, switches and cables are named as not in the cost of works, not priced
 
 ### phase-32/05-phase-end — done (3cc05e0)
 - What exists: runs opus-3 and sonnet-3 of `house-ceilings`, opus-5 and sonnet-5 of `refit-pipes`; report, step files of phase 33
@@ -73,13 +79,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo test -q -p bimowl-light -p bimowl-air -p bimowl-points -p bimowl-changes`
 - Decision: D-265
 - Open: `map … lamp measure count` counted 0 until now (no quantity in the rows), fixed; `works` tells a changed lamp to the electrician, the cost of works still leaves lamps out; the note of `light` is not in its JSON
-
-### phase-32/03b-a-place-for-air — done (9f38c1c)
-- What exists: crates/bimowl-cli/src/places.rs (`air`, `Wanted`: name, line and place of a shaft; `levels`, `airs`), air.rs (`shaft`); layouts of rooms over 5 m2 are looked for in fewer looks (search.rs `LARGE`)
-- Next step will use: bimowl_light, bimowl_points rows.rs, `rule light`
-- Run: `bimowl air evals/tasks/house-air/start --shaft`
-- Decision: D-264
-- Open: one shaft a call; turned parts of a grid get no places; the command was not tried on a tower without shafts
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

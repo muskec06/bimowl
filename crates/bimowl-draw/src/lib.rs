@@ -1802,6 +1802,10 @@ fn annotate(
         }
     }
     let mut field = Field::of(d);
+    if of == For::Ceilings {
+        // its walls are not filled
+        field.wall(d);
+    }
     match of {
         For::Power | For::Ceilings => {
             field.told(d, n);

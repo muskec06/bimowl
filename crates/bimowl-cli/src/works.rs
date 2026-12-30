@@ -15,6 +15,8 @@ use std::process::ExitCode;
 
 /// Rows of the elements of each part that are listed without `--all`.
 const ROWS: usize = 20;
+/// So many things without a price are named.
+const BARE: usize = 8;
 
 /// The takeoff with only one of the two parts.
 fn half(t: &Takeoff, down: bool) -> Takeoff {
@@ -268,14 +270,17 @@ pub fn run(path: &str, prices: Option<&str>, all: bool, json: bool) -> ExitCode 
     }
     electric(&w.power);
     if let Some(c) = &costs {
+        if !w.power.new.is_empty() {
+            println!("not in the cost: lamps, switches and cables for the electrician");
+        }
         let total = c[0].total + c[1].total;
         println!("cost of the works {} {}", c[0].currency, money(total));
         if !bare.is_empty() {
             let named = |d: &bimowl_core::diag::Diagnostic| {
                 d.message.trim_start_matches("no price for ").to_string()
             };
-            let first: Vec<String> = bare.iter().take(4).map(named).collect();
-            let more = if bare.len() > 4 { ", …" } else { "" };
+            let first: Vec<String> = bare.iter().take(BARE).map(named).collect();
+            let more = if bare.len() > BARE { ", …" } else { "" };
             println!(
                 "without a price: {}: {}{more}\n  hint: --all has a line for each",
                 count(bare.len(), "thing"),

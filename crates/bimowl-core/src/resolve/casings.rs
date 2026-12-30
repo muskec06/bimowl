@@ -19,6 +19,8 @@ impl B<'_, '_> {
         cased: &Cased,
         boundary: &[Anchor],
         levels: &[usize],
+        // the drafts that are casings of shafts before it
+        cases: &mut Vec<usize>,
     ) {
         let ty = &cased.wall;
         let Some(thick) = self.cx.types.wall.get(&ty.text).map(|t| t.thickness) else {
@@ -74,8 +76,19 @@ impl B<'_, '_> {
                 continue;
             }
             let walls = self.whole_walls(&grid, li);
+            // a casing beside it that is only too short is made longer
+            let beside: Vec<Option<(usize, Mm)>> = (0..4)
+                .map(|k| {
+                    let ends = (ring[k], ring[(k + 1) % 4]);
+                    let mut all = cases.iter().filter(|i| self.drafts[**i].level == li);
+                    all.find_map(|i| Some((*i, self.by_casing(&grid, *i, ends, heart)?)))
+                })
+                .collect();
             let shut: Vec<Option<Mm>> = (0..4)
                 .map(|k| {
+                    if let Some((_, out)) = beside[k] {
+                        return Some(out);
+                    }
                     let ends = (ring[k], ring[(k + 1) % 4]);
                     let by = walls
                         .iter()
@@ -97,6 +110,15 @@ impl B<'_, '_> {
                 }
                 a
             };
+            for (k, by) in beside.iter().enumerate() {
+                let Some((i, _)) = *by else { continue };
+                let short = [(k + 3) % 4, (k + 1) % 4].map(|j| shut[j].is_none());
+                self.reach(
+                    &grid,
+                    i,
+                    [(corner(k), short[0]), (corner((k + 1) % 4), short[1])],
+                );
+            }
             for k in (0..4).filter(|k| shut[*k].is_none()) {
                 let data = ElementData::Wall(Wall {
                     wall_type: String::new(),
@@ -112,6 +134,7 @@ impl B<'_, '_> {
                 let (name, body) = (format!("{shaft}.{}", sides[k].0.name()), Body::Ready(data));
                 let ty = Some(ty.text.clone());
                 self.push(li, ElemKind::Wall, name, loc, ty, Vec::new(), body);
+                cases.push(self.drafts.len() - 1);
             }
             let Some(((wide, high), on)) = cased.access else {
                 continue;
@@ -146,6 +169,73 @@ impl B<'_, '_> {
             let hint =
                 "`access … on` names a side the casing closes; without `on` it takes the longest";
             self.cx.error(loc, "E0132", msg, Some(hint.into()));
+        }
+    }
+
+    /// How far outside that side of a shaft the casing `i` stands, if it stands beside a part of it.
+    fn by_casing(
+        &self,
+        grid: &Project,
+        i: usize,
+        ends: (Point2, Point2),
+        heart: Point2,
+    ) -> Option<Mm> {
+        let d = &self.drafts[i];
+        let Body::Ready(ElementData::Wall(w)) = &d.body else {
+            return None;
+        };
+        let t = self.cx.types.wall.get(d.type_name.as_ref()?)?.thickness;
+        let line = grid.wall_track(&w.path)?;
+        let long = line.length();
+        let (u, v) = (line.local(ends.0).0, line.local(ends.1).0);
+        let (from, to) = (u.min(v), u.max(v));
+        if to.min(long) - from.max(0.0) < 1.0 {
+            return None;
+        }
+        let whole = Track::line(line.at(from.min(0.0), 0.0).0, line.at(to.max(long), 0.0).0);
+        Shaft::closed(ends, heart, &whole, t)
+    }
+
+    /// Makes the casing `i` reach those places on its line, where it ends before them; one that no wall
+    /// has to meet only as far as another wall closes the side.
+    fn reach(&mut self, grid: &Project, i: usize, to: [(Anchor, bool); 2]) {
+        for (anchor, meets) in to {
+            let d = &self.drafts[i];
+            let Body::Ready(ElementData::Wall(w)) = &d.body else {
+                return;
+            };
+            let (Some(line), Some(q)) = (grid.wall_track(&w.path), grid.grid.resolve(&anchor))
+            else {
+                return;
+            };
+            let (u, long) = (line.local(q).0, line.length());
+            let slip = if meets { 1.0 } else { 20.0 };
+            if u > -slip && u < long + slip {
+                continue;
+            }
+            let (level, name) = (d.level, d.name.clone());
+            if let Body::Ready(ElementData::Wall(Wall {
+                path: WallPath::Between { start, end },
+                ..
+            })) = &mut self.drafts[i].body
+            {
+                *if u < 0.0 { start } else { end } = anchor;
+            }
+            if u >= 0.0 {
+                continue;
+            }
+            // its panel stays where it is
+            for d in self.drafts.iter_mut().filter(|d| d.level == level) {
+                if let Body::Hosted {
+                    target: Target::Wall(on),
+                    at: Some((at, Count::Start)),
+                    ..
+                } = &mut d.body
+                    && on.text == name
+                {
+                    *at -= u;
+                }
+            }
         }
     }
 

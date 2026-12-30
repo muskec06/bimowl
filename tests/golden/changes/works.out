@@ -44,6 +44,7 @@ for the electrician
   home L1, a new circuit: 3 lights, 2 switches in bed, living, child
   home S1: 2 sockets in bed, child
   no board is written: metres of cable begin at one (`furnish hall: fuseboard on <side>`)
+not in the cost: lamps, switches and cables for the electrician
 cost of the works TRY 55,614.40
 without a price: 3 things: 1 space of type bedroom, 1 space of type child, 1 space of type living
   hint: --all has a line for each
