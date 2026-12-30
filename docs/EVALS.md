@@ -36,8 +36,8 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | house-air | claude opus (subagent) | 2 | 1/2 | 32 | 24.5 | 107,322 |
 | house-air | claude sonnet (subagent) | 2 | 0/2 | 43.5 | 43 | 115,634 |
 | house-air | reference (hand-written) | 1 | 1/1 | 6 | 1 | 4,811 (est.) |
-| house-ceilings | claude opus (subagent) | 2 | 0/2 | 74 | 64.5 | 147,610 |
-| house-ceilings | claude sonnet (subagent) | 2 | 0/2 | 2123 | 3946 | 201,066 (est.) |
+| house-ceilings | claude opus (subagent) | 3 | 0/3 | 81 | 73 | 133,671 |
+| house-ceilings | claude sonnet (subagent) | 3 | 0/3 | 293 | 2018 | 142,817 (est.) |
 | house-ceilings | reference (hand-written) | 1 | 1/1 | 6 | 1 | 4,637 (est.) |
 | house-clash | claude haiku (subagent) | 1 | 1/1 | 7 | 4 | 67,823 |
 | house-clash | claude sonnet (subagent) | 1 | 1/1 | 5 | 3 | 65,771 |
@@ -73,8 +73,8 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | podium-new | claude haiku (subagent) | 3 | 0/3 | 48 | – | 158,526 |
 | podium-new | claude sonnet (subagent) | 3 | 0/3 | 21 | – | 91,502 |
 | podium-new | reference (hand-written) | 1 | 1/1 | 4 | 2 | 4,418 (est.) |
-| refit-pipes | claude opus (subagent) | 4 | 0/4 | 32 | 28 | 95,502 |
-| refit-pipes | claude sonnet (subagent) | 4 | 0/4 | 82 | 13 | 112,508 |
+| refit-pipes | claude opus (subagent) | 5 | 1/5 | 29 | 24.5 | 94,827 |
+| refit-pipes | claude sonnet (subagent) | 5 | 0/5 | 54 | 21 | 109,139 |
 | refit-pipes | reference (hand-written) | 1 | 1/1 | 3 | 1 | 5,101 (est.) |
 | residential-budget | claude haiku (subagent) | 1 | 1/1 | 9 | 5 | 66,822 |
 | residential-budget | claude sonnet (subagent) | 1 | 1/1 | 8 | 5 | 65,588 |
@@ -111,8 +111,8 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | wing-new | reference (hand-written) | 1 | 1/1 | 4 | 1 | 3,395 (est.) |
 
 - claude haiku (subagent): 13/40 runs pass, median 15.5 tool calls, median 101,868 tokens per task.
-- claude opus (subagent): 3/31 runs pass, median 39 tool calls, median 98,153 tokens per task.
-- claude sonnet (subagent): 26/69 runs pass, median 22 tool calls, median 82,501 tokens per task.
+- claude opus (subagent): 4/33 runs pass, median 39 tool calls, median 98,153 tokens per task.
+- claude sonnet (subagent): 26/71 runs pass, median 24 tool calls, median 82,867 tokens per task.
 - reference (hand-written): 32/32 runs pass, median 4 tool calls, median 4,394 tokens per task.
 
 … until right: the call after which the design met its brief, without clashes and warnings, for good (median of the runs that got there, by the checks of today); what follows is looking. Runs are replayed with the commands of today: where these write other lines, later edits of a run miss.
@@ -187,6 +187,10 @@ layouts of the bath whole for the least waste seen in the living room; no comman
 Phase 29 ended with four runs, again none within 25 calls. `house-air` is new: a house at the end of a row, whose wc and bath have no window, gets a shower room inside and one shaft for the air of all three, no way longer than 10 m. Clean after 31 calls
 (Opus) and 30 (Sonnet), 39 and 41 in all, with 9.8 and 7.1 m; both told of their own accord that fan, dampers and air coming in are not planned. `house-pipes` a fourth time: clean after 27 (Opus, 26 before) and 34 (Sonnet, 18 before). All four plans can
 be used. Opus looks at lists and plans after each edit; Sonnet reads and writes the whole model where `edit` would do. Writing the reference showed that `air` gave a bath the window of the bedroom beside it (mended). The rest is phase-30/01.
+
+Phase 32 ended with four runs. `refit-pipes` a fifth time: Opus stays within the 25 calls for the first time (23, the last change at call 18), Sonnet needs 39 (112 before). `house-ceilings` a third time: Opus 81 (97 before), Sonnet 98 (3,953 before, most of
+them a loop over places for fixtures). All four end clean, both houses with a new stack between the two west windows of the living room, as `furnish --pipes` proposes. Sonnet still changed files beside the tool in both runs, though told not to. What cost
+the calls now is ceilings: nobody is told that a strip along the wall hides a pipe where the room as a whole may not be lowered so far, and each drop is found by trying. The rest is phase-33/01.
 
 ## Runs: `evals/runs/<task>/<run>.jsonl`
 One JSON object per line:
