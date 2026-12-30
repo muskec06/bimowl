@@ -341,7 +341,7 @@ struct Tried {
 }
 
 /// Loads the model as it would be.
-fn load(path: &str, e: &Edit) -> Option<(Project, Origins)> {
+pub fn load(path: &str, e: &Edit) -> Option<(Project, Origins)> {
     let texts = e.texts()?;
     let l = resolve::load_with(
         &crate::load::entry(path),

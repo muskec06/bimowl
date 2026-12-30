@@ -2807,3 +2807,60 @@ fn a_file_of_a_lamp_is_told_in_a_few_lines() {
         "{said}"
     );
 }
+
+/// `light --choose`: of the files in a folder the one that does with the fewest watts, and into the model.
+#[test]
+fn a_lamp_is_chosen_from_a_folder() {
+    let from = concat!(env!("CARGO_MANIFEST_DIR"), "/../../tests/fixtures/lamps");
+    let dir = std::env::temp_dir().join(format!("bimowl-choose-{}", std::process::id()));
+    std::fs::create_dir_all(dir.join("house")).unwrap();
+    std::fs::create_dir_all(dir.join("lamps")).unwrap();
+    for f in ["spot.ies", "panel.ldt", "line.ldt"] {
+        std::fs::copy(format!("{from}/lamps/{f}"), dir.join("lamps").join(f)).unwrap();
+    }
+    std::fs::write(dir.join("lamps/bad.ies"), "no\nlamp\nat\nall\n").unwrap();
+    let own = std::fs::read_to_string(format!("{from}/main.bimowl")).unwrap();
+    let kept = own
+        .lines()
+        .filter(|l| !l.starts_with("points") && !l.starts_with("type lamp"));
+    let model = dir.join("house/main.bimowl");
+    std::fs::write(&model, kept.collect::<Vec<_>>().join("\n") + "\n").unwrap();
+    let run = |more: &[&str]| {
+        let out = Command::new(env!("CARGO_BIN_EXE_bimowl"))
+            .args(["light", "house", "--choose", "lamps"])
+            .args(more)
+            .current_dir(&dir)
+            .output()
+            .unwrap();
+        (out.status.success(), String::from_utf8(out.stdout).unwrap())
+    };
+    let ask = ["--room", "desks", "--lux", "300", "--even", "0.5"];
+    let (ok, said) = run(&ask);
+    assert!(ok, "{said}");
+    let rows: Vec<&str> = said.lines().filter(|l| l.starts_with("  ")).collect();
+    let watts = |l: &str| -> f64 {
+        let w = l.split(": ").nth(1).and_then(|l| l.split(" W").next());
+        w.and_then(|w| w.parse().ok()).unwrap_or(f64::MAX)
+    };
+    let does = rows.iter().filter(|l| l.contains(" even;"));
+    let does: Vec<f64> = does.map(|l| watts(l)).collect();
+    assert!(does.len() >= 2 && does.is_sorted(), "{said}");
+    assert!(said.contains("  BAD: line 2: neither IES"), "{said}");
+    assert!(said.contains("file \"../lamps/"), "{said}");
+    // a room that is not there, and lux no lamp of the folder makes evenly enough
+    let (ok, said) = run(&["--room", "attic", "--lux", "300"]);
+    assert!(!ok && said.contains("rooms: desks, hall"), "{said}");
+    let (ok, said) = run(&["--room", "desks", "--lux", "300", "--even", "0.99"]);
+    assert!(!ok && said.contains("light: none does"), "{said}");
+    let (ok, said) = run(&[&ask[..], &["--write"]].concat());
+    assert!(
+        ok && said.contains("light: wrote house/main.bimowl"),
+        "{said}"
+    );
+    let now = std::fs::read_to_string(&model).unwrap();
+    assert!(
+        now.contains("points desks: ") && now.contains("type lamp "),
+        "{now}"
+    );
+    std::fs::remove_dir_all(&dir).unwrap();
+}

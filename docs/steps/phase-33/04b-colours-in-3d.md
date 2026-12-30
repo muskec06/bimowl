@@ -5,7 +5,7 @@
 **To do**
 - Curves on the plan are done (04a); `bimowl_lux::nets` gives the net they come from.
 - Colours in steps on the floor in the viewer and in the GLB (`--lux`), a scale beside them that colour-blind people can read; numbers on touch.
-- The curve of a lamp went to 05.
+- The curve of a lamp went to 05b.
 
 **Done when:** the villa and the office have both, looked at by eye.
 

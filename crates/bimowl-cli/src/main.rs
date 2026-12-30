@@ -6,6 +6,7 @@ use bimowl_core::math::Exact;
 mod air;
 mod board;
 mod changes;
+mod choose;
 mod circuits;
 mod compare;
 mod furnish;
@@ -186,6 +187,10 @@ Commands:
   light <file|dir> --points [<room>] [--json]
                      How bright it is from place to place: the least, the mean, the
                      most and how even; of one room a map of numbers.
+  light <file|dir> --choose <folder> --room <room> --lux <n> [--even <0..1>] [--write]
+                     Which of the lamps whose files (IES, LDT) are in the folder would
+                     do in that room, how many of each in even rows, with watts, lux
+                     and how even; --write puts the one of the fewest watts in.
   light --file <lamp.ies|lamp.ldt>
                      What the file of a lamp holds: lumens, watts, beam and size.
   people <file|dir> [--json]
@@ -805,6 +810,42 @@ fn main() -> ExitCode {
                     ExitCode::from(2)
                 }
             },
+            Some(path) if args.iter().any(|a| a == "--choose") => {
+                let number = |w: &str| flag(&args, w).map(str::parse::<f64>);
+                let wish = match (
+                    flag(&args, "--choose"),
+                    flag(&args, "--room"),
+                    number("--lux"),
+                ) {
+                    (Some(folder), Some(room), Some(Ok(lux)))
+                        if (1.0..=10_000.0).contains(&lux) =>
+                    {
+                        Some((folder, room, lux))
+                    }
+                    _ => None,
+                };
+                let even = number("--even");
+                match (wish, even.transpose()) {
+                    (Some((folder, room, lux)), Ok(even))
+                        if even.is_none_or(|e| (0.0..1.0).contains(&e)) =>
+                    {
+                        choose::run(&choose::Wish {
+                            path,
+                            folder,
+                            room,
+                            lux,
+                            even,
+                            write: args.iter().any(|a| a == "--write"),
+                        })
+                    }
+                    _ => {
+                        eprintln!(
+                            "bimowl light: --choose takes a folder, a room and lux\n  hint: bimowl light house --choose lamps --room office --lux 500 --even 0.6"
+                        );
+                        ExitCode::from(2)
+                    }
+                }
+            }
             Some(path) if args.iter().any(|a| a == "--points") => light::points(
                 path,
                 flag(&args, "--points").filter(|r| !r.starts_with('-')),

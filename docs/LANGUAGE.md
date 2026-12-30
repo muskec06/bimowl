@@ -650,6 +650,8 @@ a file do not make its lumens. E0150 names a file that is not there, or its line
 lines and panels are cut into small pieces, walls and columns stand in the way, and floor, walls and ceiling throw light back in patches, by their colours. The points lie at the height of a table, 500 mm and more from walls.
 `bimowl draw <model> --level L00 --lux` draws it: curves of 100, 200, 300 … lux over the plan, the mean (least-most) under the name of each room; also as DXF (layer `E-LITE-LUXX`) and PDF. `bimowl build <model> --glb light.glb --lux`, and `Light` on the web page, colour the floors in eight steps from dark violet (under 50 lux) to yellow (1000 and more); a click on a room says how bright it is.
 No furniture, daylight, glare or light through open doors; a lit border shines evenly up to the ceiling.
+`bimowl light <model> --choose lamps --room office --lux 500 --even 0.6` tries every file of a folder in that room, in as many even rows as it takes, and lists count, watts, lux and how even, the fewest watts first;
+`--write` puts the first into the model: its `type lamp … file` and a `points` line.
 In 3D (GLB, viewer, pictures) each has a body and a face that shines; a picture at `mood dusk` lights a room with typed lamps by just those, each by its lumens, a room without by usual ones of the picture.
 
 `bimowl circuits` says which of them hang on which circuit. `furnish hall: fuseboard on east` puts the board of a home (`shape fuseboard`, 400x110, its top at 2000) where its circuits begin; without one they are told all the same. Lights and sockets

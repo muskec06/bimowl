@@ -12,3 +12,10 @@
 - Run: `bimowl light --file tests/fixtures/lamps/lamps/spot.ies`
 - Decision: D-266
 - Open: only type C is read; a negative width as a round opening, the number of 2019 and 0 degrees along an IES lamp are from what we know, not from a page read; tried on files of our own only, those of makers are with the owner
+
+### phase-33/03-lux-from-place-to-place — done (HASH71)
+- What exists: crate `bimowl-lux` (`fields(p, g, wanted) -> Vec<Field>`: `points`, `least`, `mean`, `even`; `Closed` a room of patches, `Lamp`, `Shine`); `light --points [room]` with a map of numbers; `rule room light even` (W0607)
+- Next step will use: `bimowl_lux::fields`, `Field { points, step }`, crates/bimowl-draw/src/ceilings.rs
+- Run: `bimowl light tests/fixtures/lamps --points hall`
+- Decision: D-267
+- Open: `rule room light min` and `light` still count lamps with a file by their lumens alone, so a room of narrow spots is told darker than it is under them; each room is a closed box as high as its ceiling, slopes on the mean; not held against another program yet (06)
