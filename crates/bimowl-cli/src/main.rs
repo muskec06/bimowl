@@ -14,6 +14,7 @@ mod homes;
 mod load;
 mod options;
 mod over;
+mod shafts;
 mod since;
 mod works;
 
@@ -215,6 +216,8 @@ Commands:
                      --dressed: a panel, curtains, lamps, a plant and a picture too.
                      Sets: living, dining, kitchen, bedroom, child, study, bath,
                      wc, office, meeting, waiting, reception.
+          [--pipes]  A bath or wc, furnished or not: of all layouts that pass the one
+                     whose waste hangs least low, and if a ceiling can hide it below.
   mcp [--root <dir>]  Model Context Protocol server on stdio: the commands above as
                      agent tools, paths relative to the root (default: current
                      directory).
@@ -644,6 +647,7 @@ fn main() -> ExitCode {
                 level: flag(&args, "--level"),
                 dressed: args.iter().any(|a| a == "--dressed"),
                 write: args.iter().any(|a| a == "--write"),
+                pipes: args.iter().any(|a| a == "--pipes"),
             }),
             None => {
                 eprintln!(
@@ -3580,8 +3584,9 @@ fn forms(asked: &[&str]) -> ExitCode {
             | "materials" => "heat",
             "radiator" | "radiators" | "heating" | "boiler" | "water" | "plumbing" | "pipes"
             | "pipe" | "waste" | "meter" => "heat",
-            "points" | "finish" | "finishes" | "circuits" | "electricity" | "fuseboard"
-            | "socket" | "sockets" | "power" | "circuit" | "lights" | "cable" => "interiors",
+            "points" | "finish" | "finishes" | "ceiling" | "ceilings" | "border" | "cove"
+            | "circuits" | "electricity" | "fuseboard" | "socket" | "sockets" | "power"
+            | "circuit" | "lights" | "cable" => "interiors",
             "air" | "ventilation" | "extract" | "fan" | "shaft" | "shafts" | "duct" | "ducts" => {
                 "services"
             }

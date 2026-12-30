@@ -157,6 +157,30 @@ pub fn layout(
     Some((out, n))
 }
 
+/// Every way found to put all of a wet room (`bath`, `wc`) and what is `with` it into the room of element
+/// `room`, for somebody to choose from by what the pipes need.
+pub fn layouts(p: &Project, g: &Geometry, room: usize, with: &[&str]) -> Vec<Layout> {
+    let Some(set @ ("bath" | "wc")) = set_of(p, room) else {
+        return Vec::new();
+    };
+    if g.items[room].solids.is_empty() {
+        return Vec::new();
+    }
+    let mut r = search::Room::new(p, g, room);
+    if r.ring.len() < 3 {
+        return Vec::new();
+    }
+    let n = usual(set, r.area);
+    r.want_many();
+    sets::furnish(&mut r, &[set], with, n, &mut Layout::default());
+    let all = r.found().into_iter().map(|lines| Layout {
+        types: r.types_used(&lines),
+        lines,
+        left: Vec::new(),
+    });
+    all.collect()
+}
+
 /// Whether a layout made for one room also does in another, such as the same one a storey up.
 pub fn holds(p: &Project, g: &Geometry, room: usize, l: &Layout) -> bool {
     if g.items[room].solids.is_empty() {

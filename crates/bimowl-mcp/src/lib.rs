@@ -457,6 +457,12 @@ const TOOLS: &[Tool] = &[
                 "Also a panel, curtains, lamps, a plant and a picture",
             ),
             switch("write", "--write", "Write the lines into the model"),
+            switch(
+                "pipes",
+                "--pipes",
+                "A bath or wc, furnished or not: of all layouts the one whose waste pipes hang least low, \
+                 and whether a ceiling can hide them in the rooms below; without write",
+            ),
         ],
     },
     Tool {

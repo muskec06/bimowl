@@ -20,6 +20,8 @@ pub struct Ask<'a> {
     /// With curtains, lamps, a plant and a picture.
     pub dressed: bool,
     pub write: bool,
+    /// Laid out for its waste pipes, also a room that is furnished.
+    pub pipes: bool,
 }
 
 /// Lines to go into a file after one of its lines (from 1; 0: before the first).
@@ -92,6 +94,13 @@ pub fn run(ask: &Ask) -> ExitCode {
     if !(sole || besides.is_empty() || rooms.iter().any(|i| bath(*i))) {
         return usage("--with shower,washer needs a bath among the rooms".into());
     }
+    let wet = |i: usize| matches!(bimowl_layout::set_of(&p, i), Some("bath" | "wc"));
+    if ask.pipes && !(sole && !ask.write && !ask.dressed && rooms.iter().all(|i| wet(*i))) {
+        return usage(
+            "--pipes goes with one bath or wc and its --with; the lines are for you to write"
+                .into(),
+        );
+    }
     // one line of a template makes a room on many levels
     let mut same: Vec<(usize, Vec<usize>)> = Vec::new();
     for i in rooms {
@@ -104,6 +113,11 @@ pub fn run(ask: &Ask) -> ExitCode {
     if same.is_empty() {
         println!("furnish: nothing to do, every room that has a set is furnished");
         return ExitCode::SUCCESS;
+    }
+    if ask.pipes {
+        let (i, more) = same.swap_remove(0);
+        let rooms: Vec<usize> = [i].into_iter().chain(more).collect();
+        return crate::shafts::run(&p, &g, &rooms, &besides);
     }
     let own = |i: usize| bimowl_layout::set_of(&p, i);
     let named = (same.iter()).any(|s| sets.iter().any(|x| own(s.0) == Some(*x)));
@@ -302,7 +316,7 @@ fn pick(p: &Project, ask: &Ask) -> Result<Vec<usize>, String> {
         }
         for i in hits {
             let e = &p.elements[i];
-            if furnished(&e.level, &e.name) {
+            if !ask.pipes && furnished(&e.level, &e.name) {
                 return Err(format!("{} is furnished; take out its lines first", e.id()));
             }
             let ElementData::Space(s) = &e.data else {

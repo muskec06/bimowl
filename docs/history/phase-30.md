@@ -30,6 +30,14 @@
 - Decision: the band is measured from the faces of the walls, also where the room is drawn to the axes (D-252)
 - Open: a border on some sides only; the drop that hides ducts looks at the field, not at the band
 
+### phase-30/04b-light-and-pictures — done (2556b79)
+- What exists: `border … cove` (`Border::cove`), field over a trough, lip and strip of light (`layers::Edge`, `border` in bimowl-geom/src/layers.rs), the point `<room>.cove` (bimowl-points/src/own.rs), `light-strip` in the takeoff, read back from IFC
+- The living room of the villa has one, as low as its beam; W0526 looks at the border for doors and windows and lets a beam pass that is no lower
+- Next step will use: `split` and `Edge`; `over_of` in bimowl-ceilings, `steep`, `seen`, `loose` in bimowl-pipes/src/waste.rs, which compare with `drop` alone
+- Run: `cargo test -p bimowl-geom border`, `bimowl render examples/villa --shot lounge`
+- Decision: no body for the strip in IFC, its light is a fixture there as all points are
+- Open: a price for `light-strip` in the lists of the examples
+
 ## Phase 30
 
 | Step | Status | Commit |

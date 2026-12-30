@@ -447,8 +447,17 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
         } else {
             ""
         };
-        if let Some(far) = n.fed.iter().max_by(|a, b| a.1.total_cmp(&b.1)) {
-            println!("  farthest: {}, {:.1} m{of}", id(far.0), far.1 / 1000.0);
+        let mut far: Vec<(usize, f64)> = n.fed.clone();
+        far.sort_by(|a, b| b.1.total_cmp(&a.1));
+        if let Some((i, long)) = far.first() {
+            // waste falls all the way: which of them to bring nearer
+            let next = far.iter().skip(1).filter(|_| n.medium == Medium::Waste);
+            let next = next.take(3).map(|(i, long)| {
+                let name = p.elements[*i].name.as_str();
+                format!(", {name} {:.1}", long / 1000.0)
+            });
+            let next: String = next.collect();
+            println!("  farthest: {}, {:.1} m{of}{next}", id(*i), long / 1000.0);
         }
         for x in bimowl_pipes::steep(p, &g, n) {
             println!(

@@ -564,6 +564,7 @@ bimowl furnish house                                  # what it would write for 
 bimowl furnish house living --for 6 --write           # seats for six, written into the model
 bimowl furnish house living --as living,dining --for 4 --write
 bimowl furnish house bath --with shower,washer --write     # pieces the set lacks, for one room; a shower in place of the bath
+bimowl furnish house bath --pipes                     # of all layouts the one whose waste hangs least low under the slab
 ```
 Rooms go by name or usage; `--level L01` picks one level. A room made by a template gets its lines there,
 so all its levels have the same furniture, and a level where that does not do is named.

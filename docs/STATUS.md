@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-31/01-what-the-runs-met.md
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-31/02-how-much-light.md
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-30-phase-30-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30
 
@@ -49,13 +49,22 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-what-the-runs-met](steps/phase-31/01-what-the-runs-met.md) | pending | |
+| [01-what-the-runs-met](steps/phase-31/01-what-the-runs-met.md) | done | HASH56 |
 | [02-how-much-light](steps/phase-31/02-how-much-light.md) | pending | |
 | [03-lamps-in-rows](steps/phase-31/03-lamps-in-rows.md) | pending | |
 | [04-lamps-one-knows](steps/phase-31/04-lamps-one-knows.md) | pending | |
 | [05-phase-end](steps/phase-31/05-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-31/01-what-the-runs-met — done (HASH56)
+- What exists: `bimowl furnish <model> <bath> --pipes` (crates/bimowl-cli/src/shafts.rs, `bimowl_layout::layouts`): the layout whose waste hangs least low, compared with what stands, and the rooms no layout is enough for; MCP argument `pipes`
+- `heat --pipes` names the four farthest pieces of waste; `forms ceilings` leads to `interiors`; the hint of a room that may not lose enough names the command
+- Seen: the shower room Sonnet tried 50 times by hand has 32 layouts, 300 to 340 mm, where 150 are free: said in 0.8 s
+- Not done: the edge of a strip without light stays measured to the axes, as the ceiling of a room is
+- Run: `bimowl furnish evals/tasks/house-ceilings/start house.shower --pipes`
+- Next step will use: `ElementData::Point`, `points` of the model (bimowl-points), looks of ceilings and walls (bimowl-finish)
+- Open: it does not look for a place for a new shaft; pieces with sizes of their own are taken with the usual size
 
 ### phase-30/05-phase-end — done (74731b1)
 - What exists: task `house-ceilings` with its reference run; runs opus-1, sonnet-1 of it and opus-2, sonnet-2 of `house-air`; docs/steps/phase-31; docs/reports/2026-12-30-phase-30-phase-end.md
@@ -72,14 +81,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo test -p bimowl-ceilings`
 - Decision: D-253
 - Open: strips of two walls in one room; a strip wider than 1200 is not proposed
-
-### phase-30/04b-light-and-pictures — done (2556b79)
-- What exists: `border … cove` (`Border::cove`), field over a trough, lip and strip of light (`layers::Edge`, `border` in bimowl-geom/src/layers.rs), the point `<room>.cove` (bimowl-points/src/own.rs), `light-strip` in the takeoff, read back from IFC
-- The living room of the villa has one, as low as its beam; W0526 looks at the border for doors and windows and lets a beam pass that is no lower
-- Next step will use: `split` and `Edge`; `over_of` in bimowl-ceilings, `steep`, `seen`, `loose` in bimowl-pipes/src/waste.rs, which compare with `drop` alone
-- Run: `cargo test -p bimowl-geom border`, `bimowl render examples/villa --shot lounge`
-- Decision: no body for the strip in IFC, its light is a fixture there as all points are
-- Open: a price for `light-strip` in the lists of the examples
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

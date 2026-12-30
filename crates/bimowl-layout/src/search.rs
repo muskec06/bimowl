@@ -19,6 +19,8 @@ const BESIDE: Mm = 190.0;
 const LOOKS: u32 = 150;
 /// Good places tried for one group before the next, by its turn.
 const TRIES: [usize; 4] = [10, 5, 3, 2];
+/// The same, how many of them on one wall, and full looks where one wants many layouts to choose from.
+const MANY: ([usize; 4], usize, u32) = ([24, 12, 6, 3], 6, 6000);
 
 /// Where one piece is and what it is.
 pub type Stand = (Frame, PieceType);
@@ -36,6 +38,8 @@ pub struct Room {
     own: Vec<(String, PieceType)>,
     /// Full looks at a room that are still allowed.
     looks: u32,
+    /// Every whole layout found, where many are wanted.
+    many: Option<Vec<Vec<Line>>>,
 }
 
 /// One way to furnish a part of a room, with what speaks against it; smaller is better.
@@ -112,7 +116,18 @@ impl Room {
             ring,
             own: Vec::new(),
             looks: LOOKS,
+            many: None,
         }
+    }
+
+    /// Looks for many whole layouts, and not for the best alone.
+    pub fn want_many(&mut self) {
+        self.many = Some(Vec::new());
+        self.looks = MANY.2;
+    }
+
+    pub fn found(&mut self) -> Vec<Vec<Line>> {
+        self.many.take().unwrap_or_default()
     }
 
     /// A type of the sets, unless the model has one of that name.
@@ -438,6 +453,10 @@ impl Room {
         best: &mut Best,
     ) {
         let Some(g) = groups.get(k) else {
+            if let Some(all) = &mut self.many {
+                all.push(lines.clone());
+                return;
+            }
             if worth > best.worth + 1e-9 {
                 *best = Best {
                     worth,
@@ -449,6 +468,11 @@ impl Room {
         };
         let to_come: f64 = groups[k + 1..].iter().map(|g| g.weight).sum();
         let mut tried = 0;
+        let many = self.many.is_some();
+        let (tries, on_wall) = match many {
+            true => (MANY.0, MANY.1),
+            false => (TRIES, 2),
+        };
         for (n, f) in g.forms.iter().enumerate() {
             let own = g.weight * (1.0 - 0.15 * n as f64).max(0.2);
             if worth + own + to_come <= best.worth + 1e-9 {
@@ -457,14 +481,14 @@ impl Room {
             // two on a wall are enough to see whether the rest fits
             let mut on: Vec<Option<Look>> = Vec::new();
             for t in self.tries(f, lines) {
-                if tried == TRIES[k.min(TRIES.len() - 1)] {
+                if tried == tries[k.min(tries.len() - 1)] {
                     break;
                 }
                 let side = match t.line[0].place {
                     PlacePat::On(s, _) | PlacePat::Along(s) => Some(s),
                     _ => None,
                 };
-                if on.iter().filter(|s| **s == side).count() == 2 {
+                if on.iter().filter(|s| **s == side).count() == on_wall {
                     continue;
                 }
                 let mut all: Vec<&Line> = lines.iter().collect();
@@ -492,7 +516,7 @@ impl Room {
                 }
             }
         }
-        if worth + to_come > best.worth + 1e-9 {
+        if !many && worth + to_come > best.worth + 1e-9 {
             left.push(g.what.clone());
             self.next(groups, whole, k + 1, lines, left, worth, best);
             left.pop();

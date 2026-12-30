@@ -210,7 +210,7 @@ pub fn cover(p: &Project, g: &Geometry, room: usize, needs: Mm, strip: Option<St
     }
     match may(p, g, room) {
         Some(m) if m + 0.5 < needs => format!(
-            "no ceiling hides it: {usage} may lose {m:.0} mm (rule room height); a shaft nearer, or the taps over another room"
+            "no ceiling hides it: {usage} may lose {m:.0} mm (rule room height); a shaft nearer, or other places for the taps: `bimowl furnish <model> <room above> --pipes`"
         ),
         _ => format!(
             "finish {usage} levels {} ceiling board drop {needs:.0}, or a shaft nearer to it (`finish` stands outside all blocks)",

@@ -2537,3 +2537,55 @@ fn a_finished_house_tells_its_circuits() {
     assert!(said.contains("(max 10.0)"), "{said}");
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+#[test]
+fn a_bath_is_laid_out_for_its_pipes() {
+    let model = golden("../../evals/tasks/house-ceilings/start/main.bimowl");
+    let said = |args: &[&str]| {
+        let out = bimowl(args);
+        (
+            String::from_utf8(out.stdout).unwrap(),
+            String::from_utf8(out.stderr).unwrap(),
+            out.status.code(),
+        )
+    };
+    let (text, _, code) = said(&["furnish", &model, "house.shower", "--pipes"]);
+    assert_eq!(code, Some(0));
+    assert!(text.contains("waste comes to 300 mm under a slab with the best"));
+    assert!(
+        text.contains("in place of what stands there, which comes to 330 mm\n"),
+        "{text}"
+    );
+    // 150 may go in the living room, so that no place in the bath will do
+    assert!(text.contains("L00/space/house.living needs 300 mm and may lose 150"));
+    // the lines do what they say
+    let dir = std::env::temp_dir().join(format!("bimowl-laid-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let new = text.lines().filter(|l| l.starts_with("furnish "));
+    let new: Vec<String> = new.map(|l| format!("  {l}")).collect();
+    let old = std::fs::read_to_string(&model).unwrap();
+    let is = |l: &&str| l.starts_with("  furnish house.shower:") && !l.contains("R8");
+    let (mut out, mut at) = (Vec::new(), 0);
+    for l in old.lines() {
+        match is(&l) {
+            true if at < new.len() => out.push(new[at].as_str()),
+            true => {}
+            false => out.push(l),
+        }
+        at += usize::from(is(&l));
+    }
+    let changed = dir.join("main.bimowl");
+    std::fs::write(&changed, out.join("\n") + "\n").unwrap();
+    let (text, ..) = said(&["heat", changed.to_str().unwrap(), "--pipes"]);
+    assert!(text.contains("300 mm under the slab"), "{text}");
+    // only a wet room, and nothing is written over what stands
+    for more in ["house.living", "house.shower --write"] {
+        let mut args = vec!["furnish", model.as_str()];
+        args.extend(more.split(' '));
+        args.push("--pipes");
+        let (_, err, code) = said(&args);
+        assert_eq!(code, Some(2), "{err}");
+        assert!(err.contains("--pipes goes with one bath or wc"), "{err}");
+    }
+    std::fs::remove_dir_all(&dir).unwrap();
+}
