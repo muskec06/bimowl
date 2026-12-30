@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-33/06b-held-against-another-program.md
-**Report counter:** 4 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-33/07-phase-end.md
+**Report counter:** 5 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-30-phase-33-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32
 
@@ -59,10 +59,17 @@ Rules: CLAUDE.md → "Session routine".
 | [05a-a-lamp-from-a-folder](steps/phase-33/05a-a-lamp-from-a-folder.md) | done | HASH74 |
 | [05b-glare-and-curves](steps/phase-33/05b-glare-and-curves.md) | done | HASH75 |
 | [06a-cases-with-an-answer](steps/phase-33/06a-cases-with-an-answer.md) | done | HASH76 |
-| [06b-held-against-another-program](steps/phase-33/06b-held-against-another-program.md) | pending | |
+| [06b-held-against-another-program](steps/phase-33/06b-held-against-another-program.md) | done | HASH77 |
 | [07-phase-end](steps/phase-33/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-33/06b-held-against-another-program — done (HASH77)
+- What exists: scripts/light-check.py (one room, three lamps, bimowl beside Radiance), docs/LIGHT.md with the table, docs/reports/2026-12-30-phase-33-interim-2.md
+- Next step will use: `light --choose` for a new live task "an office lit from a folder"
+- Run: `RADIANCE=<unpacked pyradiance>/pyradiance python3 scripts/light-check.py` (a minute)
+- Decision: Radiance only as a tool beside (D-269); its wheel is loaded by hand, never by check or CI
+- Open: glare not compared (evalglare is in the same wheel); a room with a corner or columns not compared; the owner may still try DIALux by docs/LIGHT.md
 
 ### phase-33/06a-cases-with-an-answer — done (HASH76)
 - What exists: crates/bimowl-lux/src/tests.rs (`corner`, `a_bright_rectangle`, `a_bright_ceiling`), docs/LIGHT.md (method, cases with limits, what is left out, steps to compare)
@@ -77,13 +84,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl light examples/office --choose tests/fixtures/lamps/lamps --room office --lux 500 --even 0.6 --glare 20`
 - Decision: glare only where every lamp of a room has a file with a size; seats before the middle of each wall, eyes 1200 mm up; a comparison, never a check (D-009)
 - Open: tried by a clean Opus on the office: right lamp in one `--choose`, but it had to type the lines, so `--glare` and the note of other levels were added after; the index of positions is from own knowledge of CIE 117
-
-### phase-33/05a-a-lamp-from-a-folder — done (HASH74)
-- What exists: crates/bimowl-cli/src/choose.rs (`run(&Wish)`, `Place::best`), `light <model> --choose <folder> --room <room> --lux <n> [--even] [--write]`
-- Next step will use: `Place::hang` (a room with rows of a lamp: `Try { count, watts, field }`), `bimowl_lux::back::Closed`
-- Run: `bimowl light examples/office --choose tests/fixtures/lamps/lamps --room office --lux 500 --even 0.6`
-- Decision: a room is named by its name, the last word of it, or its use if only one room has that; counts are tried one by one from 0.93 of what the mean needs (D-268)
-- Open: rows are what `points` makes, no other pattern; dimming is not counted; the room is taken without furniture
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

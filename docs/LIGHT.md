@@ -25,7 +25,17 @@ Cases whose answer a formula gives. Each is a test in `crates/bimowl-lux/src/` t
 | A closed box that gives back 20, 50 or 80 %: all light that falls in it | 2 % |
 | Glare of one lamp, by the formula of the CIE by hand | nothing but rounding |
 
-It was **not** yet held against another program or a measured room, and no conformity to a standard is claimed.
+And one room against Radiance 6.0a, the program of the Lawrence Berkeley National Laboratory that follows rays
+(2026-12-30, `scripts/light-check.py`): 8 x 5 m, 2.8 m high, ceiling, walls and floor giving back 70, 50 and 20 %, lamps under the ceiling.
+
+| Lamps | Mean lux, bimowl and Radiance | Least by mean | Places apart, on the mean and at most |
+|---|---|---|---|
+| 6 panels that shine by the cosine | 358, 354 | 0.78, 0.78 | 1.3 %, 1.8 % |
+| 6 lines that throw to both sides | 385, 382 | 0.71, 0.71 | 0.9 %, 1.4 % |
+| 15 narrow spots | 204, 202 | 0.61, 0.60 | 0.9 %, 1.1 % |
+
+That is one empty box of a room with lamps of formulas. Glare was not compared, nor a room with corners or columns, nor a
+measured one, and no conformity to a standard is claimed.
 
 ## What the numbers leave out
 - Furniture, people and curtains; daylight; light through open doors and glass.
@@ -34,7 +44,7 @@ It was **not** yet held against another program or a measured room, and no confo
 - Surfaces give back light evenly; none shines like a mirror.
 - Glare is for one who sits with the back to the middle of a wall and looks level; others may see more or less.
 
-## Holding it against another program
+## Holding it against a third program
 1. `bimowl build tests/fixtures/lamps -o light.ifc` and open that file, or draw a room of the same inner size.
 2. Load the files of `tests/fixtures/lamps/lamps/`; they come from formulas and belong to this project.
 3. Hang the lamps where `bimowl light tests/fixtures/lamps --lamps` and the plan of ceilings (`bimowl draw … --ceilings`) put them.

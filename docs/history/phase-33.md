@@ -32,3 +32,10 @@
 - Run: `bimowl build examples/villa --no-ifc --glb light.glb --lux`
 - Decision: the steps are 0, 50, 100, 200, 300, 500, 750, 1000 lux for all models, so that two can be compared
 - Open: the sheets are seen through all that is above them, so a building of many levels is looked at level by level; before and works have no colours of their own
+
+### phase-33/05a-a-lamp-from-a-folder — done (HASH74)
+- What exists: crates/bimowl-cli/src/choose.rs (`run(&Wish)`, `Place::best`), `light <model> --choose <folder> --room <room> --lux <n> [--even] [--write]`
+- Next step will use: `Place::hang` (a room with rows of a lamp: `Try { count, watts, field }`), `bimowl_lux::back::Closed`
+- Run: `bimowl light examples/office --choose tests/fixtures/lamps/lamps --room office --lux 500 --even 0.6`
+- Decision: a room is named by its name, the last word of it, or its use if only one room has that; counts are tried one by one from 0.93 of what the mean needs (D-268)
+- Open: rows are what `points` makes, no other pattern; dimming is not counted; the room is taken without furniture
