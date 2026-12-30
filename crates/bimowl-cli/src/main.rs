@@ -3618,9 +3618,9 @@ fn forms(asked: &[&str]) -> ExitCode {
             | "materials" => "heat",
             "radiator" | "radiators" | "heating" | "boiler" | "water" | "plumbing" | "pipes"
             | "pipe" | "waste" | "meter" => "heat",
-            "points" | "finish" | "finishes" | "ceiling" | "ceilings" | "border" | "cove"
-            | "circuits" | "electricity" | "fuseboard" | "socket" | "sockets" | "power"
-            | "circuit" | "cable" => "interiors",
+            "ceiling" | "border" | "cove" | "strip" | "drop" => "ceilings",
+            "points" | "finish" | "finishes" | "circuits" | "electricity" | "fuseboard"
+            | "socket" | "sockets" | "power" | "circuit" | "cable" => "interiors",
             "lights" | "lamp" | "lamps" | "lux" => "light",
             "air" | "ventilation" | "extract" | "fan" | "shaft" | "shafts" | "duct" | "ducts" => {
                 "services"

@@ -116,11 +116,20 @@ struct Piece<'a> {
     half: Mm,
     a: (Point2, Mm),
     b: (Point2, Mm),
-    /// What a ceiling needs that hides it with the others of its net.
-    deep: Mm,
+    /// Where the underside of the slab is that waste hangs from.
+    slab: Mm,
 }
 
 impl Piece<'_> {
+    /// What a ceiling needs that hides so much of a waste pipe round a place where its middle is that high.
+    fn deep(&self, z: Mm, long: Mm) -> Mm {
+        let falls = match long > 0.0 {
+            true => bimowl_pipes::FALL * long / 2.0,
+            false => 0.0,
+        };
+        bimowl_pipes::tens(self.slab - (z - self.half - falls)).max(0.0)
+    }
+
     fn at(&self, t: f64) -> (Point2, Mm) {
         let on = |a: Mm, b: Mm| a + (b - a) * t;
         let q = Point2::new(on(self.a.0.x, self.b.0.x), on(self.a.0.y, self.b.0.y));
@@ -179,7 +188,9 @@ fn strip(
     let of = |side: Along| {
         let far = clear.iter().map(|q| side.far(*q));
         let (most, least) = far.fold((Mm::MIN, Mm::MAX), |m, v| (m.0.max(v), m.1.min(v)));
-        let inner = spots.iter().map(|s| side.far(s.0) - s.1);
+        // what the rest of the ceiling hides need not be in it
+        let deep = spots.iter().filter(|s| s.2 > drop + 0.5);
+        let inner = deep.map(|s| side.far(s.0) - s.1);
         let round = |v: Mm| ((v / 50.0 - 1e-6).ceil() * 50.0).max(NARROW);
         let mut wide = round(most - inner.fold(Mm::MAX, Mm::min));
         // a hole of the slab lies in it or beside it, not across its edge
@@ -209,13 +220,13 @@ pub fn over(p: &Project, g: &Geometry) -> Vec<Over> {
 /// The same of nets and ways one has already.
 pub fn over_of(p: &Project, g: &Geometry, nets: &[Net], w: &Ways) -> Vec<Over> {
     let slabs = Slabs::new(p, &g.items);
-    // each pipe with what a ceiling under those of its net and level needs, as `heat --pipes` says it
+    // each pipe with how thick the slab is that it hangs from
     let mut waste: Vec<(Part, Mm)> = Vec::new();
     for n in nets.iter().filter(|n| n.medium == Medium::Waste) {
         for x in parts_of(p, std::slice::from_ref(n)) {
             let on = n.levels.iter().find(|l| l.level == x.level);
             if x.medium == Medium::Waste
-                && let Some(deep) = on.and_then(|l| bimowl_pipes::least(p, n, l))
+                && let Some(deep) = on.map(|l| l.depth)
             {
                 waste.push((x, deep));
             }
@@ -234,7 +245,7 @@ pub fn over_of(p: &Project, g: &Geometry, nets: &[Net], w: &Ways) -> Vec<Over> {
                 half: x.diameter / 2.0,
                 a: (a.0, up + a.1),
                 b: (b.0, up + b.1),
-                deep: *deep,
+                slab: up - *deep,
             }));
         }
         let mut round: Vec<Piece> = Vec::new();
@@ -244,7 +255,7 @@ pub fn over_of(p: &Project, g: &Geometry, nets: &[Net], w: &Ways) -> Vec<Over> {
                 half: x.diameter / 2.0,
                 a: *a,
                 b: *b,
-                deep: 0.0,
+                slab: 0.0,
             }));
         }
         // a beam belongs to the level it carries, a run to the one it is seen from: their heights tell
@@ -300,7 +311,7 @@ pub fn over_of(p: &Project, g: &Geometry, nets: &[Net], w: &Ways) -> Vec<Over> {
                             half: 0.0,
                             a: (*a, 0.0),
                             b: (r[(j + 1) % r.len()], 0.0),
-                            deep: 0.0,
+                            slab: 0.0,
                         };
                         let within: Vec<_> = one.places().filter(|x| inside(x.0, floor)).collect();
                         hits |= within.iter().map(|x| x.2).sum::<Mm>() > STUB;
@@ -329,9 +340,11 @@ pub fn over_of(p: &Project, g: &Geometry, nets: &[Net], w: &Ways) -> Vec<Over> {
             let drains: Vec<(&Piece, Mm)> = pipes.iter().map(|x| (x, within(x))).collect();
             if drains.iter().map(|d| d.1).sum::<Mm>() >= STUB {
                 for (x, long) in drains.iter().filter(|d| d.1 > 0.0) {
-                    say(Sort::Waste, x.name, x.deep, *long);
                     let all = x.places().filter(|q| inside(q.0, floor));
-                    spots.extend(all.map(|q| (q.0, x.half, x.deep)));
+                    let all: Vec<Spot> = all.map(|q| (q.0, x.half, x.deep(q.1, q.2))).collect();
+                    let low = all.iter().map(|q| q.2).fold(0.0, Mm::max);
+                    say(Sort::Waste, x.name, low, *long);
+                    spots.extend(all);
                 }
             }
             // a duct goes under all that it meets in the room

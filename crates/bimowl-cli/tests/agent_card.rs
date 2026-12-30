@@ -42,6 +42,7 @@ fn forms_are_clean_models() {
     }
     assert_eq!(forms(&["board"]), forms(&["homes"]));
     assert_eq!(forms(&["lamps"]), forms(&["light"]));
+    assert_eq!(forms(&["cove"]), forms(&["ceilings"]));
     assert!(
         forms(&["ponds"])
             .contains("hint: topics: services, furniture, interiors, site, rules, heat, split")

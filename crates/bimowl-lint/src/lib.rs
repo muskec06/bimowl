@@ -309,7 +309,7 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
                 if !on_wall && !on_column && !on_ramp && !roofed && !screen {
                     let hint = match short(p, l, w.idx, end) {
                         Some((of, mm)) => format!(
-                            "it stops {mm:.0} short of {}: extend it to there",
+                            "it stops {mm:.0} short of {}: run it on to its axis",
                             p.elements[of].id()
                         ),
                         None => "end it on another wall or a column, or extend it to the next axis"
@@ -1609,7 +1609,28 @@ fn shafts(p: &Project, g: &Geometry, warn: &mut impl FnMut(usize, &'static str, 
                 s.name,
                 p.level_ranges(&shut)
             );
-            let hint = "add a door in the wall beside it, or a panel: opening in <wall> at 500 size 600x600 sill 900 as panel";
+            // walls of the storey near enough for a way through one of them
+            let near =
+                |r: f64| Point2::new(o.x + (u.x * w + v.x * h) * r, o.y + (u.y * w + v.y * h) * r);
+            let mid = near(0.5);
+            let cased = p.numbered_on(shut[0]).any(|(i, e)| {
+                let ElementData::Wall(x) = &e.data else {
+                    return false;
+                };
+                p.wall_track(&x.path).is_some_and(|line| {
+                    let (a, b) = line.local(mid);
+                    let by = (w.max(h) + width(p, i)) / 2.0 + 2.0 * TOUCH;
+                    (0.0..=line.length()).contains(&a) && b.abs() <= by
+                })
+            });
+            let hint = match cased {
+                true => {
+                    "add a door in the wall beside it, or a panel: opening in <wall> at 500 size 600x600 sill 900 as panel"
+                }
+                false => {
+                    "it stands open in a room: box it in with thin walls round it (`wall <type> from <shaft>.nw to <shaft>.ne as case`), then opening in case at 500 size 600x600 sill 900 as panel"
+                }
+            };
             warn(own, "W0529", msg, hint);
         }
     }

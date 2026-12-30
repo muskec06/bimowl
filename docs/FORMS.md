@@ -627,3 +627,46 @@ points bath: RING for 200 lux, WASH over basin          # as many as that takes;
 takes it away. Lines add up: one for `bath` and one for a room of it give that room both. Rows keep inside a border and off the void of a stair.
 `bimowl light` tells lux and W/m2 of each room, `light --lux 300` what is missing, `light --lamps` the list to order from, `draw --level L00 --ceilings` the plan with sizes.
 Light in a lower edge counts by the metre: `finish … border 600 drop 200 cove` and `type lamp cove`.
+
+## ceilings
+A room without a line shows the slab above it; `check` tells of pipes and ducts one would see and the ceiling that hides them.
+```bimowl
+building "Ceilings"
+
+grid x A B C at 0 5000 8000
+grid y 1 2 at 0 5200
+level L00 at 0
+level RF at 3000
+
+type wall W20 thickness 200 material masonry
+type slab S20 thickness 200 material concrete
+type door D90 size 900x2100
+type window F14 size 1400x1400 sill 900
+finish living ceiling board drop 60 border 600 drop 240 cove   # lower along all walls, a line of light behind its lip
+finish hall ceiling board border north 700 drop 250            # a strip along one side; the rest lies under the slab
+finish bath ceiling board drop 200                             # all of it so much below the slab
+finish house.wc ceiling board drop 300                         # one room before its use; `levels L00..L02` for some storeys
+rule room height min 2500 for living                           # of the larger part of its ceiling
+
+override L00
+  slab S20 within A/1 .. C/2 as plate
+  wall W20 along 1, 2
+  wall W20 along A, B, C
+  wall W20 from B/1+(0,1800) to C/1+(0,1800) as cross
+  wall W20 from B/1+(0,3400) to C/1+(0,3400) as cross-2
+  space living within A/1 .. B/2 as house.living
+  space hall within B/1+(0,3400) .. C/2 as house.hall
+  space bath within B/1+(0,1800) .. C/1+(0,3400) as house.bath
+  space wc within B/1 .. C/1+(0,1800) as house.wc
+  door D90 on 2 between B and C at 1000 as entrance
+  door D90 on B between 1 and 2 at 3800 as living
+  door D90 in cross-2 at 1000 as bath
+  door D90 on C between 1 and 2 at 400 as wc
+  window F14 on 1 between A and B at 1500 as living
+
+override RF
+  slab S20 within A/1 .. C/2
+```
+A ceiling hides what the part of it hangs under that lies over it: waste falls 20 mm a metre and is deepest at its shaft, so a strip there is often enough.
+Too little height for it: other places for the fixtures (`furnish <model> <bath above> --pipes`), or a shaft of its own near them, boxed in where it passes a room.
+`draw --level L00 --ceilings` is the plan (`--tell` in words), `heat --pipes` what each net needs, lamps: `forms light`.

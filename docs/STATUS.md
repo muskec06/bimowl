@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-32/01-what-the-runs-met.md
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-32/02-shafts-one-boxes-in.md
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-30-phase-31-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30
 
@@ -50,13 +50,21 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-what-the-runs-met](steps/phase-32/01-what-the-runs-met.md) | pending | |
+| [01-what-the-runs-met](steps/phase-32/01-what-the-runs-met.md) | done | HASH63 |
 | [02-shafts-one-boxes-in](steps/phase-32/02-shafts-one-boxes-in.md) | pending | |
 | [03-a-place-for-a-shaft](steps/phase-32/03-a-place-for-a-shaft.md) | pending | |
 | [04-lamps-left-over](steps/phase-32/04-lamps-left-over.md) | pending | |
 | [05-phase-end](steps/phase-32/05-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-32/01-what-the-runs-met — done (HASH63)
+- What exists: `hanging`, `worst`, `tens`, `enough` in crates/bimowl-pipes/src/waste.rs: W0592, W0599, `seen` and `loose` ask what a pipe needs at each place; `Piece::deep` in bimowl-ceilings; a strip only takes in what the rest of the ceiling does not hide
+- Hints: how far a toilet may be from its shaft where a room may lose little, a shaft that stands open is boxed in (W0529), a wall that stops at a face runs on to the axis (W0502); `forms ceilings`
+- Run: `cargo test -p bimowl-pipes`, `bimowl check evals/tasks/house-ceilings/start`
+- Next step will use: the hint of W0529 (crates/bimowl-lint/src/lib.rs), `CASING` there, `Shaft` in the core model
+- Decision: D-258
+- Open: `heat --pipes` still says one number for each level, that at the shaft
 
 ### phase-31/05-phase-end — done (3b2a2fa)
 - What exists: task `house-light` with four live runs (two of them of `house-ceilings`); `forms light`; `WASH over basin` is the light the basin has, `SPOT` alone hangs in the middle, `no light` that takes nothing says so (W0575); rows keep off a hole of the slab above (`Around::open` in crates/bimowl-points/src/rows.rs)
@@ -70,13 +78,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl render examples/villa --shot lounge`, `cargo test -p bimowl-glb lamp`, `cargo test -p bimowl-render`
 - Next step will use: all of phase 31 in live runs (05): `type lamp`, `SPOT x6`, `light for 300 lux`, `rule room light`, `light --lamps`
 - Open: no example office by night (the office has no furniture); a light without a type has no body in 3D; from outside lamps are small squares as before
-
-### phase-31/04a-a-list-of-lamps — done (92a9fea)
-- What exists: `type lamp HALO lumens 2000 watts 18 shape ring size 600` (`LAMPS`, `Lamp::{shape, size}`), `Kind::Lamp` rows in the takeoff (crates/bimowl-qto/src/lib.rs `lamps`), `bimowl_light::list`, `bimowl light --lamps [--json]`
-- Plan of ceilings: `seen` (signs in their size) and a legend of types with counts; `bimowl_points::way(ring)` is how a long lamp lies; the villa has SPOT, DROP, light and cove
-- Run: `bimowl light examples/villa --lamps`, `bimowl draw examples/villa --level L00 --ceilings -o c.png`
-- Next step will use: `bimowl_points::{points, lamp, way}`, look `light` (glows), `lamps()` in bimowl-render/src/lamps.rs, `spots`/`hang` in render.py
-- Open: a changed lamp type is no work of its own in `works`; the border light is `light` in the legend, its metres only in the list
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

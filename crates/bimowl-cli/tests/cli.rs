@@ -2271,7 +2271,8 @@ fn waste_in_sight_is_a_note_with_a_line_that_hides_it() {
         .find(|l| l.contains("seen in L00/space/house.kitchen"));
     let strip = kitchen.unwrap().split(": ").nth(2).unwrap();
     let strip = strip.split(',').next().unwrap();
-    let line = "finish kitchen levels L00 ceiling board border south 400 drop 220";
+    // a basin and a shower only begin there: 50 mm and the fall
+    let line = "finish kitchen levels L00 ceiling board border south 400 drop 90";
     assert_eq!(strip, line, "{said}");
     // so much a ceiling needs, said where the pipes are, and in `check` which rooms cannot have one
     let need = ceiling.rsplit(' ').next().unwrap();
@@ -2280,7 +2281,7 @@ fn waste_in_sight_is_a_note_with_a_line_that_hides_it() {
         "{said}"
     );
     assert!(
-        note.contains("house.kitchen (border south 400 drop 220)"),
+        note.contains("house.kitchen (border south 400 drop 90)"),
         "{note}"
     );
     let said = at(&format!("{start}\n{strip}\n"), &["check"]);
@@ -2557,7 +2558,7 @@ fn a_bath_is_laid_out_for_its_pipes() {
         "{text}"
     );
     // 150 may go in the living room, so that no place in the bath will do
-    assert!(text.contains("L00/space/house.living needs 300 mm and may lose 150"));
+    assert!(text.contains("L00/space/house.living needs 180 mm and may lose 150"));
     // the lines do what they say
     let dir = std::env::temp_dir().join(format!("bimowl-laid-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
@@ -2633,4 +2634,15 @@ fn rooms_say_how_bright_they_are() {
         assert_eq!(drawn, count, "{name}");
     }
     assert!(said(&["light", &villa, "--lux", "bright"]).contains("--lux takes a number"));
+}
+
+/// Waste is deepest at its shaft: the hall it only begins over may keep a higher ceiling than the wc it
+/// goes down in.
+#[test]
+fn a_ceiling_is_as_low_as_the_pipe_over_it() {
+    let model = golden("../../evals/tasks/house-ceilings/start");
+    let said = bimowl(&["check", &model]);
+    let said = String::from_utf8(said.stdout).unwrap();
+    assert!(said.contains("house.hall (drop 250)"), "{said}");
+    assert!(said.contains("house.wc (drop 330)"), "{said}");
 }

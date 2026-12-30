@@ -112,7 +112,11 @@ fn told(p: &Project, over: &[Over]) -> Vec<String> {
     let of = |o: &Over| {
         let may = o.may.unwrap_or(0.0);
         let id = p.elements[o.room].id();
-        format!("{id} needs {:.0} mm and may lose {may:.0}", o.needs)
+        format!(
+            "{id} needs {:.0} mm and may lose {may:.0}{}",
+            o.needs,
+            bimowl_pipes::enough(may)
+        )
     };
     over.iter().filter(|o| hopeless(o)).map(of).collect()
 }

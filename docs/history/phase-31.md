@@ -32,6 +32,13 @@
 - Decision: D-255
 - Open: rows do not look at beams under a ceiling nor at grilles; a room with skew walls has rows along its longest edge
 
+### phase-31/04a-a-list-of-lamps — done (92a9fea)
+- What exists: `type lamp HALO lumens 2000 watts 18 shape ring size 600` (`LAMPS`, `Lamp::{shape, size}`), `Kind::Lamp` rows in the takeoff (crates/bimowl-qto/src/lib.rs `lamps`), `bimowl_light::list`, `bimowl light --lamps [--json]`
+- Plan of ceilings: `seen` (signs in their size) and a legend of types with counts; `bimowl_points::way(ring)` is how a long lamp lies; the villa has SPOT, DROP, light and cove
+- Run: `bimowl light examples/villa --lamps`, `bimowl draw examples/villa --level L00 --ceilings -o c.png`
+- Next step will use: `bimowl_points::{points, lamp, way}`, look `light` (glows), `lamps()` in bimowl-render/src/lamps.rs, `spots`/`hang` in render.py
+- Open: a changed lamp type is no work of its own in `works`; the border light is `light` in the legend, its metres only in the list
+
 ## Phase 31 steps
 
 | Step | Status | Commit |
