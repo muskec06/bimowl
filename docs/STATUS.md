@@ -53,20 +53,20 @@ Rules: CLAUDE.md → "Session routine".
 | [01-what-the-runs-met](steps/phase-32/01-what-the-runs-met.md) | done | 1998c12 |
 | [02-shafts-one-boxes-in](steps/phase-32/02-shafts-one-boxes-in.md) | done | f9bee6e |
 | [03-a-place-for-a-shaft](steps/phase-32/03-a-place-for-a-shaft.md) | done | c03aafa |
-| [03b-a-place-for-air](steps/phase-32/03b-a-place-for-air.md) | done | HASH66 |
-| [04-lamps-left-over](steps/phase-32/04-lamps-left-over.md) | done | HASH67 |
+| [03b-a-place-for-air](steps/phase-32/03b-a-place-for-air.md) | done | 9f38c1c |
+| [04-lamps-left-over](steps/phase-32/04-lamps-left-over.md) | done | 2d05cbe |
 | [05-phase-end](steps/phase-32/05-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-32/04-lamps-left-over — done (HASH67)
+### phase-32/04-lamps-left-over — done (2d05cbe)
 - What exists: `rule light watts max` parsed as `Rule { kind: Lamp, measure: "watts" | "watts/m2" }`, W0605 by `bimowl_light::watts`; `bimowl_light::strong` behind the note of `light`; `Around::beams` for rows; `bimowl_air::ways` places grilles beside lamps (`Hung`, `Floor::ends()` without arguments)
 - Next step will use: `bimowl light`, `rule light watts`, `air --shaft` in the live runs
 - Run: `cargo test -q -p bimowl-light -p bimowl-air -p bimowl-points -p bimowl-changes`
 - Decision: D-265
 - Open: `map … lamp measure count` counted 0 until now (no quantity in the rows), fixed; `works` tells a changed lamp to the electrician, the cost of works still leaves lamps out; the note of `light` is not in its JSON
 
-### phase-32/03b-a-place-for-air — done (HASH66)
+### phase-32/03b-a-place-for-air — done (9f38c1c)
 - What exists: crates/bimowl-cli/src/places.rs (`air`, `Wanted`: name, line and place of a shaft; `levels`, `airs`), air.rs (`shaft`); layouts of rooms over 5 m2 are looked for in fewer looks (search.rs `LARGE`)
 - Next step will use: bimowl_light, bimowl_points rows.rs, `rule light`
 - Run: `bimowl air evals/tasks/house-air/start --shaft`

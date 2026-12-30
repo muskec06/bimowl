@@ -10,7 +10,7 @@ On the house of the task `house-ceilings` one command and seven lines of ceiling
 | 01 what the runs met | 1998c12 | waste is judged along its way, `check` and `furnish --pipes` speak of the same rooms |
 | 02 shafts one boxes in | f9bee6e | `cased IW` puts thin walls round a shaft where none closes it, with a panel if asked |
 | 03 a place for a shaft | c03aafa | `furnish <bath> --pipes [--write]` finds a shaft where no layout is enough |
-| 03b a place for air | HASH66 | `air --shaft [--write]` finds one shaft for all rooms without air |
+| 03b a place for air | 9f38c1c | `air --shaft [--write]` finds one shaft for all rooms without air |
 
 ## Metrics
 | Metric | Value | Previous | Target |
