@@ -50,7 +50,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-what-the-runs-met](steps/phase-32/01-what-the-runs-met.md) | done | HASH63 |
+| [01-what-the-runs-met](steps/phase-32/01-what-the-runs-met.md) | done | 1998c12 |
 | [02-shafts-one-boxes-in](steps/phase-32/02-shafts-one-boxes-in.md) | pending | |
 | [03-a-place-for-a-shaft](steps/phase-32/03-a-place-for-a-shaft.md) | pending | |
 | [04-lamps-left-over](steps/phase-32/04-lamps-left-over.md) | pending | |
@@ -58,7 +58,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-32/01-what-the-runs-met — done (HASH63)
+### phase-32/01-what-the-runs-met — done (1998c12)
 - What exists: `hanging`, `worst`, `tens`, `enough` in crates/bimowl-pipes/src/waste.rs: W0592, W0599, `seen` and `loose` ask what a pipe needs at each place; `Piece::deep` in bimowl-ceilings; a strip only takes in what the rest of the ceiling does not hide
 - Hints: how far a toilet may be from its shaft where a room may lose little, a shaft that stands open is boxed in (W0529), a wall that stops at a face runs on to the axis (W0502); `forms ceilings`
 - Run: `cargo test -p bimowl-pipes`, `bimowl check evals/tasks/house-ceilings/start`
