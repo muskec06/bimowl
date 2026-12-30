@@ -122,7 +122,7 @@ fn a_border_without_a_place() {
     assert_eq!(wide.len(), 1, "{wide:?}");
     for says in [
         "W0600 L00/space/hall: no room for a border of 2500 mm in its ceiling, it has none",
-        "leave it out there: finish hall levels L00 ceiling board drop 450",
+        "hint: 1850 wide it fits; or leave it out there: finish hall levels L00 ceiling board drop 450",
     ] {
         assert!(wide[0].contains(says), "{wide:?}");
     }
@@ -139,4 +139,50 @@ fn nothing_over_a_room_is_nothing_to_say() {
     assert_eq!(low(hall, Sort::Beam), Some(300.0));
     assert_eq!(low(hall, Sort::Duct), None);
     assert!(hall.under.is_empty());
+}
+
+/// The toilet and its shaft at the north wall: 5 m of pipe along it, and nothing else.
+#[test]
+fn a_strip_along_one_wall_hides_it() {
+    let hall = |finish: &str| {
+        let src = HOUSE.replace(
+            "(-500,2600) .. C/1+(-100,3000)",
+            "(-500,3400) .. C/1+(-100,3800)",
+        );
+        let src = src.replace("from south 600", "from north 100");
+        let src = src.replace(
+            "  beam B40 from B/1+(2000,0) to B/2+(2000,0) as cross\n",
+            "",
+        );
+        let src = src.replace(
+            "MORE",
+            &format!("rule room height min 2600 for hall\n{finish}"),
+        );
+        let l = load_sources("m.bimowl", &MemLoader([("m.bimowl".into(), src)].into()));
+        let p = l.project.unwrap_or_else(|| panic!("{:?}", l.diags));
+        let g = bimowl_geom::build(&p);
+        let all = over(&p, &g);
+        let told = bimowl_pipes::warnings(&p, &g, &l.origins, &drops(&all));
+        (of(&p, &all, "hall").clone(), told)
+    };
+    let (bare, _) = hall("");
+    let (side, wide) = bare.strip.unwrap_or_else(|| panic!("{bare:#?}"));
+    // the toilet, 360 wide, has its middle 280 from the wall; half a pipe of 110 more is 335;
+    // the hole of the shaft ends 500 from it and is not to lie across the edge
+    assert_eq!((side.word(), wide), ("north", 550.0));
+    assert!(bare.low() && !bare.hidden());
+    // with it all is hidden, and the room is high enough beside it
+    let needs = bare.needs;
+    let (done, told) = hall(&format!(
+        "finish hall ceiling board border north {wide} drop {needs}"
+    ));
+    assert!(done.hidden() && !done.low(), "{done:#?}");
+    assert!(told.is_empty(), "{told:?}");
+    // on the other side it hides nothing, and one is told which would
+    let (_, told) = hall(&format!(
+        "finish hall ceiling board border south {wide} drop {needs}"
+    ));
+    let hint = format!("ceiling board border north {wide} drop {needs}");
+    let said = told.iter().any(|d| d.to_string().contains(&hint));
+    assert!(said, "{told:?}");
 }

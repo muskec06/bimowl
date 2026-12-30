@@ -8,7 +8,7 @@ use crate::fitters::{self, SIGN};
 use crate::labels::{self, inside};
 use crate::{Drawing, Shape, TEXT, area, len, outline, say, sub, svg, tell};
 use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project};
-use bimowl_geom::layers::Slabs;
+use bimowl_geom::layers::{Edge, Slabs};
 use bimowl_geom::{Geometry, Prism, poly::shared};
 use bimowl_points::Point;
 use std::collections::BTreeMap;
@@ -37,16 +37,13 @@ struct Ceiling<'a> {
     /// Over the floor; `None` under a slope.
     high: Option<Mm>,
     /// Where its border ends, and how high that hangs over the floor.
-    border: Option<Border<'a>>,
+    border: Option<(Edge, Mm)>,
 }
-
-/// The ring where a border ends, its height, and that of the trough with light.
-type Border<'a> = (&'a [Point2], Mm, Option<&'a [Point2]>);
 
 impl Ceiling<'_> {
     /// How high it is along the walls.
     fn rim(&self) -> Option<Mm> {
-        self.border.map_or(self.high, |b| Some(b.1))
+        self.border.as_ref().map_or(self.high, |b| Some(b.1))
     }
 }
 
@@ -90,7 +87,8 @@ fn all<'a>(p: &'a Project, g: &'a Geometry, level: &str) -> Vec<Ceiling<'a>> {
             high: (!sloped).then_some(clear - drop),
             border: it.parts.first().and_then(|x| {
                 let e = bimowl_geom::layers::border(x).filter(|_| of.is_some())?;
-                Some((e.ring, e.low - body.z0, e.trough.map(|t| t.0)))
+                let high = e.low - body.z0;
+                Some((e, high))
             }),
         });
     }
@@ -314,15 +312,17 @@ pub(crate) fn draw(p: &Project, g: &Geometry, level: &str, n: f64, d: &mut Drawi
         .collect();
     edges(p, g, level, &rooms, d);
     for r in &rooms {
-        if let Some((ring, _, trough)) = r.border {
-            let id = p.elements[r.room].id().to_string();
-            d.push(EDGE, Some(&id), Shape::Polygon(ring.to_vec()));
-            if let Some(t) = trough {
-                d.push(
-                    fitters::layer("light"),
-                    Some(&id),
-                    Shape::Polygon(t.to_vec()),
-                );
+        let Some((e, _)) = &r.border else { continue };
+        let id = p.elements[r.room].id().to_string();
+        let lines = [
+            (EDGE, Some(&e.line)),
+            (fitters::layer("light"), e.trough.as_ref().map(|t| &t.0)),
+        ];
+        for (layer, line) in lines {
+            let Some(line) = line else { continue };
+            match (e.closed, &line[..]) {
+                (false, [a, b]) => d.push(layer, Some(&id), Shape::Line(*a, *b)),
+                _ => d.push(layer, Some(&id), Shape::Polygon(line.clone())),
             }
         }
     }
@@ -379,17 +379,30 @@ pub(crate) fn draw(p: &Project, g: &Geometry, level: &str, n: f64, d: &mut Drawi
         d.push(BEAM, None, s);
     }
     for r in &rooms {
-        let Some((ring, high, _)) = r.border else {
+        let Some((e, high)) = &r.border else {
             continue;
         };
         // on the band, between the middle of an edge and the wall
-        let k = ring.len();
-        let edges = (0..k).map(|i| (ring[i], ring[(i + 1) % k]));
+        let edges = e.pieces(&e.line).into_iter();
         let longest = edges.max_by(|a, b| len(sub(a.1, a.0)).total_cmp(&len(sub(b.1, b.0))));
         let Some((a, b)) = longest else { continue };
         let mid = middle(&[a, b]);
         let near = r.ring.iter().zip(r.ring.iter().cycle().skip(1));
-        let wall = near.map(|(a, b)| middle(&[*a, *b]));
+        // a wall along it, on the other side of the field
+        let along = |a: &Point2, b: &Point2, c: Point2, d: Point2| {
+            let (u, v) = (sub(*b, *a), sub(d, c));
+            (u.x * v.y - u.y * v.x).abs() < 0.1 * len(u) * len(v)
+        };
+        let field = g.items[r.room].parts[0].solids.first();
+        let field = field.and_then(|s| outline(&s.profile)).unwrap_or(&[]);
+        let wall = near.filter(|(p, q)| along(p, q, a, b));
+        let wall = wall.map(|(a, b)| {
+            // the place on it next to the middle of the edge
+            let (u, w) = (sub(*b, *a), sub(mid, *a));
+            let t = (w.x * u.x + w.y * u.y) / (u.x * u.x + u.y * u.y).max(1.0);
+            Point2::new(a.x + u.x * t, a.y + u.y * t)
+        });
+        let wall = wall.filter(|w| !inside(field, middle(&[mid, *w])));
         let wall = wall.min_by(|x, y| len(sub(*x, mid)).total_cmp(&len(sub(*y, mid))));
         let at = middle(&[mid, wall.unwrap_or(mid)]);
         let text = format!("{high:+.0}");
@@ -467,9 +480,10 @@ pub fn told(p: &Project, g: &Geometry, level: &str) -> Vec<String> {
             Some(h) => format!("{what} at {h:.0}"),
             None => format!("{what}, sloped"),
         }];
-        said.extend(c.border.map(|b| match b.2 {
-            Some(_) => format!("a border at {:.0} with light in it", b.1),
-            None => format!("a border at {:.0}", b.1),
+        said.extend(c.border.as_ref().map(|(e, high)| {
+            let what = if e.closed { "border" } else { "strip" };
+            let light = e.trough.as_ref().map_or("", |_| " with light in it");
+            format!("a {what} at {high:.0}{light}")
         }));
         for (at, wall) in [("", false), (" at a wall", true)] {
             let own = lights.iter();

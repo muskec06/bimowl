@@ -529,14 +529,15 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
                 p,
                 &g,
                 x.room,
-                drops.get(&x.room).map_or(x.needs, |d| d.max(x.needs))
+                drops.get(&x.room).map_or(x.needs, |d| d.0.max(x.needs)),
+                drops.get(&x.room).and_then(|d| d.1)
             )
         );
     }
     for (room, drop, needs) in all
         .iter()
         .flat_map(|n| bimowl_pipes::loose(p, &g, n))
-        .filter(|(room, drop, _)| drops.get(room).is_none_or(|d| drop > d))
+        .filter(|(room, drop, _)| drops.get(room).is_none_or(|d| *drop > d.0))
         .take(4)
     {
         println!(

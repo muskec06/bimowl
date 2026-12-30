@@ -17,7 +17,7 @@ mod way;
 
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::Mm;
-use bimowl_core::model::{ElementData, Kind, Point2, Project};
+use bimowl_core::model::{ElementData, Kind, Point2, Project, Strip};
 use bimowl_geom::{Geometry, furniture};
 use bimowl_homes::{home_of, homes};
 use std::collections::{BTreeMap, BTreeSet};
@@ -458,12 +458,15 @@ fn net(p: &Project, g: &Geometry, of: &Of, on: &str, heaters: &Heaters, stood: &
     net
 }
 
+/// The drop that hides all over a room, and a strip along one wall that would do too.
+pub type Drops = BTreeMap<usize, (Mm, Option<Strip>)>;
+
 /// W0589, W0590, W0591, W0592, W0593, W0594
 pub fn warnings(
     p: &Project,
     g: &Geometry,
     origins: &[(String, u32, u32)],
-    drops: &BTreeMap<usize, Mm>,
+    drops: &Drops,
 ) -> Vec<Diagnostic> {
     let mut out = Vec::new();
     // once for each type of floor
@@ -504,8 +507,9 @@ pub fn warnings(
                 x.has
             );
             // one ceiling hides what else is there too
-            let drop = x.under.iter().filter_map(|r| drops.get(r)).copied();
-            let hint = covers(p, g, &x.under, drop.fold(x.needs, Mm::max));
+            let all = x.under.iter().filter_map(|r| drops.get(r));
+            let drop = all.clone().map(|d| d.0).fold(x.needs, Mm::max);
+            let hint = covers(p, g, &x.under, drop, all.map(|d| d.1).next().flatten());
             out.push(Diagnostic::warning(file, line, col, "W0592", msg).with_hint(&hint));
         }
         for x in through(p, g, &n) {

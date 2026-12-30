@@ -19,9 +19,12 @@ pub fn seen(p: &Project, all: &[Over]) -> Option<String> {
     let mut told: Vec<(String, String)> = Vec::new();
     let (mut waste, mut ducts) = (false, false);
     for o in all.iter().filter(|o| o.bare()) {
-        let more = match o.low() {
-            true => format!("{:.1} m", o.found().map(|t| t.long).sum::<f64>() / 1000.0),
-            false => format!("drop {:.0}", o.needs),
+        let more = match (o.strip, o.low()) {
+            (Some((side, wide)), _) => {
+                format!("border {} {wide:.0} drop {:.0}", side.word(), o.needs)
+            }
+            (_, true) => format!("{:.1} m", o.found().map(|t| t.long).sum::<f64>() / 1000.0),
+            (_, false) => format!("drop {:.0}", o.needs),
         };
         // levels are often alike
         let one = (usage(p, o), more.clone());
@@ -33,7 +36,8 @@ pub fn seen(p: &Project, all: &[Over]) -> Option<String> {
             waste |= t.sort == Sort::Waste;
             ducts |= t.sort == Sort::Duct;
         }
-        rooms[usize::from(o.low())].push((p.elements[o.room].id().to_string(), more));
+        rooms[usize::from(o.low() && o.strip.is_none())]
+            .push((p.elements[o.room].id().to_string(), more));
     }
     let list = |v: &[(String, String)]| {
         let more = if v.len() > 4 { " …" } else { "" };
@@ -43,7 +47,7 @@ pub fn seen(p: &Project, all: &[Over]) -> Option<String> {
     let mut said = Vec::new();
     if !rooms[0].is_empty() {
         said.push(format!(
-            "in {}: `finish <use> … ceiling board drop <mm>` hides them",
+            "in {}: `finish <use> … ceiling board` with that hides them",
             list(&rooms[0])
         ));
     }
@@ -100,6 +104,10 @@ pub fn line(o: &Over) -> String {
             _ => String::new(),
         };
         said += &format!("; {has}, {left:.0} mm are left{min}");
+        if let (false, Some((side, wide))) = (o.hidden(), o.strip) {
+            let what = format!("border {} {wide:.0} drop {:.0}", side.word(), o.needs);
+            said += &format!("; a strip along one wall would do: `{what}`");
+        }
     }
     said
 }

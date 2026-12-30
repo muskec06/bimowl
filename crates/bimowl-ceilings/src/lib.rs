@@ -9,17 +9,19 @@
 use bimowl_air::{Ways, ways};
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::math::Exact;
-use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project};
-use bimowl_geom::layers::Slabs;
+use bimowl_core::model::{Along, ElementData, Kind, Mm, Point2, Project, Strip};
+use bimowl_geom::layers::{Slabs, drop_at};
 use bimowl_geom::{Geometry, Prism, Profile, poly::inside};
 use bimowl_pipes::{Medium, Net, Part, parts_of};
-use std::collections::BTreeMap;
 
 /// Every so far one looks which room a run is over; and what is shorter is only a stub at a wall.
 const EVERY: Mm = 50.0;
 const STUB: Mm = 300.0;
 /// Between two things that go over one another, and round a duct.
 const GAP: Mm = 25.0;
+/// The narrowest and the widest strip of ceiling worth writing.
+const NARROW: Mm = 300.0;
+const WIDE: Mm = 1200.0;
 
 /// What hangs there.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -73,6 +75,10 @@ pub struct Over {
     /// The least drop that hides all but the beams, and what a written ceiling has.
     pub needs: Mm,
     pub has: Option<Mm>,
+    /// A lower strip along one wall that would hide all but the beams.
+    pub strip: Option<Strip>,
+    /// Whether the ceiling has a lower border.
+    pub edge: bool,
     /// What the room may lose, where a `rule room height` says how high it must be.
     pub may: Option<Mm>,
 }
@@ -83,8 +89,16 @@ impl Over {
         self.has.is_none() && self.found().next().is_some()
     }
 
+    /// Whether the ceiling it has hides all but the beams.
+    pub fn hidden(&self) -> bool {
+        self.has.is_some_and(|h| h + 0.5 >= self.needs)
+    }
+
     /// Whether a ceiling that hides it leaves the room too low.
     pub fn low(&self) -> bool {
+        if self.edge && self.hidden() {
+            return false;
+        }
         self.may.is_some_and(|m| m + 0.5 < self.needs)
     }
 
@@ -149,6 +163,43 @@ fn near(q: Point2, r: &[Point2], by: Mm) -> bool {
         x * x + y * y < by * by
     })
 }
+
+/// The narrowest strip along one side of a room under which all of these lie: places, how far round them
+/// and how deep. None where it would be wide, more than half of the room or hardly lower than the rest.
+fn strip(
+    clear: &[Point2],
+    spots: &[Spot],
+    holes: &[Vec<Point2>],
+    needs: Mm,
+    drop: Mm,
+) -> Option<Strip> {
+    if spots.is_empty() || needs < drop + 50.0 {
+        return None;
+    }
+    let of = |side: Along| {
+        let far = clear.iter().map(|q| side.far(*q));
+        let (most, least) = far.fold((Mm::MIN, Mm::MAX), |m, v| (m.0.max(v), m.1.min(v)));
+        let inner = spots.iter().map(|s| side.far(s.0) - s.1);
+        let round = |v: Mm| ((v / 50.0 - 1e-6).ceil() * 50.0).max(NARROW);
+        let mut wide = round(most - inner.fold(Mm::MAX, Mm::min));
+        // a hole of the slab lies in it or beside it, not across its edge
+        for _ in 0..holes.len() {
+            for h in holes {
+                let far = || h.iter().map(|q| most - side.far(*q));
+                let (near, end) = (far().fold(Mm::MAX, Mm::min), far().fold(Mm::MIN, Mm::max));
+                if near < wide + 1.0 && end > wide - 1.0 {
+                    wide = round(end + 1.0);
+                }
+            }
+        }
+        (wide <= WIDE.min((most - least) / 2.0)).then_some((side, wide))
+    };
+    let all = Along::ALL.into_iter().filter_map(of);
+    all.reduce(|a, b| if b.1 < a.1 { b } else { a })
+}
+
+/// A place under which something hangs, what is round it, and how deep that comes.
+type Spot = (Point2, Mm, Mm);
 
 /// Rooms with anything over them, in the order of the model.
 pub fn over(p: &Project, g: &Geometry) -> Vec<Over> {
@@ -223,6 +274,7 @@ pub fn over_of(p: &Project, g: &Geometry, nets: &[Net], w: &Ways) -> Vec<Over> {
             let high = slabs.headroom(&level.name, &g.items[i]);
             let base = body.z0;
             let mut things: Vec<Thing> = Vec::new();
+            let mut spots: Vec<Spot> = Vec::new();
             let mut say = |sort: Sort, name: &str, low: Mm, long: Mm| match things
                 .iter_mut()
                 .find(|t| t.sort == sort && t.name == name)
@@ -240,21 +292,20 @@ pub fn over_of(p: &Project, g: &Geometry, nets: &[Net], w: &Ways) -> Vec<Over> {
             for (k, sort) in &hung {
                 for s in &g.items[*k].solids {
                     let r = ring(s);
-                    let hits = (0..r.len()).any(|j| {
-                        let (a, b) = (r[j], r[(j + 1) % r.len()]);
+                    let mut hits = false;
+                    let mut round: Vec<Point2> = Vec::new();
+                    for (j, a) in r.iter().enumerate() {
                         let one = Piece {
                             name: "",
                             half: 0.0,
-                            a: (a, 0.0),
-                            b: (b, 0.0),
+                            a: (*a, 0.0),
+                            b: (r[(j + 1) % r.len()], 0.0),
                             deep: 0.0,
                         };
-                        one.places()
-                            .filter(|x| inside(x.0, floor))
-                            .map(|x| x.2)
-                            .sum::<Mm>()
-                            > STUB
-                    });
+                        let within: Vec<_> = one.places().filter(|x| inside(x.0, floor)).collect();
+                        hits |= within.iter().map(|x| x.2).sum::<Mm>() > STUB;
+                        round.extend(within.iter().map(|x| x.0));
+                    }
                     let low = base + high - s.z0;
                     if !hits || low < 1.0 || s.z0 < base + 1000.0 {
                         continue;
@@ -265,6 +316,9 @@ pub fn over_of(p: &Project, g: &Geometry, nets: &[Net], w: &Ways) -> Vec<Over> {
                         _ => format!("{}/{}", e.kind().as_str(), e.name),
                     };
                     say(*sort, &name, low, 0.0);
+                    if *sort == Sort::Run {
+                        spots.extend(round.iter().map(|q| (*q, 0.0, low)));
+                    }
                     bodies.push((name, low, r));
                 }
             }
@@ -276,6 +330,8 @@ pub fn over_of(p: &Project, g: &Geometry, nets: &[Net], w: &Ways) -> Vec<Over> {
             if drains.iter().map(|d| d.1).sum::<Mm>() >= STUB {
                 for (x, long) in drains.iter().filter(|d| d.1 > 0.0) {
                     say(Sort::Waste, x.name, x.deep, *long);
+                    let all = x.places().filter(|q| inside(q.0, floor));
+                    spots.extend(all.map(|q| (q.0, x.half, x.deep)));
                 }
             }
             // a duct goes under all that it meets in the room
@@ -322,6 +378,8 @@ pub fn over_of(p: &Project, g: &Geometry, nets: &[Net], w: &Ways) -> Vec<Over> {
                 }
                 let low = ((top + x.half * 2.0 + 2.0 * GAP) / 10.0).ceil() * 10.0;
                 say(Sort::Duct, x.name, low, long);
+                let all = x.places().filter(|q| inside(q.0, floor));
+                spots.extend(all.map(|q| (q.0, x.half, low)));
             }
             if things.is_empty() {
                 continue;
@@ -331,23 +389,56 @@ pub fn over_of(p: &Project, g: &Geometry, nets: &[Net], w: &Ways) -> Vec<Over> {
             things.sort_by(|a, b| (a.sort, &a.name).cmp(&(b.sort, &b.name)));
             let hides = things.iter().filter(|t| t.sort != Sort::Beam);
             let worn = p.worn(e).filter(|f| f.ceiling.is_some());
+            let needs = hides.map(|t| t.low).fold(0.0, Mm::max);
+            // the ceiling where things are, and whether it hides each of them
+            let it = &g.items[i];
+            let has = worn.map(|f| {
+                let hangs = |s: &Spot| drop_at(f, it, s.0, s.1);
+                let least = spots.iter().map(hangs).reduce(Mm::min).unwrap_or(f.drop);
+                match spots.iter().all(|s| hangs(s) + 0.5 >= s.2) {
+                    true => least.max(needs),
+                    false => least,
+                }
+            });
+            let clear = bimowl_geom::furniture::clear(p, &g.items, it);
+            let holes = above.map_or(Vec::new(), |l| slabs.holes(l, floor));
             out.push(Over {
                 room: i,
                 high,
-                needs: hides.map(|t| t.low).fold(0.0, Mm::max),
-                has: worn.map(|f| f.drop),
+                needs,
+                has,
+                strip: strip(&clear, &spots, &holes, needs, worn.map_or(0.0, |f| f.drop)),
+                edge: worn.is_some_and(|f| f.border.is_some()),
                 may: bimowl_pipes::may(p, g, i),
                 things,
                 under,
             });
         }
     }
+    // one line of `finish` is for all rooms of a use on a level: they need the same strip
+    let same = |a: &Over, b: &Over| {
+        let (x, y) = (&p.elements[a.room], &p.elements[b.room]);
+        let of = |e: &bimowl_core::model::Element| match &e.data {
+            ElementData::Space(s) => s.usage.clone(),
+            _ => String::new(),
+        };
+        x.level == y.level && of(x) == of(y)
+    };
+    let alike = |a: &Over| {
+        let mut others = out.iter().filter(|b| b.needs > 0.0 && same(a, b));
+        others.all(|b| (b.strip, b.needs) == (a.strip, a.needs))
+    };
+    let alike: Vec<bool> = out.iter().map(alike).collect();
+    for (o, alike) in out.iter_mut().zip(alike) {
+        o.strip = o.strip.filter(|_| alike);
+    }
     out
 }
 
 /// The drop that hides all over a room, for each that has something over it.
-pub fn drops(all: &[Over]) -> BTreeMap<usize, Mm> {
-    all.iter().map(|o| (o.room, o.needs)).collect()
+pub fn drops(all: &[Over]) -> bimowl_pipes::Drops {
+    let of = |o: &Over| (o.room, (o.needs, o.strip));
+    all.iter().map(of).collect()
 }
 
 /// W0599: a written ceiling that hangs too high for the ducts over it, once for each use. Of waste alone
@@ -362,7 +453,7 @@ pub fn warnings(
     let mut worst: Vec<(&str, &Over, usize)> = Vec::new();
     for o in all {
         let duct = o.things.iter().any(|t| t.sort == Sort::Duct);
-        let high = o.has.is_some_and(|h| h + 0.5 < o.needs);
+        let high = o.has.is_some() && !o.hidden();
         let ElementData::Space(s) = &p.elements[o.room].data else {
             continue;
         };
@@ -395,12 +486,13 @@ pub fn warnings(
             o.needs,
             o.has.unwrap_or_default(),
         );
-        let hint = bimowl_pipes::cover(p, g, o.room, o.needs);
+        let hint = bimowl_pipes::cover(p, g, o.room, o.needs, o.strip);
         Some(Diagnostic::warning(file, *line, *col, "W0599", msg).with_hint(&hint))
     };
     let mut out: Vec<Diagnostic> = worst.iter().filter_map(of).collect();
     // a border that found no place
-    for ((e, it), (file, line, col)) in p.elements.iter().zip(&g.items).zip(origins) {
+    let all = p.elements.iter().zip(&g.items).zip(origins);
+    for (i, ((e, it), (file, line, col))) in all.enumerate() {
         let worn = p.worn(e).filter(|f| f.ceiling.is_some());
         let (ElementData::Space(s), Some(worn)) = (&e.data, worn) else {
             continue;
@@ -414,8 +506,19 @@ pub fn warnings(
             e.id(),
             b.width
         );
+        let sloped = !it.loft.is_empty();
+        let other = bimowl_geom::layers::other_width(p, &g.items, i, &b);
+        let hint = match other.filter(|_| !sloped) {
+            Some(w) if w > b.width => {
+                format!(
+                    "{w:.0} wide it fits: a hole of the slab, as that of a shaft, lies across its edge; or "
+                )
+            }
+            Some(w) => format!("{w:.0} wide it fits; or "),
+            None => String::new(),
+        };
         let hint = format!(
-            "make it narrower, or leave it out there: finish {} levels {} ceiling {} drop {}",
+            "{hint}leave it out there: finish {} levels {} ceiling {} drop {}",
             s.usage,
             e.level,
             worn.ceiling.as_deref().unwrap_or("board"),

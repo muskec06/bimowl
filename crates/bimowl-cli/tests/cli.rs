@@ -2265,23 +2265,27 @@ fn waste_in_sight_is_a_note_with_a_line_that_hides_it() {
         ceiling.starts_with("finish wc levels L00 ceiling"),
         "{hint}"
     );
-    // the kitchen must keep its 2600
+    // the kitchen must keep its 2600: only a strip along one wall may hang lower
     let kitchen = said
         .lines()
         .find(|l| l.contains("seen in L00/space/house.kitchen"));
-    assert!(kitchen.unwrap().contains("rule room height"), "{said}");
+    let strip = kitchen.unwrap().split(": ").nth(2).unwrap();
+    let strip = strip.split(',').next().unwrap();
+    let line = "finish kitchen levels L00 ceiling board border south 400 drop 220";
+    assert_eq!(strip, line, "{said}");
     // so much a ceiling needs, said where the pipes are, and in `check` which rooms cannot have one
     let need = ceiling.rsplit(' ').next().unwrap();
     assert!(
         said.contains(&format!("; {need} mm under the slab")),
         "{said}"
     );
-    let low = note.split("; ").last().unwrap();
     assert!(
-        low.contains("house.kitchen (") && low.contains(" m), too low"),
+        note.contains("house.kitchen (border south 400 drop 220)"),
         "{note}"
     );
-    assert!(low.contains("too low for a ceiling"), "{note}");
+    let said = at(&format!("{start}\n{strip}\n"), &["check"]);
+    assert!(said.contains("\nok") || said.starts_with("ok"), "{said}");
+    assert!(!said.contains("house.kitchen"), "{said}");
     let said = at(&format!("{start}\n{ceiling}\n"), &["check"]);
     assert!(said.contains("\nok") || said.starts_with("ok"), "{said}");
     assert!(!said.contains("house.wc"), "{said}");

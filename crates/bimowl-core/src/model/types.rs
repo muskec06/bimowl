@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Mustafa Keceli
 //! Element types: named, reusable definitions that elements refer to by name.
 
-use super::{ElementData, Kind, Mm};
+use super::{ElementData, Kind, Mm, Point2};
 use std::collections::BTreeMap;
 
 /// One layer of a wall, from outside to inside, or of a slab, from the top down.
@@ -122,9 +122,46 @@ pub struct RoomFinish {
     pub border: Option<Border>,
 }
 
-/// A band of a ceiling along all walls of a room that hangs lower than the rest.
+/// A side of a room as the plan shows it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Along {
+    North,
+    East,
+    South,
+    West,
+}
+
+impl Along {
+    pub const ALL: [Along; 4] = [Along::North, Along::East, Along::South, Along::West];
+
+    pub fn word(self) -> &'static str {
+        match self {
+            Along::North => "north",
+            Along::East => "east",
+            Along::South => "south",
+            Along::West => "west",
+        }
+    }
+
+    /// How far a place lies to that side.
+    pub fn far(self, q: Point2) -> Mm {
+        match self {
+            Along::North => q.y,
+            Along::East => q.x,
+            Along::South => -q.y,
+            Along::West => -q.x,
+        }
+    }
+}
+
+/// A strip of ceiling that would do, along that side and so wide.
+pub type Strip = (Along, Mm);
+
+/// A band of a ceiling along the walls of a room that hangs lower than the rest.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Border {
+    /// Along the wall that is farthest to that side; `None`: along all.
+    pub side: Option<Along>,
     pub width: Mm,
     /// How far it hangs below the slab.
     pub drop: Mm,

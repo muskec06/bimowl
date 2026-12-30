@@ -35,7 +35,7 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | homes-new | reference (hand-written) | 1 | 1/1 | 4 | 1 | 4,012 (est.) |
 | house-air | claude opus (subagent) | 1 | 0/1 | 39 | 31 | 113,449 |
 | house-air | claude sonnet (subagent) | 1 | 0/1 | 41 | – | 109,812 |
-| house-air | reference (hand-written) | 1 | 1/1 | 6 | 1 | 4,820 (est.) |
+| house-air | reference (hand-written) | 1 | 1/1 | 6 | 1 | 4,812 (est.) |
 | house-clash | claude haiku (subagent) | 1 | 1/1 | 7 | 4 | 67,823 |
 | house-clash | claude sonnet (subagent) | 1 | 1/1 | 5 | 3 | 65,771 |
 | house-clash | reference (hand-written) | 1 | 1/1 | 5 | 3 | 3,043 (est.) |
@@ -44,10 +44,10 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | house-new | reference (hand-written) | 1 | 1/1 | 4 | 1 | 2,797 (est.) |
 | house-pipes | claude opus (subagent) | 4 | 0/4 | 33.5 | 27.5 | 95,376 |
 | house-pipes | claude sonnet (subagent) | 4 | 1/4 | 33.5 | 34 | 92,556 |
-| house-pipes | reference (hand-written) | 1 | 1/1 | 3 | 1 | 4,788 (est.) |
+| house-pipes | reference (hand-written) | 1 | 1/1 | 3 | 1 | 4,756 (est.) |
 | house-power | claude opus (subagent) | 1 | 0/1 | 40 | 32 | 96,340 |
 | house-power | claude sonnet (subagent) | 1 | 0/1 | 39 | – | 98,278 |
-| house-power | reference (hand-written) | 1 | 1/1 | 6 | 1 | 4,761 (est.) |
+| house-power | reference (hand-written) | 1 | 1/1 | 6 | 1 | 4,708 (est.) |
 | office-frame | claude haiku (subagent) | 4 | 3/4 | 13 | 8 | 81,102 |
 | office-frame | claude sonnet (subagent) | 4 | 2/4 | 14 | 6 | 76,423 |
 | office-frame | reference (hand-written) | 1 | 1/1 | 6 | 3 | 5,016 (est.) |
@@ -69,7 +69,7 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | podium-new | reference (hand-written) | 1 | 1/1 | 4 | 2 | 4,420 (est.) |
 | refit-pipes | claude opus (subagent) | 4 | 0/4 | 32 | 28 | 95,502 |
 | refit-pipes | claude sonnet (subagent) | 4 | 0/4 | 82 | 13 | 112,508 |
-| refit-pipes | reference (hand-written) | 1 | 1/1 | 3 | 1 | 5,084 (est.) |
+| refit-pipes | reference (hand-written) | 1 | 1/1 | 3 | 1 | 5,103 (est.) |
 | residential-budget | claude haiku (subagent) | 1 | 1/1 | 9 | 5 | 66,822 |
 | residential-budget | claude sonnet (subagent) | 1 | 1/1 | 8 | 5 | 65,588 |
 | residential-budget | reference (hand-written) | 1 | 1/1 | 6 | 4 | 3,704 (est.) |

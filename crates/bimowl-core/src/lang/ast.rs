@@ -1264,7 +1264,9 @@ impl Display for StmtKind {
                 match x.border {
                     Some(b) => {
                         let cove = if b.cove { " cove" } else { "" };
-                        write!(f, " border {} drop {}{cove}", b.width, b.drop)
+                        let side = b.side.map_or("", |s| s.word());
+                        let gap = if side.is_empty() { "" } else { " " };
+                        write!(f, " border {side}{gap}{} drop {}{cove}", b.width, b.drop)
                     }
                     None => Ok(()),
                 }

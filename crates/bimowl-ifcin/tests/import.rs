@@ -929,7 +929,28 @@ override L00
     assert_eq!(back.project.types.finishes, p.types.finishes);
     assert_eq!(back.project.types.rooms, p.types.rooms);
     assert_eq!(back.project.types.rooms["L00/space/two"].drop, 450.0);
-    assert!(back.project.types.rooms["L00/space/two"].border.is_some_and(|b| b.cove));
+    assert!(
+        back.project.types.rooms["L00/space/two"]
+            .border
+            .is_some_and(|b| b.cove)
+    );
+    // strips along one wall too
+    let own = format!(
+        "{src}finish one levels L00 ceiling board border north 500 drop 300\n\
+         finish three levels L00 ceiling board drop 100 border west 700 drop 400 cove\n"
+    );
+    let of = bimowl_core::resolve::MemLoader([("m.bimowl".to_string(), own)].into());
+    let p = load_sources("m.bimowl", &of).project.expect("resolves");
+    let back = import("x.ifc", &bimowl_ifc::write(&p, "x.ifc"))
+        .unwrap()
+        .project;
+    let worn = |p: &Project| -> Vec<_> {
+        let rooms = p.elements.iter().filter(|e| e.kind() == Kind::Space);
+        rooms
+            .map(|e| (e.id().to_string(), p.worn(e).cloned()))
+            .collect()
+    };
+    assert_eq!(worn(&back), worn(&p));
     let of = bimowl_core::resolve::MemLoader([("m.bimowl".to_string(), src)].into());
     let r = load_sources("m.bimowl", &of);
     let p = r.project.unwrap_or_else(|| panic!("{:?}", r.diags));

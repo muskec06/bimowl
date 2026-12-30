@@ -52,10 +52,17 @@ fn by_level(p: &Project, keep: impl Fn(usize) -> bool) -> BTreeMap<&str, Vec<usi
     out
 }
 
-/// From the floor of a room to its foot.
-fn ceiling(it: &Item) -> Option<Mm> {
-    let all = it.parts.iter().flat_map(|c| &c.solids);
-    all.map(|s| s.z0).reduce(f64::min)
+/// The foot of the ceiling of a room; with a lower border or strip that of the part over most of it.
+fn ceiling(p: &Project, g: &Geometry, it: &Item) -> Option<Mm> {
+    let area = |r: &[Point2]| bimowl_geom::poly::signed(r).abs();
+    match &it.parts.first()?.solids[..] {
+        [field, band, ..] => {
+            let all = area(&bimowl_geom::furniture::clear(p, &g.items, it));
+            let low = area(ring(field)) < all / 2.0;
+            Some(if low { band.z0 } else { field.z0 })
+        }
+        one => one.first().map(|s| s.z0),
+    }
 }
 
 /// The clear height of every room, in the order of the model: from its floor to the ceiling, the
@@ -71,7 +78,7 @@ pub fn clear(p: &Project, g: &Geometry) -> Vec<Clear> {
         if s.massing {
             continue;
         }
-        let mut low = match ceiling(it) {
+        let mut low = match ceiling(p, g, it) {
             Some(z) => (z, Top::Ceiling),
             // its highest place; how much of it is high enough is a matter of its area
             None if !it.loft.is_empty() => (it.top(), Top::Slab),

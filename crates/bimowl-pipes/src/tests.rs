@@ -439,7 +439,7 @@ fn a_ceiling_that_makes_a_room_too_low_is_not_asked_for() {
     let x = x.expect("one is told");
     let room = *x.under.first().expect("has a ceiling");
     assert!(may(&p, &g, room).is_none());
-    assert!(cover(&p, &g, room, x.needs).starts_with("finish "));
+    assert!(cover(&p, &g, room, x.needs, None).starts_with("finish "));
     let mut low = p.clone();
     let ElementData::Space(s) = &p.elements[room].data else {
         panic!("no room");
@@ -450,7 +450,7 @@ fn a_ceiling_that_makes_a_room_too_low_is_not_asked_for() {
     let high = slabs.headroom(&e.level, &g.items[room]);
     low.services.height.push((vec![usage], high - 100.0));
     assert_eq!(may(&low, &g, room), Some(100.0));
-    let hint = cover(&low, &g, room, x.needs);
+    let hint = cover(&low, &g, room, x.needs, None);
     assert!(hint.contains("may lose 100 mm"), "{hint}");
 }
 

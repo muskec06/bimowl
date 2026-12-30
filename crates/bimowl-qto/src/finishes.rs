@@ -150,10 +150,10 @@ fn sides(room: &Item, around: &[(&Item, Mm)], height: Mm) -> f64 {
     sum.max(0.0)
 }
 
-/// How long a ring is.
-fn round(ring: &[Point2]) -> Mm {
-    let long = ring.iter().zip(ring.iter().cycle().skip(1));
-    long.map(|(a, b)| (b.x - a.x).hypotenuse(b.y - a.y)).sum()
+/// How long a line of a border is.
+fn long(e: &bimowl_geom::layers::Edge, line: &[Point2]) -> Mm {
+    let all = e.pieces(line).into_iter();
+    all.map(|(a, b)| (b.x - a.x).hypotenuse(b.y - a.y)).sum()
 }
 
 pub(crate) fn rows(p: &Project, g: &Geometry, rows: &[Row], out: &mut Vec<(Face, Row)>) {
@@ -184,18 +184,18 @@ pub(crate) fn rows(p: &Project, g: &Geometry, rows: &[Row], out: &mut Vec<(Face,
         let ceiling = it.parts.first().filter(|x| !x.solids.is_empty());
         let ceiling = ceiling.map(|x| {
             let flat: f64 = x.solids.iter().map(|s| s.profile.area()).sum();
-            let edge = bimowl_geom::layers::border(x).map_or(0.0, |e| match e.trough {
+            let edge = bimowl_geom::layers::border(x).map_or(0.0, |e| match &e.trough {
                 // the back of the trough and the lip before it
-                Some((back, lip)) => round(back) * e.high + round(e.ring) * lip,
-                None => round(e.ring) * e.high,
+                Some((back, lip)) => long(&e, back) * e.high + long(&e, &e.line) * lip,
+                None => long(&e, &e.line) * e.high,
             });
             (flat + edge) * M2
         });
         let strip = it.parts.first().and_then(bimowl_geom::layers::border);
-        if let Some((back, _)) = strip.and_then(|e| e.trough) {
+        if let Some((e, (back, _))) = strip.as_ref().and_then(|e| Some((e, e.trough.as_ref()?))) {
             let row = Row {
                 material: "light-strip".into(),
-                q: vec![(Measure::Length, round(back) / 1000.0)],
+                q: vec![(Measure::Length, long(e, back) / 1000.0)],
                 ..row.clone()
             };
             out.push((Face::Ceiling, row));

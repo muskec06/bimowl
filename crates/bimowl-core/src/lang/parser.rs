@@ -9,9 +9,9 @@ use super::params::{Params, allowed};
 use crate::diag::Diagnostic;
 use crate::model::Way;
 use crate::model::{
-    AxisDir, Border, Compass, Curve, Fall, Finish, Ground, Hang, Infill, Kind, LANGUAGES, Layer,
-    Lens, Look, Mood, Neighbour, PIECES, Patch, Per, PieceType, Place, RoomFinish, STYLED, Street,
-    SunTime, TEXTURES, Trees, rule_measures, styled,
+    Along, AxisDir, Border, Compass, Curve, Fall, Finish, Ground, Hang, Infill, Kind, LANGUAGES,
+    Layer, Lens, Look, Mood, Neighbour, PIECES, Patch, Per, PieceType, Place, RoomFinish, STYLED,
+    Street, SunTime, TEXTURES, Trees, rule_measures, styled,
 };
 
 /// A parse error before the file name is attached.
@@ -1222,7 +1222,7 @@ fn style(c: &mut Cursor) -> R<StmtKind> {
 }
 
 /// `finish <use or room>[, …] [levels <range>] [floor <material>] [walls <material>] [skirting <material>]
-/// [ceiling <material> [drop <mm>] [border <width> drop <mm> [cove]]]`
+/// [ceiling <material> [drop <mm>] [border [<side>] <width> drop <mm> [cove]]]`
 fn finish(c: &mut Cursor) -> R<StmtKind> {
     let shape = "e.g. finish bath, kitchen floor tile walls tile ceiling board drop 400";
     let mut uses = vec![c.usage("the use of a space")?];
@@ -1253,6 +1253,7 @@ fn finish(c: &mut Cursor) -> R<StmtKind> {
                 return Err(err(at, "E0018", "`border` given twice"));
             }
             let shape = "e.g. finish living ceiling board drop 100 border 600 drop 300";
+            let side = Along::ALL.into_iter().find(|s| c.eat_word(s.word()));
             let width = between(c, "border", 100.0, 3000.0)?;
             if !c.eat_word("drop") {
                 let msg = "expected `drop` and how far the border hangs below the slab";
@@ -1270,7 +1271,12 @@ fn finish(c: &mut Cursor) -> R<StmtKind> {
                 let msg = "light needs a border 200 or more wide that hangs 120 or more lower than the rest";
                 return Err(err(lit, "E0011", msg).hint(shape));
             }
-            finish.border = Some(Border { width, drop, cove });
+            finish.border = Some(Border {
+                side,
+                width,
+                drop,
+                cove,
+            });
             continue;
         }
         let on = match key.as_str() {

@@ -6,9 +6,9 @@
 use crate::import::{Notes, Rels, material_name, whole};
 use crate::solid::Solids;
 use crate::step::StepFile;
-use bimowl_core::model::{Border, ElementData, Mm, Point2, Project, RoomFinish};
-use bimowl_geom::layers::Slabs;
-use bimowl_geom::{Geometry, Prism, Profile, poly};
+use bimowl_core::model::{Along, Border, ElementData, Mm, Point2, Project, RoomFinish};
+use bimowl_geom::layers::{self, Slabs};
+use bimowl_geom::{Geometry, Part, Prism, Profile, poly};
 use std::collections::BTreeMap;
 
 /// The coverings of each room, by the entity of its space: those that say so, and those that lie in it.
@@ -119,44 +119,62 @@ pub(crate) fn rooms(
     bimowl_geom::layers::hang(p, g);
 }
 
-/// The border round the field of a ceiling, if a border as `finish` writes them is what it is.
-fn border(body: &[Prism], outer: &[Point2], top: Mm) -> Option<Border> {
-    let field = body.iter().max_by(|a, b| a.z0.total_cmp(&b.z0))?;
-    let band = body.iter().min_by(|a, b| a.z0.total_cmp(&b.z0))?;
-    let of = |s: &Prism| match &s.profile {
-        Profile::Polygon { outer, holes } => Some((outer.clone(), holes.clone())),
-        Profile::Circle { .. } => None,
+/// The border of a ceiling, if one as `finish` writes them is what it is.
+fn border(body: &[Prism], clear: &[Point2], top: Mm) -> Option<Border> {
+    // the field, the band and the lip, which ends under the field
+    let mut body = body.to_vec();
+    body.sort_by(|a, b| b.z1.total_cmp(&a.z1).then(b.z0.total_cmp(&a.z0)));
+    let part = Part {
+        pane: true,
+        glass: false,
+        own: true,
+        material: String::new(),
+        look: None,
+        solids: body.clone(),
+        faces: Vec::new(),
+        rakes: Vec::new(),
     };
-    let (cove, inner) = match body.len() {
-        2 => (false, of(field)?.0),
-        // the lip begins where the field ends
-        3 => {
-            let end = low(&of(field)?.0);
-            let lip = body.iter().filter_map(of).find(|(o, h)| {
-                let at = low(o);
-                h.len() == 1 && (at.0 - end.0).abs() < 1.0 && (at.1 - end.1).abs() < 1.0
-            })?;
-            (true, lip.1[0].clone())
-        }
-        _ => return None,
-    };
+    let e = layers::border(&part)?;
     let round = |v: Mm| (v * 100.0).round() / 100.0;
-    let width = round(low(&inner).0 - low(outer).0);
-    let same = |a: &Point2, b: &Point2| (a.x - b.x).abs() < 1.0 && (a.y - b.y).abs() < 1.0;
-    let made = poly::inset(outer, width).filter(|_| width >= 100.0)?;
-    let fits = made.iter().all(|a| inner.iter().any(|b| same(a, b)));
-    let drop = round(top - band.z0);
-    let edge = drop - round(top - field.z0);
-    let deep = if cove {
-        edge >= 120.0 && width >= 200.0
-    } else {
-        edge >= 50.0
+    let cove = e.trough.is_some();
+    let (drop, first) = (round(top - e.low), *e.line.first()?);
+    let deep = if cove { 120.0 } else { 50.0 };
+    let most = |ring: &[Point2], s: Along| ring.iter().map(|q| s.far(*q)).fold(Mm::MIN, Mm::max);
+    let of = |side: Option<Along>| {
+        let width = match side {
+            Some(s) => most(clear, s) - s.far(first),
+            None => most(clear, Along::North) - most(&e.line, Along::North),
+        };
+        Border {
+            side,
+            width: round(width),
+            drop,
+            cove,
+        }
     };
-    (fits && deep).then_some(Border { width, drop, cove })
-}
-
-/// The least x and y of a ring.
-fn low(ring: &[Point2]) -> (Mm, Mm) {
-    let least = |f: fn(&Point2) -> Mm| ring.iter().map(f).fold(Mm::MAX, Mm::min);
-    (least(|q| q.x), least(|q| q.y))
+    let same = |a: &Point2, b: &Point2| (a.x - b.x).abs() < 1.0 && (a.y - b.y).abs() < 1.0;
+    let found = match e.closed {
+        true => {
+            let b = of(None);
+            let made = poly::inset(clear, b.width)?;
+            let fits = made.iter().all(|a| e.line.iter().any(|b| same(a, b)));
+            fits.then_some(b)
+        }
+        false => {
+            let last = *e.line.last()?;
+            // the band lies on that side of the line
+            let on = |s: &Along| {
+                let band = match &body[1].profile {
+                    Profile::Polygon { outer, .. } => {
+                        outer.iter().all(|q| s.far(*q) > s.far(first) - 1.0)
+                    }
+                    Profile::Circle { .. } => false,
+                };
+                band && (s.far(first) - s.far(last)).abs() < 1.0
+            };
+            Along::ALL.into_iter().find(on).map(|s| of(Some(s)))
+        }
+    }?;
+    let fits = found.width >= if cove { 200.0 } else { 100.0 } && e.high >= deep - 0.01;
+    fits.then_some(found)
 }

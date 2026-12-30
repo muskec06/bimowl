@@ -518,7 +518,10 @@ fn a_ceiling_has_a_lower_border_along_its_walls() {
     };
     let b = made(500, "A/1 C/1 C/3 A/3");
     let layers::Edge {
-        ring, low, high, ..
+        line: ring,
+        low,
+        high,
+        ..
     } = layers::border(&b).unwrap();
     // 100 of the wall and 500; 2800 less 350 and less 100
     assert_eq!((low, high), (2450.0, 250.0));
@@ -530,11 +533,44 @@ fn a_ceiling_has_a_lower_border_along_its_walls() {
     let g = with("A/1 C/1 C/3 A/3", "600 drop 450 cove");
     let room = g.items.iter().find(|i| i.kind == Kind::Space).unwrap();
     let e = layers::border(&room.parts[0]).unwrap();
-    assert_eq!((e.ring[0], e.low, e.high), (Point2::new(700.0, 700.0), 2350.0, 350.0));
+    assert_eq!(
+        (e.line[0], e.low, e.high),
+        (Point2::new(700.0, 700.0), 2350.0, 350.0)
+    );
     let (back, lip) = e.trough.unwrap();
     assert_eq!((back[0], lip), (Point2::new(580.0, 580.0), 250.0));
     let strip = &room.parts[1];
-    assert_eq!((strip.material.as_str(), strip.solids[0].z0), ("light", 2600.0));
+    assert_eq!(
+        (strip.material.as_str(), strip.solids[0].z0),
+        ("light", 2600.0)
+    );
+    // along the north wall only: from wall to wall
+    let g = with("A/1 C/1 C/3 A/3", "north 600 drop 450 cove");
+    let room = g.items.iter().find(|i| i.kind == Kind::Space).unwrap();
+    let e = layers::border(&room.parts[0]).unwrap();
+    assert!(!e.closed);
+    let ys = |v: &[Point2]| v.iter().map(|q| q.y).collect::<Vec<_>>();
+    assert_eq!(ys(&e.line), [3300.0, 3300.0]);
+    let (back, lip) = e.trough.unwrap();
+    assert_eq!((ys(&back), lip), (vec![3420.0, 3420.0], 250.0));
+    let flat = room.parts[0].solids[..2].iter();
+    assert!((flat.map(|s| s.profile.area()).sum::<f64>() - 24e6).abs() < 1.0);
+    // a pipe of 110 beside the trough is under the low part, one over its edge is not
+    let p = bimowl_core::model::RoomFinish {
+        drop: 100.0,
+        border: Some(bimowl_core::model::Border {
+            side: Some(bimowl_core::model::Along::North),
+            width: 600.0,
+            drop: 450.0,
+            cove: true,
+        }),
+        ..Default::default()
+    };
+    let hangs = |y: f64| layers::drop_at(&p, room, Point2::new(3000.0, y), 55.0);
+    assert_eq!(
+        (hangs(3500.0), hangs(3450.0), hangs(2000.0)),
+        (450.0, 100.0, 100.0)
+    );
     // round the inner corner of an L: field 4800 x 800 and 1800 x 2000 beside it
     let l = made(500, "A/1 C/1 C/2 B/2 B/3 A/3");
     let field = l.solids[0].profile.area();

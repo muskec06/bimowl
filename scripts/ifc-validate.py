@@ -206,7 +206,8 @@ def coverings(f, d):
                                      check=True, capture_output=True, text=True).stdout)["rows"]
     want, stored, body = {}, {}, {}
     for r in rows:
-        if r["on"] in ("floor", "walls", "ceiling"):
+        # a line of light in a ceiling has metres only and no body in the IFC
+        if r["on"] in ("floor", "walls", "ceiling") and "area" in r["q"]:
             key = (r["on"], r["material"])
             want[key] = want.get(key, 0.0) + r["q"]["area"]
     for c in f.by_type("IfcCovering"):

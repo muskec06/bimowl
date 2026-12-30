@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-30/04c-a-strip-that-hides.md
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-30/05-phase-end.md
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-30-phase-30-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29
 
@@ -53,10 +53,18 @@ Rules: CLAUDE.md → "Session routine".
 | [03-the-plan-of-ceilings](steps/phase-30/03-the-plan-of-ceilings.md) | done | 59c8d77 |
 | [04a-a-border](steps/phase-30/04a-a-border.md) | done | 33a88ee |
 | [04b-light-and-pictures](steps/phase-30/04b-light-and-pictures.md) | done | HASH53 |
-| [04c-a-strip-that-hides](steps/phase-30/04c-a-strip-that-hides.md) | pending | |
+| [04c-a-strip-that-hides](steps/phase-30/04c-a-strip-that-hides.md) | done | HASH54 |
 | [05-phase-end](steps/phase-30/05-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-30/04c-a-strip-that-hides — done (HASH54)
+- What exists: `border <side> <width> …` (`Along`, `Border::side`), `Edge { line, closed, … }` and `layers::drop_at` (how far a ceiling hangs at a place), read back from IFC
+- `Over::strip` finds the narrowest strip along one wall that hides all; `check`, `show`, W0592 and W0599 write it out; `Over::has` is the ceiling where things are
+- Next step will use: `bimowl show <model> "L00/space/*"`, `draw --ceilings`; the unplaced idea of a task: a hall under a bath with a rule for its height
+- Run: `cargo test -p bimowl-ceilings`
+- Decision: D-253
+- Open: strips of two walls in one room; a strip wider than 1200 is not proposed
 
 ### phase-30/04b-light-and-pictures — done (HASH53)
 - What exists: `border … cove` (`Border::cove`), field over a trough, lip and strip of light (`layers::Edge`, `border` in bimowl-geom/src/layers.rs), the point `<room>.cove` (bimowl-points/src/own.rs), `light-strip` in the takeoff, read back from IFC
@@ -73,14 +81,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo test -p bimowl-geom border`, `cargo test -p bimowl-draw --test ceilings`
 - Decision: the band is measured from the faces of the walls, also where the room is drawn to the axes (D-252)
 - Open: a border on some sides only; the drop that hides ducts looks at the field, not at the band
-
-### phase-30/03-the-plan-of-ceilings — done (59c8d77)
-- What exists: `draw --ceilings` (crates/bimowl-draw/src/ceilings.rs: `draw`, `tags`, `told`, `levels`), `For::Ceilings`, `View::Ceilings`, kind 15 in the set; sheets of the villa, the office and residential-6 looked at
-- Found on the way: the grille of extract hung on the light, so it is 400 mm beside it (`above` in bimowl-air); the row under a plan could push it to a smaller scale after its words had their places (`--power` too)
-- Next step will use: `layers::ceilings` in bimowl-geom, `edges` and `all` of ceilings.rs, `Over` of bimowl-ceilings
-- Run: `cargo test -p bimowl-draw --test ceilings`, `bimowl draw examples/office --level L01 --ceilings -o a.svg`
-- Decision: the set has it only where a `finish … ceiling` or a `points` line is written, as every room has a usual light
-- Open: patterns of tiles or boards on ceilings; lights in rows are not placed by themselves
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

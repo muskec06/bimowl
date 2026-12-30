@@ -135,16 +135,45 @@ fn light_in_a_border() {
     let g = bimowl_geom::build(&p);
     let d = sheet(&p, "L00").expect("a sheet");
     let mut lines = d.prims.iter().filter(|x| x.layer == "E-LITE");
-    let found = lines.any(|x| matches!(&x.shape, Shape::Polygon(v) if v[0] == Point2::new(580.0, 580.0)));
+    let found =
+        lines.any(|x| matches!(&x.shape, Shape::Polygon(v) if v[0] == Point2::new(580.0, 580.0)));
     assert!(found);
     let points = bimowl_points::points(&p, &g).points;
-    let cove = points.iter().find(|x| x.id == "L00/point/living.cove").unwrap();
-    assert_eq!((cove.sort, cove.z, cove.at), ("light", 2700.0, Point2::new(580.0, 580.0)));
+    let cove = points
+        .iter()
+        .find(|x| x.id == "L00/point/living.cove")
+        .unwrap();
+    assert_eq!(
+        (cove.sort, cove.z, cove.at),
+        ("light", 2700.0, Point2::new(580.0, 580.0))
+    );
     let told = ceilings::told(&p, &g, "L00");
     assert_eq!(
         told[1],
         "living: board at 2700, a border at 2500 with light in it, 1 light, a beam in sight at 2500"
     );
+}
+
+/// Along one side it is a line from wall to wall.
+#[test]
+fn a_strip_along_one_wall() {
+    let strip = "living ceiling board drop 100 border north 600 drop 300";
+    let src = FLAT.replace("living ceiling board drop 100", strip);
+    let l = load_sources("m.bimowl", &MemLoader([("m.bimowl".into(), src)].into()));
+    let p = l.project.unwrap_or_else(|| panic!("{:?}", l.diags));
+    let g = bimowl_geom::build(&p);
+    let told = ceilings::told(&p, &g, "L00");
+    assert!(
+        told[1].starts_with("living: board at 2700, a strip at 2500"),
+        "{told:?}"
+    );
+    let d = sheet(&p, "L00").expect("a sheet");
+    let id = Some("L00/space/living");
+    let line = d.prims.iter().any(|x| {
+        let flat = matches!(&x.shape, Shape::Line(a, b) if (a.y - b.y).abs() < 1.0 && (a.x - b.x).abs() > 1000.0);
+        flat && x.id.as_deref() == id
+    });
+    assert!(line);
 }
 
 /// No word lies on another one or on a light, in every language.

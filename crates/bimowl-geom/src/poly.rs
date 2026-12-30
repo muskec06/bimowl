@@ -143,7 +143,8 @@ pub fn shared(a: &[Point2], b: &[Point2]) -> f64 {
     sum.abs()
 }
 
-pub(crate) fn signed(v: &[Point2]) -> f64 {
+/// Area of a ring, above zero where it runs counter-clockwise.
+pub fn signed(v: &[Point2]) -> f64 {
     let n = v.len();
     let two: f64 = (0..n)
         .map(|i| (v[i], v[(i + 1) % n]))

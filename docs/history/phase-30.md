@@ -13,3 +13,11 @@
 - Run: `cargo test -p bimowl-ceilings`, `bimowl show examples/residential-6 'L02/space/*'`
 - Decision: D-251
 - Open: ducts are not led lower in 3D and IFC; written runs are not told to go under something
+
+### phase-30/03-the-plan-of-ceilings — done (59c8d77)
+- What exists: `draw --ceilings` (crates/bimowl-draw/src/ceilings.rs: `draw`, `tags`, `told`, `levels`), `For::Ceilings`, `View::Ceilings`, kind 15 in the set; sheets of the villa, the office and residential-6 looked at
+- Found on the way: the grille of extract hung on the light, so it is 400 mm beside it (`above` in bimowl-air); the row under a plan could push it to a smaller scale after its words had their places (`--power` too)
+- Next step will use: `layers::ceilings` in bimowl-geom, `edges` and `all` of ceilings.rs, `Over` of bimowl-ceilings
+- Run: `cargo test -p bimowl-draw --test ceilings`, `bimowl draw examples/office --level L01 --ceilings -o a.svg`
+- Decision: the set has it only where a `finish … ceiling` or a `points` line is written, as every room has a usual light
+- Open: patterns of tiles or boards on ceilings; lights in rows are not placed by themselves

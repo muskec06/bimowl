@@ -9,7 +9,7 @@ use bimowl_geom::Geometry;
 use std::process::ExitCode;
 
 /// How far a ceiling hangs that hides all over a room.
-type Drops = std::collections::BTreeMap<usize, f64>;
+use bimowl_pipes::Drops;
 
 /// So many rooms of a level are told one by one.
 const SHOWN: usize = 12;
@@ -65,7 +65,7 @@ fn ducts(p: &Project, g: &Geometry, w: &Ways, f: &bimowl_air::Floor, drops: &Dro
         let ElementData::Space(s) = &p.elements[x.room].data else {
             continue;
         };
-        let needs = drops.get(&x.room).map_or(x.needs, |d| d.max(x.needs));
+        let needs = drops.get(&x.room).map_or(x.needs, |d| d.0.max(x.needs));
         match under.iter_mut().find(|u| u.0 == s.usage) {
             Some(u) => u.1 = u.1.max(needs),
             None => under.push((s.usage.clone(), needs)),

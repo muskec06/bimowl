@@ -7,7 +7,7 @@
 use crate::water::{Homes, Known, Tap, by_level, middle, nearest};
 use crate::way::beside_columns;
 use crate::{Medium, Net, OnLevel, Source};
-use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project};
+use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project, RoomFinish, Strip};
 use bimowl_geom::{Geometry, Prism};
 use std::collections::BTreeMap;
 
@@ -194,9 +194,20 @@ pub fn may(p: &Project, g: &Geometry, room: usize) -> Option<Mm> {
 
 /// What to write for a ceiling that hides pipes which need so much; another way for them where the
 /// room would get too low.
-pub fn cover(p: &Project, g: &Geometry, room: usize, needs: Mm) -> String {
+pub fn cover(p: &Project, g: &Geometry, room: usize, needs: Mm, strip: Option<Strip>) -> String {
     let e = &p.elements[room];
     let usage = usage(p, room);
+    if let Some((side, width)) = strip {
+        let f = p.worn(e);
+        let drop = f.map(|f| f.drop).filter(|d| *d > 0.0);
+        return format!(
+            "finish {usage} levels {} ceiling {}{} border {} {width:.0} drop {needs:.0}, a strip along one wall",
+            e.level,
+            f.and_then(|f| f.ceiling.as_deref()).unwrap_or("board"),
+            drop.map_or(String::new(), |d| format!(" drop {d}")),
+            side.word()
+        );
+    }
     match may(p, g, room) {
         Some(m) if m + 0.5 < needs => format!(
             "no ceiling hides it: {usage} may lose {m:.0} mm (rule room height); a shaft nearer, or the taps over another room"
@@ -210,12 +221,18 @@ pub fn cover(p: &Project, g: &Geometry, room: usize, needs: Mm) -> String {
 
 /// The same for all rooms whose ceilings hang too high for one pipe: one line for each, or why there is
 /// none.
-pub fn covers(p: &Project, g: &Geometry, rooms: &[usize], needs: Mm) -> String {
+pub fn covers(
+    p: &Project,
+    g: &Geometry,
+    rooms: &[usize],
+    needs: Mm,
+    strip: Option<Strip>,
+) -> String {
     let fits = |i: usize| may(p, g, i).is_none_or(|m| m + 0.5 >= needs);
     let Some(first) = rooms.iter().find(|i| !fits(**i)).or(rooms.first()) else {
         return "a shaft `for drain` nearer to it".into();
     };
-    let one = cover(p, g, *first, needs);
+    let one = cover(p, g, *first, needs, strip.filter(|_| rooms.len() == 1));
     if !fits(*first) || rooms.len() < 2 {
         return one;
     }
@@ -285,6 +302,32 @@ fn under(p: &Project, g: &Geometry, l: &OnLevel) -> Vec<(usize, Mm, Option<usize
         .collect()
 }
 
+/// How far the ceiling of a room hangs over it where the pipes of a level are, at the least.
+fn hangs(g: &Geometry, l: &OnLevel, room: usize, f: &RoomFinish) -> Mm {
+    let it = &g.items[room];
+    if f.border.is_none() {
+        return f.drop;
+    }
+    let Some(bimowl_geom::Profile::Polygon { outer, .. }) = it.solids.first().map(|s| &s.profile)
+    else {
+        return f.drop;
+    };
+    let mut least: Option<Mm> = None;
+    for x in l.branches.iter().flat_map(|b| &b.legs) {
+        let half = WASTE[x.size(Medium::Waste).min(WASTE.len() - 1)].0 / 2.0;
+        let n = (x.length() / EVERY).ceil().max(1.0) as usize;
+        for i in 0..n {
+            let t = (i as f64 + 0.5) / n as f64;
+            let q = Point2::new(x.a.x + (x.b.x - x.a.x) * t, x.a.y + (x.b.y - x.a.y) * t);
+            if bimowl_geom::poly::inside(q, outer) {
+                let d = bimowl_geom::layers::drop_at(f, it, q, half);
+                least = Some(least.map_or(d, |v| v.min(d)));
+            }
+        }
+    }
+    least.unwrap_or(f.drop)
+}
+
 /// Rooms in which waste pipes from the level above would be seen.
 pub fn seen(p: &Project, g: &Geometry, n: &Net) -> Vec<Seen> {
     let mut out: Vec<Seen> = Vec::new();
@@ -316,7 +359,8 @@ pub fn loose(p: &Project, g: &Geometry, n: &Net) -> Vec<(usize, Mm, Mm)> {
         for (room, ..) in under(p, g, l) {
             let level = &p.elements[room].level;
             let worn = p.worn(&p.elements[room]);
-            let drop = worn.filter(|f| f.ceiling.is_some()).map(|f| f.drop);
+            let drop = worn.filter(|f| f.ceiling.is_some());
+            let drop = drop.map(|f| hangs(g, l, room, f));
             let (Some(drop), Some(needs)) = (drop, needs(p, n, l).map(|x| x.2)) else {
                 continue;
             };
@@ -354,12 +398,13 @@ pub fn steep(p: &Project, g: &Geometry, n: &Net) -> Vec<Steep> {
             let f = p.worn(&p.elements[room]);
             let now = match f.filter(|f| f.ceiling.is_some()) {
                 Some(f) => {
-                    let told = |x: &(Mm, usize)| usage(p, x.1) == usage(p, room) && x.0 <= f.drop;
+                    let drop = hangs(g, l, room, f);
+                    let told = |x: &(Mm, usize)| usage(p, x.1) == usage(p, room) && x.0 <= drop;
                     if !hung.iter().any(told) {
                         hung.retain(|x| usage(p, x.1) != usage(p, room));
-                        hung.push((f.drop, room));
+                        hung.push((drop, room));
                     }
-                    f.drop
+                    drop
                 }
                 None => USUAL,
             };
