@@ -35,7 +35,7 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | homes-new | reference (hand-written) | 1 | 1/1 | 4 | 1 | 4,012 (est.) |
 | house-air | claude opus (subagent) | 1 | 0/1 | 39 | 31 | 113,449 |
 | house-air | claude sonnet (subagent) | 1 | 0/1 | 41 | – | 109,812 |
-| house-air | reference (hand-written) | 1 | 1/1 | 6 | 1 | 4,761 (est.) |
+| house-air | reference (hand-written) | 1 | 1/1 | 6 | 1 | 4,820 (est.) |
 | house-clash | claude haiku (subagent) | 1 | 1/1 | 7 | 4 | 67,823 |
 | house-clash | claude sonnet (subagent) | 1 | 1/1 | 5 | 3 | 65,771 |
 | house-clash | reference (hand-written) | 1 | 1/1 | 5 | 3 | 3,043 (est.) |

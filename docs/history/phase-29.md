@@ -41,3 +41,11 @@
 - Run: `bimowl draw examples/residential-6 --services --level L02 -o a.svg`
 - Decision: a model with `works` has no found ducts until 04b, so that none is priced twice
 - Open: no fan and no grille in the IFC; ducts found are not in `clash`
+
+### phase-29/04b-ducts-of-works — done (de7393a)
+- What exists: ducts in `Laid` of bimowl-changes/src/works.rs (what stands, comes down, is new; takeoff, cost, plan and 3D of works), crates/bimowl-draw/src/airs.rs (`draw --risers`, sheet `air`)
+- Seen: a new bath in the refit adds one duct and prices none that stands, as long as sizes stay the same
+- Next step will use: `evals/tasks/house-power` as the pattern of a task, scripts/eval-live.py
+- Run: `bimowl draw examples/residential-6 --risers -o out`, `cargo test -p bimowl-changes --test works a_new_bath`
+- Decision: a duct that gets too thin for what joins it comes down and is new, as it has another size
+- Open: new ducts do not prefer the ways of old ones (pipes do, `stood`); no fan and no grille in the IFC, as no line of the model names one

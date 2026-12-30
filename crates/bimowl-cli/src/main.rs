@@ -13,6 +13,7 @@ mod heat;
 mod homes;
 mod load;
 mod options;
+mod over;
 mod since;
 mod works;
 
@@ -856,7 +857,7 @@ fn check(path: &str, lint: bool) -> ExitCode {
     let mut shown = Vec::new();
     if lint && let Some(p) = &project {
         let g = loaded.geometry(p);
-        shown.extend(waste_seen(p, &g));
+        shown.extend(over::seen(p, &bimowl_ceilings::over(p, &g)));
         shown.extend(too_warm(p, &g));
         shown.extend(unheated(p, &g));
         diags.extend(lints(p, &g, &loaded.origins));
@@ -966,44 +967,6 @@ fn unheated(p: &bimowl_core::model::Project, g: &bimowl_geom::Geometry) -> Optio
     Some(format!("note: no radiator in {}{more}", first.join(", ")))
 }
 
-/// A line that names rooms in which waste pipes hang in sight; no warning, one may like them.
-fn waste_seen(p: &bimowl_core::model::Project, g: &bimowl_geom::Geometry) -> Option<String> {
-    let nets = bimowl_pipes::water(p, g);
-    // those a ceiling can hide, and those that would get too low
-    let mut rooms: [Vec<(String, String)>; 2] = Default::default();
-    for x in nets.iter().flat_map(|n| bimowl_pipes::seen(p, g, n)) {
-        let id = p.elements[x.room].id().to_string();
-        let low = bimowl_pipes::may(p, g, x.room).is_some_and(|m| m + 0.5 < x.needs);
-        if !rooms.iter().flatten().any(|r| r.0 == id) {
-            let more = match low {
-                true => format!("{:.1} m", x.long / 1000.0),
-                false => format!("drop {:.0}", x.needs),
-            };
-            rooms[usize::from(low)].push((id, more));
-        }
-    }
-    let list = |v: &[(String, String)]| {
-        let more = if v.len() > 4 { " …" } else { "" };
-        let all = v.iter().take(4).map(|(id, what)| format!("{id} ({what})"));
-        format!("{}{more}", all.collect::<Vec<_>>().join(", "))
-    };
-    let mut said = Vec::new();
-    if !rooms[0].is_empty() {
-        said.push(format!(
-            "in {}: `finish <use> … ceiling board drop <mm>` hides them",
-            list(&rooms[0])
-        ));
-    }
-    if !rooms[1].is_empty() {
-        said.push(format!(
-            "in {}, too low for a ceiling (rule room height): no fault: no layout of the wet room hides them, only its place over another room",
-            list(&rooms[1])
-        ));
-    }
-    let what = "note: waste pipes hang in sight";
-    (!said.is_empty()).then(|| format!("{what} {}", said.join("; ")))
-}
-
 /// What `check` finds in the geometry of a model that resolves.
 fn lints(
     p: &bimowl_core::model::Project,
@@ -1018,8 +981,11 @@ fn lints(
     v.extend(bimowl_heat::warnings(p, g, origins));
     v.extend(bimowl_power::warnings(p, g, origins));
     v.extend(bimowl_air::warnings(p, &bimowl_air::rooms(p, g), origins));
-    v.extend(bimowl_air::untold(p, g, &bimowl_air::ways(p, g), origins));
-    v.extend(bimowl_pipes::warnings(p, g, origins));
+    v.extend(bimowl_air::untold(p, &bimowl_air::ways(p, g), origins));
+    let over = bimowl_ceilings::over(p, g);
+    v.extend(bimowl_ceilings::warnings(p, g, &over, origins));
+    let drops = bimowl_ceilings::drops(&over);
+    v.extend(bimowl_pipes::warnings(p, g, origins, &drops));
     // whether the runs fit is asked here; `clash` tells about everything else
     if p.elements.iter().any(|e| e.kind().is_run()) {
         let run = |i: usize| p.elements[i].kind().is_run();
@@ -2687,7 +2653,7 @@ impl Finish {
         }
         let found = bimowl_lint::clashes(p, g);
         lines.extend(clash_lines(p, g, &m.origins, &found));
-        lines.extend(waste_seen(p, g));
+        lines.extend(over::seen(p, &bimowl_ceilings::over(p, g)));
         lines.extend(too_warm(p, g));
         lines.extend(unheated(p, g));
         lines.extend(circuits::told(p, g));
@@ -4260,6 +4226,11 @@ fn show(path: &str, pat: &str, json: bool) -> ExitCode {
         .collect();
     let esc = |s: &str| s.replace('\\', "\\\\").replace('"', "\\\"");
     let mut items = Vec::new();
+    let rooms = (hits.iter()).any(|i| p.elements[*i].kind() == bimowl_core::model::Kind::Space);
+    let over = match rooms {
+        true => bimowl_ceilings::over(p, &g),
+        false => Vec::new(),
+    };
     for &i in hits.iter().take(if json { usize::MAX } else { LIST }) {
         let id = p.elements[i].id().to_string();
         let (f, l, c) = &loaded.origins[i];
@@ -4272,7 +4243,8 @@ fn show(path: &str, pat: &str, json: bool) -> ExitCode {
         let q = row.map_or(String::new(), |r| {
             bimowl_qto::describe(r.q.iter().map(|(m, v)| (m, v)))
         });
-        let shape = shape_of(p, i).unwrap_or_default();
+        let hangs = over.iter().find(|o| o.room == i).map(over::line);
+        let shape = hangs.or_else(|| shape_of(p, i)).unwrap_or_default();
         if json {
             items.push(format!(
                 "{{\"id\":\"{}\",\"kind\":\"{}\",\"type\":\"{}\",\"at\":\"{}:{l}:{c}\",\"block\":\"{}\",\"quantities\":\"{}\",\"shape\":\"{shape}\"}}",

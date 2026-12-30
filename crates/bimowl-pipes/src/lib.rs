@@ -459,7 +459,12 @@ fn net(p: &Project, g: &Geometry, of: &Of, on: &str, heaters: &Heaters, stood: &
 }
 
 /// W0589, W0590, W0591, W0592, W0593, W0594
-pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
+pub fn warnings(
+    p: &Project,
+    g: &Geometry,
+    origins: &[(String, u32, u32)],
+    drops: &BTreeMap<usize, Mm>,
+) -> Vec<Diagnostic> {
     let mut out = Vec::new();
     // once for each type of floor
     let mut told: Vec<String> = Vec::new();
@@ -498,7 +503,9 @@ pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Ve
                 x.needs,
                 x.has
             );
-            let hint = covers(p, g, &x.under, x.needs);
+            // one ceiling hides what else is there too
+            let drop = x.under.iter().filter_map(|r| drops.get(r)).copied();
+            let hint = covers(p, g, &x.under, drop.fold(x.needs, Mm::max));
             out.push(Diagnostic::warning(file, line, col, "W0592", msg).with_hint(&hint));
         }
         for x in through(p, g, &n) {

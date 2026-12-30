@@ -19,6 +19,7 @@ bimowl-ifc = { path = "../bimowl-ifc" }
 bimowl-glb = { path = "../bimowl-glb" }
 bimowl-render = { path = "../bimowl-render" }
 bimowl-geom = { path = "../bimowl-geom" }
+bimowl-ceilings = { path = "../bimowl-ceilings" }
 bimowl-changes = { path = "../bimowl-changes" }
 bimowl-homes = { path = "../bimowl-homes" }
 bimowl-heat = { path = "../bimowl-heat" }

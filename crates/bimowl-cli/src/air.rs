@@ -8,6 +8,9 @@ use bimowl_core::model::{ElementData, Project};
 use bimowl_geom::Geometry;
 use std::process::ExitCode;
 
+/// How far a ceiling hangs that hides all over a room.
+type Drops = std::collections::BTreeMap<usize, f64>;
+
 /// So many rooms of a level are told one by one.
 const SHOWN: usize = 12;
 
@@ -45,7 +48,7 @@ fn size(w: &Ways, flow: f64) -> String {
 }
 
 /// The ducts of a level to one shaft: `to vent: 12.4 m, D100 to D125, longest 6.1 m; under the slab of hall 175 mm`.
-fn ducts(p: &Project, g: &Geometry, w: &Ways, f: &bimowl_air::Floor) -> String {
+fn ducts(p: &Project, g: &Geometry, w: &Ways, f: &bimowl_air::Floor, drops: &Drops) -> String {
     let metres: f64 = f.legs.iter().map(bimowl_air::Leg::length).sum::<f64>() / 1000.0;
     let flow = |pick: fn(f64, f64) -> f64| f.legs.iter().map(|l| l.flow).reduce(pick);
     let (Some(least), Some(most)) = (flow(f64::min), flow(f64::max)) else {
@@ -62,9 +65,10 @@ fn ducts(p: &Project, g: &Geometry, w: &Ways, f: &bimowl_air::Floor) -> String {
         let ElementData::Space(s) = &p.elements[x.room].data else {
             continue;
         };
+        let needs = drops.get(&x.room).map_or(x.needs, |d| d.max(x.needs));
         match under.iter_mut().find(|u| u.0 == s.usage) {
-            Some(u) => u.1 = u.1.max(x.needs),
-            None => under.push((s.usage.clone(), x.needs)),
+            Some(u) => u.1 = u.1.max(needs),
+            None => under.push((s.usage.clone(), needs)),
         }
     }
     let under: Vec<String> = under
@@ -216,6 +220,7 @@ pub fn run(path: &str, as_json: bool) -> ExitCode {
         p.name,
         rooms.len()
     );
+    let drops = bimowl_ceilings::drops(&bimowl_ceilings::over(&p, &g));
     // levels are often alike: the same lines once
     let mut told: Vec<(Vec<&str>, Vec<String>, Vec<String>)> = Vec::new();
     for l in &p.levels {
@@ -231,7 +236,7 @@ pub fn run(path: &str, as_json: bool) -> ExitCode {
             })
             .collect();
         let to = w.floors.iter().filter(|f| f.level == l.name);
-        let to: Vec<String> = to.map(|f| ducts(&p, &g, &w, f)).collect();
+        let to: Vec<String> = to.map(|f| ducts(&p, &g, &w, f, &drops)).collect();
         if lines.is_empty() {
             continue;
         }

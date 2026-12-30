@@ -1,0 +1,19 @@
+[package]
+name = "bimowl-ceilings"
+description = "What hangs between the ceiling of a room and the slab over it: beams, waste pipes, ducts. No external dependencies."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+bimowl-air = { path = "../bimowl-air" }
+bimowl-core = { path = "../bimowl-core" }
+bimowl-geom = { path = "../bimowl-geom" }
+bimowl-pipes = { path = "../bimowl-pipes" }
+
+[lints]
+workspace = true

@@ -25,6 +25,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "bimowl-ceilings"
+version = "0.1.0"
+dependencies = [
+ "bimowl-air",
+ "bimowl-core",
+ "bimowl-geom",
+ "bimowl-pipes",
+]
+
+[[package]]
 name = "bimowl-changes"
 version = "0.1.0"
 dependencies = [
@@ -42,6 +52,7 @@ version = "0.1.0"
 dependencies = [
  "bimowl-air",
  "bimowl-brief",
+ "bimowl-ceilings",
  "bimowl-changes",
  "bimowl-core",
  "bimowl-cost",

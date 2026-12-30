@@ -181,7 +181,7 @@ fn ducts_meet_and_go_up_in_one_shaft() {
     let lying: f64 = all[..2].iter().map(|x| x.length).sum();
     assert!((lying - flat).abs() < 1e-6);
     assert_eq!([all[2].length, all[3].length], [500.0, 500.0]);
-    assert!(untold(&p, &g, &w, &l.origins).is_empty());
+    assert!(untold(&p, &w, &l.origins).is_empty());
     assert!(
         passed(&p, &g, &w, f)
             .iter()
@@ -190,23 +190,17 @@ fn ducts_meet_and_go_up_in_one_shaft() {
 }
 
 #[test]
-fn a_ceiling_too_high_for_its_ducts_is_named() {
+fn a_shaft_too_narrow_for_its_duct_is_named() {
     let shaft = "shaft vent within A/3+(300,-900) .. A/3+(900,-300) levels L00..L01 for air";
     let head = format!("rule room extract min 40 for bath\n{shaft}");
-    let told = |ceiling: &str| {
-        let s = said(&format!("{head}\n{ceiling}"), "");
+    let told = |rule: &str| {
+        let s = said(&format!("{head}\n{rule}"), "");
         let g = bimowl_geom::build(&s.2);
         let w = ways(&s.2, &g);
         let at = vec![("m".to_string(), 1, 1); s.2.elements.len()];
-        let told = untold(&s.2, &g, &w, &at);
+        let told = untold(&s.2, &w, &at);
         told.iter().map(|d| d.to_string()).collect::<Vec<_>>()
     };
-    let low = told("finish hall ceiling board drop 100");
-    assert!(
-        low.len() == 1 && low[0].contains("need 150 mm") && low[0].contains("hangs 100"),
-        "{low:?}"
-    );
-    assert!(told("finish hall ceiling board drop 150").is_empty());
     // 0.05 m/s: 40 m³/h needs 0.22 m2, a duct of 630 in a shaft of 600
     let wide = told("rule duct speed max 0.05");
     assert!(

@@ -2119,7 +2119,7 @@ fn one_call_answers_all() {
         0,
     );
     assert!(
-        o.starts_with("air: 10 rooms, 0 without, the longest way 1.3 m to riser-"),
+        o.contains("\nair: 10 rooms, 0 without, the longest way 1.3 m to riser-"),
         "{o}"
     );
 }
@@ -2200,6 +2200,20 @@ fn heat_has_limits_and_goes_into_the_ifc() {
     let ifc = std::fs::read_to_string(ifc).unwrap();
     assert!(ifc.contains("'ThermalTransmittance',$,IFCTHERMALTRANSMITTANCEMEASURE(1.851)"));
     std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// `show` of a room says what is over it and the ceiling that hides it.
+#[test]
+fn a_room_tells_what_hangs_over_it() {
+    let model = golden("../../examples/residential-6");
+    let said =
+        String::from_utf8(bimowl(&["show", &model, "L02/space/flat-1.bath"]).stdout).unwrap();
+    assert!(
+        said.contains(
+            "over it, mm under the slab: beam B30 350, extract-100 150; drop 150 hides all but beams, "
+        ),
+        "{said}"
+    );
 }
 
 /// The ceiling of one hall that hides the waste of a new bathroom: tests by the hint of `heat --pipes`.

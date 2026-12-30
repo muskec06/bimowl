@@ -121,7 +121,7 @@ fn no_way_is_told() {
     let src = TWO.replace("space laundry within B/1 .. C/2 as laundry\n", "");
     let more = "override L00\n  space laundry within B/1 .. C/2 as laundry\n  furnish laundry: boiler on east\noverride L01\n  space terrace within B/1 .. C/2 as terrace\nhome living joins L00..L01\n";
     let (p, g, _) = built(format!("{src}{more}"));
-    let found = warnings(&p, &g, &[]);
+    let found = warnings(&p, &g, &[], &BTreeMap::new());
     assert_eq!(found.len(), 2, "{found:?}");
     // nor is there a screed over them where they lie
     let floor = found[0].to_string();
@@ -282,7 +282,7 @@ fn a_tap_out_of_reach_is_told() {
         "override L00\n  space laundry within B/1 .. C/2 as laundry\n",
     );
     let (p, g, _) = built(format!("{src}{more}"));
-    let found: Vec<String> = warnings(&p, &g, &[])
+    let found: Vec<String> = warnings(&p, &g, &[], &BTreeMap::new())
         .iter()
         .map(ToString::to_string)
         .collect();
@@ -375,7 +375,7 @@ fn waste_goes_under_the_slab_to_the_next_shaft() {
         [9.0, 9.1, 65.0, 366.6].map(named),
         ["75x1.9", "110x2.7", "160x3.9", "200x4.9"]
     );
-    let warned = warnings(&p, &g, &[]);
+    let warned = warnings(&p, &g, &[], &BTreeMap::new());
     assert!(warned.is_empty(), "{warned:?}");
 }
 
@@ -385,7 +385,7 @@ fn a_stack_over_a_room_is_told() {
         "{TWO}shaft soil within B/1+(200,200) .. B/1+(500,500) levels L01..RF for drain\noverride L01\n  furnish living: basin on west\n"
     );
     let (p, g, _) = built(src);
-    let found: Vec<String> = warnings(&p, &g, &[])
+    let found: Vec<String> = warnings(&p, &g, &[], &BTreeMap::new())
         .iter()
         .map(ToString::to_string)
         .collect();
@@ -400,7 +400,7 @@ fn a_fall_that_does_not_fit_is_told() {
     let x = found.last().expect("one is told");
     assert_eq!((x.level.as_str(), x.has), ("L01", 120.0));
     assert!(x.needs >= 110.0 + FALL * x.far && x.needs < 121.0 + FALL * x.far);
-    let warned: Vec<String> = warnings(&p, &g, &[])
+    let warned: Vec<String> = warnings(&p, &g, &[], &BTreeMap::new())
         .iter()
         .map(ToString::to_string)
         .collect();
@@ -467,7 +467,7 @@ fn waste_goes_round_a_beam_or_is_told() {
         let all = water(&p, &g);
         let met: Vec<Through> = all.iter().flat_map(|n| through(&p, &g, n)).collect();
         let long = parts(&p, &g).iter().map(|x| x.length).sum::<Mm>();
-        let said: Vec<String> = (warnings(&p, &g, &[]).iter())
+        let said: Vec<String> = (warnings(&p, &g, &[], &BTreeMap::new()).iter())
             .map(ToString::to_string)
             .filter(|w| w.contains("W0594"))
             .collect();
@@ -501,7 +501,7 @@ fn a_stack_moves_aside_into_the_next_shaft() {
     let all = water(&p, &g);
     assert_eq!(count(&all, Medium::Stack), 2);
     let ends = |v: &[Diagnostic]| v.iter().filter(|d| d.code == "W0593").count();
-    assert_eq!(ends(&warnings(&p, &g, &[])), 0);
+    assert_eq!(ends(&warnings(&p, &g, &[], &BTreeMap::new())), 0);
     let aside = all.iter().find(|n| {
         n.medium == Medium::Waste
             && n.levels.iter().any(|l| l.level == "L01")

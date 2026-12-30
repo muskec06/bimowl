@@ -511,6 +511,8 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
             println!("  {}: and in {} more places", x.level, x.touch.len() - 3);
         }
     }
+    // one ceiling hides what else is there too
+    let drops = bimowl_ceilings::drops(&bimowl_ceilings::over(p, &g));
     for x in all
         .iter()
         .flat_map(|n| bimowl_pipes::seen(p, &g, n))
@@ -523,12 +525,18 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
             x.from
                 .map_or(String::new(), |r| format!(", from {},", id(r))),
             id(x.room),
-            bimowl_pipes::cover(p, &g, x.room, x.needs)
+            bimowl_pipes::cover(
+                p,
+                &g,
+                x.room,
+                drops.get(&x.room).map_or(x.needs, |d| d.max(x.needs))
+            )
         );
     }
     for (room, drop, needs) in all
         .iter()
         .flat_map(|n| bimowl_pipes::loose(p, &g, n))
+        .filter(|(room, drop, _)| drops.get(room).is_none_or(|d| drop > d))
         .take(4)
     {
         println!(

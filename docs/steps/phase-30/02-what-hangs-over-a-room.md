@@ -10,4 +10,6 @@
 
 **Done when:** a room with a beam, a waste pipe and a duct agrees with a count by hand.
 
+**Not done, and why:** ducts are not drawn lower in 3D and IFC where they go under something: a dip in a duct needs its own bends, and a fitter leads it lower all the way; the `drop` counts it.
+
 **Out of scope:** Moving pipes or ducts by hand, sprinklers.

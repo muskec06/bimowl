@@ -6,7 +6,7 @@
 
 use crate::{Room, rooms};
 use bimowl_core::diag::Diagnostic;
-use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project};
+use bimowl_core::model::{Kind, Mm, Point2, Project};
 use bimowl_geom::poly::inside;
 use bimowl_geom::{Geometry, Profile};
 use bimowl_pipes::{Cables, OUT, Wired};
@@ -218,14 +218,9 @@ pub fn passed(p: &Project, g: &Geometry, w: &Ways, f: &Floor) -> Vec<Passed> {
     out
 }
 
-/// W0599: a room no duct leads out of, a shaft too narrow for the duct that goes up in it, and a written ceiling
-/// that hangs too high for the ducts over it; one line for each.
-pub fn untold(
-    p: &Project,
-    g: &Geometry,
-    w: &Ways,
-    origins: &[(String, u32, u32)],
-) -> Vec<Diagnostic> {
+/// W0599: a room no duct leads out of, and a shaft too narrow for the duct that goes up in it; one
+/// line for each. Ceilings are the matter of bimowl-ceilings.
+pub fn untold(p: &Project, w: &Ways, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
     let mut out = Vec::new();
     let mut say = |room: usize, msg: String, hint: &str| {
         if let Some((file, line, col)) = origins.get(room) {
@@ -281,36 +276,6 @@ pub fn untold(
             };
             say(*room, msg, &hint);
         }
-    }
-    // the same use on many levels is one thing to write
-    let mut low: Vec<(&str, Passed, usize)> = Vec::new();
-    for x in w.floors.iter().flat_map(|f| passed(p, g, w, f)) {
-        let ElementData::Space(s) = &p.elements[x.room].data else {
-            continue;
-        };
-        if x.has.is_none_or(|h| h + 0.5 >= x.needs) {
-            continue;
-        }
-        match low.iter_mut().find(|l| l.0 == s.usage) {
-            Some(l) => {
-                l.2 += 1;
-                if x.needs > l.1.needs {
-                    l.1 = x;
-                }
-            }
-            None => low.push((&s.usage, x, 1)),
-        }
-    }
-    for (usage, x, n) in low {
-        let msg = format!(
-            "ducts over {} need {:.0} mm under the slab, its ceiling hangs {:.0}{}",
-            p.elements[x.room].id(),
-            x.needs,
-            x.has.unwrap_or_default(),
-            more(n)
-        );
-        let hint = format!("finish {usage} ceiling board drop {:.0}", x.needs);
-        say(x.room, msg, &hint);
     }
     out
 }

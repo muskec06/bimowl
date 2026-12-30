@@ -253,7 +253,7 @@ stops nothing.
 | W0596 | a home with too few points for the circuits `rule circuit … min` asks for |
 | W0597 | a point farther from its board than `rule circuit cable max` lets the cable be |
 | W0598 | a room without enough window, a shaft for air or a duct, where `rule room window` or `rule room extract` asks for air |
-| W0599 | extract without a way to its shaft, more air than a round duct in the shaft takes, or a ceiling too high for the ducts over it (`rule room extract`) |
+| W0599 | extract without a way to its shaft, more air than a round duct in the shaft takes, or a ceiling too high for the ducts over it and what they go under (`rule room extract`) |
 | C0001 | two solids overlap |
 
 What the limits are and where they come from: docs/LANGUAGE.md, under Diagnostics and Furniture.

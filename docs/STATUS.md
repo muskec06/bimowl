@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-30/02-what-hangs-over-a-room.md
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-30/03-the-plan-of-ceilings.md
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-30-phase-29-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29
 
@@ -48,15 +48,22 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-what-the-runs-met](steps/phase-30/01-what-the-runs-met.md) | done | HASH49 |
-| [02-what-hangs-over-a-room](steps/phase-30/02-what-hangs-over-a-room.md) | pending | |
+| [01-what-the-runs-met](steps/phase-30/01-what-the-runs-met.md) | done | fa5c5c2 |
+| [02-what-hangs-over-a-room](steps/phase-30/02-what-hangs-over-a-room.md) | done | HASH50 |
 | [03-the-plan-of-ceilings](steps/phase-30/03-the-plan-of-ceilings.md) | pending | |
 | [04-ceilings-one-shows](steps/phase-30/04-ceilings-one-shows.md) | pending | |
 | [05-phase-end](steps/phase-30/05-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-30/01-what-the-runs-met — done (HASH49)
+### phase-30/02-what-hangs-over-a-room — done (HASH50)
+- What exists: crate `bimowl-ceilings` (`over`, `Over { things, under, needs, has, may }`, `drops`, `warnings`), crates/bimowl-cli/src/over.rs (`seen`: the note of `check`, `line`: `show` of a room); `bimowl_pipes::warnings` takes the drops, so that W0592 and W0599 name one
+- Next step will use: `Over`, `layers::ceilings` in bimowl-geom, the points of bimowl-points on ceilings, crates/bimowl-draw/src/airs.rs as the pattern of a sheet
+- Run: `cargo test -p bimowl-ceilings`, `bimowl show examples/residential-6 'L02/space/*'`
+- Decision: D-251
+- Open: ducts are not led lower in 3D and IFC; written runs are not told to go under something
+
+### phase-30/01-what-the-runs-met — done (fa5c5c2)
 - What exists: `Ground::Touch` and `HALF_IN` in bimowl-pipes/src/way.rs (ducts keep 120 mm off walls), `shafts` and `boxed` in bimowl-lint/src/usable.rs (W0541 and W0542 know shafts without walls of their own), `unheated` in bimowl-cli/src/main.rs, `air::told`
 - Found on the way: a toilet in the shaft of the villa and doors that open into one in four tasks, put right; house-pipes/sonnet-1 now fails for its basin in the shaft
 - Next step will use: `bimowl_pipes::{seen, least, may, parts_of}`, `bimowl_air::{passed, untold, parts_of}`, `waste_seen` in bimowl-cli/src/main.rs
@@ -70,14 +77,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `python3 scripts/eval.py house-air`
 - Decision: D-250
 - Open: trials of the owner (AutoCAD 2024, Revit, a phone), docs/RELEASE.md
-
-### phase-29/04b-ducts-of-works — done (de7393a)
-- What exists: ducts in `Laid` of bimowl-changes/src/works.rs (what stands, comes down, is new; takeoff, cost, plan and 3D of works), crates/bimowl-draw/src/airs.rs (`draw --risers`, sheet `air`)
-- Seen: a new bath in the refit adds one duct and prices none that stands, as long as sizes stay the same
-- Next step will use: `evals/tasks/house-power` as the pattern of a task, scripts/eval-live.py
-- Run: `bimowl draw examples/residential-6 --risers -o out`, `cargo test -p bimowl-changes --test works a_new_bath`
-- Decision: a duct that gets too thin for what joins it comes down and is new, as it has another size
-- Open: new ducts do not prefer the ways of old ones (pipes do, `stood`); no fan and no grille in the IFC, as no line of the model names one
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

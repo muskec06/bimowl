@@ -220,6 +220,8 @@ that opens its level and how far it is (`rule room shaft max 6000 for air`: one 
 `rules tr` and `rules de` have one each (docs/RULES.md). With `rule room extract` ducts are found too: from the middle of the ceiling of each such room to its shaft, joined where that is shorter, over doors or through walls that
 are not of concrete, and up the shaft with what each level brings, to 500 mm over the roof. Round sizes (100 to 1250) by speed alone: `rule duct speed max` without `for`, else 3 m/s.
 `air` tells metres, sizes and what they need under the slab (the size and 50 mm); W0599 names a room without a way, a shaft too narrow for its duct and a ceiling that hangs too high.
+A duct can move and a waste pipe with its fall cannot: where they meet, or a beam is in the way, the duct goes under it, with 25 mm between, and `air`, `check` and `heat --pipes` say one `drop` that hides all. `show <model> 'L00/space/*'` tells for each room what
+is over it, how far each thing comes down from the slab, that `drop` and the height that is left. In 3D and IFC ducts are not moved: they lie right under the slab.
 Nothing of it is written in the model, but what is found is handed on as pipes are: `draw --services` (layer M-HVAC-EXHS, a square where the air leaves a room), `qto` and `cost`
 (`L02/duct/riser-1.extract-100`, type `extract-100`, steel), `build --services`, `show <model> 'L02/duct/*'` and the IFC (IfcDuctSegment in a system EXHAUST for each shaft); an IFC of ours read back leaves them
 to be found again. In a model with `works` what stands is told from what comes down and what is new, as for pipes. Beams, pressure, fire dampers, noise and what drives the air are not looked at.
