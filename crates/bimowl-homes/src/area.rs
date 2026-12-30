@@ -764,7 +764,8 @@ fn looks(p: &Project, g: &Geometry, name: &str, (f, parts): (&Floor, &[Part]), g
             for j in 0..n {
                 let t = (j as f64 + 0.5) / n as f64;
                 let q = Point2::new(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
-                let Some((x, far, on)) = closest(&near, q, |x| x.home.is_some()) else {
+                // that of a room of nobody's is not the next room's
+                let Some((x, far, on)) = closest(&near, q, |_| true) else {
                     continue;
                 };
                 if !(1.0..REACH).contains(&far) {
@@ -773,7 +774,7 @@ fn looks(p: &Project, g: &Geometry, name: &str, (f, parts): (&Floor, &[Part]), g
                 let u = Point2::new((q.x - on.x) / far, (q.y - on.y) / far);
                 let t = out_of(&f.built, q, u);
                 let beyond = Point2::new(q.x + u.x * (t + PAST), q.y + u.y * (t + PAST));
-                if !f.open(beyond) {
+                if near[x].home.is_none() || !f.open(beyond) {
                     continue;
                 }
                 let turn = u.x.arctangent2(u.y).to_degrees() - north;

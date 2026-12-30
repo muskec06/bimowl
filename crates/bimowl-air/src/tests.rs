@@ -220,3 +220,19 @@ fn a_ceiling_too_high_for_its_ducts_is_named() {
         "{large:?}"
     );
 }
+
+/// Only the bath is under a rule: the window of the kitchen, close to their wall, stays the kitchen's.
+#[test]
+fn the_window_of_the_next_room_is_none() {
+    let src = FLAT
+        .replace("RULES", "rule room window min 0.09 for bath")
+        .replace(
+            "between C and D as kitchen\n  space wc",
+            "between C and D at 150 as kitchen\n  space wc",
+        );
+    assert!(src.contains("at 150"));
+    let l = load_sources("m.bimowl", &MemLoader([("m.bimowl".into(), src)].into()));
+    let p = l.project.unwrap();
+    let r = rooms(&p, &bimowl_geom::build(&p));
+    assert_eq!((r.len(), r[0].window), (1, 0.0));
+}
