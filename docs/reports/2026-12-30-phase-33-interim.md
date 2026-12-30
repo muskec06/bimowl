@@ -10,10 +10,10 @@ been held against another program for light.
 ## Completed steps (this period)
 | Step | Commit | One sentence |
 | --- | --- | --- |
-| 33/01 | HASH69 | what the runs of phase 32 met: lines of ceilings to copy, shafts that leave furniture alone |
-| 33/02 | HASH70 | `type lamp SPOT file "…"` reads IES LM-63 and EULUMDAT |
-| 33/03 | HASH71 | `light --points`, `rule room light even` |
-| 33/04a | HASH72 | `draw --level L00 --lux`: curves of equal lux |
+| 33/01 | 5caf65e | what the runs of phase 32 met: lines of ceilings to copy, shafts that leave furniture alone |
+| 33/02 | 47ea433 | `type lamp SPOT file "…"` reads IES LM-63 and EULUMDAT |
+| 33/03 | dac5c16 | `light --points`, `rule room light even` |
+| 33/04a | b1d1f9a | `draw --level L00 --lux`: curves of equal lux |
 
 ## Metrics
 | Metric | Value | Previous | Target |

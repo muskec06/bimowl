@@ -51,10 +51,10 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-what-the-runs-met](steps/phase-33/01-what-the-runs-met.md) | done | HASH69 |
-| [02-files-of-lamps](steps/phase-33/02-files-of-lamps.md) | done | HASH70 |
-| [03-lux-from-place-to-place](steps/phase-33/03-lux-from-place-to-place.md) | done | HASH71 |
-| [04a-curves-on-the-plan](steps/phase-33/04a-curves-on-the-plan.md) | done | HASH72 |
+| [01-what-the-runs-met](steps/phase-33/01-what-the-runs-met.md) | done | 5caf65e |
+| [02-files-of-lamps](steps/phase-33/02-files-of-lamps.md) | done | 47ea433 |
+| [03-lux-from-place-to-place](steps/phase-33/03-lux-from-place-to-place.md) | done | dac5c16 |
+| [04a-curves-on-the-plan](steps/phase-33/04a-curves-on-the-plan.md) | done | b1d1f9a |
 | [04b-colours-in-3d](steps/phase-33/04b-colours-in-3d.md) | pending | |
 | [05-a-lamp-from-a-folder](steps/phase-33/05-a-lamp-from-a-folder.md) | pending | |
 | [06-tried-against-others](steps/phase-33/06-tried-against-others.md) | pending | |
@@ -62,20 +62,20 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-33/04a-curves-on-the-plan — done (HASH72)
+### phase-33/04a-curves-on-the-plan — done (b1d1f9a)
 - What exists: `bimowl_lux::nets(p, g, wanted) -> Vec<(Field, Net)>`, `Net::curves(level)`, `Net::levels()`; crates/bimowl-draw/src/lux.rs, `set::View::Lux`, `draw --level L00 --lux`
 - Next step will use: `Net { corner, step, across, lux }`, the floors of rooms in crates/bimowl-glb and the viewer
 - Run: `bimowl draw examples/villa --level L00 --lux --png`
 - Open: not part of the set of `--all`; `--tell` has no words for it (`light --points` has); stairs and voids are lit like floor
 
-### phase-33/03-lux-from-place-to-place — done (HASH71)
+### phase-33/03-lux-from-place-to-place — done (dac5c16)
 - What exists: crate `bimowl-lux` (`fields(p, g, wanted) -> Vec<Field>`: `points`, `least`, `mean`, `even`; `Closed` a room of patches, `Lamp`, `Shine`); `light --points [room]` with a map of numbers; `rule room light even` (W0607)
 - Next step will use: `bimowl_lux::fields`, `Field { points, step }`, crates/bimowl-draw/src/ceilings.rs
 - Run: `bimowl light tests/fixtures/lamps --points hall`
 - Decision: D-267
 - Open: `rule room light min` and `light` still count lamps with a file by their lumens alone, so a room of narrow spots is told darker than it is under them; each room is a closed box as high as its ceiling, slopes on the mean; not held against another program yet (06)
 
-### phase-33/02-files-of-lamps — done (HASH70)
+### phase-33/02-files-of-lamps — done (47ea433)
 - What exists: crate `bimowl-photo` (`read(&[u8]) -> Photo`: `candela(around_from_length, up)`, `beam`, `down`), crate `bimowl-math`; `Loader::bytes`, crates/bimowl-core/src/resolve/lamps.rs, `Types::photos`; E0150, W0606; `light --file`; tests/fixtures/lamps with files made by scripts/lamp-files.py
 - Next step will use: `Types::photos`, `bimowl_light::Room`, `bimowl_points::lamp`
 - Run: `bimowl light --file tests/fixtures/lamps/lamps/spot.ies`
