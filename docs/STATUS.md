@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-33/04-curves-and-colours.md
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-30-phase-32-phase-end.md
+**Next step:** phase-33/04b-colours-in-3d.md
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-30-phase-33-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32
 
 ## Phases
@@ -54,12 +54,19 @@ Rules: CLAUDE.md → "Session routine".
 | [01-what-the-runs-met](steps/phase-33/01-what-the-runs-met.md) | done | HASH69 |
 | [02-files-of-lamps](steps/phase-33/02-files-of-lamps.md) | done | HASH70 |
 | [03-lux-from-place-to-place](steps/phase-33/03-lux-from-place-to-place.md) | done | HASH71 |
-| [04-curves-and-colours](steps/phase-33/04-curves-and-colours.md) | pending | |
+| [04a-curves-on-the-plan](steps/phase-33/04a-curves-on-the-plan.md) | done | HASH72 |
+| [04b-colours-in-3d](steps/phase-33/04b-colours-in-3d.md) | pending | |
 | [05-a-lamp-from-a-folder](steps/phase-33/05-a-lamp-from-a-folder.md) | pending | |
 | [06-tried-against-others](steps/phase-33/06-tried-against-others.md) | pending | |
 | [07-phase-end](steps/phase-33/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-33/04a-curves-on-the-plan — done (HASH72)
+- What exists: `bimowl_lux::nets(p, g, wanted) -> Vec<(Field, Net)>`, `Net::curves(level)`, `Net::levels()`; crates/bimowl-draw/src/lux.rs, `set::View::Lux`, `draw --level L00 --lux`
+- Next step will use: `Net { corner, step, across, lux }`, the floors of rooms in crates/bimowl-glb and the viewer
+- Run: `bimowl draw examples/villa --level L00 --lux --png`
+- Open: not part of the set of `--all`; `--tell` has no words for it (`light --points` has); stairs and voids are lit like floor
 
 ### phase-33/03-lux-from-place-to-place — done (HASH71)
 - What exists: crate `bimowl-lux` (`fields(p, g, wanted) -> Vec<Field>`: `points`, `least`, `mean`, `even`; `Closed` a room of patches, `Lamp`, `Shine`); `light --points [room]` with a map of numbers; `rule room light even` (W0607)
@@ -74,12 +81,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl light --file tests/fixtures/lamps/lamps/spot.ies`
 - Decision: D-266
 - Open: only type C is read; a negative width as a round opening, the number of 2019 and 0 degrees along an IES lamp are from what we know, not from a page read; tried on files of our own only, those of makers are with the owner
-
-### phase-33/01-what-the-runs-met — done (HASH69)
-- What exists: `bimowl_ceilings::{words, lines}` and `Over::field` (a strip with a little ceiling beside it); shafts.rs `stands` (what is there does), places.rs `kept` (a shaft that leaves the pieces alone comes first); casings.rs `by_casing`/`reach` (casings of two shafts meet); `Steep::there`; `clear_of` in draw/ceilings.rs
-- Next step will use: `Loader` in bimowl-core/src/resolve/files.rs, `lamp` in lang/parser.rs, `Types::lamps`
-- Run: `bimowl furnish evals/tasks/house-ceilings/start house.shower --pipes`
-- Open: a radiator written again where one stood already stood in `works`; the note of rooms removed says so now. Lamps, switches and cables are named as not in the cost of works, not priced
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

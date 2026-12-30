@@ -8,13 +8,14 @@ use crate::{Shape, TEXT, say};
 use bimowl_core::model::{Mm, Point2};
 
 /// Drawn last; only sheets with points have these layers.
-pub const LAYERS: [&str; 6] = [
+pub const LAYERS: [&str; 7] = [
     "P-DOMW",
     "P-SANR",
     "E-POWR",
     "E-LITE",
     "E-DATA",
     crate::power::SWITCHED,
+    crate::lux::CURVES,
 ];
 
 /// Half of a sign, on paper.

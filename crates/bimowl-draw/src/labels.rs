@@ -206,7 +206,10 @@ impl Field {
 
     /// The signs of an electrician's plan and the dashed lines between them.
     pub(crate) fn signs(&mut self, d: &Drawing) {
-        let own = |x: &&crate::Prim| crate::fitters::LAYERS.contains(&x.layer);
+        // curves of light give way to names
+        let own = |x: &&crate::Prim| {
+            crate::fitters::LAYERS.contains(&x.layer) && x.layer != crate::lux::CURVES
+        };
         for x in d.prims.iter().filter(own) {
             let ring = match &x.shape {
                 Shape::Line(a, b) => vec![*a, *b],

@@ -32,6 +32,7 @@ pub mod fitters;
 mod hide;
 pub mod labels;
 pub mod lists;
+mod lux;
 pub mod offer;
 mod outside;
 pub use outside::trimmed;
@@ -944,6 +945,7 @@ enum For {
     Services,
     Power,
     Ceilings,
+    Lux,
 }
 
 /// What one sees looking up on `level`, over its walls; `None` without rooms.
@@ -956,6 +958,17 @@ pub(crate) fn ceilings_on(
     let mut d = drawn(p, g, level, CUT, For::Ceilings, paper)
         .filter(|_| p.numbered_on(level).any(|(_, e)| e.kind() == Kind::Space))?;
     d.title = say::say(&p.language, "{0} ceilings {1}", &[&p.name, level]);
+    Some(d)
+}
+
+/// How bright the lamps of `level` make it on a table, in curves over its plan in grey; `None` without lamps.
+pub(crate) fn lux_on(p: &Project, g: &Geometry, level: &str, paper: &Paper) -> Option<Drawing> {
+    let points = bimowl_points::points(p, g).points;
+    let lit = |x: &bimowl_points::Point| x.sort == "light" && p.elements[x.room].level == level;
+    let mut d = drawn(p, g, level, CUT, For::Lux, paper).filter(|_| points.iter().any(lit))?;
+    d.title = say::say(&p.language, "{0} light {1}", &[&p.name, level]);
+    let n = svg::scale(&d);
+    lux::clear(&mut d, n);
     Some(d)
 }
 
@@ -1549,7 +1562,7 @@ fn drawn(
     d.prims.splice(0..0, under.prims);
     dimensions(p, (level, lv.elevation), (&out, &laid), &measured, &mut d);
     let mut n = svg::scale(&d);
-    if matches!(of, For::Power | For::Ceilings) {
+    if matches!(of, For::Power | For::Ceilings | For::Lux) {
         // the rows under the plan may ask for a smaller scale
         let (x, y) = foot(&d);
         let row = Point2::new(x, y - 11.0 * n);
@@ -1562,7 +1575,7 @@ fn drawn(
         power::draw(p, g, level, n, &mut d);
     }
     let mut over = BTreeMap::new();
-    if of == For::Ceilings {
+    if matches!(of, For::Ceilings | For::Lux) {
         // what stands on the floor is not seen in it
         let floor = ["A-FURN", "P-FIXT", "A-PRKG", "P-STRM", "A-HRAL"];
         d.prims
@@ -1572,8 +1585,14 @@ fn drawn(
                 x.layer = "A-BGND";
             }
         }
-        ceilings::draw(p, g, level, n, &mut d);
-        over = ceilings::tags(p, g, level);
+        if of == For::Lux {
+            let lit = lux::lit(p, g, level);
+            lux::draw(p, g, &lit, n, &mut d);
+            over = lux::tags(&lit, n);
+        } else {
+            ceilings::draw(p, g, level, n, &mut d);
+            over = ceilings::tags(p, g, level);
+        }
     }
     if of == For::Services {
         for (i, it) in on.iter().filter(|(_, it)| it.kind.is_run()) {
@@ -1802,12 +1821,12 @@ fn annotate(
         }
     }
     let mut field = Field::of(d);
-    if of == For::Ceilings {
+    if matches!(of, For::Ceilings | For::Lux) {
         // its walls are not filled
         field.wall(d);
     }
     match of {
-        For::Power | For::Ceilings => {
+        For::Power | For::Ceilings | For::Lux => {
             field.told(d, n);
             field.signs(d);
         }
@@ -1879,7 +1898,7 @@ fn annotate(
         // the well of a stair on an upper level has no floor
         match over.get(i) {
             Some(t) => lines.push((t.clone(), TEXT * 0.8)),
-            None if of == For::Ceilings => {}
+            None if matches!(of, For::Ceilings | For::Lux) => {}
             None if net >= 0.05 => lines.push((size_of, TEXT * 0.8)),
             None => {}
         }
@@ -2118,7 +2137,7 @@ fn annotate(
         let at = at[field.take(&places, margin)];
         d.push("A-ANNO", None, Shape::Text(at, h, text));
     }
-    if matches!(of, For::Power | For::Ceilings) {
+    if matches!(of, For::Power | For::Ceilings | For::Lux) {
         return;
     }
     if of == For::Services {

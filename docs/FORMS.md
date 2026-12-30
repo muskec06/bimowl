@@ -627,7 +627,7 @@ points bath: RING for 200 lux, WASH over basin          # as many as that takes;
 ```
 `SPOT` alone hangs one in the middle, `SPOT x2 on north height 2200` on a wall, `BAR of pendant` makes the light a piece has one of these, `no light of basin`
 takes it away. Lines add up: one for `bath` and one for a room of it give that room both. Rows keep inside a border and off the void of a stair.
-`bimowl light` tells lux and W/m2 of each room, `light --lux 300` what is missing, `light --points living` how bright it is from place to place, `light --lamps` the list to order from, `draw --level L00 --ceilings` the plan with sizes.
+`bimowl light` tells lux and W/m2 of each room, `light --lux 300` what is missing, `light --points living` how bright it is from place to place (`draw --level L00 --lux` in curves), `light --lamps` the list to order from, `draw --level L00 --ceilings` the plan with sizes.
 Light in a lower edge counts by the metre: `finish … border 600 drop 200 cove` and `type lamp cove`.
 
 ## ceilings

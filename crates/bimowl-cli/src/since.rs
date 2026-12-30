@@ -46,6 +46,7 @@ pub fn view<'a>(name: &'a str, kind: u8, (limits, worked): Known<'a>) -> Option<
         3 => View::Services(name),
         13 => View::Power(name),
         15 => View::Ceilings(name),
+        16 => View::Lux(name),
         4 => View::Foundations(name),
         5 => View::Site(limits),
         6 | 8 | 11 | 14 => return None,

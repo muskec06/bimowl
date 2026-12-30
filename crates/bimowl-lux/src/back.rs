@@ -368,11 +368,31 @@ impl<'a> Closed<'a> {
         self.gives = on.iter().zip(all).map(|(e, p)| e * p.back).collect();
     }
 
+    /// How much of what a place sees a patch is; one near by is looked at in parts.
+    fn shows(&self, on: &Spot, p: &Patch) -> f64 {
+        let long = p.sides.map(|s| dot(s, s)).into_iter().fold(0.0, f64::max);
+        let d = less(p.on.at, on.at);
+        let n: usize = match dot(d, d) / long {
+            k if k < 1.0 => 8,
+            k if k < 9.0 => 3,
+            _ => return self.between(on, &p.on, p.area) * p.area,
+        };
+        let part = |k: usize| (k as f64 + 0.5) / n as f64 - 0.5;
+        let area = p.area / (n * n) as f64;
+        let one = |k: usize| {
+            let (u, v) = (part(k / n), part(k % n));
+            let at = [0, 1, 2].map(|i| p.on.at[i] + u * p.sides[0][i] + v * p.sides[1][i]);
+            let looks = p.on.looks;
+            self.between(on, &Spot { at, looks }, area) * area
+        };
+        (0..n * n).map(one).sum()
+    }
+
     /// Lux from the surfaces, after [`Closed::light`].
     pub fn thrown(&self, on: &Spot) -> f64 {
         let (mut sum, mut seen) = (0.0, 0.0);
         for (p, g) in self.patches.iter().zip(&self.gives) {
-            let v = self.between(on, &p.on, p.area) * p.area;
+            let v = self.shows(on, p);
             sum += v * g;
             seen += v;
         }

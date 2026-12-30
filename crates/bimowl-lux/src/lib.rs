@@ -5,9 +5,11 @@
 //! As in [`bimowl_light`] the floor lies at the height of the table; no furniture, daylight or glare.
 
 mod back;
+mod curves;
 mod room;
 
 pub use back::{Closed, Lamp, Shine, Spot};
+pub use curves::{Net, ROUND};
 
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project};
@@ -57,6 +59,22 @@ impl Field {
 
 /// The rooms with lamps in the order of the model, or only those `wanted` picks.
 pub fn fields(p: &Project, g: &Geometry, wanted: impl Fn(usize) -> bool) -> Vec<Field> {
+    let all = found(p, g, wanted, false);
+    all.into_iter().map(|x| x.0).collect()
+}
+
+/// The same with a finer net that goes nearer to the walls, for curves and colours.
+pub fn nets(p: &Project, g: &Geometry, wanted: impl Fn(usize) -> bool) -> Vec<(Field, Net)> {
+    let all = found(p, g, wanted, true);
+    all.into_iter().filter_map(|x| Some((x.0, x.1?))).collect()
+}
+
+fn found(
+    p: &Project,
+    g: &Geometry,
+    wanted: impl Fn(usize) -> bool,
+    fine: bool,
+) -> Vec<(Field, Option<Net>)> {
     let lit = bimowl_light::rooms(p, g);
     let lit: Vec<_> = lit.into_iter().filter(|r| wanted(r.room)).collect();
     if lit.is_empty() {
@@ -65,7 +83,7 @@ pub fn fields(p: &Project, g: &Geometry, wanted: impl Fn(usize) -> bool) -> Vec<
     let lights = bimowl_points::points(p, g).points;
     let lights: Vec<_> = lights.into_iter().filter(|x| x.sort == "light").collect();
     lit.iter()
-        .filter_map(|r| room::field(p, g, r, &lights))
+        .filter_map(|r| room::field(p, g, r, &lights, fine))
         .collect()
 }
 

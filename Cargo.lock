@@ -113,6 +113,7 @@ dependencies = [
  "bimowl-core",
  "bimowl-geom",
  "bimowl-homes",
+ "bimowl-lux",
  "bimowl-pipes",
  "bimowl-points",
  "bimowl-power",

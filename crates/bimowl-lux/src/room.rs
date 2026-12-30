@@ -3,7 +3,7 @@
 //! The lamps, surfaces and points of a room of a model.
 
 use super::back::{Closed, Lamp, Shine, Spot};
-use super::{Field, MARGIN};
+use super::{Field, MARGIN, Net};
 use bimowl_core::math::Exact;
 use bimowl_core::model::{COVE, Kind, LAMPS, Mm, Point2, Project};
 use bimowl_geom::poly::inside;
@@ -15,10 +15,19 @@ use bimowl_points::Point;
 const STEP: (Mm, Mm) = (200.0, 500.0);
 /// So many points lie along a room, if the step allows.
 const ALONG: f64 = 20.0;
+/// The finer net: its step at most, and how far it keeps from the walls of a box round the room.
+const FINE: Mm = 250.0;
+const NEAR: Mm = 100.0;
 /// A lamp is cut into pieces no longer than this part of its height over the table.
 const PIECE: f64 = 0.2;
 
-pub(super) fn field(p: &Project, g: &Geometry, r: &Room, lights: &[Point]) -> Option<Field> {
+pub(super) fn field(
+    p: &Project,
+    g: &Geometry,
+    r: &Room,
+    lights: &[Point],
+    fine: bool,
+) -> Option<(Field, Option<Net>)> {
     let mut ring = furniture::clear(p, &g.items, &g.items[r.room]);
     if ring.len() < 3 {
         return None;
@@ -74,19 +83,49 @@ pub(super) fn field(p: &Project, g: &Geometry, r: &Room, lights: &[Point]) -> Op
     let (points, step) = net(&ring, &posts);
     let mut room = Closed::new(&ring, high, r.shape.back, &posts);
     room.light(&lamps, r.up);
-    let points = points.into_iter().map(|q| {
+    let lux = |q: Point2| {
         let on = Spot {
             at: [q.x, q.y, 0.0],
             looks: [0.0, 0.0, 1.0],
         };
-        (q, (room.straight(&on, &lamps) + room.thrown(&on)) * KEPT)
-    });
-    Some(Field {
+        (room.straight(&on, &lamps) + room.thrown(&on)) * KEPT
+    };
+    let field = Field {
         room: r.room,
-        points: points.collect(),
+        points: points.into_iter().map(|q| (q, lux(q))).collect(),
         step,
         plain,
         lamps: r.lights,
+    };
+    let net = fine.then(|| finer(&ring, &posts, lux));
+    Some((field, net))
+}
+
+fn finer(ring: &[Point2], posts: &[Vec<Point2>], lux: impl Fn(Point2) -> f64) -> Net {
+    let rows = |(a, b): (Mm, Mm)| {
+        let long = (b - a - 2.0 * NEAR).max(1.0);
+        let n = (long / FINE).ceil().max(1.0);
+        (a + NEAR, long / n, n as usize + 1)
+    };
+    let (x, y) = (rows(range(ring, |q| q.x)), rows(range(ring, |q| q.y)));
+    let mut net = Net {
+        corner: Point2::new(x.0, y.0),
+        step: (x.1, y.1),
+        across: x.2,
+        lux: Vec::new(),
+    };
+    for k in 0..x.2 * y.2 {
+        let q = net.at(k % x.2, k / x.2);
+        let free = inside(q, ring) && !posts.iter().any(|r| inside(q, r));
+        net.lux.push(free.then(|| lux(q)));
+    }
+    net
+}
+
+fn range(ring: &[Point2], f: fn(&Point2) -> f64) -> (Mm, Mm) {
+    let all = ring.iter().map(f);
+    all.fold((f64::INFINITY, f64::NEG_INFINITY), |r, v| {
+        (r.0.min(v), r.1.max(v))
     })
 }
 
@@ -135,13 +174,7 @@ fn posts(p: &Project, g: &Geometry, room: usize, ring: &[Point2]) -> Vec<Vec<Poi
 
 /// Points in even steps, away from walls and columns; nearer to them where the room is too narrow.
 fn net(ring: &[Point2], posts: &[Vec<Point2>]) -> (Vec<Point2>, Mm) {
-    let range = |f: fn(&Point2) -> f64| {
-        let all = ring.iter().map(f);
-        all.fold((f64::INFINITY, f64::NEG_INFINITY), |r, v| {
-            (r.0.min(v), r.1.max(v))
-        })
-    };
-    let (xs, ys) = (range(|q| q.x), range(|q| q.y));
+    let (xs, ys) = (range(ring, |q| q.x), range(ring, |q| q.y));
     let long = (xs.1 - xs.0).max(ys.1 - ys.0);
     let step = (long / ALONG).clamp(STEP.0, STEP.1).round();
     let edges = |r: &[Point2], q: Point2| {

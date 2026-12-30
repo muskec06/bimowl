@@ -648,6 +648,7 @@ A lamp is a `spot` in the ceiling (90 mm) unless its type says `shape ring size 
 a file do not make its lumens. E0150 names a file that is not there, or its line that cannot be read. `bimowl light --file lamps/down.ies` tells what one holds: lumens, watts, beam, size.
 `bimowl light <model> --points [<room>]` tells how bright it is from place to place: least, mean, most and how even in each room, and a map of numbers of one. Each lamp shines as its file says, one without by the cosine;
 lines and panels are cut into small pieces, walls and columns stand in the way, and floor, walls and ceiling throw light back in patches, by their colours. The points lie at the height of a table, 500 mm and more from walls.
+`bimowl draw <model> --level L00 --lux` draws it: curves of 100, 200, 300 … lux over the plan, the mean (least-most) under the name of each room; also as DXF (layer `E-LITE-LUXX`) and PDF.
 No furniture, daylight, glare or light through open doors; a lit border shines evenly up to the ceiling.
 In 3D (GLB, viewer, pictures) each has a body and a face that shines; a picture at `mood dusk` lights a room with typed lamps by just those, each by its lumens, a room without by usual ones of the picture.
 

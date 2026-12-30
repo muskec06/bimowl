@@ -292,6 +292,9 @@ pub fn stamped(d: &Drawing, subtitle: &str, stamp: &Stamp) -> String {
     if d.prims.iter().any(|x| x.layer == crate::power::SWITCHED) {
         site += "\n.E-LITE-SWCH *{stroke:#a06a00;stroke-width:.18;stroke-dasharray:1.4 .9}";
     }
+    if d.prims.iter().any(|x| x.layer == crate::lux::CURVES) {
+        site += "\n.E-LITE-LUXX *{stroke:#1457b8;stroke-width:.18}.E-LITE-LUXX text{fill:#1457b8;stroke:none}";
+    }
     // the marks of views
     let round = |x: &crate::Prim| x.layer == "A-ANNO" && matches!(x.shape, Shape::Circle(..));
     if !d.prims.iter().any(outside) && d.prims.iter().any(round) {

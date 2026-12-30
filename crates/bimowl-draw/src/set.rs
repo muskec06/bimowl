@@ -17,6 +17,8 @@ pub enum View<'a> {
     Power(&'a str),
     /// What one sees looking up.
     Ceilings(&'a str),
+    /// How bright it is, in curves.
+    Lux(&'a str),
     Foundations(&'a str),
     /// What comes down and what is new on a level.
     Works(&'a str, &'a crate::works::Worked),
@@ -47,6 +49,7 @@ pub fn draw(p: &Project, g: &Geometry, view: &View, paper: &Paper) -> Option<Dra
         View::Services(l) => services_on(p, g, l, paper),
         View::Power(l) => crate::power_on(p, g, l, paper),
         View::Ceilings(l) => crate::ceilings_on(p, g, l, paper),
+        View::Lux(l) => crate::lux_on(p, g, l, paper),
         View::Foundations(l) => foundations_on(p, g, l, paper),
         View::Works(l, w) => crate::works::plan(p, g, w, l, paper),
         View::WorksPipes(l, w) => crate::works::piped(p, g, w, l, paper),
