@@ -51,14 +51,14 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-what-the-runs-met](steps/phase-32/01-what-the-runs-met.md) | done | 1998c12 |
-| [02-shafts-one-boxes-in](steps/phase-32/02-shafts-one-boxes-in.md) | done | HASH64 |
+| [02-shafts-one-boxes-in](steps/phase-32/02-shafts-one-boxes-in.md) | done | f9bee6e |
 | [03-a-place-for-a-shaft](steps/phase-32/03-a-place-for-a-shaft.md) | pending | |
 | [04-lamps-left-over](steps/phase-32/04-lamps-left-over.md) | pending | |
 | [05-phase-end](steps/phase-32/05-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-32/02-shafts-one-boxes-in — done (HASH64)
+### phase-32/02-shafts-one-boxes-in — done (f9bee6e)
 - What exists: `shaft … cased IW [access 600x600 [on east]]`: `Cased` in lang/ast.rs, `B::cased` in crates/bimowl-core/src/resolve/casings.rs (walls `soil.south` …, opening `soil.panel`); `Shaft::closed` in model/project.rs says whether a wall closes a side
 - `check`: a note of stacks that stand open (`bare_stacks` in bimowl-lint), W0529 of a shaft in the open names the same words (`boxed`); goldens resolve/cased, err-cased
 - Run: `cargo test -p bimowl-cli --test cli a_shaft_is_boxed_in`
