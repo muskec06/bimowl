@@ -32,4 +32,4 @@
 | [03-a-place-for-a-shaft](../steps/phase-32/03-a-place-for-a-shaft.md) | done | c03aafa |
 | [03b-a-place-for-air](../steps/phase-32/03b-a-place-for-air.md) | done | 9f38c1c |
 | [04-lamps-left-over](../steps/phase-32/04-lamps-left-over.md) | done | 2d05cbe |
-| [05-phase-end](../steps/phase-32/05-phase-end.md) | done | HASH68 |
+| [05-phase-end](../steps/phase-32/05-phase-end.md) | done | 3cc05e0 |

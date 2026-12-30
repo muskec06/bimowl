@@ -9,7 +9,7 @@ Phase 33 is planned: lamps from files of makers, lux from place to place (D-259)
 | Step | Commit | One sentence |
 | --- | --- | --- |
 | 04 lamps left over | 2d05cbe | `rule light watts max`, rows clear of beams, grilles beside lamps, a lamp too strong is told, lamps have a price |
-| 05 phase end | HASH68 | four live runs, steps of phase 33 |
+| 05 phase end | 3cc05e0 | four live runs, steps of phase 33 |
 
 ## Acceptance (docs/PROJECT.md §7)
 | Criterion | State |
