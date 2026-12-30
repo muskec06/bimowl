@@ -4,7 +4,7 @@
 //! `points` lines (D-202).
 
 use super::Ifc;
-use super::step::{Ref, s};
+use super::step::{Ref, list, real, s};
 use bimowl_core::model::{Mm, Point2};
 use bimowl_geom::{Geometry, Prism, Profile};
 use bimowl_points::Point;
@@ -57,6 +57,29 @@ fn boxes(x: &Point, floor: Mm) -> Vec<Prism> {
 }
 
 impl Ifc<'_> {
+    /// What the lamp of a light gives and takes, where its type or one for all says so.
+    fn lamp(&mut self, x: &Point, light: Ref) {
+        let Some((word, l)) = bimowl_points::lamp(self.p, x) else {
+            return;
+        };
+        let mut all = vec![self.st.add(
+            "IFCPROPERTYSINGLEVALUE",
+            &format!("'Lamp',$,IFCLABEL({}),$", s(word)),
+        )];
+        for (name, class, v) in [
+            ("LuminousFlux", "IFCLUMINOUSFLUXMEASURE", l.lumens),
+            ("Power", "IFCPOWERMEASURE", l.watts),
+        ] {
+            let args = format!("'{name}',$,{class}({}),$", real(v));
+            all.push(self.st.add("IFCPROPERTYSINGLEVALUE", &args));
+        }
+        let g = self.gid(&format!("{}/lamp", x.id));
+        let set = format!("{g},$,'Bimowl_Lamp',$,{}", list(&all));
+        let set = self.st.add("IFCPROPERTYSET", &set);
+        let rel = format!("{}/lamp/rel", x.id);
+        self.rel_many("IFCRELDEFINESBYPROPERTIES", &rel, &[light], set);
+    }
+
     /// Writes them among what the storeys contain, each by its name; models without `points` lines and without
     /// a board have none.
     pub(crate) fn fitted(
@@ -96,6 +119,7 @@ impl Ifc<'_> {
             );
             let r = self.st.add(ent, &args);
             contained[li].push(r);
+            self.lamp(&x, r);
             out.insert(x.id, r);
         }
         out

@@ -796,7 +796,9 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
         {
             continue;
         }
-        if let Some(x) = crate::fitted::read(&mut geo, e) {
+        let sets = rels.sets.get(&e.id).map(Vec::as_slice).unwrap_or_default();
+        let own = props(&f, sets.iter().filter_map(|s| f.get(*s)));
+        if let Some(x) = crate::fitted::read(&mut geo, e, &own, &mut project.types.lamps) {
             boxes.push(x);
             continue;
         }

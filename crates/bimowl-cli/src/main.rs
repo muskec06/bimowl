@@ -1000,6 +1000,7 @@ fn lints(
     v.extend(bimowl_services::warnings(p, g, origins));
     v.extend(bimowl_product::warnings(p));
     v.extend(bimowl_points::warnings(p, g));
+    v.extend(bimowl_light::warnings(p, g, origins));
     v.extend(bimowl_heat::warnings(p, g, origins));
     v.extend(bimowl_power::warnings(p, g, origins));
     v.extend(bimowl_air::warnings(p, &bimowl_air::rooms(p, g), origins));
@@ -2176,6 +2177,21 @@ fn qto(path: &str, by: &str, json: bool) -> ExitCode {
                 } else {
                     format!("{sort} x{n}: {}", each(&|r| format!("{} {}", r.0, r.1)))
                 });
+                // which lamps the lights have, where the model says
+                let mut lamps: Vec<(&str, u32)> = Vec::new();
+                for x in all.iter().filter(|x| x.sort == sort && !json) {
+                    let Some((w, _)) = bimowl_points::lamp(&p, x) else {
+                        continue;
+                    };
+                    match lamps.iter_mut().find(|l| l.0 == w) {
+                        Some(l) => l.1 += x.count,
+                        None => lamps.push((w, x.count)),
+                    }
+                }
+                let lamps: Vec<String> = lamps.iter().map(|l| format!("{} {}", l.0, l.1)).collect();
+                if !lamps.is_empty() {
+                    lines.push(format!("  lamps: {}", lamps.join(", ")));
+                }
             }
         }
         "product" => {

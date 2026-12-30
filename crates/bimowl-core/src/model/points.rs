@@ -32,18 +32,21 @@ pub enum PointItem {
         from: Option<(Look, Mm)>,
         height: Option<Mm>,
         name: Option<String>,
+        lamp: Option<String>,
     },
-    /// `light centre`, `light over table`
+    /// `light centre`, `SPOT over table`
     Ceiling {
         sort: &'static str,
+        lamp: Option<String>,
         over: Option<String>,
         name: Option<String>,
     },
-    /// `water of basin height 600`
+    /// `water of basin height 600`, `SPOT of basin`
     Change {
         sort: &'static str,
         of: String,
-        height: Mm,
+        height: Option<Mm>,
+        lamp: Option<String>,
     },
     /// `no socket of basin`; without a piece those that belong to none.
     No {
@@ -53,6 +56,16 @@ pub enum PointItem {
 }
 
 impl PointItem {
+    /// The type of lamp it names.
+    pub fn lamp(&self) -> Option<&str> {
+        match self {
+            PointItem::On { lamp, .. }
+            | PointItem::Ceiling { lamp, .. }
+            | PointItem::Change { lamp, .. } => lamp.as_deref(),
+            PointItem::No { .. } => None,
+        }
+    }
+
     /// The piece it goes by, as the line calls it.
     pub fn of(&self) -> Option<&str> {
         match self {
@@ -69,6 +82,7 @@ impl std::fmt::Display for PointItem {
             Some(n) => write!(f, " as {n}"),
             None => Ok(()),
         };
+        let word = |sort: &str| self.lamp().unwrap_or(sort).to_string();
         match self {
             PointItem::On {
                 sort,
@@ -77,8 +91,9 @@ impl std::fmt::Display for PointItem {
                 from,
                 height,
                 name,
+                ..
             } => {
-                f.write_str(sort)?;
+                f.write_str(&word(sort))?;
                 if *count > 1 {
                     write!(f, " x{count}")?;
                 }
@@ -91,14 +106,22 @@ impl std::fmt::Display for PointItem {
                 }
                 named(f, name)
             }
-            PointItem::Ceiling { sort, over, name } => {
+            PointItem::Ceiling {
+                sort, over, name, ..
+            } => {
+                let sort = word(sort);
                 match over {
                     Some(x) => write!(f, "{sort} over {x}")?,
                     None => write!(f, "{sort} centre")?,
                 }
                 named(f, name)
             }
-            PointItem::Change { sort, of, height } => write!(f, "{sort} of {of} height {height}"),
+            PointItem::Change {
+                sort, of, height, ..
+            } => {
+                write!(f, "{} of {of}", word(sort))?;
+                height.map_or(Ok(()), |h| write!(f, " height {h}"))
+            }
             PointItem::No { sort, of: Some(of) } => write!(f, "no {sort} of {of}"),
             PointItem::No { sort, of: None } => write!(f, "no {sort}"),
         }

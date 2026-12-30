@@ -849,24 +849,48 @@ points bath: water of basin height 700, no light of basin, light over table, soc
 override RF
   slab S20 within A/1 .. B/2
 ";
-    struct One(&'static str);
+    // the same with lamps: one for all, one of a line, one on the wall, one of a piece where it is and one higher
+    let lamps = src
+        .replace(
+            "finish bath",
+            "type lamp light lumens 900 watts 8\ntype lamp SPOT lumens 600.5 watts 7\ntype lamp RING lumens 2000 watts 18\nfinish bath",
+        )
+        .replace(
+            "no light of basin, light over table,",
+            "SPOT of basin, RING over table, light on west from south 900,",
+        )
+        .replace("light centre,", "SPOT x2 on west from south 2000 height 2000 as pair, light centre,");
+    let higher = lamps.replace("SPOT of basin", "SPOT of basin height 2100");
+    for src in [src, &lamps, &higher] {
+        found_again(src);
+    }
+}
+
+fn found_again(src: &str) {
+    struct One(String);
     impl bimowl_core::resolve::Loader for One {
         fn read(&self, _: &str) -> Result<String, String> {
-            Ok(self.0.into())
+            Ok(self.0.clone())
         }
     }
-    let l = load_sources("m.bimowl", &One(src));
+    let l = load_sources("m.bimowl", &One(src.into()));
     let p = l.project.unwrap_or_else(|| panic!("{:?}", l.diags));
     let g = bimowl_geom::build(&p);
     let back = import("x.ifc", &bimowl_ifc::write(&p, "x.ifc")).expect("reads");
     let all = |p: &Project, g: &Geometry| -> Vec<String> {
         let all = bimowl_points::points(p, g).points.into_iter();
-        let all = all.map(|x| format!("{} {} x{} {:.0}", x.id, x.sort, x.count, x.z));
+        let all = all.map(|x| format!("{} {} x{} {:.0} {:?}", x.id, x.sort, x.count, x.z, x.lamp));
         let mut all: Vec<String> = all.collect();
         all.sort();
         all
     };
-    assert_eq!(all(&p, &g), all(&back.project, &back.geometry));
+    assert_eq!(
+        all(&p, &g),
+        all(&back.project, &back.geometry),
+        "{:?}",
+        back.project.points
+    );
+    assert_eq!(p.types.lamps, back.project.types.lamps);
 }
 
 /// Who makes a piece, what they call it and what it costs.

@@ -12,7 +12,9 @@ mod own;
 
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::math::Exact;
-use bimowl_core::model::{ElementData, Kind, Look, Mm, Point2, PointItem, Points, Project};
+use bimowl_core::model::{
+    COVE, ElementData, Kind, LIGHT, Lamp, Look, Mm, Point2, PointItem, Points, Project,
+};
 use bimowl_geom::furniture::{Frame, clear, frames, outline, wall};
 use bimowl_geom::layers::Slabs;
 use bimowl_geom::poly::inside;
@@ -59,6 +61,8 @@ pub struct Point {
     pub z: Mm,
     /// Into the room from its wall; `None` in the floor and at the ceiling.
     pub out: Option<Point2>,
+    /// The type of lamp a line gives it.
+    pub lamp: Option<String>,
 }
 
 /// All points of the model, room by room, and what is wrong with the lines.
@@ -242,7 +246,16 @@ impl Around<'_> {
             at: at.0,
             z: at.1,
             out: at.2,
+            lamp: None,
         });
+    }
+
+    /// The same for what a line names a lamp for.
+    fn push_as(&mut self, name: &str, sort: &'static str, count: u32, at: Place, x: &PointItem) {
+        self.push(name, sort, None, count, at);
+        if let Some(q) = self.points.last_mut() {
+            q.lamp = x.lamp().map(str::to_string);
+        }
     }
 
     /// Whether a wall is there and neither a door nor a window in it.
@@ -312,34 +325,44 @@ impl Around<'_> {
                     !(mine && q.sort == *sort)
                 });
             }
-            PointItem::Change { sort, of, height } => {
+            PointItem::Change {
+                sort,
+                of,
+                height,
+                lamp,
+            } => {
                 let all = pieces(self, of);
                 let mine =
                     |q: &&mut Point| q.sort == *sort && q.of.is_some_and(|k| all.contains(&k));
                 let mut n = 0;
                 for q in self.points.iter_mut().filter(mine) {
-                    q.z = *height;
+                    q.z = height.unwrap_or(q.z);
+                    q.lamp = lamp.clone().or(q.lamp.take());
                     n += 1;
                 }
                 if n == 0 && !all.is_empty() {
                     let msg = format!("{of} in {room} has no {sort} to change");
-                    let hint = format!("add one where it is: {sort} on north height {height}");
+                    let word = lamp.as_deref().unwrap_or(sort);
+                    let z = height.unwrap_or(usual(sort));
+                    let hint = format!("add one where it is: {word} on north height {z}");
                     return Err(("W0575", msg, hint));
                 }
             }
-            PointItem::Ceiling { sort, over, name } => {
+            PointItem::Ceiling {
+                sort, over, name, ..
+            } => {
                 let name = name.as_deref().unwrap_or(sort);
                 match over {
                     None => {
                         let at = self.middle();
-                        self.push(name, sort, None, 1, (at, self.height, None));
+                        self.push_as(name, sort, 1, (at, self.height, None), x);
                     }
                     Some(w) => {
                         for k in pieces(self, w) {
                             let f = self.pieces.iter().find(|s| s.at == k).map(|s| s.f);
                             if let Some(f) = f {
                                 let at = f.at(0.0, f.depth / 2.0);
-                                self.push(name, sort, None, 1, (at, self.height, None));
+                                self.push_as(name, sort, 1, (at, self.height, None), x);
                             }
                         }
                     }
@@ -352,6 +375,7 @@ impl Around<'_> {
                 from,
                 height,
                 name,
+                ..
             } => {
                 let z = height.unwrap_or(usual(sort));
                 let at = self.on(*side, *from, z);
@@ -371,7 +395,7 @@ impl Around<'_> {
                     return Err(("W0575", msg, hint.to_string()));
                 }
                 let name = name.as_deref().unwrap_or(sort);
-                self.push(name, sort, None, *count, at);
+                self.push_as(name, sort, *count, at, x);
                 // what is fixed may be near the water, but not over it
                 let reach = match *sort {
                     "socket" | "switch" => REACH,
@@ -460,6 +484,21 @@ impl Around<'_> {
         }
         best.1
     }
+}
+
+/// The type of lamp of a light and what it gives, where the model says so: its own, or that of all lights;
+/// in a lit border that of each metre.
+pub fn lamp<'a>(p: &'a Project, x: &Point) -> Option<(&'a str, Lamp)> {
+    if x.sort != "light" {
+        return None;
+    }
+    let word = match &x.lamp {
+        Some(w) => w.as_str(),
+        None if x.id.ends_with(".cove") => COVE,
+        None => LIGHT,
+    };
+    let (word, l) = p.types.lamps.get_key_value(word)?;
+    Some((word, *l))
 }
 
 /// A sort, how many there are, and how many in rooms of each use.

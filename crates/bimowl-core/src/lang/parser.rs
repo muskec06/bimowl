@@ -1068,7 +1068,11 @@ fn point(c: &mut Cursor) -> R<crate::model::PointItem> {
         .ident("a point such as socket")
         .map_err(|e| e.hint(POINTS_OF))?;
     let word = crate::model::usual("point", &w);
-    let Some(sort) = POINTS.into_iter().find(|x| *x == word) else {
+    let twice = ["double", "twin", "two"].contains(&w.as_str());
+    let known = POINTS.into_iter().find(|x| *x == word);
+    // any other word is a type of lamp; whether there is one is seen later
+    let lamp = (known.is_none() && !no && !twice).then(|| w.clone());
+    let Some(sort) = known.or(lamp.as_ref().map(|_| "light")) else {
         let msg = format!("unknown point \"{w}\"");
         let hint = match w.as_str() {
             "double" | "twin" | "two" => "two side by side: `socket x2 on north`".to_string(),
@@ -1114,13 +1118,26 @@ fn point(c: &mut Cursor) -> R<crate::model::PointItem> {
             from,
             height,
             name,
+            lamp,
         });
     }
     if c.eat_word("of") {
         let of = c.name("a piece of the room")?.text;
-        c.word("height").map_err(|e| e.hint(POINTS_OF))?;
-        let height = height(c)?;
-        return Ok(PointItem::Change { sort, of, height });
+        // a lamp may stay where it is
+        let stays = lamp.is_some() && !matches!(c.peek_at(0), Some(Tok::Ident(w)) if w == "height");
+        let height = match stays {
+            true => None,
+            false => {
+                c.word("height").map_err(|e| e.hint(POINTS_OF))?;
+                Some(height(c)?)
+            }
+        };
+        return Ok(PointItem::Change {
+            sort,
+            of,
+            height,
+            lamp,
+        });
     }
     let over = if c.eat_word("over") {
         Some(c.name("a piece of the room")?.text)
@@ -1135,7 +1152,12 @@ fn point(c: &mut Cursor) -> R<crate::model::PointItem> {
         return Err(err(span, "E0011", msg).hint("on a wall: water on north height 550"));
     }
     let name = named(c)?;
-    Ok(PointItem::Ceiling { sort, over, name })
+    Ok(PointItem::Ceiling {
+        sort,
+        lamp,
+        over,
+        name,
+    })
 }
 
 /// `as table-light`
@@ -1743,7 +1765,7 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
         .ident("beam, slab, column, stair, ramp, door, railing, lift, parking, piece, room, wet, circuit or heat")
         .map_err(|e| e.hint(form))?;
     if w == "room" {
-        let form = "rule room height min 2500 [for corridor]; also area, width, passage, headroom; temperature min 22 (degrees), air min 0.5 (volumes per hour), window min 0.09 (m2 to the open air), extract min 40 (m3 per hour); rule room way max 30000 [for office]; rule room shaft max 6000 [for drain]";
+        let form = "rule room height min 2500 [for corridor]; also area, width, passage, headroom; temperature min 22 (degrees), air min 0.5 (volumes per hour), window min 0.09 (m2 to the open air), extract min 40 (m3 per hour), light min 100 (lux of its lamps); rule room way max 30000 [for office]; rule room shaft max 6000 [for drain]";
         for measure in rule_measures(Kind::Space) {
             if !c.eat_word(measure) {
                 continue;
@@ -2445,14 +2467,52 @@ fn shapes() -> String {
     format!("shapes: {}", PIECES.map(|x| x.0).join(", "))
 }
 
+/// `type lamp SPOT lumens 600 watts 7`
+fn lamp(c: &mut Cursor) -> R<StmtKind> {
+    use crate::model::{COVE, LIGHT, Lamp};
+    let form = "type lamp SPOT lumens 600 watts 7; `light` for all that name no type, `cove` for a metre of a lit border";
+    let name = c.name("a name such as SPOT").map_err(|e| e.hint(form))?;
+    let word = crate::model::usual("point", &name.text);
+    let own = [COVE, LIGHT].contains(&name.text.as_str());
+    if !own && crate::model::POINTS.contains(&word) {
+        let msg = format!("\"{name}\" is a word for a point: {word}");
+        return Err(err(name.span, "E0018", msg).hint(form));
+    }
+    let (mut lumens, mut watts) = (None, None);
+    while c.peek().is_some() {
+        let (key, span) = c.ident("lumens or watts").map_err(|e| e.hint(form))?;
+        let (at, most) = match key.as_str() {
+            "lumens" => (&mut lumens, 1_000_000.0),
+            "watts" => (&mut watts, 10_000.0),
+            _ => {
+                let msg = format!("unknown property \"{key}\" for type lamp");
+                return Err(err(span, "E0016", msg).hint(form));
+            }
+        };
+        if at.is_some() {
+            return Err(err(span, "E0018", format!("`{key}` given twice")));
+        }
+        *at = Some(between(c, &key, 0.1, most)?);
+    }
+    let (Some(lumens), Some(watts)) = (lumens, watts) else {
+        let msg = format!("type lamp {name} needs `lumens` and `watts`");
+        return Err(err(c.eol, "E0017", msg).hint(form));
+    };
+    let lamp = Lamp { lumens, watts };
+    Ok(StmtKind::Lamp { name, lamp })
+}
+
 fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
     let (k, span) = c.ident("a type kind")?;
+    if k == "lamp" {
+        return lamp(c);
+    }
     let kind = match Kind::parse(&k) {
         Some(kd) if !type_props(kd).is_empty() => kd,
         _ => {
             return Err(
                 err(span, "E0015", format!("unknown type kind \"{k}\"")).hint(
-                    "type kinds: wall, slab, column, beam, door, window, railing, duct, pipe, tray, piece, lift",
+                    "type kinds: wall, slab, column, beam, door, window, railing, duct, pipe, tray, piece, lamp, lift",
                 ),
             );
         }

@@ -11,7 +11,7 @@ use std::process::ExitCode;
 const SHOWN: usize = 12;
 
 /// What the numbers rest on.
-const NOTE: &str = "note: the mean at the height of a table, by light that goes from surface to surface; no daylight, lit borders, furniture, floor lamps or glare; what a room needs is for you to say (--lux)";
+const NOTE: &str = "note: the mean at the height of a table, by light that goes from surface to surface; no daylight, furniture, floor lamps or glare; what a room needs is for you to say (--lux)";
 
 fn usage(p: &Project, r: &Room) -> String {
     match &p.elements[r.room].data {
@@ -26,22 +26,28 @@ fn line(p: &Project, r: &Room, wanted: Option<f64>) -> String {
         1 => "1 light".to_string(),
         n => format!("{n} lights"),
     };
-    let lit = if r.lines > 0 { " and a lit border" } else { "" };
+    let lit = match (r.line > 0.0, r.up > 0.0) {
+        (false, _) => String::new(),
+        (_, true) => format!(" and {:.1} m of lit border", r.line),
+        _ => " and a lit border (not counted, `type lamp cove` says what a metre gives)".into(),
+    };
+    let watts = r.watts.map_or(String::new(), |w| {
+        format!(", {w:.0} W ({:.1} per m2)", w / r.area)
+    });
     let takes = wanted.map_or(String::new(), |lux| {
-        let all = r.takes(lux);
-        let more = (all - r.lumens).max(0.0);
+        let more = r.lacks(lux);
         match more > 0.0 {
-            true => format!("; {lux} lx take {all:.0} lm, {more:.0} more"),
+            true => format!("; {lux} lx take {more:.0} lm more"),
             false => format!("; {lux} lx are there"),
         }
     });
     format!(
-        "{} ({}, {:.1} m2, {:.0} high): {lights}{lit}, {:.0} lm, {:.0} lx{takes}",
+        "{} ({}, {:.1} m2, {:.0} high): {lights}{lit}, {:.0} lm{watts}, {:.0} lx{takes}",
         p.elements[r.room].name,
         usage(p, r),
         r.area,
         r.over + TABLE,
-        r.lumens,
+        r.lumens + r.up,
         r.lux()
     )
 }
@@ -50,14 +56,17 @@ fn json(p: &Project, rooms: &[Room]) -> String {
     let one = |r: &Room| {
         let [c, w, f] = r.back;
         format!(
-            "{{\"room\":\"{}\",\"area\":{:.3},\"over\":{:.0},\"back\":[{c:.3},{w:.3},{f:.3}],\"used\":{:.4},\"lights\":{},\"lines\":{},\"lumens\":{:.0},\"lux\":{:.1}}}",
+            "{{\"room\":\"{}\",\"area\":{:.3},\"over\":{:.0},\"back\":[{c:.3},{w:.3},{f:.3}],\"used\":[{:.4},{:.4}],\"lights\":{},\"line\":{:.3},\"lumens\":[{:.0},{:.0}],\"watts\":{},\"lux\":{:.1}}}",
             p.elements[r.room].id(),
             r.area,
             r.over,
             r.used,
+            r.used_up,
             r.lights,
-            r.lines,
+            r.line,
             r.lumens,
+            r.up,
+            r.watts.map_or("null".into(), |w| format!("{w:.1}")),
             r.lux()
         )
     };
@@ -91,8 +100,14 @@ pub fn run(path: &str, wanted: Option<&str>, as_json: bool) -> ExitCode {
         return ExitCode::SUCCESS;
     }
     let lights: u32 = rooms.iter().map(|r| r.lights).sum();
+    let guess = match rooms.iter().map(|r| r.plain).sum::<u32>() {
+        0 => String::new(),
+        n => format!(
+            ", {n} of them with {USUAL:.0} lm as a guess (`type lamp light lumens … watts …` says it)"
+        ),
+    };
     println!(
-        "{}: {} rooms, {lights} lights of {USUAL:.0} lm each, a guess where nothing says more; after some years {:.0} % of it is left",
+        "{}: {} rooms, {lights} lights{guess}; after some years {:.0} % of it is left",
         p.name,
         rooms.len(),
         KEPT * 100.0

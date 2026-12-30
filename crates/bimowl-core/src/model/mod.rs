@@ -29,7 +29,7 @@ pub use project::{
     rule_measures, unit,
 };
 pub use style::{OWN, STYLED, Style, styled, styles};
-pub use types::{Along, Border, Layer, RoomFinish, Strip, core, density};
+pub use types::{Along, Border, COVE, LIGHT, Lamp, Layer, RoomFinish, Strip, core, density};
 
 pub use arc::{Arc, ArcEdge, Edge, Track};
 pub use builder::ProjectBuilder;

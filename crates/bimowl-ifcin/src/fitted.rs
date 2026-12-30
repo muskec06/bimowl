@@ -6,11 +6,14 @@
 
 use crate::import::Notes;
 use crate::solid::Solids;
-use crate::step::{Entity, StepFile};
-use bimowl_core::model::{ElementData, Look, Mm, POINTS, Point2, PointItem, Points, Project};
+use crate::step::{Entity, StepFile, Value};
+use bimowl_core::model::{
+    COVE, ElementData, LIGHT, Lamp, Look, Mm, POINTS, Point2, PointItem, Points, Project,
+};
 use bimowl_geom::furniture::{clear, frames, wall};
 use bimowl_geom::{Geometry, Profile};
 use bimowl_points::{Point, points};
+use std::collections::{BTreeMap, HashMap};
 
 /// How far apart two places are the same.
 const SAME: Mm = 5.0;
@@ -26,10 +29,16 @@ pub(crate) struct Fitted {
     count: u32,
     at: Point2,
     z: (Mm, Mm),
+    lamp: Option<String>,
 }
 
 /// One of ours, by its tag.
-pub(crate) fn read(geo: &mut Solids, e: &Entity) -> Option<Fitted> {
+pub(crate) fn read(
+    geo: &mut Solids,
+    e: &Entity,
+    said_too: &HashMap<&str, &Value>,
+    lamps: &mut BTreeMap<String, Lamp>,
+) -> Option<Fitted> {
     let (level, name) = e.arg(7).as_str()?.split_once("/point/")?;
     let said = e.arg(4).as_str()?;
     let word = said.rsplit_once(" x").map_or(said, |x| x.0);
@@ -51,6 +60,15 @@ pub(crate) fn read(geo: &mut Solids, e: &Entity) -> Option<Fitted> {
         }
     }
     let first = all.first()?;
+    let number = |w: &str| said_too.get(w).and_then(|v| v.as_f64());
+    let mut lamp = said_too.get("Lamp").and_then(|v| v.as_str());
+    if let (Some(w), Some(lumens), Some(watts)) = (lamp, number("LuminousFlux"), number("Power")) {
+        lamps.insert(w.to_string(), Lamp { lumens, watts });
+    } else {
+        lamp = None;
+    }
+    // these two are for every light that names none
+    let lamp = lamp.filter(|w| ![LIGHT, COVE].contains(w));
     Some(Fitted {
         entity: e.id,
         level: level.to_string(),
@@ -59,6 +77,7 @@ pub(crate) fn read(geo: &mut Solids, e: &Entity) -> Option<Fitted> {
         count: all.len() as u32,
         at,
         z: (first.z0, first.z1),
+        lamp: lamp.map(str::to_string),
     })
 }
 
@@ -116,6 +135,7 @@ fn placed(p: &Project, g: &Geometry, room: usize, b: &Fitted, floor: Mm) -> Opti
             from: from.map(|(e, d)| (e, (d * 100.0).round() / 100.0)),
             height: Some(((b.z.0 + b.z.1) / 2.0 - floor).round()),
             name,
+            lamp: b.lamp.clone(),
         });
     }
     if high < 1000.0 {
@@ -132,6 +152,7 @@ fn placed(p: &Project, g: &Geometry, room: usize, b: &Fitted, floor: Mm) -> Opti
     let over = stand.find(|(_, f)| far(f.at(0.0, f.depth / 2.0), b.at) < SAME);
     Some(PointItem::Ceiling {
         sort,
+        lamp: b.lamp.clone(),
         over: over.map(|x| p.elements[x.0].name[start..].to_string()),
         name,
     })
@@ -183,10 +204,23 @@ pub(crate) fn lines(
         };
         // what is not where the room and its pieces have it: at another height, or taken away
         for x in own.iter().filter(|x| x.room == at) {
-            if room.boxes.iter().any(|b| same(x, b, floor, true)) {
+            let there = room.boxes.iter().find(|b| same(x, b, floor, true));
+            if there.is_some_and(|b| b.lamp == x.lamp) {
                 continue;
             }
             let moved = room.boxes.iter().find(|b| same(x, b, floor, false));
+            // the light of a piece with a lamp of its own
+            let lamp = moved.and_then(|b| b.lamp.clone());
+            let stays = x.out.is_none() || there.is_some();
+            if let (Some(k), Some(_), true) = (x.of, &lamp, stays) {
+                room.items.push(PointItem::Change {
+                    sort: x.sort,
+                    of: p.elements[k].name[e.name.len() + 1..].to_string(),
+                    height: None,
+                    lamp,
+                });
+                continue;
+            }
             // a light at the ceiling tells how far that hangs
             if let (Some(b), None, true) = (moved, x.out, x.z > 1.0) {
                 let drop = floor + x.z - b.z.1;
@@ -206,7 +240,8 @@ pub(crate) fn lines(
                 (Some(of), Some(b)) => PointItem::Change {
                     sort: x.sort,
                     of,
-                    height: ((b.z.0 + b.z.1) / 2.0 - floor).round(),
+                    height: Some(((b.z.0 + b.z.1) / 2.0 - floor).round()),
+                    lamp,
                 },
                 (of, _) => PointItem::No { sort: x.sort, of },
             };
@@ -232,7 +267,8 @@ pub(crate) fn lines(
         for r in &mut rooms {
             let here: Vec<&Point> = now.iter().filter(|x| x.room == r.at).collect();
             for b in &r.boxes {
-                if here.iter().any(|x| same(x, b, r.floor, true)) {
+                let there = |x: &&Point| same(x, b, r.floor, true) && x.lamp == b.lamp;
+                if here.iter().any(there) {
                     continue;
                 }
                 lost.push(b.entity);

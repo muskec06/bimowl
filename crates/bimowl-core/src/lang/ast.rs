@@ -278,6 +278,11 @@ pub enum StmtKind {
         one: bool,
         when: When,
     },
+    /// `type lamp SPOT lumens 600 watts 7`
+    Lamp {
+        name: Name,
+        lamp: crate::model::Lamp,
+    },
     /// `conducts masonry 0.33`, in W/mK
     Conducts {
         material: Name,
@@ -1387,6 +1392,11 @@ impl Display for StmtKind {
                 }
                 Ok(())
             }
+            StmtKind::Lamp { name, lamp } => write!(
+                f,
+                "type lamp {name} lumens {} watts {}",
+                lamp.lumens, lamp.watts
+            ),
             StmtKind::Conducts { material, value } => write!(f, "conducts {material} {value}"),
             StmtKind::People {
                 each,

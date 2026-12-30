@@ -219,7 +219,7 @@ fn load_state(
 /// Errors that do not follow from a line that could not be read.
 const SURE: [&str; 5] = ["E0125", "E0126", "E0127", "E0128", "E0145"];
 /// Names nobody has declared: they do, if that line has the name.
-const UNKNOWN: [&str; 4] = ["E0104", "E0106", "E0121", "E0129"];
+const UNKNOWN: [&str; 5] = ["E0031", "E0104", "E0106", "E0121", "E0129"];
 
 /// What is wrong besides the lines that could not be read, so that one answer has all of it.
 fn besides(
@@ -600,6 +600,7 @@ impl<'a> Ctx<'a> {
                 | StmtKind::Home { .. }
                 | StmtKind::People { .. }
                 | StmtKind::Conducts { .. }
+                | StmtKind::Lamp { .. }
                 | StmtKind::Demand { .. }
                 | StmtKind::RoomShaft { .. }
                 | StmtKind::RoomHeight { .. }
@@ -1653,6 +1654,7 @@ impl<'a> Ctx<'a> {
         let rules = self.rules(&limits, &elements);
         let people = self.people(&limits, &elements);
         self.conducts(stmts);
+        self.lamps(stmts);
         let heat = self.heat(&limits);
         let demand = self.demand(&limits, &elements);
         self.check_homes(stmts, &elements);
@@ -1895,6 +1897,23 @@ impl<'a> Ctx<'a> {
             });
         }
         out
+    }
+
+    /// What lamps give; of two lines for one the second is an error.
+    fn lamps(&mut self, stmts: &[FileStmt]) {
+        for s in stmts {
+            let StmtKind::Lamp { name, lamp } = &s.kind else {
+                continue;
+            };
+            if self.types.lamps.insert(name.text.clone(), *lamp).is_some() {
+                let loc = Loc {
+                    file: s.file,
+                    span: name.span,
+                };
+                let msg = format!("type lamp {name} is given twice");
+                self.error(loc, "E0102", msg, Some("write one line".into()));
+            }
+        }
     }
 
     /// What materials let through; of two lines for one the second is an error.
@@ -2233,6 +2252,16 @@ impl<'a> Ctx<'a> {
             of.sort_unstable();
             of.dedup();
             for (x, span) in items {
+                if let Some(w) = x.lamp().filter(|w| !self.types.lamps.contains_key(*w)) {
+                    let msg = format!("unknown point \"{w}\"");
+                    let mut known = crate::model::POINTS.join(", ");
+                    for l in self.types.lamps.keys() {
+                        known += &format!(", {l}");
+                    }
+                    let hint =
+                        format!("points: {known}; for a lamp: type lamp {w} lumens 600 watts 7");
+                    self.error(loc(*span), "E0031", msg, Some(hint));
+                }
                 let Some(name) = x.of().filter(|_| !of.is_empty()) else {
                     continue;
                 };

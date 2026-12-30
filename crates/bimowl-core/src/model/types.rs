@@ -657,9 +657,22 @@ pub struct Types {
     pub u: BTreeMap<(Kind, String), f64>,
     /// `conducts` lines: heat conductivity of a material word, in W/mK.
     pub conducts: BTreeMap<String, f64>,
+    /// `type lamp` lines. [`LIGHT`] is every light without a type, [`COVE`] a metre of the lit border.
+    pub lamps: BTreeMap<String, Lamp>,
     /// `watts` of radiators that give them.
     pub watts: BTreeMap<String, f64>,
 }
+
+/// What a lamp gives and takes; of [`COVE`] each metre.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Lamp {
+    pub lumens: f64,
+    pub watts: f64,
+}
+
+/// The type of lamp that a light has which names none, and that of the line of light in a border.
+pub const LIGHT: &str = "light";
+pub const COVE: &str = "cove";
 
 /// What a radiator of panels gives for each m³ of its box, in W, with water of 75 and 65 degrees: one of
 /// 1000 x 600 x 100 mm (22/600/1000) has 1,672 W in the catalogue of its maker, by EN 442.

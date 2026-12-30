@@ -2599,7 +2599,7 @@ fn rooms_say_how_bright_they_are() {
     let villa = golden("../../examples/villa");
     let text = said(&["light", &villa, "--lux", "100"]);
     let of = |room: &str| text.lines().find(|l| l.contains(room)).unwrap();
-    assert!(of("villa.living ").contains("1 light and a lit border, 1500 lm, 30 lx; 100 lx take"));
+    assert!(of("villa.living ").contains("1 light and a lit border (not counted"));
     assert!(of("villa.pass ").ends_with("100 lx are there"), "{text}");
     let json = said(&["light", &villa, "--json"]);
     assert!(json.starts_with("{\"rooms\":[{\"room\":\"L00/space/villa.living\",\"area\":51."));
