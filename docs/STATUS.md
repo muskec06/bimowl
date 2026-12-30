@@ -51,14 +51,14 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-what-the-runs-met](steps/phase-31/01-what-the-runs-met.md) | done | 506f8e2 |
 | [02a-how-bright](steps/phase-31/02a-how-bright.md) | done | 55357a8 |
-| [02b-lamps-that-say-it](steps/phase-31/02b-lamps-that-say-it.md) | done | HASH58 |
+| [02b-lamps-that-say-it](steps/phase-31/02b-lamps-that-say-it.md) | done | bea0b03 |
 | [03-lamps-in-rows](steps/phase-31/03-lamps-in-rows.md) | pending | |
 | [04-lamps-one-knows](steps/phase-31/04-lamps-one-knows.md) | pending | |
 | [05-phase-end](steps/phase-31/05-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-31/02b-lamps-that-say-it — done (HASH58)
+### phase-31/02b-lamps-that-say-it — done (bea0b03)
 - What exists: `type lamp SPOT lumens 600 watts 7` (`Lamp`, `Types::lamps`, names `LIGHT` and `COVE` for all others and for a metre of border), its name as a word in `points` lines (`PointItem::lamp`, `Point::lamp`, `bimowl_points::lamp`), in IFC and back (`Bimowl_Lamp`), `qto --by point`
 - `bimowl light` counts them with W and W/m2 and the lit border by way of the ceiling (`used_up` = what the ceiling gives back times `used`); `rule room light min 100 for living`, W0604
 - Run: `cargo test -p bimowl-light`, `cargo test -p bimowl-ifcin --test import points`
