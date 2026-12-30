@@ -36,7 +36,7 @@ def ldt(name, lumens, watts, size, light):
             size[0], size[1], 60, size[0] - 20, size[1] - 20, 0, 0, 0, 0, 100, 100, 1, 0,
             1, -1, "LED", lumens, 4000, 80, watts] + [1] * 10
     values = [f"{light(c, g) / total * 1000:.2f}" for c in around[:7] for g in up]
-    return "\r\n".join(str(v) for v in head + around + up + values) + "\r\n"
+    return "\n".join(str(v) for v in head + around + up + values) + "\n"
 
 
 def down(g):

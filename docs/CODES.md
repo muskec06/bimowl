@@ -136,6 +136,7 @@ stops nothing.
 | W0604 | a room whose lamps make it less bright than `rule room light min` asks |
 | W0605 | lamps take more watts than `rule light watts max` allows, or no type says how many |
 | W0606 | a `type lamp` says other lumens or watts than its file, or the candela of a file do not make its lumens |
+| W0607 | a room is lit less evenly (its darkest place by the mean) than `rule room light even` asks |
 
 ## Warnings about a file (W00 to W03)
 | Code | When |

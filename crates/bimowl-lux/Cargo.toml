@@ -1,0 +1,20 @@
+[package]
+name = "bimowl-lux"
+description = "How bright the lamps of a bimowl model make each place of a room. No external dependencies."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+bimowl-core = { path = "../bimowl-core" }
+bimowl-geom = { path = "../bimowl-geom" }
+bimowl-light = { path = "../bimowl-light" }
+bimowl-photo = { path = "../bimowl-photo" }
+bimowl-points = { path = "../bimowl-points" }
+
+[lints]
+workspace = true

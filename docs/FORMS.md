@@ -604,6 +604,7 @@ finish living floor oak walls paint ceiling board border 600 drop 200 cove
 
 rule room light min 100 for living                      # lux on a table; W0604 tells where lamps make less
 rule room light min 200 for bath
+rule room light even 0.3 for living                     # its darkest place by the mean (W0607)
 rule light watts max 400                                # all lamps; `max 5 per m2 for bath` in each room (W0605)
 
 override L00
@@ -626,7 +627,7 @@ points bath: RING for 200 lux, WASH over basin          # as many as that takes;
 ```
 `SPOT` alone hangs one in the middle, `SPOT x2 on north height 2200` on a wall, `BAR of pendant` makes the light a piece has one of these, `no light of basin`
 takes it away. Lines add up: one for `bath` and one for a room of it give that room both. Rows keep inside a border and off the void of a stair.
-`bimowl light` tells lux and W/m2 of each room, `light --lux 300` what is missing, `light --lamps` the list to order from, `draw --level L00 --ceilings` the plan with sizes.
+`bimowl light` tells lux and W/m2 of each room, `light --lux 300` what is missing, `light --points living` how bright it is from place to place, `light --lamps` the list to order from, `draw --level L00 --ceilings` the plan with sizes.
 Light in a lower edge counts by the metre: `finish … border 600 drop 200 cove` and `type lamp cove`.
 
 ## ceilings

@@ -17,6 +17,7 @@ type lamp PANEL file "lamps/panel.ldt"
 type lamp LINE file "lamps/line.ldt" watts 34    # with its driver
 
 rule room light min 300 for office
+rule room light even 0.4 for office
 
 override L00
   slab S20 within A/1 .. C/2 as plate

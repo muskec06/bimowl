@@ -1359,8 +1359,13 @@ impl Display for StmtKind {
                     (Kind::Lamp, Some((m, per))) => (m, format!(" per {per}")),
                     _ => (*measure, String::new()),
                 };
-                write!(f, "rule {word} {measure}")?;
-                for (word, v) in [("max", max), ("min", min)] {
+                if let (Kind::Space, "even", Some(v)) = (kind, measure, min) {
+                    write!(f, "rule room light even {v}")?;
+                } else {
+                    write!(f, "rule {word} {measure}")?;
+                }
+                let bounds = [("max", max), ("min", min)];
+                for (word, v) in bounds.into_iter().filter(|_| measure != "even") {
                     if let Some(v) = v {
                         write!(f, " {word} {v}{per}")?;
                     }

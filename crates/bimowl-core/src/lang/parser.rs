@@ -1820,14 +1820,28 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
         .ident("beam, slab, column, stair, ramp, door, railing, lift, parking, piece, room, light, wet, circuit or heat")
         .map_err(|e| e.hint(form))?;
     if w == "room" {
-        let form = "rule room height min 2500 [for corridor]; also area, width, passage, headroom; temperature min 22 (degrees), air min 0.5 (volumes per hour), window min 0.09 (m2 to the open air), extract min 40 (m3 per hour), light min 100 (lux of its lamps; what they take: rule light watts max 500); rule room way max 30000 [for office]; rule room shaft max 6000 [for drain]";
+        let form = "rule room height min 2500 [for corridor]; also area, width, passage, headroom; temperature min 22 (degrees), air min 0.5 (volumes per hour), window min 0.09 (m2 to the open air), extract min 40 (m3 per hour), light min 100 (lux of its lamps; of its darkest place by the mean: light even 0.4; what they take: rule light watts max 500); rule room way max 30000 [for office]; rule room shaft max 6000 [for drain]";
         for measure in rule_measures(Kind::Space) {
-            if !(c.eat_word(measure) || (*measure == "light" && c.eat_word("lux"))) {
+            // `even` is said of the light: `rule room light even 0.5`
+            if *measure == "even"
+                || !(c.eat_word(measure) || (*measure == "light" && c.eat_word("lux")))
+            {
                 continue;
             }
-            let bound = if *measure == "way" { "max" } else { "min" };
-            c.word(bound).map_err(|e| e.hint(form))?;
-            let v = between(c, bound, 0.0, 1_000_000.0).map_err(|e| e.hint(form))?;
+            let even = *measure == "light" && c.eat_word("even");
+            let measure = if even { "even" } else { *measure };
+            let bound = if measure == "way" { "max" } else { "min" };
+            let v = match even {
+                true => {
+                    c.eat_word("min");
+                    between(c, "even", 0.0, 1.0)
+                }
+                false => {
+                    c.word(bound).map_err(|e| e.hint(form))?;
+                    between(c, bound, 0.0, 1_000_000.0)
+                }
+            };
+            let v = v.map_err(|e| e.hint(form))?;
             let (mut one, mut types) = (false, Vec::new());
             if c.eat_word("for") {
                 one = c.eat_word("one");

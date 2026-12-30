@@ -27,3 +27,5 @@ rule circuit cable max 16000
 rule circuit cable max 16
 rule circuit cable min 3
 points kitchen: double socket on north
+type lamp DOWN file "lamps/down.ies" watts 8 shape ring size 200
+rule room light even 0.4 for office

@@ -160,6 +160,151 @@ fn list(p: &Project, g: &bimowl_geom::Geometry, as_json: bool) {
     }
 }
 
+/// So many columns a map of a room has at most.
+const ACROSS: usize = 14;
+
+/// What the numbers of places rest on.
+const PLACES: &str = "note: lux at the height of a table, after some years, 500 mm and more from walls; no daylight, furniture, glare or light through doors";
+
+fn field_line(p: &Project, f: &bimowl_lux::Field) -> String {
+    let usage = match &p.elements[f.room].data {
+        ElementData::Space(s) => s.usage.as_str(),
+        _ => "",
+    };
+    format!(
+        "{} ({usage}): {:.0} least, {:.0} mean, {:.0} most, {:.2} even",
+        p.elements[f.room].name,
+        f.least(),
+        f.mean(),
+        f.most(),
+        f.even()
+    )
+}
+
+/// The numbers where they are, north above; every second or third place of a large room.
+fn map(f: &bimowl_lux::Field, corner: bimowl_core::model::Point2) -> Vec<String> {
+    let place = |v: f64| (v / f.step).round() as i64;
+    let Some((first, _)) = f.points.first() else {
+        return Vec::new();
+    };
+    let at: Vec<(i64, i64, f64)> = (f.points.iter())
+        .map(|(q, v)| (place(q.x - first.x), place(q.y - first.y), *v))
+        .collect();
+    let range = |g: fn(&(i64, i64, f64)) -> i64| {
+        let all = at.iter().map(g);
+        all.fold((i64::MAX, i64::MIN), |r, v| (r.0.min(v), r.1.max(v)))
+    };
+    let (xs, ys) = (range(|a| a.0), range(|a| a.1));
+    let wide = (xs.1 - xs.0).max(ys.1 - ys.0) as usize + 1;
+    let every = wide.div_ceil(ACROSS);
+    let from = |k: i64, first: f64, corner: f64| first + k as f64 * f.step - corner;
+    let cols: Vec<i64> = (xs.0..=xs.1).step_by(every).collect();
+    let rows: Vec<i64> = (ys.0..=ys.1).step_by(every).collect();
+    let head = cols
+        .iter()
+        .map(|k| format!("{:>6.0}", from(*k, first.x, corner.x)));
+    let mut out = vec![format!("  from west {}", head.collect::<String>())];
+    for y in rows.iter().rev() {
+        let one = |x: &i64| match at.iter().find(|a| (a.0, a.1) == (*x, *y)) {
+            Some(a) => format!("{:>6.0}", a.2),
+            None => format!("{:>6}", "."),
+        };
+        let line: String = cols.iter().map(one).collect();
+        let south = from(*y, first.y, corner.y);
+        let word = if y == &rows[rows.len() - 1] {
+            "south"
+        } else {
+            ""
+        };
+        out.push(format!("  {word:<5}{south:>5.0} {line}"));
+    }
+    out
+}
+
+/// `--points [room]`: how bright it is from place to place.
+pub fn points(path: &str, room: Option<&str>, as_json: bool) -> ExitCode {
+    let mut m = load::model(path);
+    let Some(p) = m.project.take() else {
+        return m.fail();
+    };
+    let g = m.geometry(&p);
+    let of = |i: usize, r: &str| {
+        let e = &p.elements[i];
+        let last = e.name.rsplit('.').next();
+        e.name == r
+            || last == Some(r)
+            || e.id().to_string() == r
+            || format!("{}/{}", e.level, e.name) == r
+    };
+    let all = bimowl_lux::fields(&p, &g, |i| room.is_none_or(|r| of(i, r)));
+    if as_json {
+        let one = |f: &bimowl_lux::Field| {
+            let at = |x: &(bimowl_core::model::Point2, f64)| {
+                format!("[{:.0},{:.0},{:.1}]", x.0.x, x.0.y, x.1)
+            };
+            let at: Vec<String> = f.points.iter().map(at).collect();
+            format!(
+                "{{\"room\":\"{}\",\"least\":{:.1},\"mean\":{:.1},\"most\":{:.1},\"even\":{:.3},\"step\":{:.0},\"points\":[{}]}}",
+                p.elements[f.room].id(),
+                f.least(),
+                f.mean(),
+                f.most(),
+                f.even(),
+                f.step,
+                at.join(",")
+            )
+        };
+        let all: Vec<String> = all.iter().map(one).collect();
+        println!("{{\"rooms\":[{}]}}", all.join(",\n"));
+        return ExitCode::SUCCESS;
+    }
+    if all.is_empty() {
+        let which = room.map_or("no room".into(), |r| format!("no room {r}"));
+        println!(
+            "light: {which} with a light in it\n  hint: `bimowl light {path}` lists those that have one"
+        );
+        return ExitCode::from(u8::from(room.is_some()));
+    }
+    println!("{}: lux from place to place", p.name);
+    for l in &p.levels {
+        let here = |f: &&bimowl_lux::Field| p.elements[f.room].level == l.name;
+        let mut here: Vec<&bimowl_lux::Field> = all.iter().filter(here).collect();
+        if here.is_empty() {
+            continue;
+        }
+        println!("{}", l.name);
+        // the least even come first where not all are told
+        let n = here.len();
+        if n > SHOWN {
+            here.sort_by(|a, b| a.even().total_cmp(&b.even()));
+        }
+        for f in here.iter().take(SHOWN) {
+            println!("  {}", field_line(&p, f));
+            if room.is_some() && all.len() == 1 {
+                let ring = bimowl_geom::furniture::clear(&p, &g.items, &g.items[f.room]);
+                let low = |v: fn(&bimowl_core::model::Point2) -> f64| {
+                    ring.iter().map(v).fold(f64::INFINITY, f64::min)
+                };
+                let corner = bimowl_core::model::Point2::new(low(|q| q.x), low(|q| q.y));
+                for row in map(f, corner) {
+                    println!("  {row}");
+                }
+            }
+        }
+        if n > SHOWN {
+            println!("  and {} more, all more even", n - SHOWN);
+        }
+    }
+    let (plain, lamps) = (all.iter()).fold((0, 0), |s, f| (s.0 + f.plain, s.1 + f.lamps));
+    let who = match plain {
+        0 => String::new(),
+        n if n == lamps => "; lamps without a file shine by the cosine".into(),
+        n => format!("; {n} of {lamps} lamps have no file and shine by the cosine"),
+    };
+    println!("{PLACES}{who}");
+    ExitCode::SUCCESS
+}
+
 /// `--file lamps/spot.ies`: what the file of a maker holds.
 pub fn file(path: &str) -> ExitCode {
     use bimowl_core::resolve::{FsLoader, Loader};
@@ -274,5 +419,10 @@ pub fn run(path: &str, wanted: Option<&str>, lamps: bool, as_json: bool) -> Exit
         println!("{x}");
     }
     println!("{NOTE}");
+    if !p.types.photos.is_empty() {
+        println!(
+            "note: here lamps with a file count by their lumens alone; `--points` lets them shine where it says"
+        );
+    }
     ExitCode::SUCCESS
 }

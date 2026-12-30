@@ -181,6 +181,9 @@ Commands:
                      mean, by its size, height and colours; --lux: the lumens that
                      it lacks to be so bright, --lamps: the list of lamps by type.
                      What a room needs is not said.
+  light <file|dir> --points [<room>] [--json]
+                     How bright it is from place to place: the least, the mean, the
+                     most and how even; of one room a map of numbers.
   light --file <lamp.ies|lamp.ldt>
                      What the file of a lamp holds: lumens, watts, beam and size.
   people <file|dir> [--json]
@@ -798,6 +801,11 @@ fn main() -> ExitCode {
                     ExitCode::from(2)
                 }
             },
+            Some(path) if args.iter().any(|a| a == "--points") => light::points(
+                path,
+                flag(&args, "--points").filter(|r| !r.starts_with('-')),
+                args.iter().any(|a| a == "--json"),
+            ),
             Some(path) => light::run(
                 path,
                 flag(&args, "--lux"),
@@ -1022,6 +1030,7 @@ fn lints(
     v.extend(bimowl_product::warnings(p));
     v.extend(bimowl_points::warnings(p, g));
     v.extend(bimowl_light::warnings(p, g, origins));
+    v.extend(bimowl_lux::warnings(p, g, origins));
     v.extend(bimowl_heat::warnings(p, g, origins));
     v.extend(bimowl_power::warnings(p, g, origins));
     v.extend(bimowl_air::warnings(p, &bimowl_air::rooms(p, g), origins));

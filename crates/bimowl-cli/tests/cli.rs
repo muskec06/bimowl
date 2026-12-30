@@ -2783,4 +2783,18 @@ fn a_file_of_a_lamp_is_told_in_a_few_lines() {
     }
     let (ok, said) = run(&["light", "--file", "main.bimowl"]);
     assert!(!ok && said.contains("line 2: neither IES"), "{said}");
+    // from place to place: least, mean, most of each room, a map of one
+    let (ok, said) = run(&["light", ".", "--points"]);
+    let rooms = said.lines().filter(|l| l.ends_with(" even")).count();
+    assert!(ok && rooms == 2 && !said.contains("from west"), "{said}");
+    let (ok, said) = run(&["light", ".", "--points", "hall"]);
+    let rows = said.lines().filter(|l| l.starts_with("    ")).count();
+    assert!(ok && rows == 10 && said.contains("from west"), "{said}");
+    let (ok, said) = run(&["light", ".", "--points", "attic"]);
+    assert!(!ok && said.contains("no room attic with a light"), "{said}");
+    let (ok, said) = run(&["light", ".", "--points", "--json"]);
+    assert!(
+        ok && said.starts_with("{\"rooms\":[{\"room\":\"L00/space/desks\""),
+        "{said}"
+    );
 }

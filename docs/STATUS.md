@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-33/03-lux-from-place-to-place.md
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-33/04-curves-and-colours.md
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-30-phase-32-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32
 
@@ -53,13 +53,20 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-what-the-runs-met](steps/phase-33/01-what-the-runs-met.md) | done | HASH69 |
 | [02-files-of-lamps](steps/phase-33/02-files-of-lamps.md) | done | HASH70 |
-| [03-lux-from-place-to-place](steps/phase-33/03-lux-from-place-to-place.md) | pending | |
+| [03-lux-from-place-to-place](steps/phase-33/03-lux-from-place-to-place.md) | done | HASH71 |
 | [04-curves-and-colours](steps/phase-33/04-curves-and-colours.md) | pending | |
 | [05-a-lamp-from-a-folder](steps/phase-33/05-a-lamp-from-a-folder.md) | pending | |
 | [06-tried-against-others](steps/phase-33/06-tried-against-others.md) | pending | |
 | [07-phase-end](steps/phase-33/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-33/03-lux-from-place-to-place — done (HASH71)
+- What exists: crate `bimowl-lux` (`fields(p, g, wanted) -> Vec<Field>`: `points`, `least`, `mean`, `even`; `Closed` a room of patches, `Lamp`, `Shine`); `light --points [room]` with a map of numbers; `rule room light even` (W0607)
+- Next step will use: `bimowl_lux::fields`, `Field { points, step }`, crates/bimowl-draw/src/ceilings.rs
+- Run: `bimowl light tests/fixtures/lamps --points hall`
+- Decision: D-267
+- Open: `rule room light min` and `light` still count lamps with a file by their lumens alone, so a room of narrow spots is told darker than it is under them; each room is a closed box as high as its ceiling, slopes on the mean; not held against another program yet (06)
 
 ### phase-33/02-files-of-lamps — done (HASH70)
 - What exists: crate `bimowl-photo` (`read(&[u8]) -> Photo`: `candela(around_from_length, up)`, `beam`, `down`), crate `bimowl-math`; `Loader::bytes`, crates/bimowl-core/src/resolve/lamps.rs, `Types::photos`; E0150, W0606; `light --file`; tests/fixtures/lamps with files made by scripts/lamp-files.py
@@ -73,12 +80,6 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: `Loader` in bimowl-core/src/resolve/files.rs, `lamp` in lang/parser.rs, `Types::lamps`
 - Run: `bimowl furnish evals/tasks/house-ceilings/start house.shower --pipes`
 - Open: a radiator written again where one stood already stood in `works`; the note of rooms removed says so now. Lamps, switches and cables are named as not in the cost of works, not priced
-
-### phase-32/05-phase-end — done (3cc05e0)
-- What exists: runs opus-3 and sonnet-3 of `house-ceilings`, opus-5 and sonnet-5 of `refit-pipes`; report, step files of phase 33
-- Next step will use: `shafts::best` and the notes of crates/bimowl-pipes/src/waste.rs (`enough`), crates/bimowl-core/src/resolve/casings.rs, `bare_stacks` in bimowl-lint
-- Run: `python3 scripts/eval.py house-ceilings`
-- Open: files of lamps from the owner for 33/02 on; without them only our own test files
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

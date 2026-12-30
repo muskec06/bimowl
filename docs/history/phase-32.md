@@ -37,6 +37,12 @@
 - Decision: D-265
 - Open: `map … lamp measure count` counted 0 until now (no quantity in the rows), fixed; `works` tells a changed lamp to the electrician, the cost of works still leaves lamps out; the note of `light` is not in its JSON
 
+### phase-32/05-phase-end — done (3cc05e0)
+- What exists: runs opus-3 and sonnet-3 of `house-ceilings`, opus-5 and sonnet-5 of `refit-pipes`; report, step files of phase 33
+- Next step will use: `shafts::best` and the notes of crates/bimowl-pipes/src/waste.rs (`enough`), crates/bimowl-core/src/resolve/casings.rs, `bare_stacks` in bimowl-lint
+- Run: `python3 scripts/eval.py house-ceilings`
+- Open: files of lamps from the owner for 33/02 on; without them only our own test files
+
 ## Phase 32 steps
 
 | Step | Status | Commit |

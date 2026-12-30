@@ -70,6 +70,7 @@ dependencies = [
  "bimowl-layout",
  "bimowl-light",
  "bimowl-lint",
+ "bimowl-lux",
  "bimowl-mcp",
  "bimowl-page",
  "bimowl-pdf",
@@ -229,6 +230,17 @@ dependencies = [
  "bimowl-core",
  "bimowl-geom",
  "bimowl-homes",
+]
+
+[[package]]
+name = "bimowl-lux"
+version = "0.1.0"
+dependencies = [
+ "bimowl-core",
+ "bimowl-geom",
+ "bimowl-light",
+ "bimowl-photo",
+ "bimowl-points",
 ]
 
 [[package]]

@@ -636,6 +636,7 @@ points living: SPOT x6                          # rows under the ceiling, half a
                                                 # void of a stair; they go round the other lamps and beams under the ceiling (W0575 where they cannot)
 points office: PANEL for 500 lux                # as many as make it so bright with the other lamps, a few more where that makes even rows
 rule room light min 100 for living              # lux; W0604 where the lamps of a room make less
+rule room light even 0.4 for office             # the darkest place by the mean; W0607 where it is less
 rule light watts max 500                        # all lamps together, `for office` those of a use; W0605 where they take more
 rule light watts max 5 per m2 for office        # in each room; a use with a line of its own keeps to that
 ```
@@ -645,6 +646,9 @@ A lamp is a `spot` in the ceiling (90 mm) unless its type says `shape ring size 
 (`Bimowl_Lamp`: flux, power, shape and size of each light) and brings them back.
 `file` takes IES LM-63 and EULUMDAT (.ldt) files, which makers offer for each lamp; what the line says itself counts more, and W0606 tells where it is more than a tenth off or the candela of
 a file do not make its lumens. E0150 names a file that is not there, or its line that cannot be read. `bimowl light --file lamps/down.ies` tells what one holds: lumens, watts, beam, size.
+`bimowl light <model> --points [<room>]` tells how bright it is from place to place: least, mean, most and how even in each room, and a map of numbers of one. Each lamp shines as its file says, one without by the cosine;
+lines and panels are cut into small pieces, walls and columns stand in the way, and floor, walls and ceiling throw light back in patches, by their colours. The points lie at the height of a table, 500 mm and more from walls.
+No furniture, daylight, glare or light through open doors; a lit border shines evenly up to the ceiling.
 In 3D (GLB, viewer, pictures) each has a body and a face that shines; a picture at `mood dusk` lights a room with typed lamps by just those, each by its lumens, a room without by usual ones of the picture.
 
 `bimowl circuits` says which of them hang on which circuit. `furnish hall: fuseboard on east` puts the board of a home (`shape fuseboard`, 400x110, its top at 2000) where its circuits begin; without one they are told all the same. Lights and sockets
