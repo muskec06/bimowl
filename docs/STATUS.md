@@ -56,7 +56,7 @@ Numbers of the regulation on noise: [steps/phase-35/numbers.md](steps/phase-35/n
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-decibels-of-a-type](steps/phase-35/01-decibels-of-a-type.md) | done | 10049d5 |
-| [02a-from-room-to-room](steps/phase-35/02a-from-room-to-room.md) | done | HASH93 |
+| [02a-from-room-to-room](steps/phase-35/02a-from-room-to-room.md) | done | a4cf196 |
 | [02b-ways-round](steps/phase-35/02b-ways-round.md) | pending | |
 | [03-steps-and-floors](steps/phase-35/03-steps-and-floors.md) | pending | |
 | [04-noisy-beside-quiet](steps/phase-35/04-noisy-beside-quiet.md) | pending | |
@@ -65,7 +65,7 @@ Numbers of the regulation on noise: [steps/phase-35/numbers.md](steps/phase-35/n
 
 ## Handoff notes (last 3)
 
-### phase-35/02a-from-room-to-room — done (HASH93)
+### phase-35/02a-from-room-to-room — done (a4cf196)
 - What exists: `bimowl sound <model> [--all] [--json]`; `bimowl_sound::{pairs(p, g, t) -> Vec<Pair>, through, level}`, `Pair::{dnt, weakest, open}`; `bimowl_fire::open_between`; `Exact::{logarithm, exponential, decades}` in bimowl-math; docs/SOUND.md
 - Next step will use: `Pair::parts`, `Types::{density, layers}` for mass, `bimowl_sides::pieces`; examples 2.4.1 and 2.4.2 of RR-331 are named in 02b with their numbers
 - Run: `cargo run -q -p bimowl-cli -- sound tests/fixtures/sound`
