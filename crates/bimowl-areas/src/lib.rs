@@ -50,6 +50,8 @@ pub struct Part {
     pub home: Option<usize>,
     /// A room of no home, by its place in `Project::elements`.
     pub room: Option<usize>,
+    /// Its rooms or its shaft inside their walls.
+    pub outlines: Vec<Vec<Point2>>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -77,6 +79,31 @@ impl Level {
         let left = self.roofed - self.parts.iter().map(|x| x.gross).sum::<f64>();
         if left.abs() < 0.05 { 0.0 } else { left }
     }
+}
+
+/// m² of each use, the largest first, with how many parts it has. Homes count once however many levels they have.
+pub fn uses(all: &[Level]) -> Vec<(&str, f64, usize)> {
+    let mut out: Vec<(&str, f64, usize)> = Vec::new();
+    let mut homes = Vec::new();
+    for x in all.iter().flat_map(|l| &l.parts) {
+        let new = match x.home.filter(|_| x.what == What::Home) {
+            Some(h) if homes.contains(&h) => 0,
+            Some(h) => {
+                homes.push(h);
+                1
+            }
+            None => 1,
+        };
+        match out.iter_mut().find(|u| u.0 == x.usage) {
+            Some(u) => {
+                u.1 += x.gross;
+                u.2 += new;
+            }
+            None => out.push((&x.usage, x.gross, new)),
+        }
+    }
+    out.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(b.0)));
+    out
 }
 
 fn outline(g: &Geometry, i: usize) -> Option<Vec<Point2>> {
@@ -131,6 +158,7 @@ pub fn areas(p: &Project, g: &Geometry, homes: &[Home]) -> Vec<Level> {
                             gross: 0.0,
                             home,
                             room: home.is_none().then_some(i),
+                            outlines: Vec::new(),
                         },
                         v,
                     ));
@@ -185,6 +213,7 @@ pub fn areas(p: &Project, g: &Geometry, homes: &[Home]) -> Vec<Level> {
                 gross: 0.0,
                 home: None,
                 room: None,
+                outlines: Vec::new(),
             });
             shafts.push(v);
         }
@@ -206,12 +235,16 @@ pub fn areas(p: &Project, g: &Geometry, homes: &[Home]) -> Vec<Level> {
                 gross: 0.0,
                 home: inner,
                 room: None,
+                outlines: Vec::new(),
             });
         }
         // a part under the open sky, such as a shaft that ends in a roof
         if l.roofed == 0.0 {
             parts.clear();
         } else {
+            for (k, v) in &owned {
+                parts[*k].outlines.push(v.clone());
+            }
             let sizes = shared.on(p, g, &l.level, owned);
             for (x, a) in parts.iter_mut().zip(sizes) {
                 x.gross = a;

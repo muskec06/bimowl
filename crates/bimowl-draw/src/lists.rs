@@ -10,15 +10,15 @@ use bimowl_geom::layers::Slabs;
 use bimowl_qto::{Face, Measure, Row, Takeoff, takeoff};
 
 /// What the paper holds beside border and title, in mm.
-const PAPER: (Mm, Mm) = (386.0, 238.0);
+pub(crate) const PAPER: (Mm, Mm) = (386.0, 238.0);
 /// Text and rows of tables on paper.
-const TALL: Mm = 2.5;
-const ROW: Mm = 5.0;
+pub(crate) const TALL: Mm = 2.5;
+pub(crate) const ROW: Mm = 5.0;
 /// Room beside and under a picture for its dimensions.
 const BESIDE: Mm = 16.0;
 const UNDER: Mm = 11.0;
 /// Between two rows of pictures, and between two tables.
-const GAP: Mm = 8.0;
+pub(crate) const GAP: Mm = 8.0;
 
 /// One list: its sheets, and its rows as CSV.
 pub struct List {
@@ -222,18 +222,18 @@ fn wrap(t: &str, letters: usize) -> Vec<String> {
 }
 
 /// How wide a text stands on paper.
-fn long(t: &str) -> Mm {
+pub(crate) fn long(t: &str) -> Mm {
     0.6 * TALL * t.chars().count() as f64
 }
 
 /// Paper with its own millimetres: `n` of the model for each.
-struct Sheet {
+pub(crate) struct Sheet {
     n: f64,
-    d: Drawing,
+    pub d: Drawing,
 }
 
 impl Sheet {
-    fn new(p: &Project, what: &str, n: f64) -> Sheet {
+    pub(crate) fn new(p: &Project, what: &str, n: f64) -> Sheet {
         Sheet {
             n,
             d: Drawing {
@@ -259,17 +259,17 @@ impl Sheet {
         self.d.push(layer, None, Shape::Polygon(ring));
     }
 
-    fn text(&mut self, at: (Mm, Mm), t: &str) {
+    pub(crate) fn text(&mut self, at: (Mm, Mm), t: &str) {
         if !t.is_empty() {
             let at = self.at(at.0, at.1);
-            // 100 for each millimetre on paper
-            let s = Shape::Text(at, 100.0 * TALL, t.to_string());
+            // 100 for each millimetre on paper, more where small scales make texts small
+            let s = Shape::Text(at, 100.0 * TALL * (self.n / 200.0).max(1.0), t.to_string());
             self.d.push("A-ANNO", None, s);
         }
     }
 
     /// A table with ruled lines whose upper left corner is `(x, y)`; a row is as high as its longest cell.
-    fn table(&mut self, (x, y): (Mm, Mm), widths: &[Mm], rows: &[Vec<Vec<String>>]) {
+    pub(crate) fn table(&mut self, (x, y): (Mm, Mm), widths: &[Mm], rows: &[Vec<Vec<String>>]) {
         let wide: Mm = widths.iter().sum();
         let mut top = y;
         self.line("A-ANNO", (x, y), (x + wide, y));
@@ -295,7 +295,7 @@ impl Sheet {
     }
 }
 
-fn height(row: &[Vec<String>]) -> Mm {
+pub(crate) fn height(row: &[Vec<String>]) -> Mm {
     ROW * row.iter().map(Vec::len).max().unwrap_or(1).max(1) as f64
 }
 

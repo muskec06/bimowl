@@ -1047,7 +1047,8 @@ Meaning of the clauses:
   preview, plans and elevations, and in the IFC with `build --detail high`; `glass_area` in the
   takeoff is the glass without the frames. E0128: the frame leaves no room for the panes.
 - `opens` on a window type says how each of its panes opens; without it nothing is said. Only the lists show it, not
-  the IFC nor the plans. `draw --lists` draws each type of door and window once, seen from outside, over a table with sizes, sill
+  the IFC nor the plans. `draw --areas` draws each storey once with its parts numbered, over tables of what is built, what counts for the floor ratio and what
+  one can own; a set has it where the model has a `rule ratio`, `unit` or `shares` line. `draw --lists` draws each type of door and window once, seen from outside, over a table with sizes, sill
   (all that occur, the most common one drawn), leaves, panes, opening, material and number on each level; and a table of the rooms with area, clear
   height and finishes, where the same room on several levels is one row. The numbers are those of `qto`. Dashed lines run from the hinges to the handle;
   which side the hinges of a single door are on is not said. `--csv`: the rows, one for each type and one for each room. `--all` has the lists too.

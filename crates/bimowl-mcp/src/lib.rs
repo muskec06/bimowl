@@ -500,6 +500,11 @@ const TOOLS: &[Tool] = &[
                 "--lists",
                 "Doors and windows by type with a picture and their number, and the rooms",
             ),
+            switch(
+                "areas",
+                "--areas",
+                "Each storey with its parts numbered, tables of what is built, of the floor ratio and of what one can own",
+            ),
             opt(
                 "room",
                 "--room",

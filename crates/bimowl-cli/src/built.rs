@@ -6,36 +6,11 @@ use crate::homes::sized;
 use crate::load;
 use bimowl_areas::ratio::{Counted, counted};
 use bimowl_areas::units::{Unit, Units, units};
-use bimowl_areas::{Level, What, areas};
+use bimowl_areas::{Level, What, areas, uses};
 use bimowl_core::json::Json;
 use bimowl_core::model::Most;
 use bimowl_core::model::Project;
 use std::process::ExitCode;
-
-/// m² of each use, the largest first, with how many parts it has. Homes count once however many levels they have.
-fn uses(all: &[Level]) -> Vec<(&str, f64, usize)> {
-    let mut out: Vec<(&str, f64, usize)> = Vec::new();
-    let mut homes = Vec::new();
-    for x in all.iter().flat_map(|l| &l.parts) {
-        let new = match x.home.filter(|_| x.what == What::Home) {
-            Some(h) if homes.contains(&h) => 0,
-            Some(h) => {
-                homes.push(h);
-                1
-            }
-            None => 1,
-        };
-        match out.iter_mut().find(|u| u.0 == x.usage) {
-            Some(u) => {
-                u.1 += x.gross;
-                u.2 += new;
-            }
-            None => out.push((&x.usage, x.gross, new)),
-        }
-    }
-    out.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(b.0)));
-    out
-}
 
 /// m² of a level by kind of part, then what nobody names and what is open.
 fn row(l: &Level) -> Vec<String> {

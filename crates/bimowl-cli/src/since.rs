@@ -80,7 +80,11 @@ impl Since {
         Some(Since {
             rooms: Vec::new(),
             risers: Vec::new(),
-            lists: bimowl_draw::lists::lists(&p, &g),
+            lists: {
+                let mut all = bimowl_draw::lists::lists(&p, &g);
+                all.extend(bimowl_draw::areas::list(&p, &g));
+                all
+            },
             limits: crate::allowed(old),
             worked: Worked::of(&p, &g),
             p,

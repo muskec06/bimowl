@@ -1909,6 +1909,15 @@ fn lists_are_sheets_and_rows() {
     let pdf = format!("{to}/all.pdf");
     assert!(run(&["--lists", "-o", &pdf]).contains("all.pdf: 3 pages"));
     assert!(run(&["--site", "--csv"]).contains("--csv is for --lists"));
+    // the sheet of areas is in a set only where the model asks for it
+    let pdf = format!("{to}/areas.pdf");
+    assert!(run(&["--areas", "-o", &pdf]).contains("areas.pdf: 1 page"));
+    assert!(run(&["--areas", "--csv"]).contains("bimowl areas "));
+    assert!(!run(&["--all", "-o", to]).contains("areas"));
+    let flats = golden("../../examples/residential-6");
+    let out = bimowl(&["draw", &flats, "--all", "-o", to]);
+    let out = String::from_utf8_lossy(&out.stdout).to_string();
+    assert!(out.contains("areas-2.svg"), "{out}");
     let _ = std::fs::remove_dir_all(&dir);
 }
 

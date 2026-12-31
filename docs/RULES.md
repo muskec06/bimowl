@@ -134,6 +134,8 @@ half of one between two of them. A core in a car park, a shaft in a room is take
 - How homes are told apart: docs/LANGUAGE.md, Homes. A gallery over a hall is in no home's area.
 - What of it counts for the floor ratio is another question, answered next.
 
+`draw --areas` puts all of it on sheets, SVG, PDF, DXF and DWG alike.
+
 ### Units
 `areas --units` gives what PAİY 57(3) asks of each part one can own (bağımsız bölüm): net and gross as below, what goes with it (eklenti: rooms named after `with`), its part of
 what is common (genel brüt: stairs, halls, shafts, plant, what no room names, shared out by gross area with balconies and stores), and all of it. The parts add up to

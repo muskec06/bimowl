@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-38/04 (docs/steps/phase-38/04-the-sheet-of-areas.md)
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-38/05 (docs/steps/phase-38/05-walls-and-roofs-1-20.md)
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-31-phase-37-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37
 
@@ -59,13 +59,20 @@ Rules: CLAUDE.md → "Session routine".
 | 01 What is built | 01-what-is-built.md | done |
 | 02 What counts | 02-what-counts.md | done |
 | 03 Shares of homes | 03-shares-of-homes.md | done |
-| 04 The sheet of areas | 04-the-sheet-of-areas.md | pending |
+| 04 The sheet of areas | 04-the-sheet-of-areas.md | done |
 | 05 Walls and roofs at 1:20 | 05-walls-and-roofs-1-20.md | pending |
 | 06 Where parts meet | 06-where-parts-meet.md | pending |
 | 07 Earth, cars and trees | 07-earth-cars-trees.md | pending |
 | 08 Phase end | 08-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-38/04-the-sheet-of-areas — done (HASH119)
+- What exists: `bimowl_draw::areas` (`list(p, g)` -> `List`, `asked(p)`, `Flow` lays blocks in columns, `place` finds room for a text), `Part::outlines`, `bimowl_areas::uses`, `draw --areas`, in `--all` by `asked`
+- Next step will use: `lists::Sheet` (paper mm, tables), `section::section_on`, `Layer`s of types, `bimowl_heat` U-values
+- Run: `bimowl draw examples/residential-6 --areas --png`
+- Decision: none lasting; the storeys share the scale of the largest one, up to 1:50
+- Open: walls of alike storeys are drawn from the first; no `--tell` for this sheet
 
 ### phase-38/03-shares-of-homes — done (HASH118)
 - What exists: `unit … with …`, `shares N by gross|net|equal` (`Project::units`, `shares`), `bimowl_areas::units` (`units(p, g, levels, homes)` -> `Units{list, common}`, `shared_out`), `areas --units [--csv]`
@@ -80,13 +87,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl areas examples/residential-6`
 - Decision: D-303 (one number everywhere; the share for all is of what counts)
 - Open: core hall and the strip north of it in residential-6 have no name; the limit of a plan is not used for the 30 percent
-
-### phase-38/01-what-is-built — done (49095b2)
-- What exists: crate `bimowl-areas` (`areas(p, g, homes)` -> `Level{roofed, open, parts}`, `Part{what, name, usage, gross, home}`, `nameless`), `bimowl areas [--json] [--csv]`, `plot::levels`, `bimowl_homes::Shared::on` (outlines and owners -> gross m2, nested ones taken off)
-- Next step will use: `Level`/`Part`, `plot::built` (the ratio), `Subject::FloorRatio` in bimowl-brief, `site` sheet in bimowl-draw/outside.rs
-- Run: `bimowl areas examples/podium-tower`
-- Decision: D-302 (parts add up to the level; the hole of a stair, ramp or shaft is no court)
-- Open: galleries and corridors of bend, courtyard and tower-30 have no `space`
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

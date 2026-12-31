@@ -68,7 +68,7 @@ Commands:
                      (check, test, clash, qto, cost, show, where, draw,
                      preview, stats) also take the .ifc in place of a model.
   draw <file|dir> (--level L01 [--services | --power | --ceilings | --lux | --fire | --sound | --ways | --foundations | --works [--services]] | --section S1 [--works] | --elevation north [--works] | --site [-o file]
-                  | --room kitchen | --risers | --boards | --lists [--csv] [-o dir] | --all [--cover picture.jpg] [-o dir]) [--tell] [--since <old>] [--paper A1] [--pdf | --png [--width 1568] | --dxf | --lisp | --dwg [--converter program]]
+                  | --room kitchen | --risers | --boards | --areas | --lists [--csv] [-o dir] | --all [--cover picture.jpg] [-o dir]) [--tell] [--since <old>] [--paper A1] [--pdf | --png [--width 1568] | --dxf | --lisp | --dwg [--converter program]]
                      Floor plans cut 1.2 m above the level, a declared section or
                      an elevation (the facade seen from north/south/east/west),
                      dimensioned, on an A3 sheet at the smallest standard scale
@@ -78,7 +78,8 @@ Commands:
                      command BIMOWL draws it into the open AutoCAD drawing and
                      replaces it on the next run. --site: the
                      ground floor in its plot, with `site` lines. --risers: heating, water
-                     and waste from source to last tap, extract air by shaft, storey by storey, with sizes. --lists:
+                     and waste from source to last tap, extract air by shaft, storey by storey, with sizes. --areas: each
+                     storey with its parts numbered, and the tables of `areas`. --lists:
                      each type of door and window once, from outside with its
                      sizes, opening and number per level, and the rooms with
                      area, height and finishes (--csv: the rows). --room:
@@ -494,6 +495,9 @@ fn main() -> ExitCode {
                 }
                 (None, None, None, false) if args.iter().any(|a| a == "--lists") => {
                     Some(View::Lists)
+                }
+                (None, None, None, false) if args.iter().any(|a| a == "--areas") => {
+                    Some(View::Areas)
                 }
                 _ => None,
             };
@@ -1485,7 +1489,8 @@ fn no_works(command: &str) -> ExitCode {
 }
 
 /// Flags that stand alone; every other one is followed by its value.
-const SWITCHES: [&str; 44] = [
+const SWITCHES: [&str; 45] = [
+    "--areas",
     "--units",
     "--ways",
     "--people",
@@ -4953,6 +4958,7 @@ enum View {
     Risers,
     /// Doors, windows and rooms.
     Lists,
+    Areas,
     /// A room by its walls.
     Room(String),
     /// Every level plan, the site plan, every declared section, the four elevations, the lists and the rooms
@@ -5379,8 +5385,8 @@ fn draw(
         Some(s) => s.words(&p),
         None => set::words(&p),
     };
-    let all = matches!(view, View::All | View::Lists | View::Risers);
-    let lists = match view {
+    let all = matches!(view, View::All | View::Lists | View::Risers | View::Areas);
+    let mut lists = match view {
         View::Lists | View::All => bimowl_draw::lists::lists(&p, &g),
         _ => Vec::new(),
     };
@@ -5388,7 +5394,20 @@ fn draw(
         println!("bimowl draw: the model has no doors, windows or rooms to list");
         return ExitCode::from(1);
     }
+    if matches!(view, View::Areas) || matches!(view, View::All) && bimowl_draw::areas::asked(&p) {
+        lists.extend(bimowl_draw::areas::list(&p, &g));
+    }
+    if matches!(view, View::Areas) && lists.is_empty() {
+        println!("bimowl draw: nothing is built");
+        return ExitCode::from(1);
+    }
     if format == Format::Csv {
+        if matches!(view, View::Areas) {
+            println!(
+                "bimowl draw: --csv is for --lists\n  hint: bimowl areas {path} --csv areas.csv"
+            );
+            return ExitCode::from(2);
+        }
         if !matches!(view, View::Lists) {
             println!("bimowl draw: --csv is for --lists\n  hint: bimowl draw {path} --lists --csv");
             return ExitCode::from(2);
@@ -5528,7 +5547,7 @@ fn draw(
         View::Section(s) => vec![(s, 1)],
         View::Elevation(e) => vec![(e, 2)],
         View::Site => vec![("site".into(), 5)],
-        View::Lists => sheets.iter().map(|s| (s.0.clone(), 6)).collect(),
+        View::Lists | View::Areas => sheets.iter().map(|s| (s.0.clone(), 6)).collect(),
         View::Risers => risers.iter().map(|s| (s.0.clone(), 11)).collect(),
         View::Room(_) => rooms.iter().map(|s| (s.0.clone(), 8)).collect(),
         View::All => (p.site.ground.iter().map(|_| ("site".into(), 5)))

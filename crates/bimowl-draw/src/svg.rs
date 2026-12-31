@@ -320,7 +320,13 @@ pub fn stamped(d: &Drawing, subtitle: &str, stamp: &Stamp) -> String {
         "A-GLAZ",
         "A-OPNG",
         "A-WALL-PRJ",
+        "A-AREA",
     ];
+    // parts of a storey on the sheet of areas
+    let part = |x: &crate::Prim| x.layer == "A-AREA" && matches!(x.shape, Shape::Polygon(..));
+    if d.prims.iter().any(part) {
+        site += "\n.A-AREA polygon{stroke:#1457b8;stroke-width:.3}";
+    }
     let list = match d.prims.iter().all(|x| on_list.contains(&x.layer)) {
         true => LIST,
         false => "",

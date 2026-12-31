@@ -30,6 +30,7 @@
 {0} doors | {0} kapı listesi | {0} Türliste
 {0} windows | {0} pencere listesi | {0} Fensterliste
 {0} rooms | {0} mahal listesi | {0} Raumliste
+{0} areas | {0} alan hesabı | {0} Flächenberechnung
 {0} walls of {1} | {0} {1} duvar görünüşleri | {0} Wandansichten {1}
 {0} drawings | {0} paftaları | {0} Zeichnungen
 # points for fitters
@@ -182,6 +183,38 @@ ceiling | tavan | Decke
 skirting | süpürgelik | Sockelleiste
 {0} m2, {1} m high | {0} m2, yükseklik {1} m | {0} m2, {1} m hoch
 the same | aynısı | ebenso
+# the sheet of areas
+Built, by level | Katlara göre inşaat alanı | Gebaute Fläche nach Geschossen
+Built, by use | Kullanıma göre inşaat alanı | Gebaute Fläche nach Nutzung
+Floor ratio | Emsal hesabı | Geschossflächenzahl
+What one can own | Bağımsız bölümler | Einheiten
+Shares {0} by {1}: a proposal by area. | Arsa payı {0}, {1}: alana göre öneri. | Anteile {0} {1}: Vorschlag nach Fläche.
+m2 to the outside of outer walls and to the middle of walls between two. | Alanlar m²: dış duvarın dışına, ortak duvarın ortasına kadar. | m² bis Außenkante der Außenwände und Mitte der Wände dazwischen.
+gross | brüt | brutto
+net | net | netto
+equal | eşit | gleich
+homes | daireler | Wohnungen
+home | daire | Wohnung
+shaft | şaft | Schacht
+ramp | rampa | Rampe
+balconies | balkonlar | Balkone
+under a roof | kapalı | überdacht
+m2 | m² | m²
+no name | adsız | ohne Namen
+name | ad | Name
+what | konu | Was
+rule | dayanak | Regel
+all that is built | toplam inşaat alanı | alles Gebaute
+{0} below ground | {0} (toprak altı) | {0} unter der Erde
+{0}, at most {1} m2 | {0}, en çok {1} m² | {0}, höchstens {1} m²
+{0}, at most {1}% of a home | {0}, dairenin en çok %{1} kadarı | {0}, höchstens {1} % einer Wohnung
+more than {0} in all | toplamda {0} sınırını aşan | mehr als {0} insgesamt
+counts | emsale giren | zählt
+floor ratio | emsal | GFZ
+unit | bölüm | Einheit
+goes with it | eklenti | gehört dazu
+part of the common | ortak alan payı | Anteil am Gemeinsamen
+share of {0} | arsa payı /{0} | Anteil an {0}
 and {0} more | ve {0} oda daha | und {0} weitere
 {0} all | toplam {0} | gesamt {0}
 {0} within others | {0} adedi başka mahalde | {0} in anderen
