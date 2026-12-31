@@ -55,7 +55,7 @@ Numbers of the regulation on noise: [steps/phase-35/numbers.md](steps/phase-35/n
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-decibels-of-a-type](steps/phase-35/01-decibels-of-a-type.md) | done | HASH92 |
+| [01-decibels-of-a-type](steps/phase-35/01-decibels-of-a-type.md) | done | 10049d5 |
 | [02-from-room-to-room](steps/phase-35/02-from-room-to-room.md) | pending | |
 | [03-steps-and-floors](steps/phase-35/03-steps-and-floors.md) | pending | |
 | [04-noisy-beside-quiet](steps/phase-35/04-noisy-beside-quiet.md) | pending | |
@@ -64,7 +64,7 @@ Numbers of the regulation on noise: [steps/phase-35/numbers.md](steps/phase-35/n
 
 ## Handoff notes (last 3)
 
-### phase-35/01-decibels-of-a-type — done (HASH92)
+### phase-35/01-decibels-of-a-type — done (10049d5)
 - What exists: `sound Rw 52 C -2 Ctr -6 [Lnw 78] by "…"` of walls, slabs, doors, windows (`Types::sound`, `Sound::{value, read, meets}`); `rule wall sound min Rw 52 with C [for] [between] [from]` (`Project::sounds`), W0613 in crate `bimowl-sound`; `AcousticRating` both ways
 - `bimowl_sides::rules::{lies, faults, Fault}` and `PartRule<T: Ask>` serve fire and sound alike; `Fault::sides` are the rooms of the first
 - Next step will use: `bimowl_sides::pieces` (`Piece { element, host, sides, area }`), `Types::sound`, volumes of rooms from `qto`
