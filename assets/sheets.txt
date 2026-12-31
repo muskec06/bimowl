@@ -195,6 +195,12 @@ window | pencere | Fenster
 door | kapı | Tür
 railing | korkuluk | Geländer
 usual | tahmini | üblich
+{0} window {1} | {0} {1} pencere detayı | {0} Fensteranschluss {1}
+sill and head | denizlik ve lento | Brüstung und Sturz
+jamb | söve | Leibung
+frame | kasa | Rahmen
+glass | cam | Glas
+Outside is on the left. Depth of frame and thickness of glass are usual ones, not those of a maker. | Dış taraf soldadır. Kasa derinliği ve cam kalınlığı alışılmış değerlerdir, üretici değeri değildir. | Außen ist links. Tiefe des Rahmens und Dicke des Glases sind übliche Werte, nicht die eines Herstellers.
 # the sheet of areas
 Built, by level | Katlara göre inşaat alanı | Gebaute Fläche nach Geschossen
 Built, by use | Kullanıma göre inşaat alanı | Gebaute Fläche nach Nutzung

@@ -1917,7 +1917,10 @@ fn lists_are_sheets_and_rows() {
     // walls at 1:20
     let said = run(&["--detail", "EW", "-o", &format!("{to}/w.svg")]);
     assert!(said.contains("w.svg: ") && said.contains("1:20"), "{said}");
-    assert!(run(&["--detail", "X"]).contains("outer walls: EW, or all"));
+    assert!(run(&["--detail", "X"]).contains("outer walls: EW; windows: W18, W8, W12, or all"));
+    // and where a window meets it
+    let said = run(&["--detail", "W18", "-o", &format!("{to}/j.svg")]);
+    assert!(said.contains("1:10"), "{said}");
     let flats = golden("../../examples/residential-6");
     let out = bimowl(&["draw", &flats, "--all", "-o", to]);
     let out = String::from_utf8_lossy(&out.stdout).to_string();

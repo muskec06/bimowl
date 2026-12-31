@@ -68,7 +68,7 @@ Commands:
                      (check, test, clash, qto, cost, show, where, draw,
                      preview, stats) also take the .ifc in place of a model.
   draw <file|dir> (--level L01 [--services | --power | --ceilings | --lux | --fire | --sound | --ways | --foundations | --works [--services]] | --section S1 [--works] | --elevation north [--works] | --site [-o file]
-                  | --room kitchen | --risers | --boards | --areas | --detail <wall type> | --lists [--csv] [-o dir] | --all [--cover picture.jpg] [-o dir]) [--tell] [--since <old>] [--paper A1] [--pdf | --png [--width 1568] | --dxf | --lisp | --dwg [--converter program]]
+                  | --room kitchen | --risers | --boards | --areas | --detail <wall or window type> | --lists [--csv] [-o dir] | --all [--cover picture.jpg] [-o dir]) [--tell] [--since <old>] [--paper A1] [--pdf | --png [--width 1568] | --dxf | --lisp | --dwg [--converter program]]
                      Floor plans cut 1.2 m above the level, a declared section or
                      an elevation (the facade seen from north/south/east/west),
                      dimensioned, on an A3 sheet at the smallest standard scale
@@ -80,7 +80,7 @@ Commands:
                      ground floor in its plot, with `site` lines. --risers: heating, water
                      and waste from source to last tap, extract air by shaft, storey by storey, with sizes. --areas: each
                      storey with its parts numbered, and the tables of `areas`. --detail: an outer wall from footing to roof at
-                     1:20 with the layers of all it cuts (all: each type). --lists:
+                     1:20 with the layers of all it cuts, or sill, head and jamb of a type of window at 1:10 (all: each type). --lists:
                      each type of door and window once, from outside with its
                      sizes, opening and number per level, and the rooms with
                      area, height and finishes (--csv: the rows). --room:
@@ -5408,11 +5408,16 @@ fn draw(
         lists = bimowl_draw::detail::lists(&p, &g, only);
         if lists.is_empty() {
             let known = bimowl_draw::detail::types(&p, &bimowl_heat::envelope(&p, &g));
+            let panes = bimowl_draw::detail::windows(&p, &g);
+            let panes = match panes.is_empty() {
+                true => String::new(),
+                false => format!("; windows: {}", panes.join(", ")),
+            };
             println!(
-                "bimowl draw: no outer wall of type \"{w}\"\n  hint: {}",
+                "bimowl draw: no outer wall and no window in one of type \"{w}\"\n  hint: {}",
                 match known.is_empty() {
                     true => "a wall is outer where a room is on one side only".to_string(),
-                    false => format!("outer walls: {}, or all", known.join(", ")),
+                    false => format!("outer walls: {}{panes}, or all", known.join(", ")),
                 }
             );
             return ExitCode::from(1);

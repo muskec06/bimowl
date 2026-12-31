@@ -508,7 +508,7 @@ const TOOLS: &[Tool] = &[
             opt(
                 "detail",
                 "--detail",
-                "A type of outer wall (or all): a strip from footing to roof at 1:20 with the layers of all it cuts",
+                "A type of outer wall: a strip from footing to roof at 1:20 with its layers; of window: sill, head and jamb at 1:10; or all",
                 false,
             ),
             opt(

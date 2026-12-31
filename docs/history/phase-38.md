@@ -15,3 +15,10 @@ Older handoff notes.
 - Run: `bimowl areas examples/residential-6`
 - Decision: D-303 (one number everywhere; the share for all is of what counts)
 - Open: core hall and the strip north of it in residential-6 have no name; the limit of a plan is not used for the 30 percent
+
+### phase-38/03-shares-of-homes — done (b573d8b)
+- What exists: `unit … with …`, `shares N by gross|net|equal` (`Project::units`, `shares`), `bimowl_areas::units` (`units(p, g, levels, homes)` -> `Units{list, common}`, `shared_out`), `areas --units [--csv]`
+- Next step will use: `areas`, `ratio::counted`, `units` for the sheet; `lists.rs` (tables), `set.rs` (--all), assets/sheets.txt (words)
+- Run: `bimowl areas examples/residential-6 --units`
+- Decision: D-304 (common area by gross with balconies and stores; shares are a proposal)
+- Open: a store inside a home counts with it; shares by the prices of a book are not there

@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-38/06 (docs/steps/phase-38/06-where-parts-meet.md)
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-38/07 (docs/steps/phase-38/07-earth-cars-trees.md)
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-31-phase-37-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37
 
@@ -61,11 +61,18 @@ Rules: CLAUDE.md → "Session routine".
 | 03 Shares of homes | 03-shares-of-homes.md | done |
 | 04 The sheet of areas | 04-the-sheet-of-areas.md | done |
 | 05 Walls and roofs at 1:20 | 05-walls-and-roofs-1-20.md | done |
-| 06 Where parts meet | 06-where-parts-meet.md | pending |
+| 06 Where parts meet | 06-where-parts-meet.md | done |
 | 07 Earth, cars and trees | 07-earth-cars-trees.md | pending |
 | 08 Phase end | 08-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-38/06-where-parts-meet — done (HASH121)
+- What exists: `detail/joint.rs` (`sheet` = strip through the first pane with the frame parts of `Item`, up to the floor above; `jamb` = the plan, turned and cut to a box), `detail::windows`, `draw --detail <window type>`; `all` draws both kinds
+- Next step will use: nothing of it; 38/07 is earth, cars and trees: `section.rs`, `outside.rs`
+- Run: `bimowl draw examples/villa --detail W18 --png`
+- Decision: none (D-305 holds: a note says what is usual and what is missing)
+- Open: skylights and windows in leaning walls have no sheet; no sizes on the joints
 
 ### phase-38/05-walls-and-roofs-1-20 — done (7f9caf2)
 - What exists: `bimowl_draw::detail` (`lists(p, g, only)`, `types`, `Pieces` = heights kept and moved down, `named` = words beside), `section::strip` (what a plane cuts, without levels and axes), `draw --detail <type|all>`
@@ -80,13 +87,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl draw examples/residential-6 --areas --png`
 - Decision: none lasting; the storeys share the scale of the largest one, up to 1:50
 - Open: walls of alike storeys are drawn from the first; no `--tell` for this sheet
-
-### phase-38/03-shares-of-homes — done (b573d8b)
-- What exists: `unit … with …`, `shares N by gross|net|equal` (`Project::units`, `shares`), `bimowl_areas::units` (`units(p, g, levels, homes)` -> `Units{list, common}`, `shared_out`), `areas --units [--csv]`
-- Next step will use: `areas`, `ratio::counted`, `units` for the sheet; `lists.rs` (tables), `set.rs` (--all), assets/sheets.txt (words)
-- Run: `bimowl areas examples/residential-6 --units`
-- Decision: D-304 (common area by gross with balconies and stores; shares are a proposal)
-- Open: a store inside a home counts with it; shares by the prices of a book are not there
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

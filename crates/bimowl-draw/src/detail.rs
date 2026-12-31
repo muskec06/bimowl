@@ -4,6 +4,8 @@
 //! between two joints is broken short, storeys that are alike are drawn once, and what is cut is named with
 //! its layers. The strip is a section (`section.rs`); nothing is drawn that the model does not know.
 
+mod joint;
+
 use crate::lists::{GAP, List, ROW, TALL, wide};
 use crate::{Drawing, Paper, Prim, Shape, say};
 use bimowl_core::model::{ElementData, Kind, Layer, Mm, OpeningHost, Point2, Project, Track};
@@ -49,20 +51,34 @@ pub fn types(p: &Project, e: &Envelope) -> Vec<String> {
     known.map(|l| l.type_name.clone()).collect()
 }
 
-/// A sheet for each type of outer wall, or for the one of that name.
+/// The types of windows in outer walls.
+pub fn windows(p: &Project, g: &Geometry) -> Vec<String> {
+    joint::types(p, g)
+}
+
+/// A sheet per type of outer wall and of window in one, or for the types of that name.
 pub fn lists(p: &Project, g: &Geometry, only: Option<&str>) -> Vec<List> {
     let e = envelope(p, g);
-    let all = types(p, &e).into_iter();
-    all.filter(|t| only.is_none_or(|o| o == t))
-        .filter_map(|t| {
-            let c = cut(p, g, &e, &t)?;
-            Some(List {
-                name: format!("detail-{t}"),
-                sheets: vec![sheet(p, g, &e, &c)?],
-                csv: String::new(),
-            })
-        })
-        .collect()
+    let list = |name: String, d: Drawing| List {
+        name,
+        sheets: vec![d],
+        csv: String::new(),
+    };
+    let asked = |t: &String| only.is_none_or(|o| o == t);
+    let walls = types(p, &e).into_iter().filter(asked);
+    let walls = walls.filter_map(|t| {
+        let c = cut(p, g, &e, &t)?;
+        Some(list(format!("detail-{t}"), sheet(p, g, &e, &c)?))
+    });
+    let panes: Vec<String> = match only {
+        Some(o) => vec![o.to_string()],
+        None => windows(p, g),
+    };
+    let panes = panes.into_iter().filter_map(|t| {
+        let d = joint::sheet(p, g, &e, &t)?;
+        Some(list(format!("detail-window-{t}"), d))
+    });
+    walls.chain(panes).collect()
 }
 
 /// Where to cut a type: through a window of its lowest wall that has one, else through the middle of its
@@ -341,8 +357,29 @@ fn sheet(p: &Project, g: &Geometry, e: &Envelope, c: &Cut) -> Option<Drawing> {
         },
         ..Drawing::default()
     };
+    broken(&mut d, &prims, &kept, range);
+    breaks(&mut d, &kept, range, n);
+    marks(p, &mut d, &prims, &kept, (range.0, n));
+    let named = named(p, g, e, &prims, &kept);
+    let right = range.1 + 12.0 * n;
+    let bottom = kept.0.first().map_or(0.0, |x| x.0);
+    words(&mut d, named, (right, n), bottom);
+    let (x0, y0, ..) = extent(&d);
+    let notes = [
+        "Outside is on the left. Storeys that are alike are drawn once; what is left out is broken.",
+        "Joints, sheets, fixings and flashings are not in the model and not drawn.",
+    ];
+    for (i, t) in notes.into_iter().enumerate() {
+        let t = say::word(&p.language, t);
+        text(&mut d, n, (x0, y0 - (2.0 + i as f64) * ROW * n), t);
+    }
+    Some(d)
+}
+
+/// Draws what is kept of a strip, open where it goes on.
+fn broken(d: &mut Drawing, prims: &[Prim], kept: &Pieces, range: (Mm, Mm)) {
     let end = |x: Mm| (x - range.0).abs() < 0.5 || (x - range.1).abs() < 0.5;
-    for x in &prims {
+    for x in prims {
         let id = x.id.as_deref();
         for (a, b, down) in &kept.0 {
             let to = |q: Point2| Point2::new(q.x, q.y - down);
@@ -375,22 +412,6 @@ fn sheet(p: &Project, g: &Geometry, e: &Envelope, c: &Cut) -> Option<Drawing> {
             }
         }
     }
-    breaks(&mut d, &kept, range, n);
-    marks(p, &mut d, &prims, &kept, (range.0, n));
-    let named = named(p, g, e, &prims, &kept);
-    let right = range.1 + 12.0 * n;
-    let bottom = kept.0.first().map_or(0.0, |x| x.0);
-    words(&mut d, named, (right, n), bottom);
-    let (x0, y0, ..) = extent(&d);
-    let notes = [
-        "Outside is on the left. Storeys that are alike are drawn once; what is left out is broken.",
-        "Joints, sheets, fixings and flashings are not in the model and not drawn.",
-    ];
-    for (i, t) in notes.into_iter().enumerate() {
-        let t = say::word(&p.language, t);
-        text(&mut d, n, (x0, y0 - (2.0 + i as f64) * ROW * n), t);
-    }
-    Some(d)
 }
 
 /// Level ground outside, which a section leaves out.
@@ -484,17 +505,7 @@ fn breaks(d: &mut Drawing, kept: &Pieces, (lo, hi): (Mm, Mm), n: f64) {
 /// Heights beside the strip: floors with their names, sills and heads, the foot and the top.
 fn marks(p: &Project, d: &mut Drawing, prims: &[Prim], kept: &Pieces, (lo, n): (Mm, f64)) {
     let mut all: Vec<(Mm, String)> = Vec::new();
-    let mut put = |z: Mm, name: &str| {
-        let t = say::height(&p.language, z);
-        let t = if name.is_empty() {
-            t
-        } else {
-            format!("{name} {t}")
-        };
-        if !all.iter().any(|x| (x.0 - z).abs() < 1.0) {
-            all.push((z, t));
-        }
-    };
+    let mut put = |z: Mm, name: &str| all.push((z, name.to_string()));
     for l in &p.levels {
         put(l.elevation, &l.name);
     }
@@ -510,6 +521,18 @@ fn marks(p: &Project, d: &mut Drawing, prims: &[Prim], kept: &Pieces, (lo, n): (
     }
     let top = kept.0.last().map_or(0.0, |x| x.1);
     put(top, "");
+    beside(p, d, all, kept, (lo, n));
+}
+
+/// Heights at the left, each once, under the first name it has.
+fn beside(p: &Project, d: &mut Drawing, of: Vec<(Mm, String)>, kept: &Pieces, (lo, n): (Mm, f64)) {
+    let mut all: Vec<(Mm, String)> = Vec::new();
+    for (z, name) in of {
+        let t = say::height(&p.language, z);
+        if !all.iter().any(|x| (x.0 - z).abs() < 1.0) {
+            all.push((z, format!("{name} {t}").trim_start().to_string()));
+        }
+    }
     let mut shown: Vec<(Mm, String)> = (all.into_iter())
         .filter_map(|(z, t)| Some((kept.at(z)?, t)))
         .collect();
@@ -551,6 +574,19 @@ fn middle(v: &[Point2], of: &Prim, prims: &[Prim], kept: &Pieces) -> Option<Poin
     let all: Vec<(Point2, Mm)> = places.collect();
     let one = all.iter().find(|x| free(x.0)).or(all.first())?;
     Some(Point2::new(one.0.x, one.0.y - one.1))
+}
+
+/// The U-value `heat` counts with, if any.
+fn heat(p: &Project, line: Option<&bimowl_heat::Line>) -> String {
+    let Some(Ok((u, from))) = line.map(|l| &l.u) else {
+        return String::new();
+    };
+    let u = say::decimal(&p.language, format!("{u:.2}"));
+    let usual = match from {
+        From::Usual => format!(", {}", say::word(&p.language, "usual")),
+        _ => String::new(),
+    };
+    format!(", U {u} W/m2K{usual}")
 }
 
 /// What is cut, each type once, from the top down.
@@ -623,14 +659,7 @@ fn named(p: &Project, g: &Geometry, e: &Envelope, prims: &[Prim], kept: &Pieces)
         if thick > 0.0 {
             title += &format!(", {thick} mm");
         }
-        // what `heat` counts with
-        if let Some(Ok((u, from))) = line.map(|l| &l.u) {
-            let u = say::decimal(&p.language, format!("{u:.2}"));
-            title += &format!(", U {u} W/m2K");
-            if *from == From::Usual {
-                title += &format!(", {}", say::word(&p.language, "usual"));
-            }
-        }
+        title += &heat(p, line);
         let lines = (layers.iter())
             .map(|l| {
                 let mut t = say::stuff(p, &l.material);
@@ -708,7 +737,8 @@ mod tests {
     #[test]
     fn a_strip_names_what_it_cuts_with_its_layers() {
         let all = sheets("villa");
-        assert_eq!(all.len(), 1);
+        // one wall, and its three windows
+        assert_eq!(all.len(), 4);
         let texts = says(&all[0]);
         // as `heat` says
         for t in [

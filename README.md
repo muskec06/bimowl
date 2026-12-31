@@ -147,6 +147,7 @@ bimowl draw examples/tower-30 --all -o plans   # dimensioned floor plans as SVG 
 bimowl draw examples/villa --site        # the plot: garden, streets, neighbours, distances to its edges
 bimowl draw examples/residential-6 --areas   # storeys with their parts numbered, what is built, floor ratio, units
 bimowl draw examples/villa --detail EW       # an outer wall from footing to roof at 1:20, with its layers and U-values
+bimowl draw examples/villa --detail W18      # sill, head and jamb of a type of window at 1:10
 bimowl draw examples/villa --lists       # doors and windows by type, with pictures and numbers, and the rooms; --csv
 bimowl draw examples/tower-30 --level B01 --foundations  # pads, strips and rafts with their sizes
 bimowl draw examples/office --level L00 --services  # ducts, pipes and trays over the plan in grey
