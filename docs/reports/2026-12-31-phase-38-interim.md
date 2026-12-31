@@ -10,8 +10,8 @@ Numbers of small houses were met by hand; **no office has yet held a real permit
 | --- | --- | --- |
 | 01 what is built | 49095b2 | `areas`: every level by use, parts that add up to the level |
 | 02 what counts | 6c7cc10 | `rule ratio not …`: what the ratio leaves out, with article and limit; `rules tr` has them |
-| 03 shares of homes | HASH118 | `areas --units`: net, gross, stores, part of the common, share of the land |
-| 04 the sheet of areas | HASH119 | `draw --areas`: storeys with numbered parts and four tables |
+| 03 shares of homes | b573d8b | `areas --units`: net, gross, stores, part of the common, share of the land |
+| 04 the sheet of areas | 261df3f | `draw --areas`: storeys with numbered parts and four tables |
 
 ## Metrics
 | Metric | Value | Previous | Target |

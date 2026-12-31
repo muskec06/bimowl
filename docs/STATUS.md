@@ -67,21 +67,21 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-38/05-walls-and-roofs-1-20 — done (HASH120)
+### phase-38/05-walls-and-roofs-1-20 — done (7f9caf2)
 - What exists: `bimowl_draw::detail` (`lists(p, g, only)`, `types`, `Pieces` = heights kept and moved down, `named` = words beside), `section::strip` (what a plane cuts, without levels and axes), `draw --detail <type|all>`
 - Next step will use: `Pieces`, `strip`, `middle`; `Item::parts` of windows (frame, panes) for sill, head and jamb
 - Run: `bimowl draw examples/villa --detail EW --png`
 - Decision: D-305 (a cut of the section; in no set by itself)
 - Open: a wall is cut once, where its lowest storey has a window; windows are outlines only; earth looks like other stuff
 
-### phase-38/04-the-sheet-of-areas — done (HASH119)
+### phase-38/04-the-sheet-of-areas — done (261df3f)
 - What exists: `bimowl_draw::areas` (`list(p, g)` -> `List`, `asked(p)`, `Flow` lays blocks in columns, `place` finds room for a text), `Part::outlines`, `bimowl_areas::uses`, `draw --areas`, in `--all` by `asked`
 - Next step will use: `lists::Sheet` (paper mm, tables), `section::section_on`, `Layer`s of types, `bimowl_heat` U-values
 - Run: `bimowl draw examples/residential-6 --areas --png`
 - Decision: none lasting; the storeys share the scale of the largest one, up to 1:50
 - Open: walls of alike storeys are drawn from the first; no `--tell` for this sheet
 
-### phase-38/03-shares-of-homes — done (HASH118)
+### phase-38/03-shares-of-homes — done (b573d8b)
 - What exists: `unit … with …`, `shares N by gross|net|equal` (`Project::units`, `shares`), `bimowl_areas::units` (`units(p, g, levels, homes)` -> `Units{list, common}`, `shared_out`), `areas --units [--csv]`
 - Next step will use: `areas`, `ratio::counted`, `units` for the sheet; `lists.rs` (tables), `set.rs` (--all), assets/sheets.txt (words)
 - Run: `bimowl areas examples/residential-6 --units`
