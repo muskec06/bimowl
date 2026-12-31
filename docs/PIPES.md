@@ -73,3 +73,14 @@ riser-1: 300 m3/h out over RF, D100 from L01, D125 from L02, D160 from L03, D200
 - Settings of the valves, curves of real pumps, water of another temperature or with glycol, pipes of other makes and rough steel pipes.
 - The way that takes most need not be the longest: it is the one with most friction.
 - The friction was worked by hand in a test. It was not held against a maker's table: the one looked for could not be opened.
+
+## A file for EPANET
+```
+bimowl heat examples/villa --epanet water.inp      # cold water; hot in water-hot.inp
+```
+- [EPANET](https://www.epa.gov/water-research/epanet) (public domain) opens it: junctions with their heights and l/s, pipes with length, inside and roughness of plastic, and where the water comes from as a reservoir with the pressure
+  our own estimate asks for. Every flat has a net of its own in the same file, its names begin with its number.
+- The tap that asks most runs as it should, the others share the rest of what runs at once: EPANET adds what its junctions take, while bimowl sizes each pipe by what runs at once behind it. Bends are not in the file.
+- **Held against it** (EPANET 2.2, examples/villa): at the same flow our friction is 0.97 to 1.06 of EPANET's for each pipe of the cold water, 1.01 in all; hot 0.99 to 1.02. At the shower that asks most it finds 139 kPa for cold and 119 for hot,
+  where ours keeps 100: ours lets more run in the pipes on the way, and counts bends.
+- Heating, waste, pumps and valves are not written. Nothing is read back.

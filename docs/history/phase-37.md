@@ -34,3 +34,10 @@
 - Run: `bimowl heat examples/villa --cool`
 - Decision: D-296 (mass by class, all W of a unit count)
 - Open: a unit has no drain, no outer unit and no circuit of its own yet
+
+### phase-37/04a-boiler-vessel-hot-water — done (0cfd3b6)
+- What exists: crate `bimowl-plant` (`plants(p, g, heating, water)` → `Plant{coldest, persons, homes, water, high}`, `vessel`, `needs`, `warnings`), `boiler:` and `vessel:` lines and JSON `plant` in `heat --pipes`, `litres` and `watts` on boilers, W0618, W0619
+- Next step will use: `Types::litres`, `PIECES` in `model/types.rs`, the `cooler` of 03b as a pattern for a new shape
+- Run: `bimowl heat examples/villa --pipes`
+- Decision: D-297 (a crate of its own, no new command)
+- Open: heat pumps with a store, several boilers in a row; figures are usual ones, texts of standards not read

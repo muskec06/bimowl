@@ -4,7 +4,7 @@ Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
 **Next step:** phase-37/05b-loops-on-the-plan
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-31-phase-36-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36
 
@@ -64,10 +64,17 @@ Rules: CLAUDE.md → "Session routine".
 | [04b-cold-water-kept](steps/phase-37/04b-cold-water-kept.md) | done | HASH111 |
 | [05a-a-warm-floor](steps/phase-37/05a-a-warm-floor.md) | done | HASH112 |
 | [05b-loops-on-the-plan](steps/phase-37/05b-loops-on-the-plan.md) | pending | |
-| [06-a-file-for-epanet](steps/phase-37/06-a-file-for-epanet.md) | pending | |
+| [06-a-file-for-epanet](steps/phase-37/06-a-file-for-epanet.md) | done | HASH113 |
 | [07-phase-end](steps/phase-37/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-37/06-a-file-for-epanet — done (HASH113)
+- What exists: crate `bimowl-epanet` (`file(p, nets, medium)` -> text, taps), `heat <file> --epanet water.inp` (hot in `water-hot.inp`), section in docs/PIPES.md
+- Next step will use: (05b) `Need.floor`, `Warm::pipe()`, `bimowl_pipes::nets`, plan `draw --level L00 --services`
+- Run: `bimowl heat examples/villa --epanet /tmp/w.inp`
+- Decision: D-300 (one file each for cold and hot, run by hand)
+- Open: held against EPANET 2.2 by hand (friction 1.01 in all); heating, pumps and valves not written
 
 ### phase-37/05a-a-warm-floor — done (HASH112)
 - What exists: `RoomFinish.warm`, `bimowl_heat::Warm{room, every, area, over, inside}` (`most`, `watts`, `water(W)`, `pipe()` -> metres, loops), `Need::gives()`, lines in `heat --rooms` and JSON `floor`
@@ -82,13 +89,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl heat <file> --pipes`
 - Decision: D-298 (litres of a person are a rule of the model)
 - Open: pump behind a tank, pipes to it, water for fire
-
-### phase-37/04a-boiler-vessel-hot-water — done (0cfd3b6)
-- What exists: crate `bimowl-plant` (`plants(p, g, heating, water)` → `Plant{coldest, persons, homes, water, high}`, `vessel`, `needs`, `warnings`), `boiler:` and `vessel:` lines and JSON `plant` in `heat --pipes`, `litres` and `watts` on boilers, W0618, W0619
-- Next step will use: `Types::litres`, `PIECES` in `model/types.rs`, the `cooler` of 03b as a pattern for a new shape
-- Run: `bimowl heat examples/villa --pipes`
-- Decision: D-297 (a crate of its own, no new command)
-- Open: heat pumps with a store, several boilers in a row; figures are usual ones, texts of standards not read
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

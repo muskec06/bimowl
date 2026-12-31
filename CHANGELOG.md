@@ -64,6 +64,7 @@ The first version.
 - `bimowl heat --pipes` tells kW of the boiler, litres of hot water and the vessel; `watts` and `litres` of a boiler are judged (W0618, W0619).
 - `tank`, a piece that keeps cold water, with `litres`; `rule piece litres min 100 for tank` holds them against the persons (W0620); its water weighs on the columns.
 - `finish … floor <material> warm 150`: pipes in the floor; `heat --rooms` tells W/m2, the water it takes, metres and loops, W0583 counts it.
+- `bimowl heat <file> --epanet water.inp` writes cold and hot water for EPANET (docs/PIPES.md).
 - Walls moved by `offset` join their neighbours at corners and tees; no W0502 for them any more.
 - `bimowl heat --areas`: heated area, volume and the envelope by where it looks, as a certificate asks.
 - `bimowl heat --idf` for EnergyPlus and `--gbxml`: rooms, faces with layers, windows (docs/HEAT.md, with both results side by side).

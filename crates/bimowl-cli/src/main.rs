@@ -178,7 +178,7 @@ Commands:
                      --sun: hours of sun in the living room on 21 December, 21 March and
                      21 June. --prices: a price for each from the `price home` lines.
   heat <file|dir> [--rooms | --cool | --pipes | --damp | --year | --areas [--csv <file>]] [--json]
-       [--idf <file>] [--gbxml <file>]
+       [--idf <file>] [--gbxml <file>] [--epanet <file>]
                      U-values of outer walls, roofs, floors, windows and doors with their
                      areas, the mean, what loses most. A first estimate, no certificate.
                      --rooms: what each needs on the coldest day; --cool: the same on a hot clear day, and when;
@@ -187,6 +187,7 @@ Commands:
                      --year: kWh that heating takes in a year. heat <weather>.epw: `site months`, `site sun`.
                      --areas: heated area, volume and the envelope by where it looks, as a certificate asks.
                      --idf: rooms and what lies between for EnergyPlus; --gbxml: the same for others.
+                     --epanet: cold water as a network for EPANET, hot in a file beside it.
   circuits <file|dir> [--json]
                      Per home which lights, sockets and machines hang on which
                      circuit of its board, and metres of cable. Found, not written; no design.
@@ -828,6 +829,9 @@ fn main() -> ExitCode {
             Some(path) => {
                 let has = |f: &str| args.iter().any(|a| a == f);
                 match has("--pipes") {
+                    _ if flag(&args, "--epanet").is_some() => {
+                        heat::epanet(path, flag(&args, "--epanet").unwrap_or_default())
+                    }
                     true => heat::pipes(path, has("--json")),
                     false if path.ends_with(".epw") => year::weather(path),
                     false if flag(&args, "--idf").or(flag(&args, "--gbxml")).is_some() => {

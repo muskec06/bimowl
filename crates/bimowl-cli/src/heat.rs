@@ -468,6 +468,43 @@ fn behind(p: &Project, x: &bimowl_plant::Plant) {
     }
 }
 
+/// Cold water as input for EPANET in `to`, hot in `<to>-hot.inp` beside it.
+pub fn epanet(path: &str, to: &str) -> ExitCode {
+    use bimowl_pipes::Medium;
+    let mut loaded = load::model(path);
+    let Some(p) = &loaded.project.take() else {
+        return loaded.fail();
+    };
+    let g = loaded.geometry(p);
+    let nets = bimowl_pipes::water(p, &g);
+    let stem = to.strip_suffix(".inp").unwrap_or(to);
+    let mut any = false;
+    for (medium, name) in [
+        (Medium::Cold, to.to_string()),
+        (Medium::Hot, format!("{stem}-hot.inp")),
+    ] {
+        let Some((text, taps)) = bimowl_epanet::file(p, &nets, medium) else {
+            continue;
+        };
+        if let Err(e) = std::fs::write(&name, text) {
+            eprintln!("bimowl heat: cannot write {name}: {e}");
+            return ExitCode::from(1);
+        }
+        println!(
+            "wrote {name}: {} water to {taps} taps (docs/PIPES.md)",
+            medium.word()
+        );
+        any = true;
+    }
+    if !any {
+        eprintln!(
+            "bimowl heat: no fresh water is found\n  hint: furnish laundry: meter on north, boiler on east"
+        );
+        return ExitCode::from(1);
+    }
+    ExitCode::SUCCESS
+}
+
 /// The cold water a building keeps, and what the fullest of its tanks presses on the floor.
 fn cold(p: &Project, k: &bimowl_plant::Kept) {
     let each = match k.persons {

@@ -61,6 +61,7 @@ dependencies = [
  "bimowl-dwg",
  "bimowl-dxf",
  "bimowl-energy",
+ "bimowl-epanet",
  "bimowl-escape",
  "bimowl-fds",
  "bimowl-finish",
@@ -153,6 +154,15 @@ dependencies = [
  "bimowl-homes",
  "bimowl-qto",
  "bimowl-sides",
+]
+
+[[package]]
+name = "bimowl-epanet"
+version = "0.1.0"
+dependencies = [
+ "bimowl-core",
+ "bimowl-geom",
+ "bimowl-pipes",
 ]
 
 [[package]]

@@ -1,0 +1,20 @@
+[package]
+name = "bimowl-epanet"
+description = "The cold or hot water a bimowl model finds as a network for EPANET: junctions, pipes and the source."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+bimowl-core = { path = "../bimowl-core" }
+bimowl-pipes = { path = "../bimowl-pipes" }
+
+[dev-dependencies]
+bimowl-geom = { path = "../bimowl-geom" }
+
+[lints]
+workspace = true
