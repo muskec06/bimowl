@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-37/03-what-a-room-needs-cooled
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-37/03b-units-that-cool
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-31-phase-36-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36
 
@@ -58,13 +58,21 @@ Rules: CLAUDE.md → "Session routine".
 | [01-pressure-of-heating](steps/phase-37/01-pressure-of-heating.md) | done | 85c88bf |
 | [02a-pressure-of-water](steps/phase-37/02a-pressure-of-water.md) | done | 17c54bd |
 | [02b-pressure-of-air](steps/phase-37/02b-pressure-of-air.md) | done | cc4c9ec |
-| [03-what-a-room-needs-cooled](steps/phase-37/03-what-a-room-needs-cooled.md) | pending | |
+| [03a-what-a-room-needs-cooled](steps/phase-37/03a-what-a-room-needs-cooled.md) | done | HASH108 |
+| [03b-units-that-cool](steps/phase-37/03b-units-that-cool.md) | pending | |
 | [04-tanks-boiler-vessel](steps/phase-37/04-tanks-boiler-vessel.md) | pending | |
 | [05-a-warm-floor](steps/phase-37/05-a-warm-floor.md) | pending | |
 | [06-a-file-for-epanet](steps/phase-37/06-a-file-for-epanet.md) | pending | |
 | [07-phase-end](steps/phase-37/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-37/03a-what-a-room-needs-cooled — done (HASH108)
+- What exists: `crates/bimowl-heat/src/cool.rs` (`cool(p, g, envelope, net)` → `Cool{room, area, hours, most}`, `clear` sky by hour, `outside`), `site hot 36`, `bimowl heat --cool [--json]`
+- Next step will use: `Cool::peak()` → (hour, W), `types.heats` as the pattern for `cools`, `bimowl-energy` and EnergyPlus (`Site:Location`, a design day) for the comparison
+- Run: `bimowl heat <model> --cool` with `site hot` and `site latitude`
+- Decision: D-295 (a switch of `heat`, one clear day of July)
+- Open: not held against EnergyPlus yet; moisture and the low sun of September are not in it
 
 ### phase-37/02b-pressure-of-air — done (cc4c9ec)
 - What exists: `crates/bimowl-air/src/press.rs` (`fans(ways)` → `Fan{shaft, room, flow, ducts, stack}`), `a fan of … Pa` and JSON `fan` in `bimowl air`, `Floor::rooms`, docs/PIPES.md
@@ -79,13 +87,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl heat examples/villa --pipes`
 - Decision: D-293 (no line for what the mains give)
 - Open: the riser in a shaft for water of many homes and a booster are not worked out
-
-### phase-37/01-pressure-of-heating — done (85c88bf)
-- What exists: `crates/bimowl-pipes/src/press.rs` (`friction`, `flow`, `ways(net)` → Pa to each radiator there and back), `pump:` line and JSON of `heat --pipes`, docs/PIPES.md
-- Next step will use: `press::friction(inside m, kg/s, (density, viscosity))`, `Net{levels, risers, source}`, `Branch{legs, up}`
-- Run: `bimowl heat examples/villa --pipes`
-- Decision: D-292 (no rule for it)
-- Open: not held against a maker's table; valve 5 kPa and boiler 10 kPa are assumed
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

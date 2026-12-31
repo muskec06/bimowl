@@ -241,6 +241,8 @@ pub struct Site {
     pub climate: Option<u8>,
     /// °C outside on the day heating is sized for.
     pub cold: Option<f64>,
+    /// °C outside in the hottest hour of the day cooling is sized for.
+    pub hot: Option<f64>,
     /// °C outside on the mean of each month.
     pub months: Option<[f64; 12]>,
     /// kWh of sun that fall on a square metre of level ground in each month.

@@ -9,6 +9,7 @@ bimowl finds early where a wall is thin, cold or wet inside. It is no certificat
 |---|---|---|
 | What does each wall, roof and window let through? | `bimowl heat <model>`, W0578 | thickness of layers, W/mK by word or `conducts`, `u` of windows |
 | What does each room need on the coldest day? | `bimowl heat <model> --rooms` | the same, `site cold -12`, air by the hour |
+| What does each room need cooled on a hot day, and when? | `bimowl heat <model> --cool` | the same, `site hot 36`, `site latitude`, glass by where it looks |
 | How many kWh does heating take in a year? | `bimowl heat <model> --year` | the same, `site months` and `site sun`, glass by where it looks, `g` of windows |
 | What does a program made for it say? | `bimowl heat <model> --idf <file>`, `--gbxml <file>` | rooms, faces between them, layers, windows |
 | What would who makes the certificate measure again? | `bimowl heat <model> --areas` | heated area and volume, the envelope by where it looks |
@@ -35,7 +36,19 @@ Sun on an upright pane is made from that on level ground: what comes straight by
 Collares-Pereira and Rabl, equal from all of it, and 0.2 thrown back by the ground.
 
 Left out: cold bridges (TABULA adds 0.05 to 0.15 W/m2K on all of the envelope), nights with less heat, neighbours and one's own balconies in the way of the sun, heat won
-back from air, hot water, boilers and pumps, cooling. So the number is good to compare two walls or two plans; how far it may be off, see below.
+back from air, hot water, boilers and pumps, cooling (see below). So the number is good to compare two walls or two plans; how far it may be off, see below.
+
+## What a room needs cooled
+`site hot 36` (degrees outside at three in the afternoon of the day cooling is sized for) and `site latitude …`; then `bimowl heat <model> --cool` tells W, W/m2, the hour and what brings most for each
+room people stay in, `--json` all 24 hours. Baths, halls, stairs and stores are not cooled.
+
+1. A clear day of July (of January south of the equator): sun by its height and side at each hour, straight, from the sky and from the ground (ASHRAE's clear sky).
+2. Through glass comes its `g` with the same 0.6 and 0.9 as for a year; walls and roofs take up 0.6 of the sun on them, and what does not go back to the air (25 W/m2K) comes in by their U.
+3. Outside it is 10 C cooler at night. Living rooms and kitchens have 8, 20 and 2 W/m2 of people, lamps and machines by day, evening and night, bedrooms 1, 1 and 6, others 20, 2 and 2.
+4. Floors and walls hold 45 Wh/m2K and give it back later: the simple hourly way of EN ISO 13790 (five resistances, one mass), the same day over and over, kept at 26 C all day.
+
+These figures are known by heart; the text of the standard was not read. Hours are by the sun: 12 when it stands highest. Left out: moisture (units need more for it, often a quarter), what a cool ground takes, warm
+rooms beside, balconies and neighbours as shade, and the low sun of September on the south side. It was not yet held against EnergyPlus.
 
 ## Files for other programs
 `bimowl heat <model> --idf house.idf` writes input for [EnergyPlus](https://energyplus.net) 24.2, `--gbxml house.xml` the same building as [gbXML](https://www.gbxml.org) 6.01 for

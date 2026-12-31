@@ -219,6 +219,7 @@ A floor over open air is held against the limit of roofs, or a `rule heat floor`
 no thermal bridges, no yearly demand, no certificate.
 ```
 site cold -12                         # degrees outside on the day heating is sized for there: look it up (Türkiye: TS 2164)
+site hot 36                           # degrees outside at three on the day cooling is sized for; with `site latitude`: `heat --cool` (docs/HEAT.md)
 rule room temperature min 22 for bedroom   # degrees; without a line 20, and 24 in a bath, shower or ensuite
 rule room air min 1 for kitchen            # volumes of air an hour; without a line 0.5
 ```

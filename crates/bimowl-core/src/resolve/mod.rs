@@ -1315,6 +1315,7 @@ impl<'a> Ctx<'a> {
             SiteStmt::Place(_)
             | SiteStmt::Climate(_)
             | SiteStmt::Cold(_)
+            | SiteStmt::Hot(_)
             | SiteStmt::Months(_)
             | SiteStmt::Sun(_)
             | SiteStmt::Trees(_) => None,
@@ -1332,6 +1333,7 @@ impl<'a> Ctx<'a> {
                 old.map(|_| "`site climate`")
             }
             SiteStmt::Cold(t) => self.site.cold.replace(*t).map(|_| "`site cold`"),
+            SiteStmt::Hot(t) => self.site.hot.replace(*t).map(|_| "`site hot`"),
             SiteStmt::Months(v) => self.site.months.replace(*v).map(|_| "`site months`"),
             SiteStmt::Sun(v) => self.site.sun.replace(*v).map(|_| "`site sun`"),
             SiteStmt::Place(p) => self.site.place.replace(*p).map(|_| "`site latitude`"),
@@ -1367,6 +1369,7 @@ impl<'a> Ctx<'a> {
             SiteStmt::Place(_)
                 | SiteStmt::Climate(_)
                 | SiteStmt::Cold(_)
+                | SiteStmt::Hot(_)
                 | SiteStmt::Months(_)
                 | SiteStmt::Sun(_)
         ) {

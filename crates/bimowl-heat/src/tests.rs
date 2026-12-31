@@ -558,3 +558,42 @@ fn the_envelope_by_where_it_looks() {
     close(at(&turned, Part::Window, "S"), 0.0);
     close(turned.envelope(), a.envelope());
 }
+
+/// Much glass to the west has its worst hour in the afternoon, to the east in the morning; by night less.
+#[test]
+fn the_west_is_hot_in_the_afternoon() {
+    let of = |north: i32| {
+        let site =
+            format!("site cold -12\nsite hot 34\nsite latitude 41 longitude 29 north {north}\n");
+        let row = ROW
+            .replace("site cold -12\n", &site)
+            .replace("size 2000x1500", "size 3000x2200")
+            .replace("sill 900", "sill 300")
+            .replace(
+                "EW thickness 200 material masonry",
+                "EW layers wool 150, masonry 190",
+            );
+        let src =
+            format!("{row}  space bedroom within A/1 .. B/2\n  space bath within B/1 .. C/2\n");
+        let (p, e, _) = rooms(&src);
+        let g = bimowl_geom::build(&p);
+        let all = cool(&p, &g, &e, |_| 24.0).unwrap();
+        // the bath is not cooled
+        assert_eq!(all.len(), 1, "{all:?}");
+        all[0].clone()
+    };
+    // the window is on axis 1, that looks to the south of the plan; `north` turns it
+    let turns: Vec<Cool> = [0, 90, 180, 270].into_iter().map(of).collect();
+    let sides: Vec<_> = (turns.iter())
+        .map(|c| match c.most {
+            Some((Brings::Sun(f), _)) => (compass(f), c.peak().0),
+            x => panic!("{x:?}"),
+        })
+        .collect();
+    let hour = |side: &str| sides.iter().find(|s| s.0 == side).unwrap().1;
+    assert!((15..=18).contains(&hour("W")), "{sides:?}");
+    assert!((8..=11).contains(&hour("E")), "{sides:?}");
+    for c in &turns {
+        assert!(c.hours[4] < c.peak().1 / 2.0, "{:?}", c.hours);
+    }
+}

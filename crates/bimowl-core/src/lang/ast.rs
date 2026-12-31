@@ -172,6 +172,8 @@ pub enum SiteStmt {
     Climate(u8),
     /// `site cold -12`: °C outside on the day heating is sized for
     Cold(f64),
+    /// `site hot 36`: °C outside in the hottest hour of the day cooling is sized for
+    Hot(f64),
     /// `site months -1 1 6 …`: °C outside on the mean of each month, from January
     Months([f64; 12]),
     /// `site sun 45 65 …`: kWh on a square metre of level ground in each month
@@ -1364,6 +1366,7 @@ impl Display for StmtKind {
             }
             StmtKind::Site(SiteStmt::Climate(n)) => write!(f, "site climate {n}"),
             StmtKind::Site(SiteStmt::Cold(t)) => write!(f, "site cold {t}"),
+            StmtKind::Site(SiteStmt::Hot(t)) => write!(f, "site hot {t}"),
             StmtKind::Site(SiteStmt::Months(v)) => write!(f, "site months{}", row(v)),
             StmtKind::Site(SiteStmt::Sun(v)) => write!(f, "site sun{}", row(v)),
             StmtKind::Site(SiteStmt::Place(p)) => {

@@ -132,7 +132,7 @@ fn middle(it: &Item) -> Option<Point2> {
 }
 
 /// Outer glass: the room behind it, where it looks, m² of panes times how much of the sun they let pass.
-type Pane = (usize, Facing, f64);
+pub(crate) type Pane = (usize, Facing, f64);
 
 /// Where each wall, window and door of the outside looks, with the share of it that does: a round wall looks
 /// to many sides. What is in no wall lies on a roof.
@@ -178,7 +178,7 @@ pub fn looks<'a>(p: &'a Project, g: &'a Geometry) -> impl Fn(usize) -> Vec<(Faci
     }
 }
 
-fn panes(p: &Project, g: &Geometry, e: &Envelope) -> Vec<Pane> {
+pub(crate) fn panes(p: &Project, g: &Geometry, e: &Envelope) -> Vec<Pane> {
     let looks = looks(p, g);
     let rows = bimowl_qto::takeoff(p, g).rows;
     let rows: BTreeMap<String, _> = rows.iter().map(|r| (r.id.to_string(), r)).collect();

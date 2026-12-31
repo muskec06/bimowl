@@ -1634,6 +1634,7 @@ fn twelve(c: &mut Cursor, what: &str, lo: f64, hi: f64) -> R<[f64; 12]> {
 /// site latitude 41.01 longitude 28.98 [north 15] [zone 3]
 /// site climate 3
 /// site cold -12
+/// site hot 36
 /// site months -1 1 6 11 16 20 23 23 18 13 7 2
 /// site sun 45 65 110 …
 /// site ground 8000 [south 12000 …] [at -150] [look grass]
@@ -1646,7 +1647,7 @@ fn twelve(c: &mut Cursor, what: &str, lo: f64, hi: f64) -> R<[f64; 12]> {
 fn site(c: &mut Cursor) -> R<SiteStmt> {
     const MM: f64 = f64::MAX;
     let (w, span) = c.ident(
-        "latitude, climate, cold, months, sun, ground, street, neighbour, trees, pool or paving",
+        "latitude, climate, cold, hot, months, sun, ground, street, neighbour, trees, pool or paving",
     )?;
     let look = |c: &mut Cursor| Ok(c.name("a look or material name")?.text);
     let unknown = |c: &Cursor, clauses: &str| {
@@ -1659,6 +1660,7 @@ fn site(c: &mut Cursor) -> R<SiteStmt> {
             Ok(SiteStmt::Climate(n as u8))
         }
         "cold" => Ok(SiteStmt::Cold(between(c, "cold", -60.0, 18.0)?)),
+        "hot" => Ok(SiteStmt::Hot(between(c, "hot", 10.0, 60.0)?)),
         "months" => Ok(SiteStmt::Months(twelve(c, "months", -60.0, 50.0)?)),
         "sun" => Ok(SiteStmt::Sun(twelve(c, "sun", 0.0, 400.0)?)),
         "latitude" => {
@@ -1851,7 +1853,7 @@ fn site(c: &mut Cursor) -> R<SiteStmt> {
             Ok(SiteStmt::Neighbour(n))
         }
         _ => Err(err(span, "E0031", format!("unknown `site` line \"{w}\""))
-            .hint("site latitude …, site climate …, site cold …, site months …, site sun …, site ground …, site street …, site neighbour …, site trees …, site pool …, site paving …")),
+            .hint("site latitude …, site climate …, site cold …, site hot …, site months …, site sun …, site ground …, site street …, site neighbour …, site trees …, site pool …, site paving …")),
     }
 }
 
