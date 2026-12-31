@@ -646,3 +646,26 @@ fn the_farthest_radiator_asks_for_the_pump() {
     );
     assert!((all[0].all() - whole - VALVE - press::BOILER).abs() < 1e-9);
 }
+
+/// One hot basin over the boiler: all its pipe is one way of 16x2 with 0.07 l/s, then height and 1 bar.
+#[test]
+fn a_tap_asks_for_friction_height_and_a_bar() {
+    use press::{BENDS, TAP, at_once, friction, taps};
+    let (p, _, all) = wet(&format!("{}\n{WET}", BOILER.replace("east", "north")));
+    let one = taps(&p, &all[1]);
+    assert_eq!(one.len(), 1);
+    let metres: f64 = all[1].metres(None).values().sum();
+    let pipes = friction(0.012, 0.07 * 0.9832, (983.2, 0.474e-6)) * metres * (1.0 + BENDS);
+    assert!(
+        (one[0].pipes - pipes).abs() < 0.5,
+        "{} {pipes}",
+        one[0].pipes
+    );
+    let up = all[1].levels.iter().flat_map(|l| &l.branches);
+    let up = up.map(|b| b.up).fold(0.0, f64::max) / 1000.0;
+    assert!((one[0].high - 3.0 - up).abs() < 1e-9);
+    assert!((one[0].all() - pipes - (3.0 + up) * 9810.0 - TAP).abs() < 0.5);
+    // of few taps all run, of many only some
+    assert!((at_once(0.1) - 0.1).abs() < 1e-9);
+    assert!((at_once(5.0) - 1.069).abs() < 0.01, "{}", at_once(5.0));
+}

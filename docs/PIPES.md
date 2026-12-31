@@ -20,6 +20,18 @@ A first estimate for choosing and comparing, no design of a heating (D-009). Way
 
 - `--json` has `pump` with `m3/h`, `kPa`, `pipes_kPa` and `to`.
 
+## What taps ask for
+Cold and hot water end with the tap that asks most:
+```
+  asks for 260 kPa before the meter: 69 in the pipes to L01/piece/villa.ensuite.shower, 41 for 4.2 m of height, 100 before the tap, 50 in what it begins at
+```
+- Friction as above, one way, with what runs at once of all taps behind a pipe (1.48 sum^0.19 - 0.94 l/s, never more than their sum); cold water of 10 C, hot of 60.
+- Height is that of the tap over the floor its meter or boiler stands on. **Assumed:** 100 kPa (1 bar) before each tap, 50 kPa for a meter with its filter, 50 kPa for a boiler that warms
+  water as it runs. A shower or a machine may ask for more: its maker says it.
+- Hot water has been cold before: what the boiler is asked for comes on top of the way from the meter to it.
+- A shaft `for water` feeds each level by itself: told is what it has to give there. Its own riser and a booster for the whole building are not worked out.
+- What the mains give is asked of the water works. `--json` has `asks` with `kPa` (without meter or boiler), `pipes_kPa`, `height_m` and `to`.
+
 ## What is left out
 - Settings of the valves, curves of real pumps, water of another temperature or with glycol, pipes of other makes and rough steel pipes.
 - The way that takes most need not be the longest: it is the one with most friction.

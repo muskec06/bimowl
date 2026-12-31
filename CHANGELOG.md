@@ -58,7 +58,7 @@ The first version.
   W0615 holds rooms against `rule room sound min DnT 52` and `rule room steps max 54`, with the limits of the Turkish regulation in `rules tr`; `draw --sound` shows it, `sound --csv` lists it.
 - A year of heat: `site months …`, `site sun …` and `g 0.55` of a window; `bimowl heat --year` tells kWh by month, by part and by home; `bimowl heat <weather>.epw`
   prints the lines from a file of weather.
-- `bimowl heat --pipes` tells what the pump of a heating has to give (docs/PIPES.md).
+- `bimowl heat --pipes` tells what the pump of a heating has to give, and the pressure taps ask for (docs/PIPES.md).
 - Walls moved by `offset` join their neighbours at corners and tees; no W0502 for them any more.
 - `bimowl heat --areas`: heated area, volume and the envelope by where it looks, as a certificate asks.
 - `bimowl heat --idf` for EnergyPlus and `--gbxml`: rooms, faces with layers, windows (docs/HEAT.md, with both results side by side).

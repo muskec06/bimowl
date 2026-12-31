@@ -29,6 +29,14 @@
 - Run: `bimowl heat examples/villa --gbxml /tmp/villa.xml`
 - Open: no program of others has read the file yet, only the schema
 
+### phase-36/05-what-a-certificate-asks — done (HASH103)
+- What exists: `bimowl_heat::{areas, looks, compass}` (`Areas{heated,volume,storeys,sides}`), `heat --areas [--csv|--json]` in `crates/bimowl-cli/src/areas.rs`: heated area, volume, A/V, envelope by eighth of the compass, U, g, layers, each with `from`; what the model could say and does not; what it never says
+- Next step will use: live task `house-warm` (start evals/start/house-cold)
+- Run: `bimowl heat examples/villa --areas`
+- Decision: D-290
+- Open: the handbook of BEP-TR could not be opened; no certifier has tried the table
+- Open: a room counts its whole outline times the whole storey as air in `heat --rooms` and `--year`, about a quarter too much
+
 ## Phase 36 steps
 
 | Step | Status | Commit |

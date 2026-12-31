@@ -447,7 +447,15 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
                     id(w.to)
                 )
             });
-            let pump = pump.unwrap_or_default();
+            let tap = bimowl_pipes::press::taps(p, n).first().map(|t| {
+                let (all, pipes) = (t.all() / 1000.0, t.pipes / 1000.0);
+                format!(
+                    ",\"asks\":{{\"kPa\":{all:.2},\"pipes_kPa\":{pipes:.2},\"height_m\":{:.2},\"to\":\"{}\"}}",
+                    t.high,
+                    id(t.to)
+                )
+            });
+            let pump = pump.or(tap).unwrap_or_default();
             format!(
                 "{{\"medium\":\"{}\",\"{from}\":\"{}\",{load}{pump},\"m\":{{{}}},\"levels\":[{}],\"{to}\":{{{}}},\"lost\":[{}]}}",
                 n.medium.word(),
@@ -562,6 +570,29 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
                 w.all() / 1000.0,
                 w.pipes / 1000.0,
                 id(w.to)
+            );
+        }
+        if let Some(t) = bimowl_pipes::press::taps(p, n).first() {
+            use bimowl_pipes::press::{HEATER, METER, TAP};
+            let kpa = |pa: f64| pa / 1000.0;
+            let (hot, piece) = (n.medium == Medium::Hot, n.source.piece().is_some());
+            let (what, own) = match (piece, hot) {
+                (false, _) => (" in the shaft at each level", 0.0),
+                (_, true) => (" before the boiler", HEATER),
+                (_, false) => (" before the meter", METER),
+            };
+            println!(
+                "  asks for {:.0} kPa{what}: {:.0} in the pipes to {}, {:.0} for {:.1} m of height, {:.0} before the tap{}",
+                kpa(t.all() + own),
+                kpa(t.pipes),
+                id(t.to),
+                kpa(t.all() - t.pipes - TAP),
+                t.high,
+                kpa(TAP),
+                match piece {
+                    true => format!(", {:.0} in what it begins at", kpa(own)),
+                    false => String::new(),
+                }
             );
         }
         for x in bimowl_pipes::steep(p, &g, n) {
@@ -679,7 +710,7 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
         .any(|n| matches!(n.medium, Medium::Cold | Medium::Hot))
     {
         println!(
-            "note: water runs {RUNS:.0} m/s at most where not all taps are open at once; no pressure was worked out"
+            "note: water runs {RUNS:.0} m/s at most where not all taps are open at once; pressures are a first estimate (docs/PIPES.md)"
         );
     }
     ExitCode::SUCCESS

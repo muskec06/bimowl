@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-37/02a-pressure-of-water
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-37/02b-pressure-of-air
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-31-phase-36-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36
 
@@ -56,7 +56,7 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-pressure-of-heating](steps/phase-37/01-pressure-of-heating.md) | done | HASH105 |
-| [02a-pressure-of-water](steps/phase-37/02a-pressure-of-water.md) | pending | |
+| [02a-pressure-of-water](steps/phase-37/02a-pressure-of-water.md) | done | HASH106 |
 | [02b-pressure-of-air](steps/phase-37/02b-pressure-of-air.md) | pending | |
 | [03-what-a-room-needs-cooled](steps/phase-37/03-what-a-room-needs-cooled.md) | pending | |
 | [04-tanks-boiler-vessel](steps/phase-37/04-tanks-boiler-vessel.md) | pending | |
@@ -65,6 +65,13 @@ Rules: CLAUDE.md → "Session routine".
 | [07-phase-end](steps/phase-37/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-37/02a-pressure-of-water — done (HASH106)
+- What exists: `press::taps(p, net)` → `Tap{to, pipes, high}`, `press::at_once` (l/s that run together), `asks for … kPa` and JSON `asks` in `heat --pipes`, docs/PIPES.md
+- Next step will use: `press::friction(inside m, kg/s, (density, viscosity))` also for air
+- Run: `bimowl heat examples/villa --pipes`
+- Decision: D-293 (no line for what the mains give)
+- Open: the riser in a shaft for water of many homes and a booster are not worked out
 
 ### phase-37/01-pressure-of-heating — done (HASH105)
 - What exists: `crates/bimowl-pipes/src/press.rs` (`friction`, `flow`, `ways(net)` → Pa to each radiator there and back), `pump:` line and JSON of `heat --pipes`, docs/PIPES.md
@@ -79,14 +86,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `python3 scripts/eval.py house-warm`
 - Decision: D-291
 - Open: no run within its 20 calls; mould at cold corners is not looked at; air counts rooms to the axes; sun on walls and roofs
-
-### phase-36/05-what-a-certificate-asks — done (HASH103)
-- What exists: `bimowl_heat::{areas, looks, compass}` (`Areas{heated,volume,storeys,sides}`), `heat --areas [--csv|--json]` in `crates/bimowl-cli/src/areas.rs`: heated area, volume, A/V, envelope by eighth of the compass, U, g, layers, each with `from`; what the model could say and does not; what it never says
-- Next step will use: live task `house-warm` (start evals/start/house-cold)
-- Run: `bimowl heat examples/villa --areas`
-- Decision: D-290
-- Open: the handbook of BEP-TR could not be opened; no certifier has tried the table
-- Open: a room counts its whole outline times the whole storey as air in `heat --rooms` and `--year`, about a quarter too much
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).
