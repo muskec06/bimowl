@@ -8,6 +8,7 @@ use crate::rooms::BATHS;
 use bimowl_core::math::Exact;
 use bimowl_core::model::{ElementData, Project};
 use bimowl_geom::Geometry;
+use bimowl_pipes::floors::COVERS;
 
 /// W/m² a floor gives that is 9 K warmer than its room: 29 °C at 20, 33 at 24. Warmer is no comfort.
 pub const MOST: f64 = 100.0;
@@ -16,23 +17,10 @@ pub const WATER: f64 = 45.0;
 /// K the water loses on its way through a loop.
 const COOLS: f64 = 5.0;
 /// Metres of the longest loop, and of its way from the manifold and back.
-pub const LOOP: f64 = 100.0;
+pub const LOOP: f64 = bimowl_pipes::floors::LONGEST;
 const WAY: f64 = 10.0;
 /// Share of a floor by the resistance of what lies on it (m²K/W): how the space between pipes counts.
 const SPACE: [(f64, f64); 4] = [(0.0, 1.23), (0.05, 1.188), (0.1, 1.156), (0.15, 1.134)];
-/// Shapes with nothing warm under them.
-const COVERS: [&str; 9] = [
-    "kitchen",
-    "corner-kitchen",
-    "wardrobe",
-    "open-wardrobe",
-    "bath",
-    "shower",
-    "tank",
-    "panel",
-    "washer",
-];
-
 /// The warm floor of one room.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Warm {

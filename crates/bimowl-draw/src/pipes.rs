@@ -143,6 +143,36 @@ pub(crate) fn draw(p: &Project, g: &Geometry, level: &str, d: &mut Drawing) -> V
             }
         }
     }
+    // loops of warm floors, and the ways to them from their manifold
+    let floors = bimowl_pipes::floors::floors(p, g);
+    for (m, on) in floors.ways.iter().filter(|w| w.1.level == level) {
+        let id = p.elements[*m].id().to_string();
+        for b in &on.branches {
+            for (layer, back) in [(FLOW, false), (RETURN, true)] {
+                for w in b.line(back).windows(2) {
+                    d.push(layer, Some(&id), Shape::Line(w[0], w[1]));
+                }
+            }
+        }
+    }
+    for l in &floors.loops {
+        let e = &p.elements[l.room];
+        if e.level != level {
+            continue;
+        }
+        let id = e.id().to_string();
+        // the water cools on its way: the second half of a loop goes back
+        let half = l.line.len() / 2;
+        for (k, w) in l.line.windows(2).enumerate() {
+            let layer = if k < half { FLOW } else { RETURN };
+            d.push(layer, Some(&id), Shape::Line(w[0], w[1]));
+        }
+        let n = l.line.len() as f64;
+        let mid = |f: fn(&Point2) -> Mm| l.line.iter().map(f).sum::<Mm>() / n;
+        let mid = Point2::new(mid(|q| q.x), mid(|q| q.y));
+        let text = format!("{:.0} m / {:.0}", l.metres(), l.every);
+        texts.push((mid, Point2::new(1.0, 0.0), 0.0, text, FLOW));
+    }
     for net in &all {
         let here = net
             .risers

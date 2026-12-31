@@ -77,7 +77,9 @@ impl Branch {
 pub fn parts(p: &Project, g: &Geometry) -> Vec<Part> {
     let mut all = nets(p, g);
     all.extend(water(p, g));
-    parts_of(p, &all)
+    let mut out = parts_of(p, &all);
+    out.extend(crate::floors::parts(p, &crate::floors::floors(p, g)));
+    out
 }
 
 /// The same of nets one has already.

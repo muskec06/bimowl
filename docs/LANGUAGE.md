@@ -252,7 +252,7 @@ furnish living: R22 under south-1 as radiator, R22 on east as radiator-2
 ```
 A `radiator` hangs 120 above the floor; one higher than the sill of its window has no place (W0540). Without `watts` it counts 27 kW for each m3 of its box, as
 panel radiators give with water of 75 degrees: 1.9 kW for 1200x600x100; with 55 degrees about half. `heat --rooms` has a column with what the radiators of each room give, `check` names
-a room that has some and too few (W0583), a room with none is not judged. `finish living floor oak-boards warm 150`: pipes in the floor, 150 apart, count with them (docs/HEAT.md, Warm floors). Under the table `heat --rooms` says for rooms with too few, with more than half too much, or none, which types of the model would do, how many and under which windows, or how long a new one has to be; where all give more than twice what is needed `check` ends with a note. The IFC has them as `IfcSpaceHeater`, with `OutputCapacity` if the type gives `watts`.
+a room that has some and too few (W0583), a room with none is not judged. `finish living floor oak-boards warm 150`: pipes in the floor, 150 apart, count with them (docs/HEAT.md, Warm floors); `furnish hall: manifold on south` lays their loops, W0621 names a floor without one. Under the table `heat --rooms` says for rooms with too few, with more than half too much, or none, which types of the model would do, how many and under which windows, or how long a new one has to be; where all give more than twice what is needed `check` ends with a note. The IFC has them as `IfcSpaceHeater`, with `OutputCapacity` if the type gives `watts`.
 ```
 furnish laundry: boiler on east                                    # hangs on the wall; a heat pump is a tall one that stands:
 type piece HP shape boiler size 600x650 height 1900
@@ -613,7 +613,7 @@ into rooms: into the space of that name, or the only one that ends in it (`livin
 `gap` is the distance to the wall or piece; the usual one is taken without it (400 before a sofa, 50 at
 a table). Pieces are called `<room>.<piece>` (`.1`, `.2` with `x2`, or the `as` name). Known pieces:
 sofa, armchair, coffee-table, table, chair, bed, nightstand, wardrobe, shelf, lowboard, kitchen, desk,
-toilet, basin, bath, shower, rug, round-table, floor-lamp, pendant, plant, art, panel, curtain, corner-sofa, corner-kitchen, office-chair, open-wardrobe, washer, balcony-set, planter, radiator, boiler, tank, cooler, and `box` for whatever has no shape here. `type piece SOFA3 shape sofa size 2400x950 height 780 look linen`
+toilet, basin, bath, shower, rug, round-table, floor-lamp, pendant, plant, art, panel, curtain, corner-sofa, corner-kitchen, office-chair, open-wardrobe, washer, balcony-set, planter, radiator, manifold, boiler, tank, cooler, and `box` for whatever has no shape here. `type piece SOFA3 shape sofa size 2400x950 height 780 look linen`
 is one of your own: `size` is width x depth; `type piece sofa size 2600x950` changes the known one.
 A `panel` (upright slats with a line of light above) and a `curtain` line a wall up to the ceiling at
 most; what stands `on` or `along` that wall stands before them. A curtain hangs open beside each

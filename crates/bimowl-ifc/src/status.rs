@@ -47,6 +47,7 @@ impl Ifc<'_> {
             Kind::Tray => "Pset_CableCarrierSegmentTypeCommon",
             Kind::Piece => match crate::runs::piece(t.piece(e.type_name()?)?.shape).0 {
                 "IFCSPACEHEATER" => "Pset_SpaceHeaterTypeCommon",
+                "IFCPIPEFITTING" => "Pset_PipeFittingTypeCommon",
                 "IFCTANK" => "Pset_TankTypeCommon",
                 "IFCBOILER" => "Pset_BoilerTypeCommon",
                 "IFCUNITARYEQUIPMENT" => "Pset_UnitaryEquipmentTypeCommon",

@@ -468,6 +468,56 @@ fn behind(p: &Project, x: &bimowl_plant::Plant) {
     }
 }
 
+/// How many of what a boiler feeds are manifolds.
+fn manifolds(p: &Project, n: &bimowl_pipes::Net) -> usize {
+    let is = |i: usize| {
+        let t = p.elements[i].type_name().and_then(|t| p.types.piece(t));
+        t.is_some_and(|t| t.shape == "manifold")
+    };
+    n.fed.iter().filter(|f| is(f.0)).count()
+}
+
+/// The loops of warm floors by manifold.
+fn loops(p: &Project, g: &bimowl_geom::Geometry) {
+    let f = bimowl_pipes::floors::floors(p, g);
+    for (m, _) in &f.ways {
+        let its = || f.loops.iter().filter(|l| l.manifold == *m);
+        let all: Vec<f64> = its().map(bimowl_pipes::floors::Loop::metres).collect();
+        let Some(most) = all.iter().copied().reduce(f64::max) else {
+            println!("{}: no floor for a loop", p.elements[*m].id());
+            continue;
+        };
+        let mut rooms: Vec<usize> = its().map(|l| l.room).collect();
+        rooms.dedup();
+        let names: Vec<&str> = rooms.iter().map(|r| p.elements[*r].name.as_str()).collect();
+        println!(
+            "{}: {} loop{} of a warm floor in {}, {:.0} m of 16x2 with the ways to them, the longest {most:.0} m",
+            p.elements[*m].id(),
+            all.len(),
+            if all.len() == 1 { "" } else { "s" },
+            names.join(", "),
+            all.iter().sum::<f64>()
+        );
+        let flow: f64 = its().map(bimowl_pipes::floors::Loop::flow).sum();
+        let asks = its().map(bimowl_pipes::floors::Loop::asks);
+        println!(
+            "  pump of its own, behind a valve that mixes: {:.2} m3/h at {:.0} kPa",
+            flow / bimowl_pipes::press::DENSITY * 3600.0,
+            asks.fold(0.0, f64::max) / 1000.0
+        );
+        let far = its().filter(|l| l.lead.is_none()).count();
+        if far > 0 {
+            println!("  no way to {far} of them");
+        }
+        if most > bimowl_pipes::floors::LONGEST + 0.5 {
+            println!(
+                "  longer than {:.0} m: a manifold nearer to it",
+                bimowl_pipes::floors::LONGEST
+            );
+        }
+    }
+}
+
 /// Cold water as input for EPANET in `to`, hot in `<to>-hot.inp` beside it.
 pub fn epanet(path: &str, to: &str) -> ExitCode {
     use bimowl_pipes::Medium;
@@ -546,6 +596,7 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
         m.map(|(k, v)| (n.medium.name(k), v)).collect()
     };
     if json {
+        let floors = bimowl_pipes::floors::floors(p, &g);
         let each = all.iter().map(|n| {
             let list = |v: Vec<(String, f64)>| {
                 let v = v.iter().map(|(s, m)| format!("\"{s}\":{m:.2}"));
@@ -601,6 +652,22 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
                     num(v.map(|v| v.bar))
                 );
             }
+            let warm = floors.ways.iter().map(|w| w.0);
+            let warm = warm.filter(|m| n.fed.iter().any(|f| f.0 == *m)).map(|m| {
+                let its = || floors.loops.iter().filter(|l| l.manifold == m);
+                let long = its().map(bimowl_pipes::floors::Loop::metres);
+                format!(
+                    "{{\"manifold\":\"{}\",\"loops\":{},\"m\":{:.2},\"longest\":{:.2}}}",
+                    id(m),
+                    its().count(),
+                    long.clone().sum::<f64>(),
+                    long.fold(0.0, f64::max)
+                )
+            });
+            let warm: Vec<String> = warm.collect();
+            if !warm.is_empty() {
+                pump += &format!(",\"floors\":[{}]", warm.join(","));
+            }
             format!(
                 "{{\"medium\":\"{}\",\"{from}\":\"{}\",{load}{pump},\"m\":{{{}}},\"levels\":[{}],\"{to}\":{{{}}},\"lost\":[{}]}}",
                 n.medium.word(),
@@ -650,7 +717,13 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
             Medium::Waste | Medium::Stack => "point",
             _ => "tap",
         };
-        let count = format!("{} {what}{many}", n.fed.len());
+        let mut count = format!("{} {what}{many}", n.fed.len());
+        let some = manifolds(p, n);
+        if some > 0 {
+            let s = |k: usize| if k == 1 { "" } else { "s" };
+            let rest = n.fed.len() - some;
+            count = format!("{rest} radiator{} and {some} manifold{}", s(rest), s(some));
+        }
         match n.medium {
             Medium::Heating => println!("{from}: {:.1} kW to {count}", n.watts / 1000.0),
             Medium::Waste => println!("waste water to {from}: {count}, {:.1} units", n.watts),
@@ -766,6 +839,7 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
             println!("  no way to {} more", n.lost.len() - 4);
         }
     }
+    loops(p, &g);
     // what covers them
     let mut pipes_on_top: Vec<f64> = Vec::new();
     let bare: std::collections::BTreeSet<_> = (all.iter())

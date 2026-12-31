@@ -111,7 +111,7 @@ enum Runs {
 }
 
 /// The outer line of a shape, the box round a round one.
-fn outline(p: &Profile) -> Vec<Point2> {
+pub(crate) fn outline(p: &Profile) -> Vec<Point2> {
     match p {
         Profile::Polygon { outer, .. } => outer.clone(),
         Profile::Circle {

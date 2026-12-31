@@ -629,7 +629,7 @@ fn same_pieces(a: &BTreeMap<String, String>, b: &BTreeMap<String, String>, what:
 #[test]
 fn furniture_comes_back() {
     for (name, count) in [
-        ("villa", 76),
+        ("villa", 75),
         ("../gallery/attic", 17),
         ("../gallery/villa", 38),
     ] {
@@ -781,7 +781,8 @@ fn pipes_of_radiators_are_found_again() {
             .collect()
     };
     let ours = pipes(&p, &g);
-    assert_eq!(ours.len(), 38);
+    // one more for the loops of the living room
+    assert_eq!(ours.len(), 39);
     // what goes to a shaft too: its holes say which one they are of
     let shafts = |p: &Project| -> Vec<_> {
         let all = p.shafts.iter().filter(|s| !s.media.is_empty());

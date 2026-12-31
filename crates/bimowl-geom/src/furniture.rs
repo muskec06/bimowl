@@ -804,6 +804,7 @@ fn heights(t: &PieceType, room: Mm) -> Span {
             let top = COOLER.min(room - 100.0).max(t.height);
             (top - t.height, top)
         }
+        "manifold" => (LEGS + 100.0, LEGS + 100.0 + t.height),
         "meter" => (LEGS + 200.0, LEGS + 200.0 + t.height),
         "fuseboard" => (BOARD - t.height, BOARD),
         _ if t.lining() => (0.0, t.height.min(room)),
@@ -1173,6 +1174,16 @@ pub fn parts(t: &PieceType, f: &Frame, room: &Around) -> Vec<Part> {
             let slot = (40.0 - w, w - 40.0);
             m.extra("charcoal", slot, (d, d + 3.0), (z.0 + 25.0, z.0 + 55.0));
         }
+        "manifold" => {
+            let z = heights(t, room.height);
+            m.main("steel", all, (0.0, d), z);
+            m.extra(
+                "white",
+                (12.0 - w, w - 12.0),
+                (d, d + 4.0),
+                (z.0 + 12.0, z.1 - 12.0),
+            );
+        }
         "meter" => {
             let z = heights(t, room.height);
             let mid = (z.0 + z.1) / 2.0;
@@ -1376,7 +1387,7 @@ pub fn material(types: &Types, name: &str) -> &'static str {
         "floor-lamp" | "pendant" => "shade",
         "plant" => "leaf",
         "planter" => "clay",
-        "radiator" | "meter" | "fuseboard" => "steel",
+        "radiator" | "meter" | "fuseboard" | "manifold" => "steel",
         "boiler" | "cooler" | "tank" => "ceramic",
         _ => "wood",
     }

@@ -59,7 +59,8 @@ fn points_are_outlets_fittings_and_fixtures() {
     let villa = of("examples/villa");
     let count = |what: &str| villa.lines().filter(|l| l.contains(what)).count();
     // two baths, a wc, a laundry and a kitchen: 11 cold, 6 hot, 11 drains
-    assert_eq!(count("=IFCPIPEFITTING("), 28);
+    // and the manifold of the warm floor
+    assert_eq!(count("=IFCPIPEFITTING("), 29);
     assert_eq!(count(",.ENTRY.);"), 11);
     assert_eq!(count("=IFCJUNCTIONBOX("), 1);
     assert!(count("=IFCOUTLET(") > 20 && count(",.DATAOUTLET.);") == 5);

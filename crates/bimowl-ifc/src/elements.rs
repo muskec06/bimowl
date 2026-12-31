@@ -887,6 +887,14 @@ impl Ifc<'_> {
                 &format!("{g},$,{},$,$,{pl},{shape},{},{sort}", s(on), s(&path)),
             );
             self.worn.entry(material.clone()).or_default().push(r);
+            if let Some(every) = finish.warm.filter(|_| on == "floor") {
+                let one = self.measure("PipesEvery", every);
+                let g = self.gid(&format!("{path}/warm"));
+                let set = format!("{g},$,'Bimowl_WarmFloor',$,({one})");
+                let set = self.st.add("IFCPROPERTYSET", &set);
+                let rel = format!("{path}/warm/rel");
+                self.rel_many("IFCRELDEFINESBYPROPERTIES", &rel, &[r], set);
+            }
             self.covers.insert(path, r);
             made.push(r);
         }
@@ -1467,6 +1475,7 @@ impl Ifc<'_> {
                             place.as_str()
                         }),
                         ("IFCSPACEHEATER", sort) => ("IFCSPACEHEATERTYPE", sort),
+                        ("IFCPIPEFITTING", sort) => ("IFCPIPEFITTINGTYPE", sort),
                         ("IFCTANK", sort) => ("IFCTANKTYPE", sort),
                         ("IFCBOILER", sort) => ("IFCBOILERTYPE", sort),
                         ("IFCUNITARYEQUIPMENT", sort) => ("IFCUNITARYEQUIPMENTTYPE", sort),

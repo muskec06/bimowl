@@ -41,3 +41,10 @@
 - Run: `bimowl heat examples/villa --pipes`
 - Decision: D-297 (a crate of its own, no new command)
 - Open: heat pumps with a store, several boilers in a row; figures are usual ones, texts of standards not read
+
+### phase-37/04b-cold-water-kept — done (d62b2c1)
+- What exists: `shape tank`, `Types::keeps(name)` -> (litres, said), `rule piece litres min N for tank|boiler`, `bimowl_plant::kept` -> `Kept{tanks, persons, least}`, W0620, water of tanks in `structure --loads`, IFCTANK there and back
+- Next step will use: `press::ways(net)`, `Need` of `bimowl-heat`, `Net{levels, risers, source}`
+- Run: `bimowl heat <file> --pipes`
+- Decision: D-298 (litres of a person are a rule of the model)
+- Open: pump behind a tank, pipes to it, water for fire

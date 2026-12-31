@@ -47,6 +47,25 @@ furnish plant: T2000 x2 on north
 - `rule piece litres min 50 for boiler` sets the hot water of a person in place of the 40 l above.
 - Left out: water for fire, rain that is kept, the pump behind a tank, pipes to and from it; shops and offices have no persons here.
 
+## Loops of warm floors
+```
+finish living floor oak-boards warm 150
+furnish hall: manifold on south             # 600x110x600, 200 over the floor; the boiler of the home feeds it
+```
+```
+L00/piece/villa.pass.manifold: 4 loops of a warm floor in villa.living, 379 m of 16x2 with the ways to them, the longest 98 m
+  pump of its own, behind a valve that mixes: 0.41 m3/h at 20 kPa
+```
+- **Which:** each warm floor hangs on the nearest manifold of its home on its level; `check` names one that has none while others have (W0621). Without any manifold nothing is laid and `heat --rooms` counts the metres by area.
+- **How they lie:** the free floor is cut into squares of twice the space between pipes, the squares into loops of 100 m at most with the way there and back, and the pipe runs once round a tree that joins the squares of a loop. So it covers all of them, never crosses itself and comes back beside where it began.
+  Kitchens, wardrobes, baths, showers, washers, boilers and tanks have none under them; walls and columns 50 mm more.
+- **The way to them:** as other pipes, along the walls and through the doors. It is drawn once for all loops of a manifold and counted for each of them.
+- **Where one sees them:** `draw --services` (the first half of a loop as flow, the second as return, its metres and space beside it), `qto` (`pipe floor-16x2`, one row a room), `preview --services`.
+- **Assumed:** the boiler sends a manifold 50 W for each m2 of its floors; pipes are 16x2.
+- **Pump:** radiators want hotter water than floors, so a manifold mixes its own and has a pump of its own: flow for 50 W/m2 with 5 K less on the way back, pressure of the loop that takes most with bends (half as much again) and 5 kPa of its valve.
+- **IFC:** the manifold (`IfcPipeFitting`, JUNCTION), a pipe segment `loops` for each room in the system of the boiler, and the space between pipes on the covering of the floor; reading the file back gives the same `warm` and the same loops.
+- Left out: settings of valves, closer pipes under windows, joints of the screed. Works do not compare loops.
+
 ## What taps ask for
 Cold and hot water end with the tap that asks most:
 ```

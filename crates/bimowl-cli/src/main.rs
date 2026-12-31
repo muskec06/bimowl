@@ -3811,7 +3811,7 @@ fn forms(asked: &[&str]) -> ExitCode {
             "energy" | "insulation" | "warmth" | "thermal" | "conducts" | "lambda" | "layers"
             | "materials" => "heat",
             "radiator" | "radiators" | "heating" | "boiler" | "water" | "plumbing" | "pipes"
-            | "pipe" | "waste" | "meter" => "heat",
+            | "pipe" | "waste" | "meter" | "manifold" => "heat",
             "ceiling" | "border" | "cove" | "strip" | "drop" => "ceilings",
             "points" | "finish" | "finishes" | "circuits" | "electricity" | "fuseboard"
             | "socket" | "sockets" | "power" | "circuit" | "cable" => "interiors",
@@ -4408,6 +4408,7 @@ fn found_pipes(p: &bimowl_core::model::Project, g: &bimowl_geom::Geometry) -> Ve
             id: x.id.to_string(),
             kind: "pipe",
             carries: match (x.medium, x.back) {
+                _ if x.id.as_str().ends_with(".floor") => "warm water in loops under the floor",
                 (Medium::Heating, false) => "warm water to the radiators",
                 (Medium::Heating, true) => "water back to the boiler",
                 (Medium::Cold, _) => "cold water",

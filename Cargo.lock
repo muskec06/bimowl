@@ -228,6 +228,7 @@ dependencies = [
  "bimowl-core",
  "bimowl-geom",
  "bimowl-homes",
+ "bimowl-pipes",
  "bimowl-qto",
 ]
 

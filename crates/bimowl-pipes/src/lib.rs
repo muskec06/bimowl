@@ -8,6 +8,7 @@
 //! not cover them. Cold and hot water go the same kind of way (`water.rs`), W0591.
 
 mod crossing;
+pub mod floors;
 mod parts;
 pub mod press;
 mod stack;
@@ -331,6 +332,8 @@ pub fn nets(p: &Project, g: &Geometry) -> Vec<Net> {
     let own: BTreeSet<_> = homes_of.iter().copied().flatten().collect();
     let its: Vec<_> = stand.iter().map(|(i, _)| home(*i)).collect();
     let stood = stood::before(p, nets);
+    // a manifold takes what the floors on it give
+    let floors = floors::watts(p, g);
     let mut out = Vec::new();
     for ((boiler, frame), of) in boilers.iter().copied().zip(homes_of.iter().copied()) {
         // of several in a home each feeds what is nearest to it
@@ -338,7 +341,8 @@ pub fn nets(p: &Project, g: &Geometry) -> Vec<Net> {
         let rivals: Vec<_> = rivals.map(|((i, f), _)| (*i, foot(f, false))).collect();
         let mut heaters = Heaters::new();
         for ((i, f), its) in stand.iter().zip(its.iter().copied()) {
-            let Some((watts, _)) = named(*i).and_then(|n| p.types.heats(n)) else {
+            let radiator = named(*i).and_then(|n| p.types.heats(n)).map(|h| h.0);
+            let Some(watts) = radiator.or(floors.get(i).copied()) else {
                 continue;
             };
             let mine = match of {
@@ -469,7 +473,7 @@ pub fn warnings(
     origins: &[(String, u32, u32)],
     drops: &Drops,
 ) -> Vec<Diagnostic> {
-    let mut out = Vec::new();
+    let mut out = floors::warnings(p, g, origins);
     // once for each type of floor
     let mut told: Vec<String> = Vec::new();
     for n in nets(p, g).into_iter().chain(water(p, g)) {

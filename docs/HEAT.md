@@ -51,8 +51,9 @@ finish bath floor tile warm 100
   vinyl 0.02, wood 0.09, carpet 0.12, by the word of the finish.
 - **At most:** 100 W/m2, a floor 9 K over its room (29 C in a living room, 33 in a bath), and no water over 45 C, which loses 5 K on its way.
 - **Where:** the room without what stands on the floor for good: kitchens, wardrobes, baths, showers, tanks. No loop is longer than 100 m, 10 of them for the way from the manifold and back.
+- **Loops:** `furnish hall: manifold on south` lays them (docs/PIPES.md, Loops of warm floors).
 - Radiators in the same room give what the floor does not. `check` tells a room where both are too little (W0583).
-- The formula is that of EN 1264, known by heart; its text was not read and no table of a maker was held against it. What a floor over a cold cellar loses downward, cold strips under windows and the manifold are left out.
+- The formula is that of EN 1264, known by heart; its text was not read and no table of a maker was held against it. What a floor over a cold cellar loses downward, and cold strips under windows are left out.
 
 ## What a room needs cooled
 `site hot 36` (degrees outside at three in the afternoon of the day cooling is sized for) and `site latitude …`; then `bimowl heat <model> --cool` tells W, W/m2, the hour, what a unit would have to give and

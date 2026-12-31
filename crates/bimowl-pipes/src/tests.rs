@@ -669,3 +669,74 @@ fn a_tap_asks_for_friction_height_and_a_bar() {
     assert!((at_once(0.1) - 0.1).abs() < 1e-9);
     assert!((at_once(5.0) - 1.069).abs() < 0.01, "{}", at_once(5.0));
 }
+
+/// Loops of a warm floor: under the whole free floor, none longer than 100 m, none over itself or another.
+#[test]
+fn loops_cover_the_floor_and_never_cross() {
+    let warm = |more: &str| {
+        of(&format!(
+            "finish living, laundry floor oak warm 100\n{HOUSE}{BOILER}{more}"
+        ))
+    };
+    let (p, g, _) = warm("");
+    assert!(floors::floors(&p, &g).loops.is_empty());
+    assert!(
+        warnings(&p, &g, &[], &Drops::new())
+            .iter()
+            .all(|d| d.code != "W0621")
+    );
+    let (p, g, n) = warm("\n  furnish living: manifold on south as manifold");
+    let f = floors::floors(&p, &g);
+    assert!(f.loops.len() > 1);
+    let name = |i: usize| p.elements[i].name.as_str();
+    assert!(n[0].fed.iter().any(|x| name(x.0) == "living.manifold"));
+    let flat: Vec<(usize, Point2, Point2)> = (f.loops.iter().enumerate())
+        .flat_map(|(k, l)| l.line.windows(2).map(move |w| (k, w[0], w[1])))
+        .collect();
+    let ring = |i: usize| way::outline(&g.items[i].solids[0].profile);
+    for l in &f.loops {
+        assert!(l.metres() <= floors::LONGEST, "{}", l.metres());
+        assert!(l.lead.is_some());
+        let room = ring(l.room);
+        assert!(l.line.iter().all(|q| bimowl_geom::poly::inside(*q, &room)));
+        // it comes back beside where it began
+        let (a, b) = (l.line[0], l.line[l.line.len() - 1]);
+        assert!(((a.x - b.x).abs() + (a.y - b.y).abs() - 100.0).abs() < 1.0);
+    }
+    // all lie along the walls: two of them never come nearer than their distance, but at a corner of both
+    let gap = |a: &(usize, Point2, Point2), b: &(usize, Point2, Point2)| {
+        let one = |a0: f64, a1: f64, b0: f64, b1: f64| {
+            (a0.min(a1) - b0.max(b1))
+                .max(b0.min(b1) - a0.max(a1))
+                .max(0.0)
+        };
+        one(a.1.x, a.2.x, b.1.x, b.2.x) + one(a.1.y, a.2.y, b.1.y, b.2.y)
+    };
+    for (i, a) in flat.iter().enumerate() {
+        for (j, b) in flat.iter().enumerate().skip(i + 1) {
+            let next = a.0 == b.0 && j == i + 1;
+            assert!(next || gap(a, b) > 99.0, "{a:?} {b:?}");
+        }
+    }
+    // by hand: 5 K cooler, 50 W/m2, 12 mm inside
+    let l = &f.loops[0];
+    let long = l.metres() - 2.0 * l.lead.unwrap() / 1000.0;
+    assert!((l.flow() - long * 0.1 * 50.0 / (4180.0 * 5.0)).abs() < 1e-9);
+    assert!((5000.0..30_000.0).contains(&l.asks()), "{}", l.asks());
+    // metres of the floor over the space between them, less what is too narrow at the walls
+    let mut rooms: Vec<usize> = f.loops.iter().map(|l| l.room).collect();
+    rooms.dedup();
+    let area = |i: &usize| g.items[*i].solids[0].profile.area() / 1e6;
+    let all: f64 = rooms.iter().map(area).sum::<f64>() * 10.0;
+    let laid: f64 = (flat.iter())
+        .map(|(_, a, b)| ((a.x - b.x).abs() + (a.y - b.y).abs()) / 1000.0)
+        .sum();
+    assert!(laid < all && laid > 0.75 * all, "{laid} of {all}");
+    let metres: f64 = f.loops.iter().map(floors::Loop::metres).sum();
+    let parts: f64 = floors::parts(&p, &f).iter().map(|x| x.length).sum();
+    assert!((parts / 1000.0 - metres).abs() < 1e-6);
+    let codes: Vec<_> = warnings(&p, &g, &[], &Drops::new());
+    let told: Vec<_> = codes.iter().filter(|d| d.code == "W0621").collect();
+    // a warm room on the level above has no manifold there
+    assert_eq!(told.len(), f.without.len());
+}

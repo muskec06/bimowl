@@ -1,9 +1,9 @@
 $ bimowl check
-ok: 3 levels, 27 walls, 4 slabs, 1 beam, 7 openings, 15 doors, 8 windows, 15 spaces, 1 stair, 12 railings, 76 pieces, 7 footings, 3 drains
+ok: 3 levels, 27 walls, 4 slabs, 1 beam, 7 openings, 15 doors, 8 windows, 15 spaces, 1 stair, 12 railings, 75 pieces, 7 footings, 3 drains
 note: waste pipes hang in sight in L00/space/villa.study (drop 180), L00/space/villa.wc (drop 180), L00/space/villa.laundry (border north 750 drop 190): `finish <use> … ceiling board` with that hides them
 note: no radiator in L01/space/villa.pass-up (132 W), L00/space/villa.pass (123 W)
 $ bimowl stats
-Garden villa: 3 levels, 176 elements, 218 source lines in 2 files, resolved in <t> ms
+Garden villa: 3 levels, 175 elements, 217 source lines in 2 files, resolved in <t> ms
   wall              27
   slab               4
   beam               1
@@ -13,18 +13,18 @@ Garden villa: 3 levels, 176 elements, 218 source lines in 2 files, resolved in <
   space             15
   stair              1
   railing           12
-  piece             76
+  piece             75
   footing            7
   drain              3
   shaft soil L00..L01 for drain
   shaft soil-2 L00..L01 for drain
   site: ground 992 m2, 1 street, 0 neighbours, 6 trees, 1 pool, 1 terrace
   plot: 160.8 m2 covered (16.2 %), 321.6 m2 of floor in 2 storeys (ratio 0.32), free north 6.85, south 16.85, east 6.85, west 6.85 m
-  L00               94
+  L00               93
   L01               74
   RF                 8
 $ bimowl qto
-Garden villa: quantities by type, 176 elements (81 lines)
+Garden villa: quantities by type, 175 elements (82 lines)
 wall EW x8: length 100.800 m, gross_side_area 312.480 m2, net_side_area 258.010 m2, volume 78.693 m3, core_volume 49.022 m3
 wall IB x7: length 62.823 m, gross_side_area 194.750 m2, net_side_area 169.760 m2, volume 33.952 m3
 wall IW x8: length 18.685 m, gross_side_area 57.923 m2, net_side_area 51.043 m2, volume 5.104 m3
@@ -58,9 +58,10 @@ railing GL x12: length 37.049 m
 pipe cold-16x2 x2: length 24.445 m, surface 1.229 m2
 pipe cold-20x2 x2: length 14.848 m, surface 0.933 m2
 pipe cold-25x2.5 x3: length 5.900 m, surface 0.463 m2
-pipe heating-16x2 x4: length 138.245 m, surface 6.949 m2
-pipe heating-20x2 x4: length 26.095 m, surface 1.640 m2
-pipe heating-25x2.5 x6: length 44.360 m, surface 3.484 m2
+pipe floor-16x2 x1: length 379.280 m, surface 19.065 m2
+pipe heating-16x2 x4: length 137.595 m, surface 6.916 m2
+pipe heating-20x2 x4: length 35.365 m, surface 2.222 m2
+pipe heating-25x2.5 x6: length 32.880 m, surface 2.582 m2
 pipe hot-16x2 x2: length 38.560 m, surface 1.938 m2
 pipe hot-20x2 x2: length 3.165 m, surface 0.199 m2
 pipe waste-110x2.7 x9: length 22.503 m, surface 7.776 m2
@@ -68,8 +69,7 @@ pipe waste-50x1.8 x3: length 17.415 m, surface 2.736 m2
 pipe waste-75x1.9 x1: length 2.595 m, surface 0.611 m2
 piece AC25 x1: count 1
 piece K24 x1: count 1
-piece R12 x4: count 4
-piece R18 x1: count 1
+piece R12 x3: count 3
 piece R4 x1: count 1
 piece R8 x8: count 8
 piece TABLE-8 x1: count 1
@@ -85,6 +85,7 @@ piece corner-sofa x1: count 1
 piece desk x3: count 3
 piece floor-lamp x1: count 1
 piece fuseboard x1: count 1
+piece manifold x1: count 1
 piece meter x1: count 1
 piece nightstand x6: count 6
 piece open-wardrobe x2: count 2
@@ -107,7 +108,7 @@ lamp DROP x2: count 2
 lamp SPOT x18: count 18
 lamp light x16: count 16
 $ bimowl cost --prices examples/sample.prices
-Garden villa: cost from sample.prices, 13 items, total TRY 1,566,789.05
+Garden villa: cost from sample.prices, 13 items, total TRY 1,736,178.05
 CONC-WALL           3.780 m3  x     4,000.00 =        15,120.00  Reinforced concrete walls
 MAS-WALL          427.771 m2  x       900.00 =       384,993.90  Masonry walls (one face area)
 CONC-FOOT          27.576 m3  x     3,600.00 =        99,273.60  Foundations, reinforced concrete
@@ -119,7 +120,7 @@ STAIR               1.000 pcs x    60,000.00 =        60,000.00  Stair flight, c
 LAMP               36.000 pcs x     1,500.00 =        54,000.00  Lamps with their type, hung
 SCREED            306.000 m2  x       700.00 =       214,200.00  Floor screed and finish
 RAILING            37.050 m   x     2,500.00 =        92,625.00  Steel railings
-PIPE              338.135 m   x       450.00 =       152,160.75  Pipes, hung
+PIPE              714.555 m   x       450.00 =       321,549.75  Pipes, hung
 DOWNPIPE            6.200 m   x       600.00 =         3,720.00  Gutters and downpipes, with outlets
 examples/sample.prices:1:1 warning W0201 no price for 8 walls of type IW
   hint: map <item> wall type IW measure <...>
@@ -127,10 +128,8 @@ examples/sample.prices:1:1 warning W0201 no price for 1 piece of type AC25
   hint: map <item> piece type AC25 measure <...>
 examples/sample.prices:1:1 warning W0201 no price for 1 piece of type K24
   hint: map <item> piece type K24 measure <...>
-examples/sample.prices:1:1 warning W0201 no price for 4 pieces of type R12
+examples/sample.prices:1:1 warning W0201 no price for 3 pieces of type R12
   hint: map <item> piece type R12 measure <...>
-examples/sample.prices:1:1 warning W0201 no price for 1 piece of type R18
-  hint: map <item> piece type R18 measure <...>
 examples/sample.prices:1:1 warning W0201 no price for 1 piece of type R4
   hint: map <item> piece type R4 measure <...>
 examples/sample.prices:1:1 warning W0201 no price for 8 pieces of type R8
@@ -161,6 +160,8 @@ examples/sample.prices:1:1 warning W0201 no price for 1 piece of type floor-lamp
   hint: map <item> piece type floor-lamp measure <...>
 examples/sample.prices:1:1 warning W0201 no price for 1 piece of type fuseboard
   hint: map <item> piece type fuseboard measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 1 piece of type manifold
+  hint: map <item> piece type manifold measure <...>
 examples/sample.prices:1:1 warning W0201 no price for 1 piece of type meter
   hint: map <item> piece type meter measure <...>
 examples/sample.prices:1:1 warning W0201 no price for 6 pieces of type nightstand

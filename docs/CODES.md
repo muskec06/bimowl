@@ -150,6 +150,7 @@ stops nothing.
 | W0618 | a boiler whose `watts` are less than its homes need on the coldest day, or than hot water asks for, a first estimate |
 | W0619 | a boiler that keeps fewer `litres` of hot water than its persons take in a day, a first estimate |
 | W0620 | the tanks of the building keep less cold water than `rule piece litres min … for tank` asks for its persons |
+| W0621 | a room with a warm floor and no `manifold` in its home on its level, where another floor has one: no loop is laid |
 
 ## Warnings about a file (W00 to W03)
 | Code | When |

@@ -391,6 +391,8 @@ def check_example(d, tmp):
     for k, cls in CLASSES.items():
         want[cls] = kinds.get(k, 0)
     placed = [f.by_type(c, include_subtypes=False) for c in ("IfcFurniture", "IfcSanitaryTerminal", "IfcSpaceHeater", "IfcBoiler", "IfcFlowMeter", "IfcUnitaryEquipment", "IfcTank", "IfcElectricDistributionBoard")]
+    # a manifold; the ends of water for taps are fittings too
+    placed.append([e for e in f.by_type("IfcPipeFitting") if e.PredefinedType == "JUNCTION"])
     if (got := sum(map(len, placed))) != kinds.get("piece", 0):
         errs.append(f"furniture: {got} in IFC, {kinds.get('piece', 0)} in model")
     # gutters, outlets and downpipes
@@ -404,7 +406,7 @@ def check_example(d, tmp):
     want["IfcPipeSegment"] += len(found)
     told = json.loads(subprocess.run([BIMOWL, "heat", d, "--pipes", "--json"], check=True,
                                      capture_output=True, text=True).stdout or "[]")
-    told = sum(sum(n["m"].values()) for n in told)
+    told = sum(sum(n["m"].values()) + sum(x["m"] for x in n.get("floors", [])) for n in told)
     long = sum(q["Length"] for e in found
                for q in ifcopenshell.util.element.get_psets(e, qtos_only=True).values()) / 1000
     if abs(told - long) > 0.1:

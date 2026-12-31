@@ -82,6 +82,17 @@ fn kind_of(class: &str) -> Option<Kind> {
     })
 }
 
+/// A manifold of our own: other fittings of pipes are no pieces.
+fn manifold(f: &StepFile, rels: &Rels, e: &Entity) -> bool {
+    let of = || f.get(*rels.types.get(&e.id)?)?.arg(5).as_list();
+    let sets = of().into_iter().flatten();
+    let shape = |v: &&Value| v.as_str() == Some("manifold");
+    e.name == "IFCPIPEFITTING"
+        && props(f, sets.filter_map(|s| f.follow(s)))
+            .get("Shape")
+            .is_some_and(shape)
+}
+
 /// A row of parking bays as our own export writes it: side and width of the aisle.
 fn parking(e: &Entity) -> Option<(Look, f64)> {
     if e.arg(9).as_enum() != Some("PARKING") {
@@ -222,7 +233,7 @@ pub(crate) struct Rels {
     /// element → medium of its distribution system
     medium: HashMap<u64, String>,
     /// element → its property sets
-    sets: HashMap<u64, Vec<u64>>,
+    pub(crate) sets: HashMap<u64, Vec<u64>>,
     pub(crate) material: HashMap<u64, u64>,
     /// spaces of each zone
     zones: Vec<Vec<u64>>,
@@ -501,7 +512,7 @@ fn run(f: &StepFile, geo: &mut Solids, rels: &Rels, e: &Entity) -> Option<(SaidR
 }
 
 /// Values of the property sets of a type or an element by their names.
-fn props<'a>(
+pub(crate) fn props<'a>(
     f: &'a StepFile,
     sets: impl Iterator<Item = &'a Entity>,
 ) -> HashMap<&'a str, &'a Value> {
@@ -845,6 +856,7 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
         }
         let drain = part(e);
         let kind = drain.map_or_else(|| kind_of(&e.name), |_| Some(Kind::Drain));
+        let kind = kind.or_else(|| manifold(&f, &rels, e).then_some(Kind::Piece));
         let mut segment = match kind {
             Some(k) if k.is_run() => run(&f, &mut geo, &rels, e),
             _ => None,

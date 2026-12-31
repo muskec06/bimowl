@@ -3,7 +3,7 @@
 //! What rooms wear, from the coverings of a file. What most rooms of a use have becomes the
 //! finish of the use; a room that differs has one of its own.
 
-use crate::import::{Notes, Rels, material_name, whole};
+use crate::import::{Notes, Rels, material_name, props, whole};
 use crate::solid::Solids;
 use crate::step::StepFile;
 use bimowl_core::model::{Along, Border, ElementData, Mm, Point2, Project, RoomFinish};
@@ -67,7 +67,12 @@ pub(crate) fn rooms(
             let sort = c.arg(8).as_enum();
             let sort = sort.or_else(|| f.get(*ty?)?.arg(9).as_enum());
             match sort.unwrap_or_default() {
-                "FLOORING" => has.floor = Some(material),
+                "FLOORING" => {
+                    has.floor = Some(material);
+                    let sets = rels.sets.get(&c.id).into_iter().flatten();
+                    let said = props(f, sets.filter_map(|s| f.get(*s)));
+                    has.warm = said.get("PipesEvery").and_then(|v| v.as_f64());
+                }
                 "CLADDING" => has.walls = Some(material),
                 "SKIRTINGBOARD" => has.skirting = Some(material),
                 "CEILING" => {

@@ -14,7 +14,7 @@ fn the_plan_is_as_long_as_the_pipes() {
     let p = load_sources(at, &FsLoader).project.expect("resolves");
     let g = bimowl_geom::build(&p);
     let net = &bimowl_pipes::nets(&p, &g)[0];
-    assert!(net.lost.is_empty() && net.fed.len() == 14);
+    assert!(net.lost.is_empty() && net.fed.len() == 13);
     for level in ["L00", "L01"] {
         let d = services(&p, &g, level).expect("has pipes");
         let long = |layer: &str| -> f64 {
@@ -25,7 +25,17 @@ fn the_plan_is_as_long_as_the_pipes() {
             })
             .sum()
         };
-        let told: f64 = net.metres(Some(level)).values().sum();
+        // loops of warm floors too, and the way to them once
+        let floors = bimowl_pipes::floors::floors(&p, &g);
+        let under = bimowl_pipes::floors::parts(&p, &floors);
+        let under = under
+            .iter()
+            .filter(|x| x.level == level)
+            .flat_map(|x| &x.lines);
+        let under: f64 = under
+            .map(|[(a, _), (b, _)]| (a.x - b.x).abs() + (a.y - b.y).abs())
+            .sum();
+        let told: f64 = net.metres(Some(level)).values().sum::<f64>() + under / 1000.0;
         let drawn = (long("M-HOTW-SUPP") + long("M-HOTW-RETN")) / 1000.0;
         // flow is as much shorter in a corner as return is longer
         assert!(

@@ -46,6 +46,7 @@ pub(crate) fn piece(shape: &str) -> (&'static str, &'static str) {
         "bath" => (S, ".BATH."),
         "shower" => (S, ".SHOWER."),
         "radiator" => ("IFCSPACEHEATER", ".RADIATOR."),
+        "manifold" => ("IFCPIPEFITTING", ".JUNCTION."),
         "tank" => ("IFCTANK", ".STORAGE."),
         "boiler" => ("IFCBOILER", ".WATER."),
         "cooler" => ("IFCUNITARYEQUIPMENT", ".SPLITSYSTEM."),
@@ -328,7 +329,8 @@ impl Ifc<'_> {
             out.push((n.medium, n.source.label(p), own.collect()));
         }
         let mut types: BTreeMap<String, (f64, Vec<Ref>)> = BTreeMap::new();
-        for x in bimowl_pipes::parts_of(p, &nets) {
+        let floors = bimowl_pipes::floors::parts(p, &bimowl_pipes::floors::floors(p, g));
+        for x in bimowl_pipes::parts_of(p, &nets).into_iter().chain(floors) {
             let Some(li) = p.levels.iter().position(|l| l.name == x.level) else {
                 continue;
             };
@@ -337,6 +339,7 @@ impl Ifc<'_> {
             let pl = self.placement(Some(self.storeys[li].1), 0.0);
             let name = x.id.as_str().rsplit('/').next().unwrap_or_default();
             let what = match x.medium {
+                _ if x.id.as_str().ends_with(".floor") => "loops",
                 Medium::Heating if x.back => "return",
                 Medium::Heating => "flow",
                 m => m.word(),
@@ -354,8 +357,16 @@ impl Ifc<'_> {
             let of = types.entry(x.type_name).or_insert((x.diameter, Vec::new()));
             of.1.push(r);
             let from = x.source.label(p);
-            let net = (out.iter_mut()).find(|n| n.0 == x.medium && n.1 == from);
-            net.into_iter().for_each(|n| n.2.push(r));
+            // loops belong to the boiler that feeds their manifold
+            let feeds = |n: &&bimowl_pipes::Net| {
+                let at = x.source.piece();
+                n.medium == x.medium && n.fed.iter().any(|f| Some(f.0) == at)
+            };
+            let from = nets.iter().find(feeds).map_or(from, |n| n.source.label(p));
+            match out.iter_mut().find(|n| n.0 == x.medium && n.1 == from) {
+                Some(n) => n.2.push(r),
+                None => out.push((x.medium, from, vec![r])),
+            }
         }
         for (name, (d, of)) in types {
             let args = format!(

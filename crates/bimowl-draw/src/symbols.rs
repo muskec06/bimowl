@@ -335,6 +335,16 @@ pub(crate) fn symbol(
             p.fill(&m, &rounded(all, (d * 0.3, d * 0.7), 0.0));
             p.fill(&tone(&m, -0.3), &circle((0.0, d / 2.0), d * 0.45));
         }
+        "manifold" => {
+            let m = of("steel");
+            p.fill(&m, &rounded(all, (0.0, d), 0.0));
+            // a stub for each way out
+            let n = ((w - 100.0) / 100.0).max(1.0) as i32;
+            for k in 0..n {
+                let x = f64::from(2 * k + 1 - n) * 50.0;
+                p.fill(&tone(&m, -0.4), &circle((x, d / 2.0), 18.0));
+            }
+        }
         "fuseboard" => {
             let m = of("steel");
             p.fill(&m, &rounded(all, (0.0, d), 0.0));
