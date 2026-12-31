@@ -8,8 +8,8 @@ Phase 37 (pressure, pumps, cooling, tanks, warm floors) is planned.
 ## Completed steps (since the interim report)
 | Step | Commit | One sentence |
 | --- | --- | --- |
-| 05 what a certificate asks | HASH103 | `heat --areas`: heated area, volume, envelope by where it looks, U, g, layers, each with its source |
-| 06 phase end | HASH104 | live task `house-warm`, joins of walls beside their axes, phase 37 |
+| 05 what a certificate asks | dd209d4 | `heat --areas`: heated area, volume, envelope by where it looks, U, g, layers, each with its source |
+| 06 phase end | 593014b | live task `house-warm`, joins of walls beside their axes, phase 37 |
 
 ## The live task
 | Run | Calls (20 allowed) | Right after |
