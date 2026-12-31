@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-36/04-gbxml
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-31-phase-35-phase-end.md
+**Next step:** phase-36/05-what-a-certificate-asks
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-31-phase-36-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35
 
 ## Phases
@@ -57,11 +57,18 @@ Rules: CLAUDE.md → "Session routine".
 | [01-damp-in-a-wall](steps/phase-36/01-damp-in-a-wall.md) | done | HASH99 |
 | [02-what-a-year-needs](steps/phase-36/02-what-a-year-needs.md) | done | HASH100 |
 | [03-a-file-for-energyplus](steps/phase-36/03-a-file-for-energyplus.md) | done | HASH101 |
-| [04-gbxml](steps/phase-36/04-gbxml.md) | pending | |
+| [04-gbxml](steps/phase-36/04-gbxml.md) | done | HASH102 |
 | [05-what-a-certificate-asks](steps/phase-36/05-what-a-certificate-asks.md) | pending | |
 | [06-phase-end](steps/phase-36/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-36/04-gbxml — done (HASH102)
+- What exists: `bimowl_energy::gbxml::write` (6.01), `heat --gbxml`; a face between two rooms once, with both
+- Tried: all examples hold against the schemas 6.01 and 8.01; outer walls add up to `bimowl heat` within 1 to 5 % (middle lines against outer faces)
+- Next step will use: `bimowl_energy::Model` or `bimowl_heat::envelope` with `Line::each` (element, room, m2) for areas by direction
+- Run: `bimowl heat examples/villa --gbxml /tmp/villa.xml`
+- Open: no program of others has read the file yet, only the schema
 
 ### phase-36/03-a-file-for-energyplus — done (HASH101)
 - What exists: `crates/bimowl-energy` (`model` → `Model{zones,surfaces,makes}`, `idf::write` for 24.2), `bimowl_sides::faces` (every face between rooms with its corners), `heat --idf`
@@ -77,13 +84,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo test -q -p bimowl-heat a_year_by_hand`
 - Decision: D-288
 - Open: a0 and tau0 for months known by heart (EN ISO 13790 not read); shade of neighbours and own balconies only as one usual share
-
-### phase-36/01-damp-in-a-wall — done (HASH99)
-- What exists: `crates/bimowl-heat/src/damp.rs` (`damp`, `wet`, `Wet`, `Damp`, W0616), `vapour <material> 8 | sd 100` (`Types::vapour`), `bimowl heat --damp`, docs/HEAT.md
-- Next step will use: `bimowl_heat::need(p, g, e, at, net)` at the mean degrees of a month, `site cold` in lang/parser.rs as a pattern for `site months`
-- Run: `cargo run -q -p bimowl-cli -- heat examples/residential-6 --damp`
-- Decision: D-287
-- Open: DIN 4108-3 read only as ubakus.de retells it; a planted roof or one with its water above the insulation is told, but asks for a simulation
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).
