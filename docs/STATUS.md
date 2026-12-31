@@ -52,33 +52,33 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-what-lies-between](steps/phase-34/01-what-lies-between.md) | done | HASH80 |
-| [02-minutes-of-a-type](steps/phase-34/02-minutes-of-a-type.md) | done | HASH81 |
-| [03a-compartments](steps/phase-34/03a-compartments.md) | done | HASH82 |
-| [03b-compartments-sheet](steps/phase-34/03b-compartments-sheet.md) | done | HASH83 |
-| [04a-people-and-exits](steps/phase-34/04a-people-and-exits.md) | done | HASH84 |
-| [04b-ways-out](steps/phase-34/04b-ways-out.md) | done | HASH85 |
-| [05-rules-of-the-regulation](steps/phase-34/05-rules-of-the-regulation.md) | done | HASH86 |
+| [01-what-lies-between](steps/phase-34/01-what-lies-between.md) | done | 8142cbf |
+| [02-minutes-of-a-type](steps/phase-34/02-minutes-of-a-type.md) | done | 2f8c00f |
+| [03a-compartments](steps/phase-34/03a-compartments.md) | done | c992e83 |
+| [03b-compartments-sheet](steps/phase-34/03b-compartments-sheet.md) | done | 8f18aac |
+| [04a-people-and-exits](steps/phase-34/04a-people-and-exits.md) | done | 71f9d4e |
+| [04b-ways-out](steps/phase-34/04b-ways-out.md) | done | fdf6575 |
+| [05-rules-of-the-regulation](steps/phase-34/05-rules-of-the-regulation.md) | done | da9444c |
 | [06-a-file-for-others](steps/phase-34/06-a-file-for-others.md) | pending | |
 | [07-phase-end](steps/phase-34/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-34/05-rules-of-the-regulation — done (HASH86)
+### phase-34/05-rules-of-the-regulation — done (da9444c)
 - What exists: `rules tr` takes the limits of fire of the regulation in force (minutes by height, walls between uses, compartments, exits, protected stairs, ways); `from 21500 high` beside `from 5 storeys` (`When::high`, `model::height`); docs/RULES.md "Fire" with articles and what the text of 2028 changes; `bimowl forms fire`; `bimowl_fire::note` where no type says minutes
 - Next step will use: `flow::floors`, `geom` plans of walls and doors; JuPedSim 1.4.3 installs here by pip
 - Run: `cargo run -q -p bimowl-cli -- rules tr`
 - Decision: D-277
 - Open: hotels, schools, shops under 5 m need 60 (told in words only); the way of 15 m where there is one way only is not a rule; basements and car parks by annex 3/C are not told apart
 
-### phase-34/04b-ways-out — done (HASH85)
+### phase-34/04b-ways-out — done (fdf6575)
 - What exists: `rule exit dead max`, `rule exit swing max`, `rule exit protected min 1 from 5 storeys` (W0612, `bimowl_fire::stairs`), `door … into outside`, `flow::floor(p, g, level)` with `dead`, `paths`, `Exit::against`, `draw --level L01 --ways` (`View::Ways`, crates/bimowl-draw/src/flow.rs, layers `A-EGRS-WAYS/EXIT`)
 - Next step will use: assets/rules/tr.bimowl, docs/RULES.md, docs/steps/phase-34/numbers.md; every `rule` of fire takes `from n storeys` and `by`
 - Run: `cargo run -q -p bimowl-cli -- draw examples/school --level L01 --ways -o ways.png`
 - Decision: D-276
 - Open: lobbies, smoke and pressed air of stairs are not looked at; doors to stairs that open against the way are not; not in `draw --all`
 
-### phase-34/04a-people-and-exits — done (HASH84)
+### phase-34/04a-people-and-exits — done (71f9d4e)
 - What exists: `bimowl_lint::flow` (`floors(p, g) -> Vec<Floor>`: `outs` with `takes`/`carries`, `without`, `apart`; `faults`, `warnings` W0611), `rule exit stair|door max`, `rule exit count min 2 from 50 people`, `rule exit apart min` (`Project::exits`, `ExitRule`), `ways --people` (crates/bimowl-cli/src/exits.rs)
 - Next step will use: `flow::floors`, `ways::{walk, foots}`, `bimowl_fire::compartments`; the sheet as crates/bimowl-draw/src/fire.rs
 - Run: `cargo run -q -p bimowl-cli -- ways examples/school --people`
