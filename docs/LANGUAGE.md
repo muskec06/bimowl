@@ -1139,6 +1139,7 @@ rule stair riser max 160 without lift           # only if the building has none;
 rule railing height min 1100 [for R11]
 rule ramp width min 2750                        # also slope, headroom
 rule parking width min 2400                     # also depth, aisle
+rule ratio not stairs, lift, shaft, balcony max 20 percent of home   # what does not count for the floor ratio: docs/RULES.md
 rule room height min 2600 for office by "our standard, 2.1"   # `by` on any rule: comes back in the hint
 ```
 W0547 names what misses its rules, once for each element, once for a type of door or railing (doors of shafts for pipes do not

@@ -1864,13 +1864,57 @@ fn site(c: &mut Cursor) -> R<SiteStmt> {
     }
 }
 
+/// What a floor ratio leaves out: `rule ratio not …`, after `ratio`.
+fn ratio(c: &mut Cursor) -> R<StmtKind> {
+    use crate::model::Most;
+    let form = "rule ratio not stairs, lift, shaft, parking; rule ratio not parking below ground apart (not part of what `all` holds); \
+                rule ratio not balcony max 20 percent of home; rule ratio not office max 70 m2; rule ratio not all max 30 percent";
+    c.word("not").map_err(|e| e.hint(form))?;
+    let all = c.eat_word("all");
+    let uses = match all {
+        true => Vec::new(),
+        false => c
+            .uses("stairs, ramp, lift, shaft, balcony or a use such as parking")
+            .map_err(|e| e.hint(form))?,
+    };
+    let below = !all && c.eat_word("below");
+    if below {
+        c.word("ground").map_err(|e| e.hint(form))?;
+    }
+    let apart = !all && c.eat_word("apart");
+    if all {
+        c.word("max").map_err(|e| e.hint(form))?;
+    }
+    let most = if all || c.eat_word("max") {
+        let v = between(c, "max", 0.0, 1e6).map_err(|e| e.hint(form))?;
+        if !all && c.eat_word("m2") {
+            Some(Most::Area(v))
+        } else {
+            c.word("percent").map_err(|e| e.hint(form))?;
+            if !all {
+                c.word("of").map_err(|e| e.hint(form))?;
+                c.word("home").map_err(|e| e.hint(form))?;
+            }
+            Some(Most::Share(v))
+        }
+    } else {
+        None
+    };
+    Ok(StmtKind::Ratio {
+        uses,
+        below,
+        apart,
+        most,
+    })
+}
+
 /// `rule beam span/depth max 14 [min 5] [for B50, B60]`
 fn rule(c: &mut Cursor) -> R<StmtKind> {
     let form = "rule beam span/depth max 14, rule slab span/thickness max 30, \
                 rule column stress max 10 [min 1] [for C40], rule ramp slope max 15, \
                 rule room light min 100 for living, rule light watts max 500";
     let (w, span) = c
-        .ident("beam, slab, column, stair, ramp, door, railing, lift, parking, piece, room, light, wet, circuit, compartment, exit or heat")
+        .ident("beam, slab, column, stair, ramp, door, railing, lift, parking, piece, room, light, wet, circuit, compartment, exit, ratio or heat")
         .map_err(|e| e.hint(form))?;
     if w == "room" {
         let form = "rule room height min 2500 [for corridor]; also area, width, passage, headroom; temperature min 22 (degrees), air min 0.5 (volumes per hour), window min 0.09 (m2 to the open air), extract min 40 (m3 per hour), light min 100 (lux of its lamps; of its darkest place by the mean: light even 0.4; of how much they dazzle: light glare max 20; what they take: rule light watts max 500); rule room way max 30000 [for office]; rule room shaft max 6000 [for drain]";
@@ -2044,6 +2088,9 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
         let from = c.uses("`lift`, `riser`, `wet` or a use");
         let from = from.map_err(|e| e.hint(form))?;
         return Ok(StmtKind::Quiet { uses, from });
+    }
+    if w == "ratio" {
+        return ratio(c);
     }
     if w == "wet" {
         let form = "rule wet over not bedroom, living";

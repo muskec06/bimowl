@@ -63,7 +63,7 @@ fn column(name: &str, path: &str, m: load::Model, rules: &Rules) -> Option<Colum
                 structure: &structure,
                 gross: &gross,
                 homes: &flats,
-                plot: &|| bimowl_geom::plot::built(&p, &g),
+                plot: &|| bimowl_areas::ratio::plot(&p, &g),
             },
         );
         let bad = |o: &&bimowl_brief::eval::Outcome| !o.pass && !o.later;

@@ -718,7 +718,7 @@ fn limit((a, b): Area, allowed: &Allowed, d: &mut Drawing) {
 
 /// What the building takes of the plot beside what is allowed, as a table with ruled lines.
 fn table(p: &Project, g: &Geometry, allowed: &Allowed, at: Place, d: &mut Drawing) {
-    let Some(x) = bimowl_geom::plot::built(p, g) else {
+    let Some(x) = bimowl_areas::ratio::plot(p, g) else {
         return;
     };
     let say = |en: &str, with: &[&str]| say::say(&p.language, en, with);
@@ -738,7 +738,7 @@ fn table(p: &Project, g: &Geometry, allowed: &Allowed, at: Place, d: &mut Drawin
         ],
         [
             say("floor area", &[]),
-            say("{0} m2, ratio {1}", &[&r(x.floor(), 1), &r(x.ratio(), 2)]),
+            say("{0} m2, ratio {1}", &[&r(x.counted(), 1), &r(x.ratio(), 2)]),
             most(allowed.ratio, "max {0}").unwrap_or_default(),
         ],
     ];

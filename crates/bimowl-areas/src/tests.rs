@@ -78,3 +78,40 @@ fn what_nobody_names_is_left() {
     assert!(all[0].parts.iter().all(|x| x.what != What::Stairs));
     assert!(all[0].nameless() > 20.0, "{}", all[0].nameless());
 }
+
+/// 6.15 x 11.3 of flat with a balcony, an office, a stair on two levels, and a cellar of stores.
+#[test]
+fn what_counts_by_hand() {
+    let of = |rules: &str| {
+        let src = HOUSE.replace(
+            "shaft well",
+            &format!("site ground 5000 at -150\n{rules}\nshaft well"),
+        );
+        let files = MemLoader([("m.bimowl".to_string(), src)].into());
+        let (p, d) = load("m.bimowl", &files);
+        let p = p.unwrap_or_else(|| panic!("{d:?}"));
+        let g = bimowl_geom::build(&p);
+        let homes = bimowl_homes::homes(&p, &g);
+        let sizes = bimowl_homes::measure(&p, &g, &homes);
+        let all = areas(&p, &g, &homes);
+        let homes: Vec<_> = homes.into_iter().zip(sizes).collect();
+        crate::ratio::counted(&p, &all, &homes)
+    };
+    assert!(of("").is_none());
+    let (level, stair, balcony) = (12.3 * 11.3, 6.15 * 5.15, 4.5);
+    let built = 3.0 * level + 2.0 * balcony;
+    // the cellar shows 150 mm: it is below ground
+    let c = of("rule ratio not stairs\nrule ratio not storage below ground apart").expect("lines");
+    close(c.built, built);
+    let cellar = level - stair;
+    close(c.counts, built - 3.0 * stair - cellar);
+    assert_eq!(c.most, None);
+    // 1 % of the 63.2 m2 of a flat, net; its balcony is larger
+    let net = 5.75 * 10.7;
+    let c = of("rule ratio not balcony max 1 percent of home").expect("lines");
+    close(c.counts, built - 2.0 * net * 0.01);
+    // all together at most a tenth of what counts
+    let c = of("rule ratio not stairs\nrule ratio not all max 10 percent").expect("lines");
+    let counts = built - 3.0 * stair;
+    close(c.counts, counts + (3.0 * stair - counts * 0.1));
+}

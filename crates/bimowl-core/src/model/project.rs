@@ -124,6 +124,8 @@ pub struct Project {
     pub fires: Vec<PartRule<super::Fire>>,
     /// `rule … sound` lines, in source order.
     pub sounds: Vec<PartRule<super::Quiet>>,
+    /// What does not count for the floor ratio (`rule ratio not …`); empty: nobody says.
+    pub ratio: Vec<Uncounted>,
     /// `rule room sound` and `rule room steps` lines; of steps the first of `between` is above.
     pub calms: Vec<PartRule<super::Calm>>,
     /// `rule compartment` lines, in source order.
@@ -698,6 +700,42 @@ pub struct People {
     /// m² for each, or persons in each room.
     pub each: f64,
     pub by_area: bool,
+}
+
+/// How much of something: m², or a share in per cent.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Most {
+    Area(f64),
+    /// Of the net area of the home; of a line for all, of what counts.
+    Share(f64),
+}
+
+/// `rule ratio not balcony max 20 percent of home`: what is built and does not count for the floor ratio.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Uncounted {
+    /// [`Uncounted::PARTS`] and uses of rooms; empty: all that lines without `apart` leave out together.
+    pub what: Vec<String>,
+    /// Only on levels that lie in the ground on all sides.
+    pub below: bool,
+    /// Not part of what the line for all holds.
+    pub apart: bool,
+    pub most: Option<Most>,
+    pub by: Option<String>,
+}
+
+impl Uncounted {
+    /// Parts of a building that are no rooms.
+    pub const PARTS: [&'static str; 5] = ["stairs", "ramp", "lift", "shaft", "balcony"];
+
+    /// As a limit is called in `Project::by`.
+    pub(crate) fn measure(below: bool, apart: bool) -> String {
+        let more = |b: bool, w: &'static str| if b { w } else { "" };
+        format!(
+            "ratio{}{}",
+            more(below, " below ground"),
+            more(apart, " apart")
+        )
+    }
 }
 
 /// Where a limit comes from: measure, what it is `for`, and the words after `by`.

@@ -164,3 +164,14 @@ rule heat wall max 0.25 in climate 5 to 6 by "TS 825:2024, recommended"
 rule heat roof max 0.20 in climate 5 to 6 by "TS 825:2024, recommended"
 rule heat floor max 0.25 in climate 5 to 6 by "TS 825:2024, recommended"
 rule heat window max 1.8 in climate 1 to 6 by "TS 825:2024, recommended"
+
+# the floor ratio (KAKS, emsal): what does not count, at most 30 % of what does; `bimowl areas` adds it up
+rule ratio not balcony max 20 percent of home by "PAİY 22(1)l"
+rule ratio not stairs by "PAİY 22(1)l"
+rule ratio not lift, shaft by "PAİY 20(8)e, 22(1)a"
+rule ratio not parking, garage, drive, ramp by "PAİY 22(1)h"
+rule ratio not plant by "PAİY 22(1)i"
+rule ratio not all max 30 percent by "PAİY 5(8)"
+# in cellars that no side of shows, beside those 30 %
+rule ratio not parking, garage, drive, ramp below ground apart by "PAİY 5(8)d"
+rule ratio not stairs, lift, shaft, plant below ground apart by "PAİY 5(8)b"

@@ -28,6 +28,8 @@ pub struct Built {
     /// From the building to each side of the plot, in the order of `Look::ALL`; less than 0 past
     /// it.
     pub free: [Mm; 4],
+    /// m2 that count for the floor ratio, where lines of the model say what does not: this module cannot tell.
+    pub counts: Option<f64>,
 }
 
 impl Built {
@@ -40,9 +42,14 @@ impl Built {
         self.covered / self.plot * 100.0
     }
 
+    /// What the floor ratio is made of: what counts by the lines of the model, else all storeys.
+    pub fn counted(&self) -> f64 {
+        self.counts.unwrap_or_else(|| self.floor())
+    }
+
     /// Floor area for each m2 of plot.
     pub fn ratio(&self) -> f64 {
-        self.floor() / self.plot
+        self.counted() / self.plot
     }
 }
 
@@ -289,6 +296,7 @@ pub fn built(p: &Project, g: &Geometry) -> Option<Built> {
         covered: covered / 1e6,
         storeys: each,
         free,
+        counts: None,
     })
 }
 

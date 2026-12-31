@@ -662,6 +662,7 @@ impl<'a> Ctx<'a> {
                 | StmtKind::RoomPassage { .. }
                 | StmtKind::Quiet { .. }
                 | StmtKind::WetOver { .. }
+                | StmtKind::Ratio { .. }
                 | StmtKind::Circuit { .. }
                 | StmtKind::Circuits { .. }
                 | StmtKind::Load { .. }
@@ -1750,6 +1751,7 @@ impl<'a> Ctx<'a> {
         let (limits, by) = self.limits(stmts, &elements);
         let mut services = self.services(&limits, &elements);
         let rules = self.rules(&limits, &elements);
+        let ratio = self.ratio(&limits, &by, &elements);
         let people = self.people(&limits, &elements);
         self.conducts(stmts);
         self.lamps(stmts);
@@ -1796,6 +1798,7 @@ impl<'a> Ctx<'a> {
             heat,
             fires,
             sounds,
+            ratio,
             calms,
             compartments: compartments(&limits),
             exits: exits(&limits),
@@ -1834,6 +1837,9 @@ impl<'a> Ctx<'a> {
                 StmtKind::RoomShaft { media, .. } => ("room shaft".into(), media),
                 StmtKind::Quiet { uses, .. } => ("quiet".into(), uses),
                 StmtKind::WetOver { uses } => ("wet over".into(), uses),
+                StmtKind::Ratio {
+                    uses, below, apart, ..
+                } => (crate::model::Uncounted::measure(*below, *apart), uses),
                 StmtKind::Circuit { of, uses, .. } => (format!("circuit {of}"), uses),
                 StmtKind::Circuits { of, uses, .. } => (format!("circuits {of}"), uses),
                 StmtKind::Heat { part, types, .. } => (format!("heat {part}"), types),
@@ -1941,8 +1947,8 @@ impl<'a> Ctx<'a> {
             out.push(FileStmt { file, span, kind });
         }
         let used = |u: &str| {
-            if matches!(u, "half" | "one" | "home") {
-                return true; // of the lifts; a stair in a home
+            if matches!(u, "half" | "one" | "home") || crate::model::Uncounted::PARTS.contains(&u) {
+                return true; // of the lifts; a stair in a home; what `rule ratio` takes
             }
             let is = |e: &Element| matches!(&e.data, ElementData::Space(s) if s.usage == u);
             elements.iter().any(is)
@@ -2657,6 +2663,61 @@ impl<'a> Ctx<'a> {
             }
         }
         (language, labels)
+    }
+
+    /// `rule ratio` lines: no part left out twice in one way, and only uses that exist.
+    fn ratio(
+        &mut self,
+        stmts: &[FileStmt],
+        by: &[crate::model::Origin],
+        elements: &[Element],
+    ) -> Vec<crate::model::Uncounted> {
+        use crate::model::Uncounted;
+        let mut out: Vec<Uncounted> = Vec::new();
+        for s in stmts {
+            let StmtKind::Ratio {
+                uses,
+                below,
+                apart,
+                most,
+            } = &s.kind
+            else {
+                continue;
+            };
+            let at = |span: Span| Loc { file: s.file, span };
+            let what: Vec<String> = uses.iter().map(|n| n.text.clone()).collect();
+            let same = |x: &&Uncounted| {
+                (x.below, x.apart) == (*below, *apart)
+                    && (x.what.is_empty() && what.is_empty()
+                        || x.what.iter().any(|w| what.contains(w)))
+            };
+            if out.iter().any(|x| same(&x)) {
+                let msg = "a second `rule ratio not` for one thing";
+                self.error(at(s.span), "E0102", msg, Some("write one line".to_string()));
+                continue;
+            }
+            let there = |u: &str| {
+                Uncounted::PARTS.contains(&u)
+                    || elements
+                        .iter()
+                        .any(|e| matches!(&e.data, ElementData::Space(s) if s.usage == u))
+            };
+            for u in uses.iter().filter(|u| !there(&u.text)) {
+                let msg = format!("no space is a {}", u.text);
+                let hint = format!("{}, or a use", Uncounted::PARTS.join(", "));
+                self.warning(at(u.span), "W0005", msg, Some(hint));
+            }
+            let measure = Uncounted::measure(*below, *apart);
+            let by = by.iter().find(|o| o.0 == measure && o.1 == what);
+            out.push(Uncounted {
+                what,
+                below: *below,
+                apart: *apart,
+                most: *most,
+                by: by.map(|o| o.2.clone()),
+            });
+        }
+        out
     }
 
     /// `needs`, `rule room shaft` and `rule wet`: nothing said twice, and only uses that exist.

@@ -1683,7 +1683,8 @@ fn homes_by_type_with_their_areas() {
     for part in [
         "homes: 25 on L01..L05; net ",
         "type A 1+1: 10 on L01..L05, 5 mirrored; net 32.3, gross 37.4, balcony 4.1; looks n+w or s+w",
-        "type B -: 10 on L01..L05;",
+        "type B -: 5 on L01..L05;",
+        "type D -: 5 on L01..L05;",
         "mix: 1+1 10 (40 %), not divided 15 (60 %)",
     ] {
         assert!(out.contains(part), "{part}\n{out}");
@@ -1752,7 +1753,7 @@ fn homes_have_sun_and_a_price() {
                     .to_string()
             };
             let got = [row("homes  "), row("homes net %"), row("homes TRY")];
-            assert_eq!(got, ["25", "89.9", whole], "{out}");
+            assert_eq!(got, ["25", "90.3", whole], "{out}");
         });
     });
 }

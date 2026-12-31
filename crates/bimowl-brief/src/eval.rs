@@ -209,7 +209,7 @@ pub fn evaluate(
                         }
                         Subject::FloorRatio => {
                             let m2 = |v: f64| with_unit((v * 100.0).round() / 100.0, Unit::Area);
-                            out.got += &format!(" ({} on {})", m2(b.floor()), m2(b.plot));
+                            out.got += &format!(" ({} on {})", m2(b.counted()), m2(b.plot));
                         }
                         Subject::Setback(None) => {
                             let near = Look::ALL

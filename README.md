@@ -79,7 +79,7 @@ Written by `scripts/readme-numbers.py` from `bimowl stats` and checked on every 
 | --- | ---: | ---: | ---: | --- |
 | [house](examples/house) | 3 | 60 | 86 (1) | 17 walls, 11 windows, 9 railings |
 | [office](examples/office) | 3 | 156 | 113 (1) | 51 beams, 24 columns, 19 walls |
-| [residential-6](examples/residential-6) | 7 | 788 | 193 (4) | 163 walls, 116 beams, 107 doors |
+| [residential-6](examples/residential-6) | 7 | 788 | 194 (4) | 163 walls, 116 beams, 107 doors |
 | [courtyard](examples/courtyard) | 6 | 1,780 | 288 (1) | 570 beams, 340 columns, 266 windows |
 | [podium-tower](examples/podium-tower) | 16 | 1,562 | 201 (1) | 560 beams, 357 columns, 254 walls |
 | [round-tower](examples/round-tower) | 21 | 998 | 135 (1) | 280 columns, 220 walls, 162 doors |

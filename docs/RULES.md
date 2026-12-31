@@ -132,7 +132,26 @@ half of one between two of them. A core in a car park, a shaft in a room is take
 - An open gallery under a roof counts as roofed. What is laid on the ground (`site` terraces) is not in it, and a floor under a roof too low to
   stand in counts in full.
 - How homes are told apart: docs/LANGUAGE.md, Homes. A gallery over a hall is in no home's area.
-- Whether a town counts all of it for the floor ratio is another question: this is only what is built.
+- What of it counts for the floor ratio is another question, answered next.
+
+## What counts for the floor ratio
+```
+rule ratio not stairs, lift, shaft                      # also ramp, balcony, and uses of rooms such as parking, plant
+rule ratio not balcony max 20 percent of home           # of the net area of each home; or `max 70 m2` for all of it together
+rule ratio not parking below ground apart               # only in cellars that lie in the ground on all sides; beside the line for all
+rule ratio not all max 30 percent                       # what lines without `apart` leave out together
+```
+Without such a line every storey above ground counts and no cellar does. With one, everything `areas` finds counts, cellars and balconies too, less what
+the lines leave out; `areas`, `stats`, the site plan and `require floor ratio` then say the same number. A part goes to one line, one with
+`below ground` first. A cellar is below ground when the next floor lies at most 300 mm over the lowest ground beside it. The 30 percent are of what counts, not of
+what a plan would allow (PAİY 5(8): "parselin toplam emsale esas alanının % 30’unu"), so a building that stays under its limit may be told a little too much.
+
+`rules tr` has these lines (PAİY 5(8), 20(8), 21, 22, read 31.12.2026): balconies to 20 percent of the net area of a home, stairs, lifts and shafts, car parks and plant
+rooms, 30 percent together; in cellars car parks, and stairs, lifts, shafts and plant, beside them. **It is a first count, not the one of a permit** (D-009). Not seen:
+- shelters, a caretaker's flat, prayer and children's rooms, play and sports rooms, stores of flats in cellars: write a line for their use if they fit the articles;
+- the smallest sizes to which lifts, shafts, stairs in cellars and escape stairs are free, twice the car park that is asked for, floors before the stair that belong to it;
+- roof terraces of all, pergolas and pools in the garden, thick stone walls, floors for earthquake bearings, a garage inside a house (it counts with its home);
+- what a plan or a town says instead.
 
 ## Examples
 examples/residential-6 has `rules tr` in its model, and `check` finds nothing against it: flats of 6 m by 6 m with a living room of 12.2 m2,

@@ -411,6 +411,14 @@ pub enum StmtKind {
         uses: Vec<Name>,
         from: Vec<Name>,
     },
+    /// `rule ratio not stairs, shaft [below ground] [apart] [max 20 percent of home | max 70 m2]`, `rule ratio not
+    /// all max 30 percent`: `uses` is empty
+    Ratio {
+        uses: Vec<Name>,
+        below: bool,
+        apart: bool,
+        most: Option<crate::model::Most>,
+    },
     /// `rule wet over not bedroom, living`
     WetOver {
         uses: Vec<Name>,
@@ -1643,6 +1651,32 @@ impl Display for StmtKind {
                 list(f, uses, ", ")?;
                 f.write_str(" from ")?;
                 list(f, from, ", ")
+            }
+            StmtKind::Ratio {
+                uses,
+                below,
+                apart,
+                most,
+            } => {
+                f.write_str("rule ratio not ")?;
+                match uses.is_empty() {
+                    true => f.write_str("all")?,
+                    false => list(f, uses, ", ")?,
+                }
+                if *below {
+                    f.write_str(" below ground")?;
+                }
+                if *apart {
+                    f.write_str(" apart")?;
+                }
+                match most {
+                    None => Ok(()),
+                    Some(crate::model::Most::Area(a)) => write!(f, " max {a} m2"),
+                    Some(crate::model::Most::Share(a)) if uses.is_empty() => {
+                        write!(f, " max {a} percent")
+                    }
+                    Some(crate::model::Most::Share(a)) => write!(f, " max {a} percent of home"),
+                }
             }
             StmtKind::WetOver { uses } => {
                 f.write_str("rule wet over not ")?;

@@ -2,11 +2,13 @@
 // Copyright (C) 2026 Mustafa Keceli
 //! `bimowl areas`: what is built, level by level and by use (docs/RULES.md, Areas).
 
+use crate::homes::sized;
 use crate::load;
+use bimowl_areas::ratio::{Counted, counted};
 use bimowl_areas::{Level, What, areas};
 use bimowl_core::json::Json;
+use bimowl_core::model::Most;
 use bimowl_core::model::Project;
-use bimowl_homes::homes;
 use std::process::ExitCode;
 
 /// m² of each use, the largest first, with how many parts it has. Homes count once however many levels they have.
@@ -81,7 +83,7 @@ fn csv(all: &[Level]) -> String {
     out
 }
 
-fn json(all: &[Level]) -> String {
+fn json(p: &Project, all: &[Level], counts: Option<&Counted>, plot: Option<f64>) -> String {
     let q = |s: &str| Json::str(s).to_string();
     let levels = all.iter().map(|l| {
         let parts = l.parts.iter().map(|x| {
@@ -102,8 +104,33 @@ fn json(all: &[Level]) -> String {
             parts.collect::<Vec<_>>().join(",")
         )
     });
+    let left = |c: &Counted| {
+        let one = c.left.iter().map(|x| {
+            let r = &p.ratio[x.line];
+            format!(
+                "{{\"what\":{},\"below_ground\":{},\"apart\":{},\"out_m2\":{:.2},\"of_m2\":{:.2},\"by\":{}}}",
+                q(&r.what.join(", ")),
+                r.below,
+                r.apart,
+                x.out,
+                x.of,
+                r.by.as_ref().map_or("null".into(), |b| q(b))
+            )
+        });
+        let or = |v: Option<f64>, n: usize| v.map_or("null".to_string(), |v| format!("{v:.n$}"));
+        format!(
+            ",\"counts_m2\":{:.2},\"plot_m2\":{},\"ratio\":{},\"left_out\":[{}],\"held_m2\":{:.2},\"at_most_m2\":{}",
+            c.counts,
+            or(plot, 2),
+            or(plot.map(|a| c.counts / a), 3),
+            one.collect::<Vec<_>>().join(","),
+            c.held,
+            or(c.most, 2)
+        )
+    };
+    let counts = counts.map_or(String::new(), left);
     format!(
-        "{{\"built_m2\":{:.2},\"levels\":[{}]}}",
+        "{{\"built_m2\":{:.2}{counts},\"levels\":[{}]}}",
         all.iter().map(Level::built).sum::<f64>(),
         levels.collect::<Vec<_>>().join(",")
     )
@@ -152,13 +179,57 @@ fn hint(p: &Project, all: &[Level]) {
     );
 }
 
+/// `out of` where a line leaves less out than there is.
+fn ratio(p: &Project, c: &Counted, plot: Option<f64>) {
+    let of = plot.map_or("no `site ground`, so no ratio".to_string(), |a| {
+        format!("ratio {:.2} on a plot of {a:.1} m2", c.counts / a)
+    });
+    println!("  for the floor ratio {:.1} m2 count: {of}", c.counts);
+    for x in &c.left {
+        let r = &p.ratio[x.line];
+        let mut words = r.what.join(", ");
+        if r.below {
+            words += " below ground";
+        }
+        let of = match x.of - x.out > 0.05 {
+            true => format!(" of {:.1}", x.of),
+            false => String::new(),
+        };
+        let most = match r.most {
+            Some(Most::Area(a)) => format!(", at most {a} m2"),
+            Some(Most::Share(a)) => format!(", at most {a} % of a home"),
+            None => String::new(),
+        };
+        let apart = if r.apart { ", apart" } else { "" };
+        let by = r.by.as_ref().map_or(String::new(), |b| format!(" ({b})"));
+        println!("    left out {:.1}{of}: {words}{most}{apart}{by}", x.out);
+    }
+    if let Some(m) = c.most.filter(|_| c.held > 0.05) {
+        let line = p.ratio.iter().find(|r| r.what.is_empty());
+        let by = line.and_then(|r| r.by.as_ref());
+        let by = by.map_or(String::new(), |b| format!(" ({b})"));
+        let over = match c.over() > 0.05 {
+            true => format!(", {:.1} more than that and counted after all", c.over()),
+            false => String::new(),
+        };
+        println!(
+            "    of these {:.1} are held to at most {m:.1}{over}{by}",
+            c.held
+        );
+    }
+}
+
 pub fn run(path: &str, as_json: bool, to: Option<&str>) -> ExitCode {
     let mut loaded = load::model(path);
     let Some(p) = &loaded.project.take() else {
         return loaded.fail();
     };
     let g = loaded.geometry(p);
-    let all = areas(p, &g, &homes(p, &g));
+    let homes = sized(p, &g);
+    let bare: Vec<bimowl_homes::Home> = homes.iter().map(|h| h.0.clone()).collect();
+    let all = areas(p, &g, &bare);
+    let counts = counted(p, &all, &homes);
+    let plot = p.plot().map(|(a, b)| (b.x - a.x) * (b.y - a.y) / 1e6);
     if let Some(file) = to {
         if let Err(e) = std::fs::write(file, csv(&all)) {
             eprintln!("bimowl areas: cannot write {file}: {e}");
@@ -168,7 +239,7 @@ pub fn run(path: &str, as_json: bool, to: Option<&str>) -> ExitCode {
         return ExitCode::SUCCESS;
     }
     if as_json {
-        println!("{}", json(&all));
+        println!("{}", json(p, &all, counts.as_ref(), plot));
         return ExitCode::SUCCESS;
     }
     let (roofed, open) = all
@@ -198,5 +269,8 @@ pub fn run(path: &str, as_json: bool, to: Option<&str>) -> ExitCode {
         println!("  by use: {}", by.join(", "));
     }
     hint(p, &all);
+    if let Some(c) = &counts {
+        ratio(p, c, plot);
+    }
     ExitCode::SUCCESS
 }

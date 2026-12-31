@@ -1426,15 +1426,19 @@ fn stats(path: &str, json: bool) -> ExitCode {
         for t in bimowl_geom::terraces::terraces(&p) {
             println!("  {}", terrace(&t));
         }
-        if let Some(x) = bimowl_geom::plot::built(&p, &loaded.geometry(&p)) {
+        if let Some(x) = bimowl_areas::ratio::plot(&p, &loaded.geometry(&p)) {
             let r = |v: f64, n: usize| format!("{v:.n$}");
             println!(
-                "  plot: {} m2 covered ({} %), {} m2 of floor in {} (ratio {}), free {}",
+                "  plot: {} m2 covered ({} %), {} m2 of floor in {} (ratio {}{}), free {}",
                 r(x.covered, 1),
                 r(x.coverage(), 1),
                 r(x.floor(), 1),
                 count(x.storeys.len(), "storey"),
                 r(x.ratio(), 2),
+                x.counts.map_or(String::new(), |c| format!(
+                    " by the {} m2 that count",
+                    r(c, 1)
+                )),
                 Look::ALL
                     .iter()
                     .map(|l| format!("{} {}", l.name(), r(x.free[*l as usize] / 1000.0, 2)))
@@ -2992,7 +2996,7 @@ pub(crate) fn brief_met(
             structure: &structure,
             gross: &gross,
             homes: &flats,
-            plot: &|| bimowl_geom::plot::built(p, g),
+            plot: &|| bimowl_areas::ratio::plot(p, g),
         },
     );
     let now = out.iter().filter(|o| !o.later);
@@ -3039,7 +3043,7 @@ fn test(path: &str, brief: Option<&str>, json: bool, last: bool) -> ExitCode {
             structure: &structure,
             gross: &gross,
             homes: &flats,
-            plot: &|| bimowl_geom::plot::built(&p, &g),
+            plot: &|| bimowl_areas::ratio::plot(&p, &g),
         },
     );
     let later = out.iter().filter(|o| o.later).count();

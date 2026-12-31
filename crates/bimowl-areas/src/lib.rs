@@ -4,9 +4,10 @@
 //! and light wells not, and whose it is. Homes and rooms take all of the walls to the open air and
 //! half of those between two of them, so that the parts add up to the level (docs/RULES.md, Areas).
 
-use bimowl_core::model::{ElementData, OpeningHost, Point2, Project, room_group};
+use bimowl_core::model::{ElementData, Mm, OpeningHost, Point2, Project, room_group};
 use bimowl_geom::plot::levels;
 use bimowl_geom::poly::inside;
+use bimowl_geom::site::earth_on;
 use bimowl_geom::{Geometry, Profile};
 use bimowl_homes::{Home, Owned, Shared};
 
@@ -57,7 +58,12 @@ pub struct Level {
     /// Balconies and terraces.
     pub open: f64,
     pub parts: Vec<Part>,
+    /// The next floor lies no more than [`BURIED`] over the lowest ground beside this one.
+    pub buried: bool,
 }
+
+/// So much of the floor over a cellar may show.
+pub const BURIED: Mm = 300.0;
 
 impl Level {
     pub fn built(&self) -> f64 {
@@ -204,7 +210,12 @@ pub fn areas(p: &Project, g: &Geometry, homes: &[Home]) -> Vec<Level> {
                 x.gross = a;
             }
         }
+        let z = p.level(&l.level).map_or(Mm::MAX, |x| x.elevation);
+        let next = (p.levels.iter().map(|x| x.elevation))
+            .filter(|e| *e > z)
+            .fold(Mm::MAX, Mm::min);
         Level {
+            buried: next <= earth_on(p, g, &l.level).0 + BURIED,
             name: l.level,
             roofed: l.roofed,
             open: l.open,
@@ -213,6 +224,8 @@ pub fn areas(p: &Project, g: &Geometry, homes: &[Home]) -> Vec<Level> {
     });
     all.collect()
 }
+
+pub mod ratio;
 
 #[cfg(test)]
 mod tests;

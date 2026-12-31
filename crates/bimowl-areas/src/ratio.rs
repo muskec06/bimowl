@@ -93,7 +93,7 @@ pub fn counted(p: &Project, levels: &[Level], homes: &[(Home, Size)]) -> Option<
     let built: f64 = levels.iter().map(Level::built).sum();
     let sum = |apart: bool| -> f64 {
         let v = left.iter().filter(|x| p.ratio[x.line].apart == apart);
-        v.map(|x| x.out).sum()
+        v.map(|x| x.out).fold(0.0, |a, b| a + b)
     };
     let (held, apart) = (sum(false), sum(true));
     let share = p.ratio.iter().find(|r| r.what.is_empty());

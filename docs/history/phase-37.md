@@ -63,6 +63,13 @@
 - Decision: D-300 (one file each for cold and hot, run by hand)
 - Open: held against EPANET 2.2 by hand (friction 1.01 in all); heating, pumps and valves not written
 
+### phase-37/05b-loops-on-the-plan — done (66a8652)
+- What exists: `shape manifold`, `bimowl_pipes::floors` (`floors(p, g)` -> `Floors{loops, ways, without}`, `Loop::metres/flow/asks`, `parts`), W0621, loops in `draw --services`, `qto`, `heat --pipes` and the IFC (`warm` there and back)
+- Next step will use: phase table, docs/PROJECT.md §5, handoff notes of docs/history/phase-37.md
+- Run: `bimowl draw examples/villa --level L00 --services --png -o /tmp/s.png`
+- Decision: D-301 (loops by a rule from a manifold, the pipe once round a tree of squares)
+- Open: loops in works, valve settings; 50 W/m2 assumed. What only the owner can bring: docs/NEEDED.md
+
 ## Phase 37 steps
 
 | Step | Status | Commit |
