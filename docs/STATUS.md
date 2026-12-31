@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-34/06-a-file-for-others
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-34/06b-a-file-for-fires
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-31-phase-34-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33
 
@@ -52,19 +52,27 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-what-lies-between](steps/phase-34/01-what-lies-between.md) | done | 8142cbf |
-| [02-minutes-of-a-type](steps/phase-34/02-minutes-of-a-type.md) | done | 2f8c00f |
-| [03a-compartments](steps/phase-34/03a-compartments.md) | done | c992e83 |
-| [03b-compartments-sheet](steps/phase-34/03b-compartments-sheet.md) | done | 8f18aac |
-| [04a-people-and-exits](steps/phase-34/04a-people-and-exits.md) | done | 71f9d4e |
-| [04b-ways-out](steps/phase-34/04b-ways-out.md) | done | fdf6575 |
-| [05-rules-of-the-regulation](steps/phase-34/05-rules-of-the-regulation.md) | done | da9444c |
-| [06-a-file-for-others](steps/phase-34/06-a-file-for-others.md) | pending | |
+| [01-what-lies-between](steps/phase-34/01-what-lies-between.md) | done | HASH80 |
+| [02-minutes-of-a-type](steps/phase-34/02-minutes-of-a-type.md) | done | HASH81 |
+| [03a-compartments](steps/phase-34/03a-compartments.md) | done | HASH82 |
+| [03b-compartments-sheet](steps/phase-34/03b-compartments-sheet.md) | done | HASH83 |
+| [04a-people-and-exits](steps/phase-34/04a-people-and-exits.md) | done | HASH84 |
+| [04b-ways-out](steps/phase-34/04b-ways-out.md) | done | HASH85 |
+| [05-rules-of-the-regulation](steps/phase-34/05-rules-of-the-regulation.md) | done | HASH86 |
+| [06a-people-one-by-one](steps/phase-34/06a-people-one-by-one.md) | done | HASH87 |
+| [06b-a-file-for-fires](steps/phase-34/06b-a-file-for-fires.md) | pending | |
 | [07-phase-end](steps/phase-34/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-34/05-rules-of-the-regulation — done (da9444c)
+### phase-34/06a-people-one-by-one — done (HASH87)
+- What exists: `ways <model> --jupedsim <folder>` (crate bimowl-escape: `levels(p, g) -> (json, n)`, `SCRIPT` = assets/escape.py), `flow::plan(p, g, &floor)` (rectangles one can walk on, outlines of exits), docs/FIRE.md with five floors beside JuPedSim 1.4.3; ways no longer lead over railings
+- Next step will use: `g.items[i].solids` (prisms), holes of slabs, doors and windows for OBST and HOLE
+- Run: `cargo run -q -p bimowl-cli -- ways examples/school --jupedsim /tmp/out`
+- Decision: D-278
+- Open: stairs are not walked down; people from above are not added on the ground floor; furniture is not in the way
+
+### phase-34/05-rules-of-the-regulation — done (HASH86)
 - What exists: `rules tr` takes the limits of fire of the regulation in force (minutes by height, walls between uses, compartments, exits, protected stairs, ways); `from 21500 high` beside `from 5 storeys` (`When::high`, `model::height`); docs/RULES.md "Fire" with articles and what the text of 2028 changes; `bimowl forms fire`; `bimowl_fire::note` where no type says minutes
 - Next step will use: `flow::floors`, `geom` plans of walls and doors; JuPedSim 1.4.3 installs here by pip
 - Run: `cargo run -q -p bimowl-cli -- rules tr`
@@ -77,13 +85,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- draw examples/school --level L01 --ways -o ways.png`
 - Decision: D-276
 - Open: lobbies, smoke and pressed air of stairs are not looked at; doors to stairs that open against the way are not; not in `draw --all`
-
-### phase-34/04a-people-and-exits — done (71f9d4e)
-- What exists: `bimowl_lint::flow` (`floors(p, g) -> Vec<Floor>`: `outs` with `takes`/`carries`, `without`, `apart`; `faults`, `warnings` W0611), `rule exit stair|door max`, `rule exit count min 2 from 50 people`, `rule exit apart min` (`Project::exits`, `ExitRule`), `ways --people` (crates/bimowl-cli/src/exits.rs)
-- Next step will use: `flow::floors`, `ways::{walk, foots}`, `bimowl_fire::compartments`; the sheet as crates/bimowl-draw/src/fire.rs
-- Run: `cargo run -q -p bimowl-cli -- ways examples/school --people`
-- Decision: D-275
-- Open: a stair within a flat counts as the exit of its upper floor; what comes from above is not added at the doors of the ground floor; widths of doors are those of the opening
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

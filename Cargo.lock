@@ -60,6 +60,7 @@ dependencies = [
  "bimowl-draw",
  "bimowl-dwg",
  "bimowl-dxf",
+ "bimowl-escape",
  "bimowl-finish",
  "bimowl-fire",
  "bimowl-geom",
@@ -135,6 +136,15 @@ dependencies = [
  "bimowl-core",
  "bimowl-draw",
  "bimowl-geom",
+]
+
+[[package]]
+name = "bimowl-escape"
+version = "0.1.0"
+dependencies = [
+ "bimowl-core",
+ "bimowl-geom",
+ "bimowl-lint",
 ]
 
 [[package]]

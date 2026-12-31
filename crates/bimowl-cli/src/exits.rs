@@ -6,16 +6,45 @@ use crate::load;
 use bimowl_lint::flow::{Floor, Out, faults, floors};
 use std::process::ExitCode;
 
+/// Writes what `python escape.py escape.json` walks with JuPedSim.
+pub fn hand_over(path: &str, folder: &str) -> ExitCode {
+    let mut loaded = load::model(path);
+    let Some(p) = &loaded.project.take() else {
+        return loaded.fail();
+    };
+    if p.people.is_empty() {
+        return nobody();
+    }
+    let g = loaded.geometry(p);
+    let (text, n) = bimowl_escape::levels(p, &g);
+    let to = std::path::Path::new(folder);
+    let wrote = std::fs::create_dir_all(to)
+        .and_then(|()| std::fs::write(to.join("escape.json"), text))
+        .and_then(|()| std::fs::write(to.join("escape.py"), bimowl_escape::SCRIPT));
+    if let Err(e) = wrote {
+        eprintln!("bimowl ways: cannot write to {folder}: {e}");
+        return ExitCode::from(1);
+    }
+    println!(
+        "wrote {folder}/escape.json: {n} levels, and escape.py\n  hint: pip install jupedsim, then python {folder}/escape.py {folder}/escape.json"
+    );
+    ExitCode::SUCCESS
+}
+
+fn nobody() -> ExitCode {
+    eprintln!(
+        "bimowl ways: no line says how many people there are\n  hint: people 10 m2 for office, people 2 for bedroom"
+    );
+    ExitCode::from(1)
+}
+
 pub fn run(path: &str, json: bool) -> ExitCode {
     let mut loaded = load::model(path);
     let Some(p) = &loaded.project.take() else {
         return loaded.fail();
     };
     if p.people.is_empty() {
-        eprintln!(
-            "bimowl ways: no line says how many people there are\n  hint: people office 10 m2, people bedroom 2, people meeting 1.5 m2"
-        );
-        return ExitCode::from(1);
+        return nobody();
     }
     let g = loaded.geometry(p);
     let all = floors(p, &g);

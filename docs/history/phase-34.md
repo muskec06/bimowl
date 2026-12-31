@@ -26,3 +26,10 @@
 - Next step will use: `bimowl_lint::ways`, `People`, `bimowl_fire::compartments`; rules of the regulation in docs/steps/phase-34/numbers.md
 - Run: `cargo run -q -p bimowl-cli -- draw tests/fixtures/fire --level L00 --fire -o fire.png`
 - Open: not in `draw --all` (the whole building is asked again for each level); minutes of columns, slabs are not in the plan; no 3D by minutes
+
+### phase-34/04a-people-and-exits — done (HASH84)
+- What exists: `bimowl_lint::flow` (`floors(p, g) -> Vec<Floor>`: `outs` with `takes`/`carries`, `without`, `apart`; `faults`, `warnings` W0611), `rule exit stair|door max`, `rule exit count min 2 from 50 people`, `rule exit apart min` (`Project::exits`, `ExitRule`), `ways --people` (crates/bimowl-cli/src/exits.rs)
+- Next step will use: `flow::floors`, `ways::{walk, foots}`, `bimowl_fire::compartments`; the sheet as crates/bimowl-draw/src/fire.rs
+- Run: `cargo run -q -p bimowl-cli -- ways examples/school --people`
+- Decision: D-275
+- Open: a stair within a flat counts as the exit of its upper floor; what comes from above is not added at the doors of the ground floor; widths of doors are those of the opening

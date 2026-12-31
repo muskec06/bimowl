@@ -1,0 +1,18 @@
+[package]
+name = "bimowl-escape"
+description = "People on their way out for JuPedSim: where one can walk, the exits and who stands where, with a script that runs it."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+bimowl-core = { path = "../bimowl-core" }
+bimowl-geom = { path = "../bimowl-geom" }
+bimowl-lint = { path = "../bimowl-lint" }
+
+[lints]
+workspace = true

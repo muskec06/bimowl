@@ -208,12 +208,13 @@ Commands:
                      Which rooms burn together: compartments with m2 and levels, and
                      what in them is open or says too few minutes (`fire EI 60` of
                      types; a border holds EI 30 or what `rule compartment` says)
-  ways <file|dir> [--rooms | --people] [--json]
+  ways <file|dir> [--rooms | --people | --jupedsim <folder>] [--json]
                      How far it is from the farthest point of each room to a stair or
                      outside, walked round walls; the longest of each level, --rooms:
                      of every room. A length, not a check of escape routes.
                      --people: persons of each level by the exit they take, what
-                     its width carries (`rule exit`), and when one is lost
+                     its width carries (`rule exit`), and when one is lost;
+                     --jupedsim: a file and a script for JuPedSim (docs/FIRE.md)
   rules [<pack>]     The limits of a country that `rules tr` in a model takes, with their articles.
   forms [<topic> …]  Statement forms of topics (services, furniture, interiors, site, rules, heat, homes, …), as a model.
   compare <file|dir> [<file|dir|file.ifc> ...] [--options a,b] [--prices <book>]
@@ -908,6 +909,9 @@ fn main() -> ExitCode {
         Some("ways") => match positional(&args) {
             Some(path) => {
                 let has = |w: &str| args.iter().any(|a| a == w);
+                if let Some(to) = flag(&args, "--jupedsim") {
+                    return exits::hand_over(path, to);
+                }
                 if has("--people") {
                     return exits::run(path, has("--json"));
                 }

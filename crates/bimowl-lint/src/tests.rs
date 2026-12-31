@@ -2226,3 +2226,31 @@ fn a_door_out_opens_the_right_way() {
     let f = crate::flow::floor(&p, &bimowl_geom::build(&p), "L00").unwrap();
     assert_eq!([f.outs[0].against, f.outs[1].against], [false, true]);
 }
+
+/// Two rooms with doors to one balcony, parted by a railing: the way does not lead through the next flat.
+#[test]
+fn nobody_climbs_over_a_railing() {
+    let way = |parted: &str| {
+        let src = format!(
+            "building \"B\"\ngrid x A B C at 0 8000 16000\ngrid y 1 2 at 0 6000\n\
+level L00 at 0 use low\nlevel L01 at 3000 use high\n\
+type wall W20 thickness 200 material masonry\ntype slab S20 thickness 200 material concrete\n\
+type door D90 size 900x2100\ntype railing R11 height 1100\n\
+template low\n  slab S20 within A/1 .. C/2\n  wall W20 along 1, 2, A, B, C\n\
+\x20 stair from A/1+(9500,1000) to A/1+(13000,1000) width 1000 as st\n\
+template high\n  slab S20 within A/1 .. C/2\n  slab S20 within A/1+(0,-2000) .. C/1 as balcony\n\
+\x20 wall W20 along 1, 2, A, B, C\n  door D90 on 1 between A and B at 600 as d-a\n\
+\x20 door D90 on 1 between B and C at 600 as d-b\n  space office within A/1 .. B/2 as a\n\
+\x20 space office within B/1 .. C/2 as b\n{parted}"
+        );
+        let loader = MemLoader([("m.bimowl".to_string(), src)].into());
+        let (p, d) = bimowl_core::resolve::load("m.bimowl", &loader);
+        let p = p.unwrap_or_else(|| panic!("{d:?}"));
+        let g = bimowl_geom::build(&p);
+        let all = crate::ways::ways(&p, &g);
+        all.iter().map(|w| w.far.is_some()).collect::<Vec<_>>()
+    };
+    assert_eq!(way(""), [true, true]);
+    let rail = "  railing R11 from B/1+(0,-2000) to B/1 as r\n";
+    assert_eq!(way(rail), [false, true]);
+}

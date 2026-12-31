@@ -24,6 +24,10 @@ const SOME: Mm = 2000.0;
 const TRY: Mm = 500.0;
 /// A corridor is at most twice as wide.
 const WIDE: Mm = 4000.0;
+/// An exit for other programs goes so far over the first steps or past the door,
+const DEEP: Mm = 900.0;
+/// and begins so far before the steps.
+const DROP: Mm = 100.0;
 /// Ends of corridors looked at on a level, the longest first.
 const TRIED: usize = 30;
 
@@ -117,6 +121,95 @@ fn doors(p: &Project, level: &str, r: &Raster) -> Vec<(usize, Mm, Exit)> {
         ));
     }
     out
+}
+
+/// Where one can walk on a level, as the numbers of this file have it, for programs that go on from here.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Plan {
+    /// Rectangles that fill it: x0, y0, x1, y1.
+    pub open: Vec<[Mm; 4]>,
+    /// The place of each of [`Floor::outs`]: who stands on it has left.
+    pub outs: Vec<[Point2; 4]>,
+}
+
+pub fn plan(p: &Project, g: &Geometry, f: &Floor) -> Option<Plan> {
+    let l = p.levels.iter().find(|l| l.name == f.level)?;
+    let ids: Vec<usize> = f.paths.iter().map(|w| w.room).collect();
+    let rooms: Vec<usize> = (p.numbered_on(&l.name))
+        .filter(|(i, e)| match &e.data {
+            ElementData::Space(s) => !s.massing && !g.items[*i].solids.is_empty(),
+            _ => ids.contains(i),
+        })
+        .map(|r| r.0)
+        .collect();
+    let r = paint(p, g, &l.name, l.elevation, &rooms, true)?;
+    // runs of a row, and rows of the same runs together
+    let mut open: Vec<[Mm; 4]> = Vec::new();
+    let half = r.cell / 2.0;
+    let mut below: Vec<(usize, usize, usize)> = Vec::new();
+    for j in 0..r.ny {
+        let row = j * r.nx;
+        let free = |i: usize| !matches!(r.v[row + i], SHUT | OUT);
+        let mut here = Vec::new();
+        let mut i = 0;
+        while i < r.nx {
+            if !free(i) {
+                i += 1;
+                continue;
+            }
+            let from = i;
+            while i < r.nx && free(i) {
+                i += 1;
+            }
+            let (a, b) = (r.middle(row + from), r.middle(row + i - 1));
+            match below.iter().find(|x| x.0 == from && x.1 == i) {
+                Some(x) => {
+                    open[x.2][3] = b.y + half;
+                    here.push(*x);
+                }
+                None => {
+                    here.push((from, i, open.len()));
+                    open.push([a.x - half, a.y - half, b.x + half, b.y + half]);
+                }
+            }
+        }
+        below = here;
+    }
+    let place = |o: &Out| -> Option<[Point2; 4]> {
+        match &p.elements[o.element].data {
+            ElementData::Stair(s) => {
+                let e = &p.elements[o.element];
+                let walk = p.climb(&e.level, s)?.walk;
+                let n = walk.len();
+                let (a, b) = match e.level == l.name {
+                    true => (walk[0], walk[1]),
+                    false => (walk[n - 1], walk[n - 2]),
+                };
+                let long = far(a, b).max(1e-9);
+                let u = Point2::new((a.x - b.x) / long, (a.y - b.y) / long);
+                let at =
+                    |x: Mm, v: Mm| Point2::new(a.x + u.x * x - u.y * v, a.y + u.y * x + u.x * v);
+                let w = s.width / 2.0;
+                Some([at(-DEEP, -w), at(DROP, -w), at(DROP, w), at(-DEEP, w)])
+            }
+            ElementData::Door(d) => {
+                let host = p.numbered_on(&l.name).find(|(_, w)| w.name == d.wall)?.1;
+                let ElementData::Wall(w) = &host.data else {
+                    return None;
+                };
+                let line = p.wall_track(&w.path)?;
+                let half = p.types.wall.get(&w.wall_type)?.thickness / 2.0;
+                let at = |x: Mm, v: Mm| line.at(d.at + x, v).0;
+                let near = |v: Mm| far(at(o.width / 2.0, v), o.at);
+                let side = if near(half) < near(-half) { 1.0 } else { -1.0 };
+                let v = side * (half + DEEP);
+                Some([at(0.0, 0.0), at(o.width, 0.0), at(o.width, v), at(0.0, v)])
+            }
+            _ => None,
+        }
+    };
+    let outs = f.outs.iter().map(place).collect::<Option<Vec<_>>>()?;
+    Some(Plan { open, outs })
 }
 
 /// Uses of the rooms of a level.

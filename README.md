@@ -196,7 +196,7 @@ bimowl preview examples/tower-30 --week 30 --prices examples/sample.prices      
 ```
 
 Guides: [language](docs/LANGUAGE.md) · [all messages](docs/CODES.md) · [briefs](docs/BRIEF.md) ·
-[prices](docs/PRICEBOOK.md) · [light](docs/LIGHT.md) · [AutoCAD](docs/AUTOCAD.md) · [Revit](docs/REVIT.md) · [renderers](docs/RENDERERS.md) ·
+[prices](docs/PRICEBOOK.md) · [light](docs/LIGHT.md) · [fire](docs/FIRE.md) · [AutoCAD](docs/AUTOCAD.md) · [Revit](docs/REVIT.md) · [renderers](docs/RENDERERS.md) ·
 [the web page](docs/WEB.md)
 
 ## Development

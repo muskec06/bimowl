@@ -217,7 +217,7 @@ pub(crate) fn access(p: &Project, g: &Geometry, painted: &Painted, warn: &mut Wa
 }
 
 /// The raster of a level: walls shut, doors free. Stairs, ramps, lifts and stair wells are ways
-/// out; with `walk` nobody walks over them nor over a hole in the floor, and only what lies
+/// out; with `walk` nobody walks over them, a railing or a hole in the floor, and only what lies
 /// beside the floors is out. `None` for a level without walls or floors.
 pub(crate) fn paint(
     p: &Project,
@@ -330,6 +330,15 @@ pub(crate) fn paint(
         }
         let c = r.along(line, (0.0, line.length()), 0.0);
         r.set(&c, SHUT);
+    }
+    // nobody climbs over a railing, say to the balcony of the next flat
+    for (_, e) in p.numbered_on(name).filter(|_| walk) {
+        if let ElementData::Railing(x) = &e.data
+            && let Some(line) = p.wall_track(&x.path)
+        {
+            let c = r.along(&line, (0.0, line.length()), 0.0);
+            r.set(&c, SHUT);
+        }
     }
     for (e, it) in p.elements.iter().zip(&g.items) {
         let host = match &e.data {
