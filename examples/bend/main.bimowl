@@ -77,6 +77,7 @@ template roof
   slab S24 within core as core
   wall W20 loop A/1 E/1 P/11 S/11 S/14 E/4+(-455,0) A/4 height 900 as parapet
 
+rule quiet bedroom from lift, riser, bath   # not from kitchens: one lies by a bedroom of flat-7, its run on another wall
 rule footing pressure max 200          # kN/m2, an example value: take yours from the soil report
 load * live 2.0 dead 1.5               # kN/m2, example values
 

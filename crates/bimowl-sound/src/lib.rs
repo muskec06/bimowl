@@ -5,10 +5,12 @@
 //! maker had tested (`sound Rw 52 C -2 by "…"`), never worked out here, and of the part alone: in a
 //! building sound goes round it too, and less is kept out.
 
+mod beside;
 mod rooms;
 mod round;
 mod steps;
 
+pub use beside::beside;
 pub use rooms::{Pair, Part, level, rooms, through};
 pub use round::{Edge, Meet, round};
 pub use steps::{Step, by_walls, heard};

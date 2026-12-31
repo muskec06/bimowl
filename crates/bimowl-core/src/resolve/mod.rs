@@ -652,6 +652,7 @@ impl<'a> Ctx<'a> {
                 | StmtKind::RoomShaft { .. }
                 | StmtKind::RoomHeight { .. }
                 | StmtKind::RoomPassage { .. }
+                | StmtKind::Quiet { .. }
                 | StmtKind::WetOver { .. }
                 | StmtKind::Circuit { .. }
                 | StmtKind::Circuits { .. }
@@ -1801,6 +1802,7 @@ impl<'a> Ctx<'a> {
                 StmtKind::RoomHeight { uses, .. } => ("room height".into(), uses),
                 StmtKind::RoomPassage { uses, .. } => ("room passage".into(), uses),
                 StmtKind::RoomShaft { media, .. } => ("room shaft".into(), media),
+                StmtKind::Quiet { uses, .. } => ("quiet".into(), uses),
                 StmtKind::WetOver { uses } => ("wet over".into(), uses),
                 StmtKind::Circuit { of, uses, .. } => (format!("circuit {of}"), uses),
                 StmtKind::Circuits { of, uses, .. } => (format!("circuits {of}"), uses),
@@ -2706,6 +2708,22 @@ impl<'a> Ctx<'a> {
                     }
                     out.circuits.push((of, *from, *min));
                     continue;
+                }
+                StmtKind::Quiet { uses, from } => {
+                    let any = ["lift", "riser", "wet"];
+                    let none = |n: &&Name| {
+                        !any.contains(&n.text.as_str()) && !known.contains(&n.text.as_str())
+                    };
+                    if let Some(n) = from.iter().find(none) {
+                        let msg = format!("no space is a {}", n.text);
+                        let hint = format!("`lift`, `riser`, `wet` or a use: {}", known.join(", "));
+                        self.warning(at(n.span), "W0005", msg, Some(hint));
+                    }
+                    let lines = out.quiet.get_or_insert_default();
+                    if !uses.is_empty() {
+                        lines.push([text(uses), text(from)]);
+                    }
+                    uses
                 }
                 StmtKind::WetOver { uses } => {
                     if !out.dry.is_empty() {

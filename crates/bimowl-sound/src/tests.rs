@@ -358,3 +358,88 @@ fn a_covering_takes_steps_away() {
     let there = format!("{carpet}finish office levels L02 floor tile\n");
     assert!(less(&there) == 0.0);
 }
+
+const BY: &str = r#"
+building "Loud"
+grid x A B C D at 0 5000 8000 13000
+grid y 1 2 3 at 0 5000 9000
+level L00 at 0 use low
+level L01 at 3000 use low
+level RF at 6000 use roof
+type wall W thickness 200 material masonry
+type slab S thickness 200 material concrete
+shaft pipes within B/1+(100,2000) .. B/1+(900,3000) levels L00..RF for water, drain
+template low
+  slab S within A/1 .. D/3
+  wall W along A, B, C, D from 1 to 3
+  wall W along 1, 2, 3
+  space bedroom within A/1 .. B/2 as flat-1.bedroom
+  space corridor within B/1 .. C/2 as hall
+  space living within C/1 .. D/2 as flat-2.living
+  space living within A/2 .. B/3 as flat-1.living
+  space bath within B/2 .. C/3 as flat-1.bath
+  space bedroom within C/2 .. D/3 as flat-2.bedroom
+template roof
+  slab S within A/1 .. D/3
+"#;
+
+/// A riser at the wall of a bedroom, the bath of another home at that of the other; one's own is none.
+#[test]
+fn loud_rooms_by_quiet_ones() {
+    let told = |src: &str| -> Vec<String> {
+        let p = model(src);
+        let at = vec![("m.bimowl".into(), 1, 1); p.elements.len()];
+        let all = beside(&p, &bimowl_geom::build(&p), &at);
+        all.into_iter().map(|d| d.message).collect()
+    };
+    assert_eq!(
+        told(BY),
+        [
+            "loud by quiet: bath L00/space/flat-1.bath beside L00/space/flat-2.bedroom, wall W between (and 1 more bedroom)",
+            "loud by quiet: riser pipes beside L00/space/flat-1.bedroom, wall W between (and 1 more bedroom)",
+        ]
+    );
+    // a type that says its dB answers for the bath, not for the riser
+    let said = told(&BY.replace("200 material masonry", "200 material masonry sound Rw 55"));
+    assert!(said.len() == 1 && said[0].contains("riser"), "{said:?}");
+    assert!(told(&format!("{BY}rule quiet none\n")).is_empty());
+    let living = told(&format!("{BY}rule quiet living from corridor\n"));
+    assert!(
+        living.len() == 1
+            && living[0].contains("corridor L00/space/hall beside L00/space/flat-2.living"),
+        "{living:?}"
+    );
+    // a lift in the same place
+    let car = "within B/1+(100,2000) .. B/1+(1900,4100) levels L00..L01 cars P8 doors east";
+    let lift = BY.replace(
+        "within B/1+(100,2000) .. B/1+(900,3000) levels L00..RF for water, drain",
+        car,
+    );
+    let lift = lift.replace(
+        "shaft pipes",
+        "type door D90 size 900x2100\ntype lift P8 size 1100x1400 door D90 persons 8 speed 1.0\nshaft pipes",
+    );
+    let said = told(&lift);
+    assert!(
+        said[1].starts_with(
+            "loud by quiet: lift shaft pipes beside L00/space/flat-1.bedroom, wall W between"
+        ),
+        "{said:?}"
+    );
+    // plant over a bedroom
+    let plant = BY.replace(
+        "template roof\n",
+        "template roof\n  space plant within A/1 .. B/2 as plant\n",
+    );
+    let plant = plant.replace(
+        "level RF at 6000 use roof",
+        "level RF at 6000 use roof\nlevel TOP at 9000",
+    );
+    assert!(
+        told(&plant)
+            .iter()
+            .any(|m| m.contains("plant RF/space/plant over L01/space/flat-1.bedroom, slab S")),
+        "{:?}",
+        told(&plant)
+    );
+}

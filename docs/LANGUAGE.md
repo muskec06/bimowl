@@ -377,6 +377,13 @@ rule door sound min Rw 34 between home and corridor
 Nothing is worked out from thickness or weight: a type without `sound` says nothing. `check` tells W0613 where a type keeps out less than asked or does not say it, once for each rule and
 type, with the two rooms of the first. **These are dB of the part alone.** In a building sound also goes round it, through floors, side walls and gaps, so what one measures from room to room
 (`DnT,w`, `R'w`, the values of most regulations) is lower: a wall that meets its number here has not met such a rule. A door in a wall is judged by itself, not the wall with the door in it.
+```
+rule quiet bedroom, class from lift, riser, wet, plant   # what may not lie beside, over or under what; more lines add up. `rule quiet none`: not asked
+```
+Before anyone types a dB `check` looks at the plan (W0614). Without the rule it asks for rooms to sleep in: no lift shaft, no riser (a shaft for water, drain or air), no plant, gym, music, workshop, restaurant,
+canteen, bar, club, cinema or pool beside, over or under them, and no wet room (bath, wc, shower, laundry, kitchen) of another home beside or over them. In a house of one home its risers are its own and not asked. A wall or floor whose type says `sound` is left to its dB; a lift and a riser are
+told all the same, for they shake the wall. Class rooms, meeting rooms and homes over shops are asked only by a rule.
+
 `bimowl sound <model>` tells how much quieter it is from room to room through wall, door and floor together, and how loud steps from above are ([Sound](SOUND.md)). `dLw` of a `finish` stays in the text and is not in the IFC.
 IFC has the values as `AcousticRating` of walls, slabs, doors and windows (`Rw 54 C -1 Ctr -5`); `Rw 54 (-1;-5) dB` of other programs is read, a number without `Rw` is not. `qto` and the lists of doors and windows show them.
 

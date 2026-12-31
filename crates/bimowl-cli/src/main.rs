@@ -1138,6 +1138,7 @@ fn lints(
     v.extend(bimowl_lux::warnings(p, g, origins));
     v.extend(bimowl_fire::warnings(p, g, origins));
     v.extend(bimowl_sound::warnings(p, g, origins));
+    v.extend(bimowl_sound::beside(p, g, origins));
     v.extend(bimowl_lint::flow::warnings(p, g, origins));
     v.extend(bimowl_heat::warnings(p, g, origins));
     v.extend(bimowl_power::warnings(p, g, origins));

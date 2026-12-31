@@ -232,7 +232,7 @@ impl<'a> Shell<'a> {
         }
     }
 
-    fn room(&self, q: Point2, z: Mm) -> Option<usize> {
+    pub(crate) fn room(&self, q: Point2, z: Mm) -> Option<usize> {
         let here = self
             .rooms
             .iter()
@@ -260,6 +260,19 @@ impl<'a> Shell<'a> {
             true => here.min_by(|a, b| a.z0.total_cmp(&b.z0)),
             false => here.max_by(|a, b| a.z1.total_cmp(&b.z1)),
         }
+    }
+
+    /// The wall at a place.
+    pub(crate) fn stands(&self, q: Point2, z: Mm) -> Option<usize> {
+        self.wall(q, z).map(|w| w.at)
+    }
+
+    /// The rooms of some levels, each with the height of its middle.
+    pub(crate) fn on(&self, p: &Project, levels: &[String]) -> Vec<(usize, Mm)> {
+        let of = self.rooms.iter();
+        of.filter(|r| levels.contains(&p.elements[r.at].level))
+            .map(|r| (r.at, f64::midpoint(r.z0, r.z1)))
+            .collect()
     }
 
     fn wall(&self, q: Point2, z: Mm) -> Option<&Wall> {

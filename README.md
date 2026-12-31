@@ -84,7 +84,7 @@ Written by `scripts/readme-numbers.py` from `bimowl stats` and checked on every 
 | [podium-tower](examples/podium-tower) | 16 | 1,562 | 201 (1) | 560 beams, 357 columns, 254 walls |
 | [round-tower](examples/round-tower) | 21 | 998 | 135 (1) | 280 columns, 220 walls, 162 doors |
 | [school](examples/school) | 4 | 690 | 192 (1) | 174 beams, 118 windows, 105 columns |
-| [bend](examples/bend) | 5 | 1,117 | 345 (3) | 361 pieces, 183 walls, 124 spaces |
+| [bend](examples/bend) | 5 | 1,117 | 346 (3) | 361 pieces, 183 walls, 124 spaces |
 | [villa](examples/villa) | 3 | 175 | 214 (2) | 75 pieces, 27 walls, 15 doors |
 | [tower-30](examples/tower-30) | 32 | 6,152 | 149 (1) | 2,542 beams, 1,488 columns, 1,073 walls |
 <!-- numbers:end -->

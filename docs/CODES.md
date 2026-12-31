@@ -143,6 +143,7 @@ stops nothing.
 | W0611 | a level has too few exits, too little width of them, none far enough from another, a corridor with one way only for too long or a door that opens against too many people, by `rule exit` |
 | W0612 | a level has fewer protected stairs than `rule exit protected` asks for |
 | W0613 | the type of a wall, slab, door or window says to keep out fewer dB of sound than a `rule … sound min` asks where it stands, or does not say it |
+| W0614 | a loud room, a lift or a riser lies beside, over or under a room that wants quiet, with no dB said of what is between; without `rule quiet`: rooms to sleep in |
 
 ## Warnings about a file (W00 to W03)
 | Code | When |

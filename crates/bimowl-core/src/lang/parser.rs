@@ -1982,6 +1982,18 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
         };
         return Ok(StmtKind::Circuit { of, max, uses });
     }
+    if w == "quiet" {
+        let form = "rule quiet bedroom, study from lift, riser, plant, wet (wet: baths and kitchens of other homes); or rule quiet none";
+        if c.eat_word("none") {
+            let (uses, from) = (Vec::new(), Vec::new());
+            return Ok(StmtKind::Quiet { uses, from });
+        }
+        let uses = c.uses("a use such as bedroom").map_err(|e| e.hint(form))?;
+        c.word("from").map_err(|e| e.hint(form))?;
+        let from = c.uses("`lift`, `riser`, `wet` or a use");
+        let from = from.map_err(|e| e.hint(form))?;
+        return Ok(StmtKind::Quiet { uses, from });
+    }
     if w == "wet" {
         let form = "rule wet over not bedroom, living";
         c.word("over").map_err(|e| e.hint(form))?;

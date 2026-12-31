@@ -2,6 +2,8 @@
 11:1 rule wall sound min Rw 52 with Ctr for A between home, lobby and others from 2 storeys by "x"
 12:1 finish bedroom floor carpet dLw 24 walls paint
 15:1 type slab G thickness 200 sound Rw 55 Lnw 78 dLw 22
+16:1 rule quiet bedroom, study from lift, riser, bath
+17:1 rule quiet none
 --- diagnostics
 err-sound.bimowl:1:33 error E0011 expected `Rw`, found number 52
   hint: dB of a test: sound Rw 52 C -2 Ctr -6 by "…" (what C and Ctr add to Rw, if it says so)
@@ -24,3 +26,5 @@ err-sound.bimowl:13:28 error E0032 dLw 99: it goes from 0 to 60
   hint: what a floor takes away of steps, as its test says: finish bedroom floor carpet dLw 24
 err-sound.bimowl:14:39 error E0011 dLw is of slabs, not of a wall
   hint: dB of a test: sound Rw 52 C -2 Ctr -6 by "…" (what C and Ctr add to Rw, if it says so)
+err-sound.bimowl:18:20 error E0011 expected `from`, found "not"
+  hint: rule quiet bedroom, study from lift, riser, plant, wet (wet: baths and kitchens of other homes); or rule quiet none

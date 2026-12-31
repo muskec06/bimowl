@@ -7,6 +7,7 @@ bimowl finds early where a plan is loud. It is no proof for a permit and takes t
 ## What there is
 | You ask | Command | It rests on |
 |---|---|---|
+| Does something loud lie by a bedroom? | `bimowl check <model>`, W0614 | the plan alone: lift shafts, risers, loud uses and baths of others; `rule quiet` names other rooms |
 | Does a wall, floor, door or window keep out what I ask of it? | `bimowl check <model>`, W0613 | dB that a type says (`sound Rw 52 C -2 by "…"`), what lies on both sides, the `rule … sound` lines |
 | How much quieter is it in the next room? | `bimowl sound <model>` | the same dB, areas, masses, edges, and the air of the room that listens |
 
@@ -50,6 +51,8 @@ Rooms with a gap between them, such as a wall that ends under the ceiling, are l
 A light floor (timber) says how loud it is at least: neither K nor a `dLw` measured on concrete holds for it.
 
 ## Sources
+- What is loud and what wants quiet: annex 2 (table 2.1) of the Turkish [regulation on protection of buildings against noise](https://www.resmigazete.gov.tr/eskiler/2017/05/20170531-7-1.pdf), 31.5.2017. It calls plant, sports, music, restaurants and shops loud; bedrooms, class rooms,
+  libraries, meeting rooms and private offices most sensitive. Lifts, risers and baths by bedrooms are not in it: practice of planning, not a limit.
 - Steps: UNIPOR, [Schallschutz 2010](https://www.dbz.de/download/365316/Schallschutz2010_Unipor_WEB.pdf), equations 15, 16 and 54 and example 7.2.3; the same method, by DIN 4109-2 of 2018, is told by
   [Baunetz Wissen](https://www.baunetzwissen.de/bauphysik/fachwissen/schallschutz/nachweis-der-trittschalldaemmung-in-gebaeuden-nach-din-4109-2-2018-6470599). `0.032 V` follows from the two reference rooms: 10 m2 of absorption, and half a second.
 - `DnT,w = R'w - 10 lg(3.1 S / VE)`: equation 8 of a brochure of German brick makers on DIN 4109, [Baulicher Schallschutz](https://www.luecking.de/wp-content/uploads/2020/07/baulicher_schallschutz_2016.pdf).

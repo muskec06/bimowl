@@ -395,6 +395,11 @@ pub enum StmtKind {
         /// None: it is for homes.
         uses: Vec<Name>,
     },
+    /// `rule quiet bedroom, study from lift, riser, plant, wet`; no uses: `rule quiet none`
+    Quiet {
+        uses: Vec<Name>,
+        from: Vec<Name>,
+    },
     /// `rule wet over not bedroom, living`
     WetOver {
         uses: Vec<Name>,
@@ -1607,6 +1612,13 @@ impl Display for StmtKind {
                     write!(f, " from {from} m2")?;
                 }
                 Ok(())
+            }
+            StmtKind::Quiet { uses, .. } if uses.is_empty() => f.write_str("rule quiet none"),
+            StmtKind::Quiet { uses, from } => {
+                f.write_str("rule quiet ")?;
+                list(f, uses, ", ")?;
+                f.write_str(" from ")?;
+                list(f, from, ", ")
             }
             StmtKind::WetOver { uses } => {
                 f.write_str("rule wet over not ")?;

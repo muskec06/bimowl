@@ -13,3 +13,6 @@ finish bedroom floor carpet dLw 24 walls paint
 finish bath floor tile dLw 99
 type wall D thickness 200 sound Rw 55 dLw 22
 type slab G thickness 200 sound Rw 55 Lnw 78 dLw 22
+rule quiet bedroom, study from lift, riser, bathroom
+rule quiet none
+rule quiet bedroom not lift

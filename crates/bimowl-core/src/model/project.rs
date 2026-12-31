@@ -212,6 +212,9 @@ pub struct Services {
     pub cable: Option<Mm>,
     /// Uses a wet room must not lie over.
     pub dry: Vec<String>,
+    /// `rule quiet` lines: uses that want quiet, and what is loud for them; `None`: as usual, empty: not
+    /// asked.
+    pub quiet: Option<Vec<[Vec<String>; 2]>>,
 }
 
 impl Services {
