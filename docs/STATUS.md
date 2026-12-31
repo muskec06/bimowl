@@ -52,28 +52,28 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-what-lies-between](steps/phase-34/01-what-lies-between.md) | done | HASH80 |
-| [02-minutes-of-a-type](steps/phase-34/02-minutes-of-a-type.md) | done | HASH81 |
-| [03a-compartments](steps/phase-34/03a-compartments.md) | done | HASH82 |
-| [03b-compartments-sheet](steps/phase-34/03b-compartments-sheet.md) | done | HASH83 |
-| [04a-people-and-exits](steps/phase-34/04a-people-and-exits.md) | done | HASH84 |
-| [04b-ways-out](steps/phase-34/04b-ways-out.md) | done | HASH85 |
-| [05-rules-of-the-regulation](steps/phase-34/05-rules-of-the-regulation.md) | done | HASH86 |
-| [06a-people-one-by-one](steps/phase-34/06a-people-one-by-one.md) | done | HASH87 |
-| [06b-a-file-for-fires](steps/phase-34/06b-a-file-for-fires.md) | done | HASH88 |
-| [07a-flats-made-safe](steps/phase-34/07a-flats-made-safe.md) | done | HASH89 |
+| [01-what-lies-between](steps/phase-34/01-what-lies-between.md) | done | 8142cbf |
+| [02-minutes-of-a-type](steps/phase-34/02-minutes-of-a-type.md) | done | 2f8c00f |
+| [03a-compartments](steps/phase-34/03a-compartments.md) | done | c992e83 |
+| [03b-compartments-sheet](steps/phase-34/03b-compartments-sheet.md) | done | 8f18aac |
+| [04a-people-and-exits](steps/phase-34/04a-people-and-exits.md) | done | 71f9d4e |
+| [04b-ways-out](steps/phase-34/04b-ways-out.md) | done | fdf6575 |
+| [05-rules-of-the-regulation](steps/phase-34/05-rules-of-the-regulation.md) | done | da9444c |
+| [06a-people-one-by-one](steps/phase-34/06a-people-one-by-one.md) | done | 9dff778 |
+| [06b-a-file-for-fires](steps/phase-34/06b-a-file-for-fires.md) | done | 809bad9 |
+| [07a-flats-made-safe](steps/phase-34/07a-flats-made-safe.md) | done | 0c28081 |
 | [07b-hatches-that-hold](steps/phase-34/07b-hatches-that-hold.md) | pending | |
 | [07c-phase-end](steps/phase-34/07c-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-34/07a-flats-made-safe — done (HASH89)
+### phase-34/07a-flats-made-safe — done (0c28081)
 - What exists: live task `residential-safe` (opus clean in 30 calls; sonnet met the brief too, but in 34 calls where 30 are allowed: a fail); `Why::Low`: a wall that leaves more than 60 mm under the slab with no beam on it joins rooms (our own office had one of 220 mm); a room drawn round the rooms of one home is of it (`Names::of(p, g, homes)`), so inner walls are not `home and others`; steps of phase 35 with numbers of the regulation on noise
 - Next step will use: docs/steps/phase-34/07b-hatches-that-hold.md, `type door`, `flow.rs`, W0543
 - Run: `python3 scripts/eval.py residential-safe`
 - Open: hatches that hold (07b); table 3.5 of the regulation on noise as changed in 2018 is not read; the hint of C0001 still offers `height` without saying that fire needs the rest closed
 
-### phase-34/06b-a-file-for-fires — done (HASH88)
+### phase-34/06b-a-file-for-fires — done (809bad9)
 - What exists: `fire <model> --fds <file> [--level L00] [--cell 200]` (crate bimowl-fds: `file(p, g, level, cell, name)`), docs/FIRE.md; a lamp on another drive of Windows is found (`choose::way`, `files::join`; `binaries` had failed there)
 - Next step will use: docs/steps/phase-34/07a-flats-made-safe.md, scripts/eval-live.py, D-261 for phase 35 (sound)
 - Run: `cargo run -q -p bimowl-cli -- fire examples/school --fds /tmp/school.fds --level L00`

@@ -41,7 +41,7 @@
 - Decision: D-276
 - Open: lobbies, smoke and pressed air of stairs are not looked at; doors to stairs that open against the way are not; not in `draw --all`
 
-### phase-34/05-rules-of-the-regulation — done (HASH86)
+### phase-34/05-rules-of-the-regulation — done (da9444c)
 - What exists: `rules tr` takes the limits of fire of the regulation in force (minutes by height, walls between uses, compartments, exits, protected stairs, ways); `from 21500 high` beside `from 5 storeys` (`When::high`, `model::height`); docs/RULES.md "Fire" with articles and what the text of 2028 changes; `bimowl forms fire`; `bimowl_fire::note` where no type says minutes
 - Next step will use: `flow::floors`, `geom` plans of walls and doors; JuPedSim 1.4.3 installs here by pip
 - Run: `cargo run -q -p bimowl-cli -- rules tr`
