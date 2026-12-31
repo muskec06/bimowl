@@ -3,10 +3,10 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-33/07-phase-end.md
-**Report counter:** 5 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-30-phase-33-interim.md
-**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32
+**Next step:** phase-34/01-what-lies-between.md
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-31-phase-33-phase-end.md
+**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33
 
 ## Phases
 
@@ -45,24 +45,35 @@ Rules: CLAUDE.md → "Session routine".
 | 30 | Ceilings one looks up at (what hangs over a room, the plan of ceilings, ceilings with edges and light) | done |
 | 31 | Light one can plan (how bright lamps make a room, lamps in rows, lamps one knows) | done |
 | 32 | Shafts one need not search (waste judged along its way, casings, a place for a shaft, lamps left over) | done |
-| 33 | Light one can measure (files of lamps, lux from place to place, curves and colours, a lamp from a folder) | in progress |
+| 33 | Light one can measure (files of lamps, lux from place to place, curves and colours, a lamp from a folder) | done |
+| 34 | Fire one can plan for (what lies between rooms, minutes of types, compartments, ways out, the regulation) | in progress |
 
-## Phase 33
+## Phase 34
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-what-the-runs-met](steps/phase-33/01-what-the-runs-met.md) | done | 5caf65e |
-| [02-files-of-lamps](steps/phase-33/02-files-of-lamps.md) | done | 47ea433 |
-| [03-lux-from-place-to-place](steps/phase-33/03-lux-from-place-to-place.md) | done | dac5c16 |
-| [04a-curves-on-the-plan](steps/phase-33/04a-curves-on-the-plan.md) | done | b1d1f9a |
-| [04b-colours-in-3d](steps/phase-33/04b-colours-in-3d.md) | done | 0a7d720 |
-| [05a-a-lamp-from-a-folder](steps/phase-33/05a-a-lamp-from-a-folder.md) | done | 6e8a575 |
-| [05b-glare-and-curves](steps/phase-33/05b-glare-and-curves.md) | done | 59e32fa |
-| [06a-cases-with-an-answer](steps/phase-33/06a-cases-with-an-answer.md) | done | dd6c6da |
-| [06b-held-against-another-program](steps/phase-33/06b-held-against-another-program.md) | done | 0ca5ae2 |
-| [07-phase-end](steps/phase-33/07-phase-end.md) | pending | |
+| [01-what-lies-between](steps/phase-34/01-what-lies-between.md) | pending | |
+| [02-minutes-of-a-type](steps/phase-34/02-minutes-of-a-type.md) | pending | |
+| [03-compartments](steps/phase-34/03-compartments.md) | pending | |
+| [04-ways-out](steps/phase-34/04-ways-out.md) | pending | |
+| [05-rules-of-the-regulation](steps/phase-34/05-rules-of-the-regulation.md) | pending | |
+| [06-a-file-for-others](steps/phase-34/06-a-file-for-others.md) | pending | |
+| [07-phase-end](steps/phase-34/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-33/07b-phase-end — done (HASH79)
+- What exists: docs/reports/2026-12-31-phase-33-phase-end.md, steps of phase 34, docs/steps/phase-34/numbers.md: what the regulation of 27.11.2026 says, with articles, read in the gazette
+- Next step will use: `rooms`, `walls`, `plates` of crates/bimowl-heat/src/lib.rs as a pattern, `bimowl_homes::homes`
+- Run: `python3 scripts/progress.py`
+- Open: files of lamps of makers from the owner; glare against another program; the regulation of 2007 is read only in annex 5/B and article 41
+
+### phase-33/07a-an-office-from-a-folder — done (HASH78)
+- What exists: `bimowl light <m> --choose <folder> [--write]` for the whole building by its rules (crates/bimowl-cli/src/choose.rs `building`), `rule room light glare max` (W0608, crates/bimowl-lux/src/lib.rs `warnings`), `points L01/meeting`, `Project::most`, task evals/tasks/office-lit with 5 runs
+- Next step will use: `light --choose`, evals/runs/office-lit
+- Run: `python3 scripts/eval.py office-lit`
+- Decision: D-270 (light by places), D-271 (all rooms in one go; tenths of glare count)
+- Open: both second runs right, but 38 and 35 calls where 25 are allowed; a row that leaves a place out at a stair is not told; the least watts win even by 4 W with 21 lamps more (the next lamp is told); `for … lux` still counts by lumens; `help lamp`
 
 ### phase-33/06b-held-against-another-program — done (0ca5ae2)
 - What exists: scripts/light-check.py (one room, three lamps, bimowl beside Radiance), docs/LIGHT.md with the table, docs/reports/2026-12-30-phase-33-interim-2.md
@@ -71,20 +82,6 @@ Rules: CLAUDE.md → "Session routine".
 - Decision: Radiance only as a tool beside (D-269); its wheel is loaded by hand, never by check or CI
 - After it: `--choose` counts for all rooms of the name (choose.rs `hang`), met while preparing the task
 - Open: glare not compared (evalglare is in the same wheel); a room with a corner or columns not compared; the owner may still try DIALux by docs/LIGHT.md
-
-### phase-33/06a-cases-with-an-answer — done (dd6c6da)
-- What exists: crates/bimowl-lux/src/tests.rs (`corner`, `a_bright_rectangle`, `a_bright_ceiling`), docs/LIGHT.md (method, cases with limits, what is left out, steps to compare)
-- Next step will use: tests/fixtures/lamps, `light --points --json`
-- Run: `cargo test -q -p bimowl-lux`
-- Decision: only cases whose formula we wrote down ourselves; CIE 171 was not read and is not named
-- Open: no case yet with walls that give back and lamps of a file together against a known answer (06b)
-
-### phase-33/05b-glare-and-curves — done (59e32fa)
-- What exists: crates/bimowl-lux/src/glare.rs (`worst`, `seen`), `Field::glare`, `light --choose … --glare 20`, crates/bimowl-photo/src/curve.rs (`svg`), `light --file x.ies -o x.svg`
-- Next step will use: `Closed`, `Lamp`, `Spot`, `seen` for cases by hand; tests/fixtures/lamps
-- Run: `bimowl light examples/office --choose tests/fixtures/lamps/lamps --room office --lux 500 --even 0.6 --glare 20`
-- Decision: glare only where every lamp of a room has a file with a size; seats before the middle of each wall, eyes 1200 mm up; a comparison, never a check (D-009)
-- Open: tried by a clean Opus on the office: right lamp in one `--choose`, but it had to type the lines, so `--glare` and the note of other levels were added after; the index of positions is from own knowledge of CIE 117
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

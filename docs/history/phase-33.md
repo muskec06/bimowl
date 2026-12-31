@@ -39,3 +39,33 @@
 - Run: `bimowl light examples/office --choose tests/fixtures/lamps/lamps --room office --lux 500 --even 0.6`
 - Decision: a room is named by its name, the last word of it, or its use if only one room has that; counts are tried one by one from 0.93 of what the mean needs (D-268)
 - Open: rows are what `points` makes, no other pattern; dimming is not counted; the room is taken without furniture
+
+### phase-33/05b-glare-and-curves — done (59e32fa)
+- What exists: crates/bimowl-lux/src/glare.rs (`worst`, `seen`), `Field::glare`, `light --choose … --glare 20`, crates/bimowl-photo/src/curve.rs (`svg`), `light --file x.ies -o x.svg`
+- Next step will use: `Closed`, `Lamp`, `Spot`, `seen` for cases by hand; tests/fixtures/lamps
+- Run: `bimowl light examples/office --choose tests/fixtures/lamps/lamps --room office --lux 500 --even 0.6 --glare 20`
+- Decision: glare only where every lamp of a room has a file with a size; seats before the middle of each wall, eyes 1200 mm up; a comparison, never a check (D-009)
+- Open: tried by a clean Opus on the office: right lamp in one `--choose`, but it had to type the lines, so `--glare` and the note of other levels were added after; the index of positions is from own knowledge of CIE 117
+
+### phase-33/06a-cases-with-an-answer — done (dd6c6da)
+- What exists: crates/bimowl-lux/src/tests.rs (`corner`, `a_bright_rectangle`, `a_bright_ceiling`), docs/LIGHT.md (method, cases with limits, what is left out, steps to compare)
+- Next step will use: tests/fixtures/lamps, `light --points --json`
+- Run: `cargo test -q -p bimowl-lux`
+- Decision: only cases whose formula we wrote down ourselves; CIE 171 was not read and is not named
+- Open: no case yet with walls that give back and lamps of a file together against a known answer (06b)
+
+## Phase 33 steps
+
+| Step | Status | Commit |
+| --- | --- | --- |
+| [01-what-the-runs-met](../steps/phase-33/01-what-the-runs-met.md) | done | 5caf65e |
+| [02-files-of-lamps](../steps/phase-33/02-files-of-lamps.md) | done | 47ea433 |
+| [03-lux-from-place-to-place](../steps/phase-33/03-lux-from-place-to-place.md) | done | dac5c16 |
+| [04a-curves-on-the-plan](../steps/phase-33/04a-curves-on-the-plan.md) | done | b1d1f9a |
+| [04b-colours-in-3d](../steps/phase-33/04b-colours-in-3d.md) | done | 0a7d720 |
+| [05a-a-lamp-from-a-folder](../steps/phase-33/05a-a-lamp-from-a-folder.md) | done | 6e8a575 |
+| [05b-glare-and-curves](../steps/phase-33/05b-glare-and-curves.md) | done | 59e32fa |
+| [06a-cases-with-an-answer](../steps/phase-33/06a-cases-with-an-answer.md) | done | dd6c6da |
+| [06b-held-against-another-program](../steps/phase-33/06b-held-against-another-program.md) | done | 0ca5ae2 |
+| [07a-an-office-from-a-folder](../steps/phase-33/07a-an-office-from-a-folder.md) | done | HASH78 |
+| [07b-phase-end](../steps/phase-33/07b-phase-end.md) | done | HASH79 |
