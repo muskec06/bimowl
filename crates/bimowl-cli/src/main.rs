@@ -980,6 +980,7 @@ fn check(path: &str, lint: bool) -> ExitCode {
     if lint && let Some(p) = &project {
         let g = loaded.geometry(p);
         shown.extend(over::seen(p, &bimowl_ceilings::over(p, &g)));
+        shown.extend(bimowl_fire::note(p));
         shown.extend(bimowl_lint::bare_stacks(p));
         shown.extend(too_warm(p, &g));
         shown.extend(unheated(p, &g));
@@ -2815,6 +2816,7 @@ impl Finish {
         let found = bimowl_lint::clashes(p, g);
         lines.extend(clash_lines(p, g, &m.origins, &found));
         lines.extend(over::seen(p, &bimowl_ceilings::over(p, g)));
+        lines.extend(bimowl_fire::note(p));
         lines.extend(bimowl_lint::bare_stacks(p));
         lines.extend(too_warm(p, g));
         lines.extend(unheated(p, g));

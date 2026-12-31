@@ -190,3 +190,73 @@ fn a_stair_is_protected_or_not() {
         "{hint}"
     );
 }
+
+/// The pack asks a model without minutes once, and one with them line by line, by the height of the building.
+#[test]
+fn a_pack_asks_by_height() {
+    let said = |s: String| -> Vec<String> {
+        let (_, _, w) = office(|_| s.clone());
+        w.into_iter().map(|d| d.message).collect()
+    };
+    let bare = std::cell::RefCell::new(String::new());
+    office(|s| {
+        *bare.borrow_mut() = s.clone();
+        s
+    });
+    let model = bare.into_inner();
+    let plain: String = model
+        .lines()
+        .filter(|l| !l.starts_with("rule "))
+        .map(|l| match l.find(" fire ") {
+            Some(i) if l.starts_with("type ") => format!("{}\n", &l[..i]),
+            _ => format!("{l}\n"),
+        })
+        .collect();
+    assert!(said(plain.clone() + "rules tr\n").is_empty());
+    let some = said(
+        plain
+            + "rule slab fire min REI 30 from 90000 high\nrule slab fire min REI 45 from 3000 high\nrule slab fire min REI 15\n",
+    );
+    assert!(some[0].contains("(min REI 45)"), "{some:?}");
+}
+
+/// `rules tr` by the height of a block of flats: minutes, protected stairs, storeys in one compartment.
+#[test]
+fn the_turkish_pack_follows_the_height() {
+    let block = |storeys: usize| {
+        let mut s = String::from(
+            "building \"B\"\nrules tr\ngrid x A B at 0 8000\ngrid y 1 2 at 0 8000\n\
+type slab S20 thickness 200 material concrete\ntemplate t\n  slab S20 within A/1 .. B/2\n\
+\x20 space living within A/1 .. B/2 as flat.living\n",
+        );
+        for i in 0..=storeys {
+            let with = if i < storeys { " use t" } else { "" };
+            s += &format!("level L{i:02} at {}{with}\n", i * 3000);
+        }
+        let loader = MemLoader([("m.bimowl".to_string(), s)].into());
+        let (p, d) = bimowl_core::resolve::load("m.bimowl", &loader);
+        let p = p.unwrap_or_else(|| panic!("{d:?}"));
+        let least = |kind: Kind| {
+            let r = p
+                .fires
+                .iter()
+                .find(|r| r.kind == kind && r.between.is_none());
+            r.unwrap().least.minutes
+        };
+        let home = |of: &str| {
+            let r = (p.exits.iter()).find(|r| r.of == of && r.uses.iter().any(|u| u == "living"));
+            r.map(|r| r.value as u32)
+        };
+        let levels = p.compartments.iter().find(|r| r.of == "levels");
+        (
+            [Kind::Column, Kind::Slab].map(least),
+            asked(&p).minutes,
+            [home("count"), home("protected")],
+            levels.map(|r| r.max as u32),
+        )
+    };
+    assert_eq!(block(1), ([30, 30], 60, [None, None], None));
+    assert_eq!(block(7), ([60, 60], 60, [None, None], None));
+    assert_eq!(block(8), ([90, 90], 90, [Some(2), Some(1)], None));
+    assert_eq!(block(11), ([120, 120], 90, [Some(2), Some(2)], Some(3)));
+}

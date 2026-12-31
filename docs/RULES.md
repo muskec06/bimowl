@@ -12,7 +12,7 @@ municipality may ask for more, and texts change: read the article before you rel
 Read on 24 December 2026 in the official consolidated texts:
 **PAİY** [Planlı Alanlar İmar Yönetmeliği](https://www.mevzuat.gov.tr/MevzuatMetin/yonetmelik/7.5.23722.pdf), changes up to 24.12.2026;
 **EİTY** [the rules for electricity in buildings](https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=10391&MevzuatTur=7&MevzuatTertip=5), articles 51 and 52 only, read on 29.12.2026;
-**BYKHY** [the fire regulation](https://www.mevzuat.gov.tr/MevzuatMetin/21.5.200712937.pdf), article 41 only, version of 1.7.2025;
+**BYKHY** [the fire regulation](https://www.mevzuat.gov.tr/MevzuatMetin/21.5.200712937.pdf), articles 24, 31 to 33, 38 to 41, 47, 48, annexes 3 to 5, version of 1.7.2025;
 **OY** [Otopark Yönetmeliği](https://www.mevzuat.gov.tr/MevzuatMetin/yonetmelik/7.5.24408.pdf), changes noted up to 12.8.2023 (one of 27.12.2025
 is said to touch article 10 and hospitals only; not read).
 
@@ -48,10 +48,39 @@ is said to touch article 10 and hospitals only; not read).
   from two storeys or 800 m2 on (34(4)), room left for a later lift with three storeys (34(1)), more than 20 flats, the emergency lift,
   ramps for people (30(12)), light shafts and the size of air shafts (32), storey heights at most (28(1)), daylight for living rooms and bedrooms (32(1)),
   the number of parking places (OY annex 1), winders.
-- Fire (Binaların Yangından Korunması Hakkında Yönetmelik): second stairs, protected stairs, doors, corridors that end nowhere.
-  How far it is to a stair bimowl measures, see below, but the pack has no limit for it: which one holds hangs on sprinklers and on
-  whether there are two ways. A new regulation was published on 27.11.2026; its text was not read.
+- Fire: see below what of it is judged and what is not.
 - Accessibility (TS 9111) is a standard one has to buy; not read. Earthquake, energy, zoning plans: nothing.
+
+## Fire
+`rules tr` takes the regulation in force (2007/12937, **BYKHY**). A new one, Bina Yangın Yönetmeliği, was published on 27.11.2026 (Resmî Gazete 33443) and
+takes its place on 1.1.2028; both were read on 31.12.2026. A model says how long its types hold (`fire REI 90 by "…"`) and how many people there are
+(`people 10 m2 for office`): without minutes a note of `check` says that the rules of fire are not judged, without people nothing is said of widths.
+
+| Limit | Article | How bimowl measures |
+| --- | --- | --- |
+| columns, beams, slabs 30, from 5 m on 60, from 21.5 m on 90, from 30.5 m on 120 | Ek-3/C, flats and offices | height from the ground to the level above the highest rooms; hotels, schools, shops, assembly and industry need 60 under 5 m too: write that line |
+| walls between shop and home, round car parks and plant rooms 60, from 21.5 m on 90 | 24(2), Ek-3/B 6 | what lies between rooms (`bimowl qto --by between`); 90 is what the note allows for what bears nothing |
+| stairwells 120, their doors 90, from 21.5 m on | 38(3), 47(3) | rooms called `stairwell`; lower buildings with protected stairs need them too (doors 60 up to 4 storeys) |
+| compartments of offices 8000 m2, schools 6000, restaurants, galleries 4000, shops 2000 | Ek-4 | net area of rooms that burn together (`bimowl fire`); double or without limit with sprinklers |
+| at most three storeys in one, from 21.5 m on, flats 30.5 | 24(4) | all storeys, though the text means those above that height |
+| persons for each 500 mm: stairs 60, doors out 100; flats 30 and 50 | Ek-5/B | those of a level, each to its nearest exit |
+| two exits over 50 persons, three over 500, four over 1000; flats two from 21.5 m on | 39(2), 48(5)b | on a level |
+| two of them half the diagonal apart | 39(3) | diagonal of the corridors; 39(4) says half their length |
+| dead end of a corridor 15 m | Ek-5/B | 20 with sprinklers |
+| 45 m to a stair or outside for offices, schools, shops, restaurants | Ek-5/B, two ways | sprinklers 75, shops 60; where there is one way 15, sprinklers 30 and 25: `bimowl ways` tells which rooms have one, the rule for them is yours |
+| doors out open outwards over 50 persons | 47(2) | the side its leaf turns to; `into outside` on its line |
+| a protected stair over 50 persons on a level | 31(7) | half of them, so one of two |
+| flats: one protected stair from 21.5 m on, two from 30.5 m on | 48(5)b, c | a stair whose compartment holds nothing but stairs |
+
+**What the new regulation changes** in these limits: shafts 30, 60 or 120 by height (now 120), escape stairs 1000 wide at least (now 800), corridors 1200 wide and 2200
+high (now 1100, 2100), schools 1500; two exits half a diagonal apart in every case (39/4); one door is enough for shops, offices and clinics of up to two storeys
+with less than 50 people (32/4); hotel rooms 15 m2 a person (now 20). Minutes, areas of compartments, lengths of ways and the persons for each 500 mm are the
+same in both. A building whose permit comes after 1.1.2028 needs these lines written, or a later pack.
+
+**Not judged:** sprinklers (every limit is the one without them), the depth of basements and minutes in them, open car parks, fire lobbies and pressed air
+(48(5)c, ç), smoke, lifts for the fire brigade, facades and roofs, materials, wards, hotels and industry beyond these lines, alarms and extinguishing.
+Persons for each use by annex 5/A, for lines of your own: `people 10 m2 for office`, `people 1.5 m2 for classroom, restaurant, meeting`, `people 5 m2 for shop`,
+`people 30 m2 for store, parking`; halls, classes and shows count net area, the other uses gross. **No word of this proves that a design meets the law** (D-009).
 
 ## Net and gross area of a home
 `bimowl homes` measures by the definitions of PAİY 4(1)ğ, whether `rules tr` is in the model or not:
@@ -85,6 +114,7 @@ house/main.bimowl:41:3 warning W0547 door type D80 (5, first L00/door/to-kitchen
 house/main.bimowl:48:3 warning W0547 L00/stair/stair misses its rules: riser 171 mm (max 160)
   hint: change it, or write a line of your own: rule stair riser max … (PAİY 31(2)a, rules tr)
 ok with 2 warnings: 3 levels, 17 walls, 3 slabs, 1 opening, 6 doors, 11 windows, 7 spaces, 1 stair, 9 railings, 5 footings
+note: rules of fire not judged, no type says how long it holds: `type column … fire R 60 by "…"`
 ```
 
 The stair is one inside a home, where 1000 is enough; its steps are too high for a house without a lift, and the doors too narrow by this text.
@@ -106,16 +136,11 @@ nothing here works that out. `bimowl heat` lists the values (docs/LANGUAGE.md, H
 
 ## How far to a stair
 `bimowl ways <model>` walks from the farthest point of each room (400 mm off the walls, as article 32(6) says) round walls and holes to
-the nearest stair or outside, and counts the ways there are; `--rooms` lists each room. The line for a limit is yours to write, for example
-from annex 5/B of the [fire regulation](https://www.mevzuat.gov.tr/MevzuatMetin/21.5.200712937.pdf) (read 24.12.2026, version of 1.7.2025):
-
-| Use | one way, without / with sprinklers | two ways, without / with |
-| --- | --- | --- |
-| offices | 15 / 30 m | 45 / 75 m |
-| shops, car parks | 15 / 25 m | 45 / 60 m |
+the nearest stair or outside, and counts the ways there are; `--rooms` lists each room. `rules tr` takes the longest of
+annex 5/B (see Fire); a stricter line is yours to write:
 
 `rule room way max 30000 for office by "BYKHY annex 5/B, one way, sprinklers"`. In flats the way counts from the door of the flat (article 48(4)
-speaks of it; bimowl measures from the farthest room, which is longer). A stair is taken as an exit whether it is a protected one or not.
+speaks of it; bimowl measures from the farthest room, which is longer). A stair is taken as an exit whether it is a protected one or not (`rule exit protected`).
 
 ## What `rules de` judges
 Circuits of homes: at least 3 for lights and sockets, 4 over 50 m2 net, 5 over 75, 6 over 100, 7 over 125, machines besides. The numbers are of

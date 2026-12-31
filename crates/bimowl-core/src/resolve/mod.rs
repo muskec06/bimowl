@@ -1817,6 +1817,10 @@ impl<'a> Ctx<'a> {
             &self.levels.iter().map(|l| l.0.clone()).collect::<Vec<_>>(),
             elements,
         );
+        let high = crate::model::height(
+            &self.levels.iter().map(|l| l.0.clone()).collect::<Vec<_>>(),
+            elements,
+        );
         let lifts = elements.iter().any(|e| e.kind() == Kind::Lift);
         // which of the lines for one thing holds here: the one with the narrowest `from … storeys`
         fn when(k: &StmtKind) -> Option<When> {
@@ -1830,12 +1834,16 @@ impl<'a> Ctx<'a> {
                 _ => None,
             }
         }
-        let rank = |w: When| (w.storeys.unwrap_or(0), w.no_lift, w.climate.is_some());
+        let rank = |w: When| {
+            let tall = (w.storeys.unwrap_or(0), w.high.unwrap_or(0));
+            (tall, w.no_lift, w.climate.is_some())
+        };
         let climate = self.site.climate;
         let holds = |k: &StmtKind, all: &[&StmtKind]| {
             let applies = |w: When| {
                 let here = |(a, b): (u8, u8)| climate.is_some_and(|c| a <= c && c <= b);
                 w.storeys.is_none_or(|n| storeys >= n)
+                    && w.high.is_none_or(|h| high >= f64::from(h) - 0.5)
                     && !(w.no_lift && lifts)
                     && w.climate.is_none_or(here)
             };

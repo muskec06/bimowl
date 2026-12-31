@@ -180,13 +180,26 @@ pub enum SiteStmt {
     Trees(Trees),
 }
 
-/// The buildings a rule is for: `from 4 storeys`, `without lift`.
+/// The buildings a rule is for: `from 4 storeys`, `from 21500 high`, `without lift`.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct When {
     pub storeys: Option<usize>,
+    /// mm from the ground to the eaves
+    pub high: Option<u32>,
     pub no_lift: bool,
     /// `in climate 2 to 3`
     pub climate: Option<(u8, u8)>,
+}
+
+impl When {
+    /// ` from 4 storeys` or ` from 21500 high`
+    fn from(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        match (self.storeys, self.high) {
+            (Some(n), _) => write!(f, " from {n} storeys"),
+            (_, Some(h)) => write!(f, " from {h} high"),
+            _ => Ok(()),
+        }
+    }
 }
 
 /// What a line `type lamp` says; the rest is in its file, or usual.
@@ -1447,10 +1460,7 @@ impl Display for StmtKind {
                 if let Some([a, b]) = between {
                     write!(f, " between {a} and {b}")?;
                 }
-                match when.storeys {
-                    Some(n) => write!(f, " from {n} storeys"),
-                    None => Ok(()),
-                }
+                when.from(f)
             }
             StmtKind::Compartment {
                 of,
@@ -1467,10 +1477,7 @@ impl Display for StmtKind {
                     f.write_str(" for ")?;
                     list(f, uses, ", ")?;
                 }
-                match when.storeys {
-                    Some(n) => write!(f, " from {n} storeys"),
-                    None => Ok(()),
-                }
+                when.from(f)
             }
             StmtKind::Exit {
                 of,
@@ -1489,10 +1496,7 @@ impl Display for StmtKind {
                     f.write_str(" for ")?;
                     list(f, uses, ", ")?;
                 }
-                match when.storeys {
-                    Some(n) => write!(f, " from {n} storeys"),
-                    None => Ok(()),
-                }
+                when.from(f)
             }
             StmtKind::By { rule, by } => write!(f, "{rule} by \"{by}\""),
             StmtKind::Rules(n) => write!(f, "rules {n}"),

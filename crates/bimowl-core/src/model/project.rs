@@ -564,6 +564,28 @@ pub(crate) fn storeys(levels: &[Level], elements: &[Element]) -> usize {
     on.iter().map(|l| of(&l.part)).max().unwrap_or(0)
 }
 
+/// From the ground to the eaves: to the level above the highest with rooms, or 3 m over it.
+pub(crate) fn height(levels: &[Level], elements: &[Element]) -> Mm {
+    let room = |l: &&Level| {
+        let mut on = elements.iter().filter(|e| e.level == l.name);
+        on.any(|e| e.kind() == Kind::Space)
+    };
+    let top = (over(levels).filter(room))
+        .map(|l| {
+            let above = levels.iter().filter(|x| x.part == l.part);
+            let above = above.map(|x| x.elevation).filter(|e| *e > l.elevation);
+            let next = above.fold(Mm::MAX, Mm::min);
+            if next < Mm::MAX {
+                next
+            } else {
+                l.elevation + 3000.0
+            }
+        })
+        .fold(0.0, Mm::max);
+    let ground = over(levels).map(|l| l.elevation).fold(Mm::MAX, Mm::min);
+    top - if ground < Mm::MAX { ground } else { 0.0 }
+}
+
 /// What a `rule` can limit, by the kind of member.
 pub fn rule_measures(kind: Kind) -> &'static [&'static str] {
     match kind {

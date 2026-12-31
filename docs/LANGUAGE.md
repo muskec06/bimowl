@@ -336,7 +336,7 @@ type wall W20 thickness 200 material masonry fire REI 90 by "report 2024-118"   
 rule wall fire min EI 60 between home and others                    # another home, a stair, a shop: any room not of the same home
 rule door fire min EI 30 between home and corridor by "BYY 47"      # uses of rooms; also `outside`
 rule slab fire min REI 60 between home and home
-rule column fire min R 90 [for C40] [from 5 storeys]                # without `between` every element of the kind
+rule column fire min R 90 [for C40] [from 5 storeys]                # or `from 21500 high`: mm from the ground to the eaves; without `between` every element of the kind
 ```
 Letters are those of EN 13501-2 (R carries, E closed to flames, I cool behind), minutes 15 to 360. bimowl never works out minutes from layers: what no type says is not known. W0609 names each type that says less than asked where it stands, or nothing:
 once for each rule and type, with how many. Between `plant` and `others` lies any room of another use. IFC has it as `FireRating` of walls, slabs, columns, beams, doors and windows and brings it back; lists of doors and windows and `qto` show it.
@@ -345,7 +345,7 @@ A compartment is found, not drawn (D-274): rooms are one where they lie open to 
 ```
 rule compartment fire min EI 60                 # what its borders hold; EI 30 without it. Doors 30 less where 90 or more are asked
 rule compartment area max 2000 for office       # m2, of those with such a room; W0610 says which is larger and what joins its rooms
-rule compartment levels max 3 [from 8 storeys]
+rule compartment levels max 3 [from 8 storeys] # or `from 21500 high`
 ```
 `bimowl fire <model>` lists them, the largest first, with their uses, levels and what in them is open or too weak; `--minutes 60` asks for other minutes. `bimowl draw <model> --level L00 --fire` draws them: walls and doors in the colour of their minutes with their class, red where less than asked (a weak door in a wall that holds, or what W0609 finds), under each room its compartment; also as DXF (layers `A-FIRE-0030` to `-0120`, `A-FIRE-WEAK`). Shafts that are no `space` are taken as closed; smoke, sprinklers and seals round pipes are not looked at.
 
@@ -355,15 +355,13 @@ rule exit stair max 60 [for office]        # persons for each 500 mm of width of
 rule exit door max 100                     # the same of the doors to the outside, where a level has some
 rule exit count min 2 from 50 people       # exits of a level; one line for each number of people
 rule exit apart min 0.5                    # two of them, by the diagonal of its corridors (without any, of its rooms)
-```
-```
 rule exit dead max 15000                   # mm of a corridor from which there is but one way
 rule exit swing max 50                     # persons a door to the outside may open against; `into outside` on its line turns it
 rule exit protected min 1 [from 5 storeys] # stairs of a level in a compartment of their own (see Fire); W0612
 ```
 `bimowl ways <model> --people` tells for each level how many take which exit and what that carries, and how many the busiest other one takes when it is lost; W0611 where a level lacks width, exits or distance. People stand evenly in their rooms and walk to the nearest exit; each level counts for itself, as codes have it.
 `bimowl draw <model> --level L01 --ways` draws the way from the farthest place of each room with its length, and at each exit its width, its people and how many another takes when it is lost (layers `A-EGRS-WAYS`, `A-EGRS-EXIT`).
-Whether a building meets a law is for those who sign for it (D-009).
+`rules tr` takes the limits of the Turkish regulation (docs/RULES.md, Fire). Whether a building meets a law is for those who sign for it (D-009).
 
 ## Services
 ```

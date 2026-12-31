@@ -1,5 +1,6 @@
 $ bimowl check
 ok: 4 levels, 100 walls, 12 slabs, 105 columns, 174 beams, 20 openings, 57 doors, 118 windows, 54 spaces, 4 stairs, 16 railings, 1 lift, 29 footings
+note: rules of fire not judged, no type says how long it holds: `type column … fire R 60 by "…"`
 $ bimowl stats
 School with a wing: 4 levels, 690 elements, 192 source lines in 1 file, resolved in <t> ms
   wall             100

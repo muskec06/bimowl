@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-34/05-rules-of-the-regulation
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-34/06-a-file-for-others
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-31-phase-34-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33
 
@@ -58,11 +58,18 @@ Rules: CLAUDE.md → "Session routine".
 | [03b-compartments-sheet](steps/phase-34/03b-compartments-sheet.md) | done | HASH83 |
 | [04a-people-and-exits](steps/phase-34/04a-people-and-exits.md) | done | HASH84 |
 | [04b-ways-out](steps/phase-34/04b-ways-out.md) | done | HASH85 |
-| [05-rules-of-the-regulation](steps/phase-34/05-rules-of-the-regulation.md) | pending | |
+| [05-rules-of-the-regulation](steps/phase-34/05-rules-of-the-regulation.md) | done | HASH86 |
 | [06-a-file-for-others](steps/phase-34/06-a-file-for-others.md) | pending | |
 | [07-phase-end](steps/phase-34/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-34/05-rules-of-the-regulation — done (HASH86)
+- What exists: `rules tr` takes the limits of fire of the regulation in force (minutes by height, walls between uses, compartments, exits, protected stairs, ways); `from 21500 high` beside `from 5 storeys` (`When::high`, `model::height`); docs/RULES.md "Fire" with articles and what the text of 2028 changes; `bimowl forms fire`; `bimowl_fire::note` where no type says minutes
+- Next step will use: `flow::floors`, `geom` plans of walls and doors; JuPedSim 1.4.3 installs here by pip
+- Run: `cargo run -q -p bimowl-cli -- rules tr`
+- Decision: D-277
+- Open: hotels, schools, shops under 5 m need 60 (told in words only); the way of 15 m where there is one way only is not a rule; basements and car parks by annex 3/C are not told apart
 
 ### phase-34/04b-ways-out — done (HASH85)
 - What exists: `rule exit dead max`, `rule exit swing max`, `rule exit protected min 1 from 5 storeys` (W0612, `bimowl_fire::stairs`), `door … into outside`, `flow::floor(p, g, level)` with `dead`, `paths`, `Exit::against`, `draw --level L01 --ways` (`View::Ways`, crates/bimowl-draw/src/flow.rs, layers `A-EGRS-WAYS/EXIT`)
@@ -77,12 +84,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- ways examples/school --people`
 - Decision: D-275
 - Open: a stair within a flat counts as the exit of its upper floor; what comes from above is not added at the doors of the ground floor; widths of doors are those of the opening
-
-### phase-34/03b-compartments-sheet — done (8f18aac)
-- What exists: `draw --level L00 --fire` (`View::Fire`, crates/bimowl-draw/src/fire.rs: `sheet`, `draw`, `tags`), layers `A-FIRE-0030/0060/0090/0120/WEAK`, `bimowl_fire::weak(p, g, t)`
-- Next step will use: `bimowl_lint::ways`, `People`, `bimowl_fire::compartments`; rules of the regulation in docs/steps/phase-34/numbers.md
-- Run: `cargo run -q -p bimowl-cli -- draw tests/fixtures/fire --level L00 --fire -o fire.png`
-- Open: not in `draw --all` (the whole building is asked again for each level); minutes of columns, slabs are not in the plan; no 3D by minutes
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

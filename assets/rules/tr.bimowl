@@ -39,9 +39,64 @@ rule stair tread min 270 by "PAİY 31(2)b"
 rule stair step min 600 max 640 by "PAİY 31(2)b"
 
 rule stair riser max 160 without lift by "PAİY 31(2)a"
-# BYKHY: Binaların Yangından Korunması Hakkında Yönetmelik, as of 1 July 2025; written for escape stairs
+# BYKHY: Binaların Yangından Korunması Hakkında Yönetmelik, as of 1 July 2025 (until the new one of 27.11.2026
+# comes into force on 1.1.2028); written for escape stairs
 rule stair flight max 17 by "BYKHY 41(3)"
 rule stair rise max 3000 by "BYKHY 41(6)"
+
+# fire: structure by the height of the building, as for flats; hotels, schools, shops, assembly and industry
+# need 60 under 5 m too, offices and shops with sprinklers less. Car parks and basements are not told apart.
+rule column fire min R 30 by "BYKHY Ek-3/C"
+rule column fire min R 60 from 5000 high by "BYKHY Ek-3/C"
+rule column fire min R 90 from 21500 high by "BYKHY Ek-3/C"
+rule column fire min R 120 from 30500 high by "BYKHY Ek-3/C"
+rule beam fire min R 30 by "BYKHY Ek-3/C"
+rule beam fire min R 60 from 5000 high by "BYKHY Ek-3/C"
+rule beam fire min R 90 from 21500 high by "BYKHY Ek-3/C"
+rule beam fire min R 120 from 30500 high by "BYKHY Ek-3/C"
+rule slab fire min REI 30 by "BYKHY Ek-3/C"
+rule slab fire min REI 60 from 5000 high by "BYKHY Ek-3/C"
+rule slab fire min REI 90 from 21500 high by "BYKHY Ek-3/C"
+rule slab fire min REI 120 from 30500 high by "BYKHY Ek-3/C"
+# walls between unlike uses, and round rooms that are compartments of their own (24(2)); 90 is enough for
+# what bears nothing in higher buildings
+rule wall fire min EI 60 between shop and home by "BYKHY Ek-3/B 6"
+rule wall fire min EI 90 between shop and home from 21500 high by "BYKHY Ek-3/B 6"
+rule wall fire min EI 60 between parking and others by "BYKHY 24(2), Ek-3/B 6"
+rule wall fire min EI 90 between parking and others from 21500 high by "BYKHY 24(2), Ek-3/B 6"
+rule wall fire min EI 60 between plant and others by "BYKHY 24(2), Ek-3/B 6"
+rule wall fire min EI 90 between plant and others from 21500 high by "BYKHY 24(2), Ek-3/B 6"
+# stairs that have to be protected, here where flats need one
+rule wall fire min EI 120 between stairwell and others from 21500 high by "BYKHY 38(3)"
+rule door fire min EI 90 between stairwell and others from 21500 high by "BYKHY 47(3)"
+rule compartment fire min EI 60 by "BYKHY Ek-3/B 6"
+rule compartment fire min EI 90 from 21500 high by "BYKHY Ek-3/B 6"
+# without sprinklers; m2
+rule compartment area max 8000 for office by "BYKHY Ek-4"
+rule compartment area max 6000 for classroom by "BYKHY Ek-4"
+rule compartment area max 2000 for shop by "BYKHY Ek-4"
+rule compartment area max 4000 for restaurant, cafe, gallery, exhibition by "BYKHY Ek-4"
+rule compartment levels max 3 for office, classroom, shop from 21500 high by "BYKHY 24(4)"
+rule compartment levels max 3 for living, bedroom, bed, master from 30500 high by "BYKHY 24(4)"
+
+# ways out: persons for each 500 mm of width; the model says how many people there are (`people 10 m2 for office`)
+rule exit stair max 60 by "BYKHY Ek-5/B"
+rule exit stair max 30 for living, bedroom, bed, master by "BYKHY Ek-5/B"
+rule exit door max 100 by "BYKHY Ek-5/B"
+rule exit door max 50 for living, bedroom, bed, master by "BYKHY Ek-5/B"
+rule exit count min 2 from 51 people by "BYKHY 39(2)"
+rule exit count min 3 from 501 people by "BYKHY 39(2)"
+rule exit count min 4 from 1001 people by "BYKHY 39(2)"
+rule exit count min 2 for living, bedroom, bed, master from 21500 high by "BYKHY 48(5)b"
+rule exit apart min 0.5 from 51 people by "BYKHY 39(3)"
+rule exit apart min 0.5 for living, bedroom, bed, master from 21500 high by "BYKHY 39(3)"
+rule exit dead max 15000 by "BYKHY Ek-5/B"
+rule exit swing max 50 by "BYKHY 47(2)"
+rule exit protected min 1 from 51 people by "BYKHY 31(7)"
+rule exit protected min 1 for living, bedroom, bed, master from 21500 high by "BYKHY 48(5)b"
+rule exit protected min 2 for living, bedroom, bed, master from 30500 high by "BYKHY 48(5)c"
+# the longest where there are two ways; where there is one, 15 m (sprinklers: 75 and 30, shops 60 and 25)
+rule room way max 45000 for office, meeting, classroom, shop, restaurant, cafe by "BYKHY Ek-5/B"
 
 # lifts by the number of storeys; a house of one home needs none. Sizes: half of them, one at least
 rule lift count min 1 from 4 storeys by "PAİY 34(1)"

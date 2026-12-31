@@ -2125,7 +2125,7 @@ fn fire_class(c: &mut Cursor) -> R<crate::model::Fire> {
 
 /// `rule wall fire min EI 60 [for W20] [between home and others] [from 5 storeys]`, after `fire`
 fn fire(c: &mut Cursor, kind: Kind) -> R<StmtKind> {
-    let form = "rule wall fire min EI 60 between home and others; rule door fire min EI 30 between home and corridor; rule column fire min R 90 [for C40] [from 5 storeys]";
+    let form = "rule wall fire min EI 60 between home and others; rule door fire min EI 30 between home and corridor; rule column fire min R 90 [for C40] [from 5 storeys, from 21500 high]";
     c.word("min").map_err(|e| e.hint(form))?;
     let least = fire_class(c)?;
     let (mut types, mut between, mut when) = (Vec::new(), None, When::default());
@@ -2149,9 +2149,8 @@ fn fire(c: &mut Cursor, kind: Kind) -> R<StmtKind> {
             c.word("and").map_err(|e| e.hint(form))?;
             let b = side(c)?;
             between = Some([a, b]);
-        } else if when.storeys.is_none() && c.eat_word("from") {
-            when.storeys = Some(whole(c, "from", 1, 200).map_err(|e| e.hint(form))? as usize);
-            c.word("storeys").map_err(|e| e.hint(form))?;
+        } else if when.storeys.is_none() && when.high.is_none() && c.eat_word("from") {
+            when = tall(c, form)?;
         } else {
             return Err(c
                 .expected("`for`, `between` or `from`, once each")
@@ -2204,14 +2203,13 @@ fn exit(c: &mut Cursor) -> R<StmtKind> {
     };
     let (mut from, mut uses, mut when) = (0.0, Vec::new(), When::default());
     while c.peek().is_some() && !c.is_word("by") {
-        if from == 0.0 && when.storeys.is_none() && c.eat_word("from") {
-            let n = whole(c, "from", 1, 100_000).map_err(|e| e.hint(form))?;
-            if c.eat_word("storeys") {
-                when.storeys = Some(n as usize);
+        let once = when == When::default();
+        if from == 0.0 && once && c.eat_word("from") {
+            if c.peek_at(1) == Some(&Tok::Ident("people".into())) {
+                from = f64::from(whole(c, "from", 1, 100_000).map_err(|e| e.hint(form))?);
+                c.word("people")?;
             } else {
-                c.word("people")
-                    .map_err(|_| c.expected("`people` or `storeys`").hint(form))?;
-                from = f64::from(n);
+                when = tall(c, form)?;
             }
         } else if uses.is_empty() && c.eat_word("for") {
             uses = c.uses("a use such as office")?;
@@ -2226,6 +2224,20 @@ fn exit(c: &mut Cursor) -> R<StmtKind> {
         uses,
         when,
     })
+}
+
+/// `5 storeys` or `21500 high`, after `from`: from so many on
+fn tall(c: &mut Cursor, form: &str) -> R<When> {
+    let n = whole(c, "from", 1, 1_000_000).map_err(|e| e.hint(form))?;
+    let mut when = When::default();
+    if c.eat_word("high") {
+        when.high = Some(n);
+    } else if c.eat_word("storeys") {
+        when.storeys = Some(n as usize);
+    } else {
+        return Err(c.expected("`storeys` or `high`").hint(form));
+    }
+    Ok(when)
 }
 
 /// `rule compartment area max 2000 [for office] [from 5 storeys]`, after `compartment`
@@ -2247,11 +2259,10 @@ fn compartment(c: &mut Cursor) -> R<StmtKind> {
     if of != "fire" && c.eat_word("for") {
         uses = c.uses("a use such as office")?;
     }
-    let mut when = When::default();
-    if c.eat_word("from") {
-        when.storeys = Some(whole(c, "from", 1, 200).map_err(|e| e.hint(form))? as usize);
-        c.word("storeys").map_err(|e| e.hint(form))?;
-    }
+    let when = match c.eat_word("from") {
+        true => tall(c, form)?,
+        false => When::default(),
+    };
     Ok(StmtKind::Compartment {
         of,
         max,

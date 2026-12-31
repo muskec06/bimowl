@@ -673,3 +673,44 @@ override RF
 A ceiling hides what the part of it hangs under that lies over it: waste falls 20 mm a metre and is deepest at its shaft, so a strip there is often enough.
 Too little height for it: `furnish <model> <bath above> --pipes` finds other places for the fixtures, or a boxed in shaft of its own near them; `--write` puts them in.
 `draw --level L00 --ceilings` is the plan (`--tell` in words), `heat --pipes` what each net needs, lamps: `forms light`.
+
+## fire
+How long types hold, which rooms burn together, and the ways out. bimowl never works out minutes: a type says what its maker had tested.
+```bimowl
+building "Fire"
+grid x A..D every 8000
+grid y 1..2 every 8000
+level L00 at 0 use low
+level L01 at 3200 use top
+type wall W20 thickness 200 material concrete fire REI 120 by "table of the standard"
+type slab S26 thickness 260 material concrete fire REI 60 by "table of the standard"
+type door D100 size 1000x2200 fire EI 30 by "test of the maker"
+type door E100 size 1000x2200
+type railing R11 height 1100 material steel
+people 10 m2 for office
+rule wall fire min EI 60 between stairwell and others        # uses of rooms, `home`, `others`, `outside`
+rule door fire min EI 30 between stairwell and others        # without `between`: every element of the kind
+rule slab fire min REI 60 from 2 storeys                     # or `from 21500 high`; also of column, beam, window
+rule compartment fire min EI 30                              # what parts one from the next
+rule compartment area max 2000 for office                    # also levels max 3
+rule exit stair max 60                                       # persons for each 500 mm of width; also door
+rule exit count min 2 from 51 people                         # also apart min 0.5 (of the diagonal), dead max 15000 (mm of corridor)
+rule exit protected min 1                                    # stairs with nothing but stairs in their compartment
+rule exit swing max 50                                       # doors out: `into outside`
+rule room way max 45000 for office
+region stairs within C/1 .. D/2 west 2700
+region flight of stairs north 4300 inset 150
+template low
+  slab S26 within A/1 .. D/2
+  wall W20 along 1, 2, A, C, D
+  space office within A/1 .. C/2 as office
+  space stairwell within C/1 .. D/2 as stairs
+  stair within flight from south turn right riser 160 tread 290 railing R11 both as st
+  door D100 on C between 1 and 2 at 600 into stairs as d-stairs
+  door E100 on 1 between C and D at 4500 into outside as out
+template top
+  slab S26 within A/1 .. D/2
+  void within flight
+```
+`check` tells W0609 (minutes), W0610 (compartments), W0611 (exits), W0612 (protected stairs). `bimowl fire <model>` lists compartments and what joins their rooms,
+`bimowl ways <model> --people` who leaves by which exit, `draw --level L00 --fire` and `--ways` the sheets. `rules tr` has the limits of the Turkish regulation.

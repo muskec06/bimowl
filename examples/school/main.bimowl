@@ -143,8 +143,8 @@ override L00
   remove window end-w, end-e
   remove space c8
   space office within P/11 .. Q/12 as staff
-  door D160 on A between 2 and 3 at 700 as end-w
-  door D160 on S between 12 and 13 at 700 as end-e
+  door D160 on A between 2 and 3 at 700 into outside as end-w    # with the crowd
+  door D160 on S between 12 and 13 at 700 into outside as end-e
   door D240 in front at 3300 as entrance
 
 override L00..L01

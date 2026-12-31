@@ -1,6 +1,7 @@
 $ bimowl check
 ok: 7 levels, 163 walls, 32 slabs, 90 columns, 116 beams, 40 openings, 95 doors, 79 windows, 73 spaces, 6 stairs, 87 railings, 1 lift, 1 footing, 5 drains
 note: ducts hang in sight in L01/space/flat.1 (border east 750 drop 150), L01/space/flat-1.bath (border east 650 drop 150): `finish <use> … ceiling board` with that hides them
+note: rules of fire not judged, no type says how long it holds: `type column … fire R 60 by "…"`
 $ bimowl stats
 Residential 6: 7 levels, 788 elements, 191 source lines in 4 files, resolved in <t> ms
   wall             163

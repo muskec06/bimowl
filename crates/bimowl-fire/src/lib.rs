@@ -124,12 +124,28 @@ pub fn weak(p: &Project, g: &Geometry, t: &Takeoff) -> Vec<usize> {
     all
 }
 
+/// A pack asks for minutes and no type has any: nothing to judge yet.
+fn unsaid(p: &Project) -> bool {
+    let pack = |r: &FireRule| p.by(&r.measure(), "").contains(", rules ");
+    p.types.fire.is_empty() && !p.fires.is_empty() && p.fires.iter().all(pack)
+}
+
+/// A line that says so; no warning, for an early design has none.
+pub fn note(p: &Project) -> Option<String> {
+    let r = p.fires.first().filter(|_| unsaid(p))?;
+    Some(format!(
+        "note: rules of fire not judged, no type says how long it holds: `type {} … fire {} by \"…\"`",
+        r.kind, r.least
+    ))
+}
+
 /// W0609: a type says to hold less than a `rule … fire` asks where it stands, or nothing; once for each
 /// rule and type.
 pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
     if p.fires.is_empty()
         && p.compartments.iter().all(|r| r.of == "fire")
         && p.exits.iter().all(|r| r.of != "protected")
+        || unsaid(p)
     {
         return Vec::new();
     }
