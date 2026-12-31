@@ -32,6 +32,16 @@ Cold and hot water end with the tap that asks most:
 - A shaft `for water` feeds each level by itself: told is what it has to give there. Its own riser and a booster for the whole building are not worked out.
 - What the mains give is asked of the water works. `--json` has `asks` with `kPa` (without meter or boiler), `pipes_kPa`, `height_m` and `to`.
 
+## The fan of a shaft
+`bimowl air` ends each shaft that takes stale air with its fan:
+```
+riser-1: 300 m3/h out over RF, D100 from L01, D125 from L02, D160 from L03, D200 from L04; a fan of 98 Pa, most for L01/space/flat-1.bath
+```
+- Friction as above with air of 20 C (1.2 kg/m3, 15.1 mm2/s) in smooth round ducts, along the way of each grille and up the stack; the grille that asks most is named.
+- Each piece of the way takes once more the pressure of its speed, for the bend or branch at its end.
+- **Assumed:** 40 Pa for a grille with its valve, 20 Pa for the hood over the roof. Hoods of kitchens and filters ask for more: their maker says it.
+- `--json` has `fan` with `m3/h`, `Pa`, `ducts_Pa`, `stack_Pa` and `to` at each stack.
+
 ## What is left out
 - Settings of the valves, curves of real pumps, water of another temperature or with glycol, pipes of other makes and rough steel pipes.
 - The way that takes most need not be the longest: it is the one with most friction.

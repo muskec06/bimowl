@@ -64,10 +64,15 @@ pub struct Floor {
 }
 
 impl Floor {
+    /// Every room that has a way, with where the air leaves it.
+    pub fn rooms(&self) -> impl Iterator<Item = (usize, Point2)> {
+        let all = self.from.iter().zip(&self.grilles);
+        all.filter(|x| x.0.1.is_some()).map(|x| (x.0.0, *x.1))
+    }
+
     /// Where the air leaves the rooms that have a way.
     pub fn ends(&self) -> Vec<Point2> {
-        let all = self.from.iter().zip(&self.grilles);
-        all.filter(|x| x.0.1.is_some()).map(|x| *x.1).collect()
+        self.rooms().map(|x| x.1).collect()
     }
 }
 

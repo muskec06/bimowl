@@ -231,7 +231,7 @@ and nothing is added for a house that has cooled down. An engineer sizes the hea
 rule room window min 0.09 for bath, wc     # m2 of window or door to the open air, or a shaft for air or a duct instead
 rule room extract min 40 for bath, kitchen # m3 an hour out of those without enough window
 ```
-`bimowl air <model> [--json]` tells for each room of these uses whether it has a window (skylights count, a door to the hall does not), the nearest `shaft … for air`
+`bimowl air <model> [--json]` tells what the fan of each shaft has to give (docs/PIPES.md) and for each room of these uses whether it has a window (skylights count, a door to the hall does not), the nearest `shaft … for air`
 that opens its level and how far it is (`rule room shaft max 6000 for air`: one farther away is none), or a duct of the medium air that comes into it, and adds up the extract. W0598 names rooms with none of them. Without such a rule nothing is said:
 `rules tr` and `rules de` have one each (docs/RULES.md). With `rule room extract` ducts are found too: from the middle of the ceiling of each such room to its shaft, joined where that is shorter, over doors or through walls that
 are not of concrete, and up the shaft with what each level brings, to 500 mm over the roof. The grille is 400 mm beside the middle, where the light hangs. Round sizes (100 to 1250) by speed alone: `rule duct speed max` without `for`, else 3 m/s.

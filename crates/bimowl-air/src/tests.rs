@@ -164,6 +164,28 @@ fn ducts_meet_and_go_up_in_one_shaft() {
         [Some(100.0), Some(100.0), Some(160.0)]
     );
     let flat: f64 = w.floors.iter().flat_map(|f| &f.legs).map(Leg::length).sum();
+    // the fan by hand: below, both levels up; pieces of the way with their bends, all of D100 but the last
+    let fan = &fans(&w)[0];
+    assert_eq!(
+        (fan.flow, p.elements[fan.room].level.as_str()),
+        (160.0, "L00")
+    );
+    let pa = |flow: f64, d: f64, mm: f64| {
+        let v = flow / 3600.0 / (std::f64::consts::PI / 4.0 * d * d);
+        let push = 0.6 * v * v;
+        0.3164 / (v * d / 15.1e-6).sqrt().sqrt() / d * push * mm / 1000.0 + push
+    };
+    let hand = pa(80.0, 0.1, 3000.0) + pa(160.0, 0.16, 500.0);
+    assert!((fan.stack - hand).abs() < 1e-6, "{} {hand}", fan.stack);
+    // no less than the longest way with one bend, no more than with one at each piece there is
+    let least = far * pa(40.0, 0.1, 1.0) - far * pa(40.0, 0.1, 0.0);
+    let most: f64 = f.legs.iter().map(|l| pa(l.flow, 0.1, l.length())).sum();
+    assert!(
+        fan.ducts > least && fan.ducts <= most + 1e-9,
+        "{least} {} {most}",
+        fan.ducts
+    );
+    assert!((fan.all() - fan.ducts - hand - 60.0).abs() < 1e-6);
     // as parts: one size on each level and two pieces up, the first from where the ducts come in
     let all = parts_of(&p, &g, &w);
     let ids: Vec<&str> = all.iter().map(|x| x.id.as_str()).collect();

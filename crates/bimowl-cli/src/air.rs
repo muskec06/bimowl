@@ -83,6 +83,7 @@ fn ducts(p: &Project, g: &Geometry, w: &Ways, f: &bimowl_air::Floor, drops: &Dro
 }
 
 fn stacks(p: &Project, w: &Ways) -> Vec<String> {
+    let fans = bimowl_air::fans(w);
     let one = |s: &bimowl_air::Stack| {
         // a size and the level it begins on
         let mut steps: Vec<(String, &str)> = Vec::new();
@@ -98,8 +99,13 @@ fn stacks(p: &Project, w: &Ways) -> Vec<String> {
             .collect();
         let (last, _, flow) = s.up.last()?;
         let name = &p.shafts[s.shaft].name;
+        let fan = fans.iter().find(|f| f.shaft == s.shaft);
+        let fan = fan.map_or(String::new(), |f| {
+            let room = p.elements[f.room].id();
+            format!("; a fan of {:.0} Pa, most for {room}", f.all())
+        });
         Some(format!(
-            "{name}: {flow:.0} m3/h out over {last}, {}",
+            "{name}: {flow:.0} m3/h out over {last}, {}{fan}",
             steps.join(", ")
         ))
     };
@@ -120,14 +126,26 @@ fn json_ways(p: &Project, w: &Ways) -> String {
             legs.join(",")
         )
     };
+    let fans = bimowl_air::fans(w);
     let stack = |s: &bimowl_air::Stack| {
         let up = s.up.iter().map(|(level, high, flow)| {
             let d = w.size(*flow).unwrap_or(0.0);
             format!("[\"{level}\",{high},{flow},{d}]")
         });
         let up: Vec<String> = up.collect();
+        let fan = fans.iter().find(|f| f.shaft == s.shaft);
+        let fan = fan.map_or(String::new(), |f| {
+            let room = p.elements[f.room].id();
+            format!(
+                ",\"fan\":{{\"m3/h\":{},\"Pa\":{:.1},\"ducts_Pa\":{:.1},\"stack_Pa\":{:.1},\"to\":\"{room}\"}}",
+                f.flow,
+                f.all(),
+                f.ducts,
+                f.stack
+            )
+        });
         format!(
-            "{{\"shaft\":\"{}\",\"up\":[{}]}}",
+            "{{\"shaft\":\"{}\",\"up\":[{}]{fan}}}",
             p.shafts[s.shaft].name,
             up.join(",")
         )
@@ -265,7 +283,7 @@ pub fn run(path: &str, as_json: bool) -> ExitCode {
         println!("{l}");
     }
     println!(
-        "note: a window is one to the open air, a door too; ducts are sized by {} m/s alone, without beams, pressure or noise",
+        "note: a window is one to the open air, a door too; ducts are sized by {} m/s alone, without beams or noise; fans are a first estimate (docs/PIPES.md)",
         w.speed
     );
     ExitCode::SUCCESS

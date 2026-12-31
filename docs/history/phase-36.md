@@ -37,6 +37,13 @@
 - Open: the handbook of BEP-TR could not be opened; no certifier has tried the table
 - Open: a room counts its whole outline times the whole storey as air in `heat --rooms` and `--year`, about a quarter too much
 
+### phase-36/06-phase-end — done (HASH104)
+- What exists: live task `house-warm` (start evals/start/house-cold), four runs; `bimowl_geom::joins::{moved, spans}`: what ends on the axis of a wall moved by `offset` follows it, no W0502 there; `forms heat` says how a wall grows inside only
+- Next step will use: `bimowl heat --pipes` (crates/bimowl-pipes, crates/bimowl-heat/src/sizes.rs): ways, W and sizes
+- Run: `python3 scripts/eval.py house-warm`
+- Decision: D-291
+- Open: no run within its 20 calls; mould at cold corners is not looked at; air counts rooms to the axes; sun on walls and roofs
+
 ## Phase 36 steps
 
 | Step | Status | Commit |
