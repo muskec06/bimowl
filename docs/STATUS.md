@@ -58,9 +58,9 @@ Rules: CLAUDE.md → "Session routine".
 | [01-pressure-of-heating](steps/phase-37/01-pressure-of-heating.md) | done | 85c88bf |
 | [02a-pressure-of-water](steps/phase-37/02a-pressure-of-water.md) | done | 17c54bd |
 | [02b-pressure-of-air](steps/phase-37/02b-pressure-of-air.md) | done | cc4c9ec |
-| [03a-what-a-room-needs-cooled](steps/phase-37/03a-what-a-room-needs-cooled.md) | done | HASH108 |
-| [03b-units-that-cool](steps/phase-37/03b-units-that-cool.md) | done | HASH109 |
-| [04a-boiler-vessel-hot-water](steps/phase-37/04a-boiler-vessel-hot-water.md) | done | HASH110 |
+| [03a-what-a-room-needs-cooled](steps/phase-37/03a-what-a-room-needs-cooled.md) | done | 5fffdf7 |
+| [03b-units-that-cool](steps/phase-37/03b-units-that-cool.md) | done | dca51c6 |
+| [04a-boiler-vessel-hot-water](steps/phase-37/04a-boiler-vessel-hot-water.md) | done | 0cfd3b6 |
 | [04b-cold-water-kept](steps/phase-37/04b-cold-water-kept.md) | pending | |
 | [05-a-warm-floor](steps/phase-37/05-a-warm-floor.md) | pending | |
 | [06-a-file-for-epanet](steps/phase-37/06-a-file-for-epanet.md) | pending | |
@@ -68,21 +68,21 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-37/04a-boiler-vessel-hot-water — done (HASH110)
+### phase-37/04a-boiler-vessel-hot-water — done (0cfd3b6)
 - What exists: crate `bimowl-plant` (`plants(p, g, heating, water)` → `Plant{coldest, persons, homes, water, high}`, `vessel`, `needs`, `warnings`), `boiler:` and `vessel:` lines and JSON `plant` in `heat --pipes`, `litres` and `watts` on boilers, W0618, W0619
 - Next step will use: `Types::litres`, `PIECES` in `model/types.rs`, the `cooler` of 03b as a pattern for a new shape
 - Run: `bimowl heat examples/villa --pipes`
 - Decision: D-297 (a crate of its own, no new command)
 - Open: heat pumps with a store, several boilers in a row; figures are usual ones, texts of standards not read
 
-### phase-37/03b-units-that-cool — done (HASH109)
+### phase-37/03b-units-that-cool — done (dca51c6)
 - What exists: `shape cooler`, `cools 2500` (`Types::cools`), `Cool::has`, `bimowl_heat::unit`, W0617, `Mass` by the weight of slabs and walls; comparison in docs/HEAT.md
 - Next step will use: `Types::heats/cools` as the pattern for `litres`, `Net::metres` for the water in pipes, `need().watts()` for the boiler
 - Run: `bimowl heat examples/villa --cool`
 - Decision: D-296 (mass by class, all W of a unit count)
 - Open: a unit has no drain, no outer unit and no circuit of its own yet
 
-### phase-37/03a-what-a-room-needs-cooled — done (HASH108)
+### phase-37/03a-what-a-room-needs-cooled — done (5fffdf7)
 - What exists: `crates/bimowl-heat/src/cool.rs` (`cool(p, g, envelope, net)` → `Cool{room, area, hours, most}`, `clear` sky by hour, `outside`), `site hot 36`, `bimowl heat --cool [--json]`
 - Next step will use: `Cool::peak()` → (hour, W), `types.heats` as the pattern for `cools`, `bimowl-energy` and EnergyPlus (`Site:Location`, a design day) for the comparison
 - Run: `bimowl heat <model> --cool` with `site hot` and `site latitude`

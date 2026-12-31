@@ -10,7 +10,7 @@ All of it is a first estimate with assumed valves, grilles and bends; none was h
 | 01 pressure of heating | 85c88bf | `heat --pipes` ends with m3/h and kPa of the pump and the radiator that asks most |
 | 02a pressure of water | 17c54bd | what the taps ask for before the meter: friction, height, 1 bar at the tap |
 | 02b pressure of air | cc4c9ec | `bimowl air` tells the fan of each shaft in Pa |
-| 03a what a room needs cooled | HASH108 | `site hot 36`, `heat --cool`: W, the hour and what brings most |
+| 03a what a room needs cooled | 5fffdf7 | `site hot 36`, `heat --cool`: W, the hour and what brings most |
 
 ## Metrics
 | Metric | Value | Previous | Target |
