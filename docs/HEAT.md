@@ -10,6 +10,7 @@ bimowl finds early where a wall is thin, cold or wet inside. It is no certificat
 | What does each wall, roof and window let through? | `bimowl heat <model>`, W0578 | thickness of layers, W/mK by word or `conducts`, `u` of windows |
 | What does each room need on the coldest day? | `bimowl heat <model> --rooms` | the same, `site cold -12`, air by the hour |
 | How many kWh does heating take in a year? | `bimowl heat <model> --year` | the same, `site months` and `site sun`, glass by where it looks, `g` of windows |
+| What does a program made for it say? | `bimowl heat <model> --idf <file>`, `--gbxml <file>` | rooms, faces between them, layers, windows |
 | Does water gather inside a wall or roof? | `bimowl heat <model> --damp`, W0616 | the same layers, how vapour gets through each |
 
 ## What a year needs
@@ -33,7 +34,35 @@ Sun on an upright pane is made from that on level ground: what comes straight by
 Collares-Pereira and Rabl, equal from all of it, and 0.2 thrown back by the ground.
 
 Left out: cold bridges (TABULA adds 0.05 to 0.15 W/m2K on all of the envelope), nights with less heat, neighbours and one's own balconies in the way of the sun, heat won
-back from air, hot water, boilers and pumps, cooling. So the number is good to compare two walls or two plans, and may be a third off what a meter tells.
+back from air, hot water, boilers and pumps, cooling. So the number is good to compare two walls or two plans; how far it may be off, see below.
+
+## Files for other programs
+`bimowl heat <model> --idf house.idf` writes input for [EnergyPlus](https://energyplus.net) 24.2, `--gbxml house.xml` the same building as [gbXML](https://www.gbxml.org) 6.01 for
+the many programs of building services that read it.
+```bash
+energyplus -w Ankara.epw -d out house.idf
+```
+- Each room is a zone with what `--rooms` keeps it at and the air it changes, 3 W/m2 inside, warmed by an ideal source: no boiler, no cooling. Garages and the like
+  are zones nobody heats; balconies are outside.
+- Walls stand on their middle lines, parted where the room beside them changes, with windows and doors where they are; arcs go by chords of a metre. Floors and roofs are
+  rectangles. What borders a place inside that is no room lets nothing through. Doors between rooms, skylights, neighbours and balconies as shade are left out.
+- Layers keep their thickness, W/mK and weight; J/kgK are usual ones. A type with `u` is one layer without weight. Glass has the `g` of its type times the share of glass.
+- Tried: examples house, villa, office, residential-6 and bend run without a severe error; all examples hold against the schemas 6.01 and 8.01 of gbXML, and outer walls add up to
+  those of `bimowl heat` within 1 to 5 %.
+
+### Ours beside EnergyPlus
+kWh a year with the hours of Golden, Colorado, that come with EnergyPlus (cold, very sunny, 1829 m high); ours from the lines that `bimowl heat <file>.epw` prints:
+
+| Example | Ours | EnergyPlus | Without sun, air of sea level: ours | EnergyPlus |
+|---|---|---|---|---|
+| one room, 27 m2 | 3 877 | 2 351 | 4 529 | 4 666 |
+| villa | 24 956 | 13 893 | 36 202 | 37 797 |
+| house, no insulation | 83 948 | 48 402 | 86 694 | 73 162 |
+
+What goes out agrees within 4 % where walls are insulated. **The sun makes the difference:** we take 0.54 of it for trees, reveals and curtains, EnergyPlus shines on clean glass and
+warms the walls outside too. With our 0.54 on the glass and air of sea level it says 22 805 for the villa. So where the sun is strong our number is much too high, and a file for
+EnergyPlus is the better answer. Sun on upright panes, made from level ground, was held against the hours of five places in America: south 2 to 9 % too much over a year, east 9 to 26, north
+4 to 13.
 
 ## Damp in a wall
 In winter vapour goes outward through the layers. Where they are colder than the vapour bears, water stays between them; in summer it goes again.
@@ -75,5 +104,6 @@ stores and draws. A roof that is planted or has its water above the insulation, 
 | 2.0e-10 kg/(m s Pa) through air | known by heart | the examples come out right with it |
 | 0.6, 0.8 and 0.9 of the sun, 3 W/m2, 45 Wh/m2K, 0.34 Wh/m3K | TABULA, table 1 and chapter 2 | read there |
 | a = 1 + hours/15 for months | EN ISO 13790, known by heart; TABULA has 0.8 + hours/30 for a whole season | the text itself not read |
-| sun on a wall from sun on the ground | Liu and Jordan, Klein, Collares-Pereira and Rabl, known by heart | tried on months of Germany: over a year south gets 0.8 of level ground, east 0.7, north 0.4 |
+| sun on a wall from sun on the ground | Liu and Jordan, Klein, Collares-Pereira and Rabl, known by heart | held against hours of weather, above |
+| J/kgK of materials | ISO 10456, known by heart | the text itself not read |
 | 12.6 degrees for mould | DIN 4108-2, known by heart | a common number |

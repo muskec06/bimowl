@@ -38,6 +38,7 @@ pub struct Need {
     /// To rooms nobody heats.
     pub cold: f64,
     pub air: f64,
+    changes: f64,
     /// What its radiators give, in W; `None` without one.
     pub has: Option<f64>,
     /// What loses most, and how much of it.
@@ -45,6 +46,11 @@ pub struct Need {
 }
 
 impl Need {
+    /// Volumes of air an hour.
+    pub fn changes(&self) -> f64 {
+        self.changes
+    }
+
     pub fn watts(&self) -> f64 {
         self.outside + self.ground + self.cold + self.air
     }
@@ -121,6 +127,7 @@ pub fn need(p: &Project, g: &Geometry, e: &Envelope, at: f64, net: impl Fn(usize
             outside: 0.0,
             ground: 0.0,
             cold: 0.0,
+            changes: air,
             air: volume * air * HEAT_OF_AIR * (warm - at).max(0.0),
             has: gives(p, g, room),
             most: None,

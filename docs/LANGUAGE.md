@@ -201,6 +201,7 @@ carpet 0.06, grass, soil, gravel and sand 2.0; air and studs resist 0.18 m2K/W, 
 `bimowl heat <model> --year [--json]` tells the kWh that heating takes in a year, by month, by what they go through and by home (docs/HEAT.md). It needs
 `site months -0.5 1 5.5 11 16 20 23.5 23.5 18.5 13 7 2` (mean degrees outside, from January); `site sun 50 70 115 145 185 200 215 190 150 100 60 45` (kWh/m2 on level
 ground) and `site latitude …` bring the sun in, `g 0.55` on a type of window, door or glass wall says how much of it passes. `bimowl heat <weather>.epw` prints the lines.
+`bimowl heat <model> --idf <file>` writes the rooms with all that lies between them for EnergyPlus, `--gbxml <file>` for programs that read gbXML (docs/HEAT.md).
 `bimowl heat <model> --damp [--json]` tells whether water gathers inside outer walls, roofs and floors over open air in 90 cold days, where,
 how much, and whether 90 warm days dry it (docs/HEAT.md); `check` warns with W0616. How well each layer holds back vapour goes by its word; a line says it better:
 `vapour brick 8` (mu, times as much as air) or `vapour foil sd 100` (metres of air). Usual mu: concrete 80 to 130, masonry, brick and clay 10 to 16, gypsum 4 to 10,

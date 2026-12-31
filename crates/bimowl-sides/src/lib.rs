@@ -7,12 +7,15 @@
 //! by cell between the corners of rooms. Areas of walls are net, as `qto` measures them; slabs count to
 //! the edges of the rooms under and over them.
 
+mod faces;
 pub mod rules;
 #[cfg(test)]
 mod tests;
 
+pub use faces::{Face, faces};
+
 use bimowl_core::math::Exact;
-use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project};
+use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project, Track};
 use bimowl_geom::poly::inside;
 use bimowl_geom::{Geometry, Profile, outward};
 use bimowl_homes::Home;
@@ -137,8 +140,22 @@ fn stretches(z0: Mm, z1: Mm, at: impl Iterator<Item = Mm>) -> Vec<(Mm, Mm)> {
     cuts.windows(2).map(|w| (w[0], w[1])).collect()
 }
 
-fn walls(p: &Project, g: &Geometry, t: &Takeoff, rooms: &[Room], out: &mut Vec<Piece>) {
-    let rows: BTreeMap<_, _> = t.rows.iter().map(|r| (r.id.clone(), r)).collect();
+/// A wall as it was walked along.
+struct Standing {
+    at: usize,
+    line: Track,
+    /// Places asked along it.
+    n: usize,
+    /// From one height to another: what is on both sides at each place.
+    rows: Vec<(Mm, Mm, Vec<[Side; 2]>)>,
+    /// Doors and windows in it: along the wall from and to, height from and to.
+    holes: Vec<(usize, [Mm; 4])>,
+    /// What is on both sides of each.
+    beside: Vec<(usize, [Side; 2])>,
+}
+
+/// Walks along every wall and tells what is on both sides of it, place by place.
+fn standing(p: &Project, g: &Geometry, rooms: &[Room], mut tell: impl FnMut(&Standing)) {
     // doors and windows by level and wall
     let mut holes: BTreeMap<(&str, &str), Vec<usize>> = BTreeMap::new();
     for (i, e) in p.elements.iter().enumerate() {
@@ -201,16 +218,13 @@ fn walls(p: &Project, g: &Geometry, t: &Takeoff, rooms: &[Room], out: &mut Vec<P
         };
         let n = (l / STEP).ceil().max(1.0);
         let edges = near.iter().flat_map(|r| [r.z0, r.z1]);
-        let mut gross: BTreeMap<[Side; 2], f64> = BTreeMap::new();
-        for (a, b) in stretches(z0, z1, edges) {
-            for k in 0..n as usize {
-                let u = l * (k as f64 + 0.5) / n;
-                let pair = sides(u, f64::midpoint(a, b));
-                *gross.entry(pair).or_default() += (b - a) / n;
-            }
-        }
+        let row = |(a, b): (Mm, Mm)| {
+            let one = |k| sides(l * (k as f64 + 0.5) / n, f64::midpoint(a, b));
+            (a, b, (0..n as usize).map(one).collect())
+        };
+        let row = stretches(z0, z1, edges).into_iter().map(row).collect();
         let own = holes.get(&(e.level.as_str(), e.name.as_str()));
-        let mut cut: BTreeMap<[Side; 2], f64> = BTreeMap::new();
+        let (mut inside, mut beside) = (Vec::new(), Vec::new());
         for h in own.into_iter().flatten() {
             let Some(s) = g.items[*h].solids.first() else {
                 continue;
@@ -224,15 +238,46 @@ fn walls(p: &Project, g: &Geometry, t: &Takeoff, rooms: &[Room], out: &mut Vec<P
             };
             let k = (0..n as usize).min_by(|a, b| near(a).total_cmp(&near(b)));
             let u = l * (k.unwrap_or(0) as f64 + 0.5) / n;
-            let pair = sides(u, f64::midpoint(s.z0, s.z1));
+            let of = outer(&s.profile).into_iter().flatten().map(|q| {
+                // along the wall as far as it is straight there
+                let d = line.at(u, 0.0);
+                u + (q.x - d.0.x) * d.1.x + (q.y - d.0.y) * d.1.y
+            });
+            let (u0, u1) = of.fold((Mm::MAX, Mm::MIN), |m, x| (m.0.min(x), m.1.max(x)));
+            beside.push((*h, sides(u, f64::midpoint(s.z0, s.z1))));
+            inside.push((*h, [u0, u1, s.z0, s.z1]));
+        }
+        tell(&Standing {
+            at: i,
+            line,
+            n: n as usize,
+            rows: row,
+            holes: inside,
+            beside,
+        });
+    }
+}
+
+fn walls(p: &Project, g: &Geometry, t: &Takeoff, rooms: &[Room], out: &mut Vec<Piece>) {
+    let rows: BTreeMap<_, _> = t.rows.iter().map(|r| (r.id.clone(), r)).collect();
+    standing(p, g, rooms, |w| {
+        let e = &p.elements[w.at];
+        let mut gross: BTreeMap<[Side; 2], f64> = BTreeMap::new();
+        for (a, b, pairs) in &w.rows {
+            for pair in pairs {
+                *gross.entry(*pair).or_default() += (b - a) / w.n as f64;
+            }
+        }
+        let mut cut: BTreeMap<[Side; 2], f64> = BTreeMap::new();
+        for (h, pair) in &w.beside {
             let size = rows.get(&p.elements[*h].id());
             let size = size.and_then(|r| r.get(Measure::Area)).unwrap_or(0.0);
-            *cut.entry(pair).or_default() += size;
+            *cut.entry(*pair).or_default() += size;
             out.push(Piece {
                 element: *h,
-                sides: pair,
+                sides: *pair,
                 area: size,
-                host: Some(i),
+                host: Some(w.at),
             });
         }
         let net = rows.get(&e.id()).and_then(|r| r.get(Measure::NetSideArea));
@@ -249,13 +294,13 @@ fn walls(p: &Project, g: &Geometry, t: &Takeoff, rooms: &[Room], out: &mut Vec<P
         let sum: f64 = kept.iter().map(|x| x.1).sum();
         for (pair, m2) in kept {
             out.push(Piece {
-                element: i,
+                element: w.at,
                 sides: *pair,
                 area: net * m2 / sum.max(1e-9),
                 host: None,
             });
         }
-    }
+    });
 }
 
 fn centre(v: &[Point2]) -> Point2 {
@@ -291,7 +336,37 @@ impl Plate<'_> {
     }
 }
 
+/// A slab as it was looked at, cell by cell.
+struct Laid {
+    at: usize,
+    z0: Mm,
+    z1: Mm,
+    /// Strips from west to east, in each the cells from south to north.
+    strips: Vec<((Mm, Mm), Vec<Cell>)>,
+}
+
+/// What lies below and above, from there to there.
+type Cell = ([Side; 2], Mm, Mm);
+
 fn slabs(p: &Project, g: &Geometry, rooms: &[Room], out: &mut Vec<Piece>) {
+    let mut sums: BTreeMap<(usize, [Side; 2]), f64> = BTreeMap::new();
+    laid(p, g, rooms, |s| {
+        for ((x0, x1), cells) in &s.strips {
+            for (sides, y0, y1) in cells {
+                *sums.entry((s.at, *sides)).or_default() += (x1 - x0) * (y1 - y0) / 1e6;
+            }
+        }
+    });
+    let some = sums.into_iter().filter(|x| x.1 >= LEAST);
+    out.extend(some.map(|((element, sides), area)| Piece {
+        element,
+        sides,
+        area,
+        host: None,
+    }));
+}
+
+fn laid(p: &Project, g: &Geometry, rooms: &[Room], mut tell: impl FnMut(&Laid)) {
     let mut all: Vec<Plate> = Vec::new();
     for (i, it) in g.items.iter().enumerate() {
         if !matches!(&p.elements[i].data, ElementData::Slab(_)) {
@@ -320,8 +395,8 @@ fn slabs(p: &Project, g: &Geometry, rooms: &[Room], out: &mut Vec<Piece>) {
             });
         }
     }
-    let mut sums: BTreeMap<(usize, [Side; 2]), f64> = BTreeMap::new();
     for s in &all {
+        let mut strips = Vec::new();
         let below = |r: &&Room| r.z0 < s.z0 && r.z1 > s.z0 - NEAR && r.z1 < s.z1 + NEAR;
         let above = |r: &&Room| r.z1 > s.z1 && r.z0 < s.z1 + NEAR && r.z0 > s.z0 - NEAR;
         let under: Vec<&Room> = rooms.iter().filter(below).collect();
@@ -357,6 +432,7 @@ fn slabs(p: &Project, g: &Geometry, rooms: &[Room], out: &mut Vec<Piece>) {
                 |r: &&Room| r.ring.iter().any(|q| q.x <= mid) && r.ring.iter().any(|q| q.x >= mid);
             let under: Vec<&Room> = under.iter().copied().filter(on).collect();
             let over: Vec<&Room> = over.iter().copied().filter(on).collect();
+            let mut cells: Vec<Cell> = Vec::new();
             for y in ys.windows(2) {
                 let q = Point2::new(mid, f64::midpoint(y[0], y[1]));
                 if !s.holds(q) {
@@ -373,18 +449,17 @@ fn slabs(p: &Project, g: &Geometry, rooms: &[Room], out: &mut Vec<Piece>) {
                     None if more(q, false) => Side::None,
                     None => Side::Out,
                 };
-                let m2 = (x[1] - x[0]) * (y[1] - y[0]) / 1e6;
-                *sums.entry((s.at, [down, up])).or_default() += m2;
+                cells.push(([down, up], y[0], y[1]));
             }
+            strips.push(((x[0], x[1]), cells));
         }
+        tell(&Laid {
+            at: s.at,
+            z0: s.z0,
+            z1: s.z1,
+            strips,
+        });
     }
-    let some = sums.into_iter().filter(|x| x.1 >= LEAST);
-    out.extend(some.map(|((element, sides), area)| Piece {
-        element,
-        sides,
-        area,
-        host: None,
-    }));
 }
 
 /// What one says of a side: the use of the room, with its home where there are several.

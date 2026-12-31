@@ -19,7 +19,7 @@ mod year;
 
 pub use damp::{DAYS, Damp, MOULD, Wet, damp, holds, usual as vapour, wet};
 pub use limits::{limit, missing, warnings};
-pub use matter::{Stuff, counted, stuff};
+pub use matter::{Stuff, counted, of as known, stuff};
 pub use rooms::{AIR, GROUND, Heat, Need, need};
 pub use sizes::{Fit, fits};
 pub use year::{Facing, Month, Year, sun_on, year};
@@ -44,6 +44,11 @@ pub const COLD: [&str; 12] = [
 const OPEN: [&str; 6] = [
     "balcony", "terrace", "loggia", "veranda", "porch", "carport",
 ];
+/// Whether a room of that use is as cold as the air outside.
+pub fn open(usage: &str) -> bool {
+    OPEN.contains(&usage)
+}
+
 /// Places are asked at this distance.
 const STEP: Mm = 250.0;
 /// The same where a wall is shared out between rooms.
@@ -100,7 +105,7 @@ impl Part {
         }
     }
 
-    fn kind(self) -> Kind {
+    pub fn kind(self) -> Kind {
         match self {
             Part::Wall | Part::Buried | Part::Glass => Kind::Wall,
             Part::Roof | Part::Floor | Part::Over => Kind::Slab,

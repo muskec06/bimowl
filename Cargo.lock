@@ -60,6 +60,7 @@ dependencies = [
  "bimowl-draw",
  "bimowl-dwg",
  "bimowl-dxf",
+ "bimowl-energy",
  "bimowl-escape",
  "bimowl-fds",
  "bimowl-finish",
@@ -139,6 +140,18 @@ dependencies = [
  "bimowl-core",
  "bimowl-draw",
  "bimowl-geom",
+]
+
+[[package]]
+name = "bimowl-energy"
+version = "0.1.0"
+dependencies = [
+ "bimowl-core",
+ "bimowl-geom",
+ "bimowl-heat",
+ "bimowl-homes",
+ "bimowl-qto",
+ "bimowl-sides",
 ]
 
 [[package]]

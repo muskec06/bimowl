@@ -69,3 +69,31 @@ fn a_year_needs_its_months() {
         "{bad}"
     );
 }
+
+#[test]
+fn files_for_other_programs() {
+    let at =
+        |name: &str| std::env::temp_dir().join(format!("bimowl-{}-{name}", std::process::id()));
+    let (idf, xml) = (at("h.idf"), at("h.xml"));
+    let args = [
+        "heat",
+        "--idf",
+        idf.to_str().unwrap(),
+        "--gbxml",
+        xml.to_str().unwrap(),
+    ];
+    let told = said("files", "", &args);
+    assert_eq!(
+        told.matches(": 1 rooms, 1 of them heated, 6 faces, 1 windows")
+            .count(),
+        2,
+        "{told}"
+    );
+    let idf = std::fs::read_to_string(idf).unwrap();
+    assert!(
+        idf.starts_with("! H: written by bimowl for EnergyPlus 24.2"),
+        "{idf}"
+    );
+    let xml = std::fs::read_to_string(xml).unwrap();
+    assert!(xml.contains("surfaceType=\"SlabOnGrade\""), "{xml}");
+}

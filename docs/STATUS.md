@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-36/03-a-file-for-energyplus
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-36/04-gbxml
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-31-phase-35-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35
 
@@ -56,12 +56,20 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-damp-in-a-wall](steps/phase-36/01-damp-in-a-wall.md) | done | HASH99 |
 | [02-what-a-year-needs](steps/phase-36/02-what-a-year-needs.md) | done | HASH100 |
-| [03-a-file-for-energyplus](steps/phase-36/03-a-file-for-energyplus.md) | pending | |
+| [03-a-file-for-energyplus](steps/phase-36/03-a-file-for-energyplus.md) | done | HASH101 |
 | [04-gbxml](steps/phase-36/04-gbxml.md) | pending | |
 | [05-what-a-certificate-asks](steps/phase-36/05-what-a-certificate-asks.md) | pending | |
 | [06-phase-end](steps/phase-36/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-36/03-a-file-for-energyplus — done (HASH101)
+- What exists: `crates/bimowl-energy` (`model` → `Model{zones,surfaces,makes}`, `idf::write` for 24.2), `bimowl_sides::faces` (every face between rooms with its corners), `heat --idf`
+- Tried in EnergyPlus here: house, villa, office, residential-6 and bend without a severe error; docs/HEAT.md has its yearly heat beside ours
+- Found: without sun both agree within 4 % where walls are insulated; where the sun is strong ours is up to 1.8 times too much, as sun on walls and roofs is left out and trees and curtains are assumed
+- Run: `cargo test -p bimowl-energy`; `bimowl heat examples/house --idf /tmp/house.idf`
+- Decision: D-289
+- Open: sun on opaque walls and roofs in `heat --year`; skylights, balconies as shade and neighbours in the file
 
 ### phase-36/02-what-a-year-needs — done (HASH100)
 - What exists: `crates/bimowl-heat/src/year.rs` (`year`, `sun_on`, `Year`, `Month`, `assumed`), `Line::each` (element, room, m2), `site months`, `site sun`, `g` on glass (`Types::passes`), `bimowl heat --year`, `bimowl heat <weather>.epw`
@@ -76,13 +84,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- heat examples/residential-6 --damp`
 - Decision: D-287
 - Open: DIN 4108-3 read only as ubakus.de retells it; a planted roof or one with its water above the insulation is told, but asks for a simulation
-
-### phase-35/06-phase-end — done (HASH98)
-- What exists: live task `residential-quiet` (start evals/start/residential-6-quiet), `forms sound`, `bimowl_sound::nowhere` (a note of `check`), the home listens (`Pair::rooms[1]`); docs/reports/2026-12-31-phase-35-phase-end.md; steps of phase 36
-- Next step will use: `bimowl_heat::{envelope, stuff}`, layers from outside to inside, `conducts` in lang/parser.rs
-- Run: `cargo run -q -p bimowl-cli -- forms sound`
-- Decision: D-286
-- Open: no live run within its 32 calls; two walls one behind the other count side by side; a wall that crosses under beams has to be cut into pieces by hand (C0001 against W0615)
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

@@ -136,6 +136,50 @@ pub fn run(path: &str, as_json: bool) -> ExitCode {
     ExitCode::SUCCESS
 }
 
+/// `bimowl heat --idf <file> --gbxml <file>`.
+pub fn files(path: &str, idf: Option<&str>, gbxml: Option<&str>) -> ExitCode {
+    let mut loaded = load::model(path);
+    let Some(p) = &loaded.project.take() else {
+        return loaded.fail();
+    };
+    let g = loaded.geometry(p);
+    let net = nets(p, &g, None);
+    let of = |i: usize| net.get(&i).copied().unwrap_or(0.0);
+    let m = bimowl_energy::model(p, &g, &envelope(p, &g), of);
+    if m.zones.is_empty() {
+        eprintln!(
+            "bimowl heat: no room to write\n  hint: write the rooms: space living within A/1 .. B/2"
+        );
+        return ExitCode::FAILURE;
+    }
+    if let Some(word) = m.unknown.first() {
+        eprintln!(
+            "bimowl heat: nobody knows how warmth gets through {}\n  hint: conducts {word} 0.5",
+            m.unknown.join(", ")
+        );
+        return ExitCode::FAILURE;
+    }
+    let texts = [
+        (idf, bimowl_energy::idf::write as fn(&_, &_) -> String),
+        (gbxml, bimowl_energy::gbxml::write),
+    ];
+    for (to, write) in texts {
+        let Some(to) = to else { continue };
+        if let Err(e) = std::fs::write(to, write(p, &m)) {
+            eprintln!("bimowl heat: {to}: {e}");
+            return ExitCode::FAILURE;
+        }
+        let warm = m.zones.iter().filter(|z| z.warm.is_some()).count();
+        println!(
+            "wrote {to}: {} rooms, {warm} of them heated, {} faces, {} windows and doors",
+            m.zones.len(),
+            m.surfaces.len(),
+            m.surfaces.iter().map(|s| s.holes.len()).sum::<usize>()
+        );
+    }
+    ExitCode::SUCCESS
+}
+
 /// `site months` and `site sun` from a file of weather for EnergyPlus, hour by hour (EPW).
 pub fn weather(path: &str) -> ExitCode {
     let fail = |why: String| {

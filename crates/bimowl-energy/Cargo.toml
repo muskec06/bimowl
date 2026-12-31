@@ -1,0 +1,21 @@
+[package]
+name = "bimowl-energy"
+description = "The rooms of a building with what lies between them, as input for programs that reckon heat: EnergyPlus (IDF) and gbXML. No external dependencies."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+bimowl-core = { path = "../bimowl-core" }
+bimowl-geom = { path = "../bimowl-geom" }
+bimowl-heat = { path = "../bimowl-heat" }
+bimowl-homes = { path = "../bimowl-homes" }
+bimowl-qto = { path = "../bimowl-qto" }
+bimowl-sides = { path = "../bimowl-sides" }
+
+[lints]
+workspace = true

@@ -42,6 +42,13 @@
 - Decision: D-285
 - Open: steps beside and aslant, class D for works by itself, the new annex 4 and hotels, dormitories, hospitals are left out; a way round by a wall that says no C now counts with its Rw
 
+### phase-35/06-phase-end — done (HASH98)
+- What exists: live task `residential-quiet` (start evals/start/residential-6-quiet), `forms sound`, `bimowl_sound::nowhere` (a note of `check`), the home listens (`Pair::rooms[1]`); docs/reports/2026-12-31-phase-35-phase-end.md; steps of phase 36
+- Next step will use: `bimowl_heat::{envelope, stuff}`, layers from outside to inside, `conducts` in lang/parser.rs
+- Run: `cargo run -q -p bimowl-cli -- forms sound`
+- Decision: D-286
+- Open: no live run within its 32 calls; two walls one behind the other count side by side; a wall that crosses under beams has to be cut into pieces by hand (C0001 against W0615)
+
 ## Phase 35 steps
 
 | Step | Status | Commit |

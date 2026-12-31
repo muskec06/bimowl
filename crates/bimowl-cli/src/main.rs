@@ -176,11 +176,13 @@ Commands:
                      --sun: hours of sun in the living room on 21 December, 21 March and
                      21 June. --prices: a price for each from the `price home` lines.
   heat <file|dir> [--rooms | --pipes | --damp | --year] [--json]
+       [--idf <file>] [--gbxml <file>]
                      U-values of outer walls, roofs, floors, windows and doors with their
                      areas, the mean, what loses most. A first estimate, no certificate.
                      --rooms: what each needs on the coldest day; --pipes: from the boiler to the radiators;
                      --damp: whether water gathers inside walls and roofs in winter and dries again;
                      --year: kWh that heating takes in a year. heat <weather>.epw: `site months`, `site sun`.
+                     --idf: rooms and what lies between for EnergyPlus; --gbxml: the same for others.
   circuits <file|dir> [--json]
                      Per home which lights, sockets and machines hang on which
                      circuit of its board, and metres of cable. Found, not written; no design.
@@ -824,6 +826,9 @@ fn main() -> ExitCode {
                 match has("--pipes") {
                     true => heat::pipes(path, has("--json")),
                     false if path.ends_with(".epw") => year::weather(path),
+                    false if flag(&args, "--idf").or(flag(&args, "--gbxml")).is_some() => {
+                        year::files(path, flag(&args, "--idf"), flag(&args, "--gbxml"))
+                    }
                     false if has("--year") => year::run(path, has("--json")),
                     false if has("--damp") => heat::damp(path, has("--json")),
                     false => heat::run(path, has("--rooms"), has("--json")),
