@@ -2952,6 +2952,37 @@ fn the_curve_of_a_lamp_is_drawn() {
     std::fs::remove_file(&to).unwrap();
 }
 
+/// Minutes of types: a rule finds the one that says too little, and an IFC carries them there and back.
+#[test]
+fn minutes_of_types_go_to_ifc_and_back() {
+    let run = |args: &[&str]| {
+        let out = Command::new(env!("CARGO_BIN_EXE_bimowl"))
+            .args(args)
+            .output()
+            .unwrap();
+        String::from_utf8(out.stdout).unwrap()
+    };
+    let model = concat!(env!("CARGO_MANIFEST_DIR"), "/../../tests/fixtures/fire");
+    let told = run(&["check", model]);
+    let word = "warning W0609 door D90 between home and stairwell holds EI 30 (min EI 60 (x)): L00/door/d1\n";
+    assert!(
+        told.contains(word) && told.matches("W0609").count() == 1,
+        "{told}"
+    );
+    let ifc = std::env::temp_dir().join(format!("bimowl-fire-{}.ifc", std::process::id()));
+    let ifc = ifc.to_str().unwrap();
+    run(&["build", model, "-o", ifc]);
+    let holds = |of: &str| -> Vec<String> {
+        let said = run(&["qto", of]);
+        let lines = said.lines().filter(|l| l.contains(", holds "));
+        lines.map(String::from).collect()
+    };
+    let (own, back) = (holds(model), holds(ifc));
+    std::fs::remove_file(ifc).unwrap();
+    assert_eq!(own.len(), 5, "{own:?}");
+    assert_eq!(own, back);
+}
+
 #[test]
 fn what_lies_between_is_told() {
     let office = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/office");

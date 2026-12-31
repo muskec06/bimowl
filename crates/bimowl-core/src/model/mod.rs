@@ -24,9 +24,9 @@ pub use pack::{PACKS, Pack};
 pub use points::{POINTS, PointItem, Points, Rows};
 pub(crate) use project::storeys;
 pub use project::{
-    AIR_RULES, Board, Climb, Demand, HEAT_PARTS, HeatRule, HomeLine, LANGUAGES, Load, Office,
-    OnBoard, Origin, People, Per, Rule, Services, Shaft, TITLE_WORDS, Works, room_group,
-    rule_measures, unit,
+    AIR_RULES, Board, Climb, Demand, FIRE_KINDS, FireRule, HEAT_PARTS, HeatRule, HomeLine,
+    LANGUAGES, Load, Office, OnBoard, Origin, People, Per, Rule, Services, Shaft, TITLE_WORDS,
+    Works, room_group, rule_measures, unit,
 };
 pub use style::{OWN, STYLED, Style, styled, styles};
 pub use types::{Along, Border, COVE, LAMPS, LIGHT, Lamp, Layer, RoomFinish, Strip, core, density};
@@ -47,9 +47,9 @@ pub use site::{
     Beside, FALL, Fall, Ground, Neighbour, Patch, Path, Place, Site, Street, Tread, Trees, Way,
 };
 pub use types::{
-    BeamType, Blades, ColumnType, Curtain, DoorType, Finish, FootingType, Frame, Infill, LiftType,
-    PIECES, PieceType, Product, RailingType, RunType, Section, SlabType, TEXTURES, Types,
-    WINDOW_OPENS, WallType, WindowType, Worn,
+    BeamType, Blades, ColumnType, Curtain, DoorType, Finish, Fire, FootingType, Frame, Infill,
+    LiftType, MINUTES, PIECES, PieceType, Product, RailingType, RunType, Section, SlabType,
+    TEXTURES, Types, WINDOW_OPENS, WallType, WindowType, Worn,
 };
 pub use words::{part, usual};
 

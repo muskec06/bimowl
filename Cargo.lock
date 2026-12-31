@@ -61,6 +61,7 @@ dependencies = [
  "bimowl-dwg",
  "bimowl-dxf",
  "bimowl-finish",
+ "bimowl-fire",
  "bimowl-geom",
  "bimowl-glb",
  "bimowl-heat",
@@ -139,6 +140,17 @@ name = "bimowl-finish"
 version = "0.1.0"
 dependencies = [
  "bimowl-render",
+]
+
+[[package]]
+name = "bimowl-fire"
+version = "0.1.0"
+dependencies = [
+ "bimowl-core",
+ "bimowl-geom",
+ "bimowl-homes",
+ "bimowl-qto",
+ "bimowl-sides",
 ]
 
 [[package]]

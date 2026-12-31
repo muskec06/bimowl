@@ -314,6 +314,14 @@ pub enum StmtKind {
         types: Vec<Name>,
         when: When,
     },
+    /// `rule wall fire min EI 60 [for W20] [between home and others] [from 5 storeys]`
+    Fire {
+        kind: Kind,
+        least: crate::model::Fire,
+        types: Vec<Name>,
+        between: Option<[Name; 2]>,
+        when: When,
+    },
     /// Any `rule` with `by "…"`: where it comes from.
     By {
         rule: Box<StmtKind>,
@@ -477,6 +485,8 @@ pub enum PropValue {
     /// In quotes.
     Text(String),
     Layers(Vec<Layer>),
+    /// `fire EI 60 by "report 123"`
+    Fire(crate::model::Fire),
     /// A size and what it is of: `spandrel 700 stone`.
     Of(f64, String),
     /// Panels of a curtain wall in a row, how many of each, and `shift`.
@@ -1155,6 +1165,10 @@ impl Display for PropValue {
             PropValue::Size(w, h) => write!(f, "{w}x{h}"),
             PropValue::Word(w) => f.write_str(w),
             PropValue::Text(t) => write!(f, "\"{t}\""),
+            PropValue::Fire(x) => match &x.by {
+                Some(by) => write!(f, "{x} by \"{by}\""),
+                None => write!(f, "{x}"),
+            },
             PropValue::Of(v, w) => write!(f, "{v} {w}"),
             PropValue::Panels(all, shift) => {
                 for (i, (w, n)) in all.iter().enumerate() {
@@ -1399,6 +1413,26 @@ impl Display for StmtKind {
                 match when.climate {
                     Some((a, b)) if a == b => write!(f, " in climate {a}"),
                     Some((a, b)) => write!(f, " in climate {a} to {b}"),
+                    None => Ok(()),
+                }
+            }
+            StmtKind::Fire {
+                kind,
+                least,
+                types,
+                between,
+                when,
+            } => {
+                write!(f, "rule {kind} fire min {least}")?;
+                if !types.is_empty() {
+                    f.write_str(" for ")?;
+                    list(f, types, ", ")?;
+                }
+                if let Some([a, b]) = between {
+                    write!(f, " between {a} and {b}")?;
+                }
+                match when.storeys {
+                    Some(n) => write!(f, " from {n} storeys"),
                     None => Ok(()),
                 }
             }

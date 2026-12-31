@@ -120,6 +120,8 @@ pub struct Project {
     pub demand: Vec<Demand>,
     pub by: Vec<Origin>,
     pub heat: Vec<HeatRule>,
+    /// `rule … fire` lines, in source order.
+    pub fires: Vec<FireRule>,
     /// `shaft` lines, in source order.
     pub shafts: Vec<Shaft>,
     pub services: Services,
@@ -739,6 +741,37 @@ pub struct HeatRule {
     pub max: f64,
     /// Empty: all.
     pub types: Vec<String>,
+}
+
+/// Kinds a type of which can say `fire`.
+pub const FIRE_KINDS: [Kind; 6] = [
+    Kind::Wall,
+    Kind::Slab,
+    Kind::Column,
+    Kind::Beam,
+    Kind::Door,
+    Kind::Window,
+];
+
+/// `rule wall fire min EI 60 between home and others`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct FireRule {
+    pub kind: Kind,
+    pub least: super::Fire,
+    /// Empty: all.
+    pub types: Vec<String>,
+    /// Uses of rooms, `home`, `others` (any room that is not of the same home) or `outside`.
+    pub between: Option<[String; 2]>,
+}
+
+impl FireRule {
+    /// What `by` calls it.
+    pub fn measure(&self) -> String {
+        match &self.between {
+            Some([a, b]) => format!("{} fire between {a} and {b}", self.kind),
+            None => format!("{} fire", self.kind),
+        }
+    }
 }
 
 impl Project {

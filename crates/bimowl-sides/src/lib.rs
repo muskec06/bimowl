@@ -414,6 +414,11 @@ impl Names {
         }
     }
 
+    /// The home a room is of.
+    pub fn home(&self, room: usize) -> Option<usize> {
+        self.homes.get(&room).copied()
+    }
+
     pub fn tie(&self, sides: [Side; 2]) -> Tie {
         let home = |s: Side| match s {
             Side::Room(r) => Some(self.homes.get(&r).copied()),

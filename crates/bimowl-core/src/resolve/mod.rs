@@ -618,6 +618,7 @@ impl<'a> Ctx<'a> {
                 | StmtKind::Load { .. }
                 | StmtKind::Rule { .. }
                 | StmtKind::Heat { .. }
+                | StmtKind::Fire { .. }
                 | StmtKind::By { .. }
                 | StmtKind::Rules(_)
                 | StmtKind::Option { .. }
@@ -1004,6 +1005,13 @@ impl<'a> Ctx<'a> {
         }
         if let Some(u) = num("u") {
             self.types.u.insert((kind, n.clone()), u);
+        }
+        let fire = props.iter().find_map(|p| match &p.value {
+            PropValue::Fire(x) => Some(x.clone()),
+            _ => None,
+        });
+        if let Some(x) = fire {
+            self.types.fire.insert((kind, n.clone()), x);
         }
         if worn != Worn::default() {
             self.types.worn.insert((kind, n.clone()), worn);
@@ -1663,6 +1671,7 @@ impl<'a> Ctx<'a> {
         self.conducts(stmts);
         self.lamps(stmts);
         let heat = self.heat(&limits);
+        let fires = self.fires(stmts, &limits, &elements);
         let demand = self.demand(&limits, &elements);
         self.check_homes(stmts, &elements);
         for d in demand
@@ -1702,6 +1711,7 @@ impl<'a> Ctx<'a> {
             demand,
             by,
             heat,
+            fires,
             shafts,
             services,
             works: None,
@@ -1739,6 +1749,15 @@ impl<'a> Ctx<'a> {
                 StmtKind::Circuit { of, uses, .. } => (format!("circuit {of}"), uses),
                 StmtKind::Circuits { of, uses, .. } => (format!("circuits {of}"), uses),
                 StmtKind::Heat { part, types, .. } => (format!("heat {part}"), types),
+                StmtKind::Fire {
+                    kind,
+                    types,
+                    between,
+                    ..
+                } => match between {
+                    Some([a, b]) => (format!("{kind} fire between {a} and {b}"), types),
+                    None => (format!("{kind} fire"), types),
+                },
                 _ => return None,
             })
         }
@@ -1754,7 +1773,9 @@ impl<'a> Ctx<'a> {
         fn when(k: &StmtKind) -> Option<When> {
             match k {
                 StmtKind::By { rule, .. } => when(rule),
-                StmtKind::Rule { when, .. } | StmtKind::Heat { when, .. } => Some(*when),
+                StmtKind::Rule { when, .. }
+                | StmtKind::Heat { when, .. }
+                | StmtKind::Fire { when, .. } => Some(*when),
                 _ => None,
             }
         }
@@ -1904,6 +1925,77 @@ impl<'a> Ctx<'a> {
             });
         }
         out
+    }
+
+    /// `rule … fire` lines; those of a pack may speak of rooms the model does not have.
+    fn fires(
+        &mut self,
+        own: &[FileStmt],
+        stmts: &[FileStmt],
+        elements: &[Element],
+    ) -> Vec<crate::model::FireRule> {
+        let uses: BTreeSet<&str> = (elements.iter())
+            .filter_map(|e| match &e.data {
+                ElementData::Space(s) => Some(s.usage.as_str()),
+                _ => None,
+            })
+            .collect();
+        for s in own {
+            let rule = match &s.kind {
+                StmtKind::By { rule, .. } => rule,
+                k => k,
+            };
+            let StmtKind::Fire {
+                kind,
+                types,
+                between,
+                ..
+            } = rule
+            else {
+                continue;
+            };
+            let at = |span: Span| Loc { file: s.file, span };
+            let t = &self.types;
+            let known: Vec<String> = match kind {
+                Kind::Wall => t.wall.keys().cloned().collect(),
+                Kind::Slab => t.slab.keys().cloned().collect(),
+                Kind::Column => t.column.keys().cloned().collect(),
+                Kind::Beam => t.beam.keys().cloned().collect(),
+                Kind::Window => t.window.keys().cloned().collect(),
+                _ => t.door.keys().cloned().collect(),
+            };
+            for n in types.iter().filter(|n| !known.contains(&n.text)) {
+                let msg = format!("unknown {kind} type \"{}\"", n.text);
+                let hint = format!("{kind} types: {}", known.join(", "));
+                self.error(at(n.span), "E0104", msg, Some(hint));
+            }
+            for n in between.iter().flatten() {
+                let word = n.text.as_str();
+                if !["home", "others", "outside"].contains(&word) && !uses.contains(word) {
+                    let all: Vec<&str> = uses.iter().copied().collect();
+                    let msg = format!("no room is used as {word}");
+                    let hint = format!("home, others, outside, or a use: {}", all.join(", "));
+                    self.error(at(n.span), "E0111", msg, Some(hint));
+                }
+            }
+        }
+        let text = |n: &Name| n.text.clone();
+        let one = |s: &FileStmt| match &s.kind {
+            StmtKind::Fire {
+                kind,
+                least,
+                types,
+                between,
+                ..
+            } => Some(crate::model::FireRule {
+                kind: *kind,
+                least: least.clone(),
+                types: types.iter().map(text).collect(),
+                between: between.as_ref().map(|[a, b]| [text(a), text(b)]),
+            }),
+            _ => None,
+        };
+        stmts.iter().filter_map(one).collect()
     }
 
     /// What materials let through; of two lines for one the second is an error.

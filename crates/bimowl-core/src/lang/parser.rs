@@ -1916,6 +1916,11 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
             when: When::default(),
         });
     }
+    if let Some(kind) = Kind::parse(&w).filter(|k| crate::model::FIRE_KINDS.contains(k))
+        && c.eat_word("fire")
+    {
+        return fire(c, kind);
+    }
     if w == "heat" {
         return heat(c).map_err(|e| {
             e.hint("rule heat wall max 0.4 [for EW] [in climate 2 to 3], in W/m2K; also roof, floor, window, door")
@@ -2076,6 +2081,82 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
         min,
         types,
         one: false,
+        when,
+    })
+}
+
+/// `EI 60`, `REI 90`: what it does, then minutes.
+fn fire_class(c: &mut Cursor) -> R<crate::model::Fire> {
+    use crate::model::{Fire, MINUTES};
+    let hint =
+        "letters and minutes of a test: REI 90 (carries, closed, cool behind), EI 60, E 30, R 120";
+    let (w, span) = c.ident("REI, EI, E or R").map_err(|e| e.hint(hint))?;
+    let end = w.find(|x: char| x.is_ascii_digit()).unwrap_or(w.len());
+    let Some([r, e, i]) = Fire::letters(&w[..end]) else {
+        return Err(err(span, "E0011", format!("unknown class of fire \"{w}\"")).hint(hint));
+    };
+    let minutes = match &w[end..] {
+        "" => c.number("minutes such as 60").map_err(|e| e.hint(hint))?,
+        n => n.parse().unwrap_or(0.0),
+    };
+    let Some(minutes) = MINUTES.into_iter().find(|m| f64::from(*m) == minutes) else {
+        let all: Vec<String> = MINUTES.iter().map(u32::to_string).collect();
+        return Err(err(
+            span,
+            "E0011",
+            format!("no class of fire has {minutes} minutes"),
+        )
+        .hint(format!("minutes: {}", all.join(", "))));
+    };
+    Ok(Fire {
+        r,
+        e,
+        i,
+        minutes,
+        by: None,
+    })
+}
+
+/// `rule wall fire min EI 60 [for W20] [between home and others] [from 5 storeys]`, after `fire`
+fn fire(c: &mut Cursor, kind: Kind) -> R<StmtKind> {
+    let form = "rule wall fire min EI 60 between home and others; rule door fire min EI 30 between home and corridor; rule column fire min R 90 [for C40] [from 5 storeys]";
+    c.word("min").map_err(|e| e.hint(form))?;
+    let least = fire_class(c)?;
+    let (mut types, mut between, mut when) = (Vec::new(), None, When::default());
+    while c.peek().is_some() && !c.is_word("by") {
+        if types.is_empty() && c.eat_word("for") {
+            types = c.names("a type name")?;
+        } else if between.is_none() && c.eat_word("between") {
+            if matches!(kind, Kind::Column | Kind::Beam) {
+                let msg = format!("a {kind} lies between no two rooms");
+                return Err(err(c.span(), "E0011", msg).hint(form));
+            }
+            let what = "a use of rooms, `home`, `others` or `outside`";
+            let side = |c: &mut Cursor| -> R<Name> {
+                let mut n = c.name(what).map_err(|e| e.hint(form))?;
+                if !["home", "others", "outside"].contains(&n.text.as_str()) {
+                    n.text = crate::model::usual("room", &n.text).to_string();
+                }
+                Ok(n)
+            };
+            let a = side(c)?;
+            c.word("and").map_err(|e| e.hint(form))?;
+            let b = side(c)?;
+            between = Some([a, b]);
+        } else if when.storeys.is_none() && c.eat_word("from") {
+            when.storeys = Some(whole(c, "from", 1, 200).map_err(|e| e.hint(form))? as usize);
+            c.word("storeys").map_err(|e| e.hint(form))?;
+        } else {
+            return Err(c
+                .expected("`for`, `between` or `from`, once each")
+                .hint(form));
+        }
+    }
+    Ok(StmtKind::Fire {
+        kind,
+        least,
+        types,
+        between,
         when,
     })
 }
@@ -2469,6 +2550,7 @@ fn type_props(kind: Kind) -> &'static [(&'static str, bool)] {
             ("outside", false),
             ("inside", false),
             ("u", false),
+            ("fire", false),
         ],
         Kind::Slab => &[
             ("thickness", false),
@@ -2477,6 +2559,7 @@ fn type_props(kind: Kind) -> &'static [(&'static str, bool)] {
             ("look", false),
             ("density", false),
             ("u", false),
+            ("fire", false),
         ],
         Kind::Column => &[
             ("section", true),
@@ -2484,12 +2567,14 @@ fn type_props(kind: Kind) -> &'static [(&'static str, bool)] {
             ("material", false),
             ("density", false),
             ("look", false),
+            ("fire", false),
         ],
         Kind::Beam => &[
             ("section", true),
             ("material", false),
             ("look", false),
             ("density", false),
+            ("fire", false),
         ],
         Kind::Door => &[
             ("size", true),
@@ -2500,6 +2585,7 @@ fn type_props(kind: Kind) -> &'static [(&'static str, bool)] {
             ("material", false),
             ("look", false),
             ("u", false),
+            ("fire", false),
         ],
         Kind::Window => &[
             ("size", true),
@@ -2512,6 +2598,7 @@ fn type_props(kind: Kind) -> &'static [(&'static str, bool)] {
             ("material", false),
             ("look", false),
             ("u", false),
+            ("fire", false),
         ],
         Kind::Railing => &[
             ("height", false),
@@ -2766,6 +2853,12 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
             PropValue::Number(between(c, "density", 1.0, 25_000.0)?)
         } else if key == "watts" {
             PropValue::Number(between(c, "watts", 1.0, 100_000.0)?)
+        } else if key == "fire" {
+            let mut fire = fire_class(c)?;
+            if c.eat_word("by") {
+                fire.by = Some(string(c, "the test it is from")?);
+            }
+            PropValue::Fire(fire)
         } else if key == "u" {
             PropValue::Number(between(c, "u", 0.05, 10.0)?)
         } else {

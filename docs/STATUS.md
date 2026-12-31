@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-34/02-minutes-of-a-type.md
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-34/03a-compartments.md
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-31-phase-33-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33
 
@@ -53,14 +53,22 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-what-lies-between](steps/phase-34/01-what-lies-between.md) | done | HASH80 |
-| [02-minutes-of-a-type](steps/phase-34/02-minutes-of-a-type.md) | pending | |
-| [03-compartments](steps/phase-34/03-compartments.md) | pending | |
+| [02-minutes-of-a-type](steps/phase-34/02-minutes-of-a-type.md) | done | HASH81 |
+| [03a-compartments](steps/phase-34/03a-compartments.md) | pending | |
+| [03b-compartments-sheet](steps/phase-34/03b-compartments-sheet.md) | pending | |
 | [04-ways-out](steps/phase-34/04-ways-out.md) | pending | |
 | [05-rules-of-the-regulation](steps/phase-34/05-rules-of-the-regulation.md) | pending | |
 | [06-a-file-for-others](steps/phase-34/06-a-file-for-others.md) | pending | |
 | [07-phase-end](steps/phase-34/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-34/02-minutes-of-a-type — done (HASH81)
+- What exists: `type … fire REI 90 by "…"` (`Types::fire`, `Fire::meets/read/letters`), `rule wall fire min EI 60 [for] [between home and others] [from n storeys]` (`Project::fires`, `FireRule`), crate `bimowl-fire` (`warnings`, W0609), `FireRating` out and in, `holds` in `qto`, minutes in lists of doors and windows
+- Next step will use: `bimowl_sides::pieces`, `Types::fire`, `Fire::meets`
+- Run: `cargo run -q -p bimowl-cli -- check tests/fixtures/fire`
+- Decision: D-273
+- Open: the plan coloured by minutes is in 03b; `rule wall … for bearing` is not there; a rule between two uses says nothing where they lie open to each other
 
 ### phase-34/01-what-lies-between — done (HASH80)
 - What exists: crate `bimowl-sides` (`pieces(p, g, t) -> Vec<Piece>`: `sides: [Side; 2]`, `area`, `host`; `sums`, `Names::tie`: one home, two homes, shared), `qto --by between` and the `between:` line of `show` (crates/bimowl-cli/src/between.rs)
@@ -74,13 +82,6 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: `rooms`, `walls`, `plates` of crates/bimowl-heat/src/lib.rs as a pattern, `bimowl_homes::homes`
 - Run: `python3 scripts/progress.py`
 - Open: files of lamps of makers from the owner; glare against another program; the regulation of 2007 is read only in annex 5/B and article 41
-
-### phase-33/07a-an-office-from-a-folder — done (bdf1c5c)
-- What exists: `bimowl light <m> --choose <folder> [--write]` for the whole building by its rules (crates/bimowl-cli/src/choose.rs `building`), `rule room light glare max` (W0608, crates/bimowl-lux/src/lib.rs `warnings`), `points L01/meeting`, `Project::most`, task evals/tasks/office-lit with 5 runs
-- Next step will use: `light --choose`, evals/runs/office-lit
-- Run: `python3 scripts/eval.py office-lit`
-- Decision: D-270 (light by places), D-271 (all rooms in one go; tenths of glare count)
-- Open: both second runs right, but 38 and 35 calls where 25 are allowed; a row that leaves a place out at a stair is not told; the least watts win even by 4 W with 21 lamps more (the next lamp is told); `for … lux` still counts by lumens; `help lamp`
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

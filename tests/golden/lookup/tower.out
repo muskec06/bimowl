@@ -5,12 +5,16 @@ show: 1 of 6152 elements match L05/column/B-2
 $ bimowl show examples/tower-30 RF/wall/*
 RF/wall/1.A-H wall W20 at examples/tower-30/main.bimowl:105:3 (template roof)
   length 56.900 m, height 1.100 m, gross_side_area 62.590 m2, net_side_area 62.590 m2, volume 12.518 m3
+  between: no room | outside 62.6 m2
 RF/wall/6.A-H wall W20 at examples/tower-30/main.bimowl:105:3 (template roof)
   length 56.900 m, height 1.100 m, gross_side_area 62.590 m2, net_side_area 62.590 m2, volume 12.518 m3
+  between: outside | no room 62.6 m2
 RF/wall/A.1-6 wall W20 at examples/tower-30/main.bimowl:106:3 (template roof)
   length 35.800 m, height 1.100 m, gross_side_area 39.380 m2, net_side_area 39.380 m2, volume 7.876 m3
+  between: outside | no room 39.4 m2
 RF/wall/H.1-6 wall W20 at examples/tower-30/main.bimowl:106:3 (template roof)
   length 35.800 m, height 1.100 m, gross_side_area 39.380 m2, net_side_area 39.380 m2, volume 7.876 m3
+  between: no room | outside 39.4 m2
 show: 4 of 6152 elements match RF/wall/*
 $ bimowl where examples/tower-30 main.bimowl:72
 examples/tower-30/main.bimowl:72: column C60 at */* (in template typical)

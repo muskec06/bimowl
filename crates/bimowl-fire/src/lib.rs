@@ -1,0 +1,130 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! Fire a building is planned for: whether the types of its walls, floors, doors and structure say to
+//! hold as long as the rules of the model ask, by what they lie between. How long a type holds is what
+//! its maker had tested (`fire EI 60 by "…"`), never worked out here; that a design meets the law is
+//! for those who sign it (D-009).
+
+use bimowl_core::diag::Diagnostic;
+use bimowl_core::model::{ElementData, FireRule, Project};
+use bimowl_geom::Geometry;
+use bimowl_qto::Takeoff;
+use bimowl_sides::{Names, Piece, Side};
+
+/// Whether a piece lies between the two things a rule names.
+fn lies(p: &Project, names: &Names, sides: [Side; 2], between: &[String; 2]) -> bool {
+    let [a, b] = between;
+    fits(p, names, sides, a, b) || fits(p, names, [sides[1], sides[0]], a, b)
+}
+
+fn fits(p: &Project, names: &Names, [x, y]: [Side; 2], a: &str, b: &str) -> bool {
+    let usage = |r: usize| match &p.elements[r].data {
+        ElementData::Space(s) => s.usage.as_str(),
+        _ => "",
+    };
+    let is = |side: Side, word: &str| match (side, word) {
+        (Side::Out, "outside") => true,
+        (Side::Room(r), "home") => names.home(r).is_some(),
+        // of what comes below
+        (Side::Room(_), "others") => true,
+        (Side::Room(r), w) => usage(r) == w,
+        _ => false,
+    };
+    if !is(x, a) || !is(y, b) {
+        return false;
+    }
+    let (Side::Room(r), Side::Room(q)) = (x, y) else {
+        return true;
+    };
+    match (a, b) {
+        ("home", "home" | "others") | ("others", "home") => names.home(r) != names.home(q),
+        ("others", _) | (_, "others") => usage(r) != usage(q),
+        _ => r != q,
+    }
+}
+
+/// What the rules find: a line of the model, its type and the elements that say too little.
+struct Fault<'a> {
+    rule: &'a FireRule,
+    type_name: String,
+    elements: Vec<usize>,
+}
+
+fn faults<'a>(p: &'a Project, g: &Geometry, t: &Takeoff) -> Vec<Fault<'a>> {
+    let asks = p.fires.iter().any(|r| r.between.is_some());
+    let pieces: Vec<Piece> = match asks {
+        true => bimowl_sides::pieces(p, g, t),
+        false => Vec::new(),
+    };
+    let names = Names::of(&bimowl_homes::homes(p, g));
+    let mut out: Vec<Fault> = Vec::new();
+    for rule in &p.fires {
+        let own = out.len();
+        let mut say = |i: usize| {
+            let e = &p.elements[i];
+            let Some(ty) = e.type_name().filter(|_| e.kind() == rule.kind) else {
+                return;
+            };
+            if !rule.types.is_empty() && !rule.types.iter().any(|x| x == ty) {
+                return;
+            }
+            let has = p.types.fire.get(&(rule.kind, ty.to_string()));
+            if has.is_some_and(|f| f.meets(&rule.least)) {
+                return;
+            }
+            match out[own..].iter_mut().find(|f| f.type_name == ty) {
+                Some(f) if f.elements.contains(&i) => {}
+                Some(f) => f.elements.push(i),
+                None => out.push(Fault {
+                    rule,
+                    type_name: ty.to_string(),
+                    elements: vec![i],
+                }),
+            }
+        };
+        match &rule.between {
+            None => (0..p.elements.len()).for_each(say),
+            Some(b) => {
+                let there = pieces.iter().filter(|x| lies(p, &names, x.sides, b));
+                there.for_each(|x| say(x.element));
+            }
+        }
+    }
+    out
+}
+
+/// W0609: a type says to hold less than a `rule … fire` asks where it stands, or nothing; once for each
+/// rule and type.
+pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
+    if p.fires.is_empty() {
+        return Vec::new();
+    }
+    let t = bimowl_qto::takeoff(p, g);
+    let one = |f: Fault| {
+        let (file, line, col) = origins.get(*f.elements.first()?)?;
+        let (kind, ty) = (f.rule.kind, &f.type_name);
+        let said = match p.types.fire.get(&(kind, ty.clone())) {
+            Some(x) => format!("holds {x}"),
+            None => "says no fire".into(),
+        };
+        let place = match &f.rule.between {
+            Some([a, b]) => format!(" between {a} and {b}"),
+            None => String::new(),
+        };
+        let n = match f.elements.len() {
+            1 => p.elements[f.elements[0]].id().to_string(),
+            n => format!("{n}, first {}", p.elements[f.elements[0]].id()),
+        };
+        let least = &f.rule.least;
+        let by = p.by(&f.rule.measure(), ty);
+        let msg = format!("{kind} {ty}{place} {said} (min {least}{by}): {n}");
+        let hint = format!(
+            "`type {kind} {ty} … fire {least} by \"…\"` if a test of its maker says so, or a type that holds so long there"
+        );
+        Some(Diagnostic::warning(file, *line, *col, "W0609", msg).with_hint(&hint))
+    };
+    faults(p, g, &t).into_iter().filter_map(one).collect()
+}
+
+#[cfg(test)]
+mod tests;

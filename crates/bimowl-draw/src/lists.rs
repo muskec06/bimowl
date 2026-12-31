@@ -66,6 +66,7 @@ struct Type<'a> {
     look: Option<&'a str>,
     /// W/m²K, if the model says it.
     u: Option<f64>,
+    fire: Option<&'a bimowl_core::model::Fire>,
     /// Its number on each level of the model.
     on: Vec<usize>,
 }
@@ -97,6 +98,7 @@ impl Type<'_> {
         words.retain(|w| !w.is_empty());
         let mut words: Vec<String> = words.iter().map(|w| say::stuff(p, w)).collect();
         words.extend(self.u.map(|u| format!("U {u} W/m²K")));
+        words.extend(self.fire.map(|f| f.to_string()));
         words.join(", ")
     }
 }
@@ -155,6 +157,7 @@ fn types<'a>(p: &'a Project, t: &Takeoff, kind: Kind) -> Vec<Type<'a>> {
             opens,
             look: worn.and_then(|w| w.look.as_deref()),
             u: p.types.u.get(&(kind, name.clone())).copied(),
+            fire: p.types.fire.get(&(kind, name.clone())),
             on,
         });
     }

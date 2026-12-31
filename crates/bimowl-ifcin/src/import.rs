@@ -19,8 +19,9 @@ use crate::solid::{Body, Solids, inside};
 use crate::step::{Entity, StepFile, Value, parse};
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{
-    DrainPart, Element, ElementData, ElementId, Finish, Kind, Layer, Level, Look, OpeningHost,
-    PieceType, Point2, Product, Project, Rule, Section, Shaft, Slab, Spot, Track, Worn, core,
+    DrainPart, Element, ElementData, ElementId, FIRE_KINDS, Finish, Fire, Kind, Layer, Level, Look,
+    OpeningHost, PieceType, Point2, Product, Project, Rule, Section, Shaft, Slab, Spot, Track,
+    Worn, core,
 };
 use bimowl_geom::furniture::{self, Frame};
 use bimowl_geom::{Geometry, Item, Prism, Profile, Rake, frames};
@@ -507,6 +508,29 @@ fn props<'a>(
     all.filter(|v| v.name == "IFCPROPERTYSINGLEVALUE")
         .filter_map(|v| Some((v.arg(0).as_str()?, v.arg(2))))
         .collect()
+}
+
+/// `FireRating` of elements or of their types; the first of a type counts for all of it.
+fn fires(f: &StepFile, rels: &Rels, p: &mut Project, source: &[u64]) {
+    for (e, id) in p.elements.iter().zip(source) {
+        let Some(name) = e.type_name().filter(|_| FIRE_KINDS.contains(&e.kind())) else {
+            continue;
+        };
+        let key = (e.kind(), name.to_string());
+        if p.types.fire.contains_key(&key) {
+            continue;
+        }
+        let own = rels.sets.get(id).map(Vec::as_slice).unwrap_or_default();
+        let own = own.iter().filter_map(|s| f.get(*s));
+        let ty = rels.types.get(id).and_then(|t| f.get(*t));
+        let ty = ty.and_then(|t| t.arg(5).as_list()).unwrap_or_default();
+        let ty = ty.iter().filter_map(|s| f.follow(s));
+        let said = props(f, own.chain(ty));
+        let said = said.get("FireRating").and_then(|v| v.as_str());
+        if let Some(fire) = said.and_then(Fire::read) {
+            p.types.fire.insert(key, fire);
+        }
+    }
 }
 
 /// A piece of furniture: one of ours by what its type says, any other by the box round it.
@@ -1073,6 +1097,7 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
     let ids: Vec<u64> = source.iter().map(|s| s.id).collect();
     let made = (&mut project, &mut geometry);
     crate::worn::rooms(&f, &mut geo, &rels, made, &ids, &mut notes);
+    fires(&f, &rels, &mut project, &ids);
     let stuff: Vec<String> = geometry.items.iter().map(|i| i.material.clone()).collect();
     furniture::set(&project, &mut geometry.items);
     // a box is of what the file says

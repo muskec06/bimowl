@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+# Two flats beside a stair: walls and columns hold long enough, the door does not.
+building "B"
+grid x A B C D at 0 5000 8000 13000
+grid y 1 2 at 0 6000
+level L00 at 0 use low
+level RF at 3000 use roof
+type wall W20 thickness 200 material masonry fire REI 90 by "a test"
+type wall EW layers render 15, masonry 200, plaster 15 fire EI60
+type slab S20 thickness 200 material concrete fire REI 60
+type column C30 section 300x300 material concrete fire R 120
+type door D90 size 900x2100 fire EI 30
+template low
+  slab S20 within A/1 .. D/2
+  wall EW along 1, 2
+  wall W20 along B, C
+  column C30 at A..D/1
+  space living within A/1 .. B/2 as flat-1.living
+  space stairwell within B/1 .. C/2 as stair
+  space living within C/1 .. D/2 as flat-2.living
+  door D90 on B between 1 and 2 as d1
+template roof
+  slab S20 within A/1 .. D/2
+rule wall fire min EI 60 between home and others
+rule column fire min R 120
+rule door fire min EI 60 between home and stairwell by "x"

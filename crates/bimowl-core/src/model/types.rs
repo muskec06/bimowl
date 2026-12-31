@@ -56,6 +56,68 @@ pub struct WallType {
     pub curtain: Option<Curtain>,
 }
 
+/// How long an element holds in a fire, as a test of it says: the letters of EN 13501-2 and minutes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Fire {
+    /// Carries its load.
+    pub r: bool,
+    /// Lets no flames through.
+    pub e: bool,
+    /// Stays cool on the other side.
+    pub i: bool,
+    pub minutes: u32,
+    /// The test or paper it is from.
+    pub by: Option<String>,
+}
+
+/// Minutes there are classes for.
+pub const MINUTES: [u32; 10] = [15, 20, 30, 45, 60, 90, 120, 180, 240, 360];
+
+impl Fire {
+    /// `REI`, `EI`, `R` …; `None` for other letters.
+    pub fn letters(word: &str) -> Option<[bool; 3]> {
+        let known = ["R", "E", "EI", "RE", "REI"];
+        let word = word.to_ascii_uppercase();
+        let has = |c| word.contains(c);
+        (known.contains(&word.as_str())).then(|| [has('R'), has('E'), has('I')])
+    }
+
+    /// What a property of an IFC says: `REI 90`, `EI60`.
+    pub fn read(text: &str) -> Option<Fire> {
+        let text = text.trim();
+        let end = text.find(|c: char| !c.is_ascii_alphabetic())?;
+        let [r, e, i] = Fire::letters(&text[..end])?;
+        let rest = text[end..].trim_start();
+        let digits = rest.find(|c: char| !c.is_ascii_digit());
+        let minutes = rest[..digits.unwrap_or(rest.len())].parse().ok()?;
+        MINUTES.contains(&minutes).then_some(Fire {
+            r,
+            e,
+            i,
+            minutes,
+            by: None,
+        })
+    }
+
+    /// Whether it does what another asks, by letters and minutes.
+    pub fn meets(&self, asked: &Fire) -> bool {
+        let letters = (self.r || !asked.r) && (self.e || !asked.e) && (self.i || !asked.i);
+        letters && self.minutes >= asked.minutes
+    }
+}
+
+/// `REI 90`.
+impl std::fmt::Display for Fire {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        for (has, c) in [(self.r, 'R'), (self.e, 'E'), (self.i, 'I')] {
+            if has {
+                write!(f, "{c}")?;
+            }
+        }
+        write!(f, " {}", self.minutes)
+    }
+}
+
 /// Which way the blades of a screen run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Blades {
@@ -655,6 +717,8 @@ pub struct Types {
     pub density: BTreeMap<(Kind, String), f64>,
     /// `u` of walls, slabs, doors and windows that give one, in W/m²K.
     pub u: BTreeMap<(Kind, String), f64>,
+    /// `fire` of walls, slabs, columns, beams, doors and windows that say one.
+    pub fire: BTreeMap<(Kind, String), Fire>,
     /// `conducts` lines: heat conductivity of a material word, in W/mK.
     pub conducts: BTreeMap<String, f64>,
     /// `type lamp` lines. [`LIGHT`] is every light without a type, [`COVE`] a metre of the lit border.

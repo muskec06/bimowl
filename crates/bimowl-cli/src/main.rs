@@ -1081,6 +1081,7 @@ fn lints(
         origins,
     ));
     v.extend(bimowl_lux::warnings(p, g, origins));
+    v.extend(bimowl_fire::warnings(p, g, origins));
     v.extend(bimowl_heat::warnings(p, g, origins));
     v.extend(bimowl_power::warnings(p, g, origins));
     v.extend(bimowl_air::warnings(p, &bimowl_air::rooms(p, g), origins));
@@ -2326,8 +2327,10 @@ fn qto(path: &str, by: &str, json: bool) -> ExitCode {
                         q_json(&mut tot.q.iter())
                     )
                 } else {
+                    let fire = p.types.fire.get(&(k, ty.clone()));
+                    let fire = fire.map_or(String::new(), |f| format!(", holds {f}"));
                     format!(
-                        "{} {ty} x{}: {}",
+                        "{} {ty} x{}: {}{fire}",
                         k.as_str(),
                         tot.elements,
                         describe(&tot.q)

@@ -62,6 +62,13 @@
 - After it: `--choose` counts for all rooms of the name (choose.rs `hang`), met while preparing the task
 - Open: glare not compared (evalglare is in the same wheel); a room with a corner or columns not compared; the owner may still try DIALux by docs/LIGHT.md
 
+### phase-33/07a-an-office-from-a-folder — done (HASH78)
+- What exists: `bimowl light <m> --choose <folder> [--write]` for the whole building by its rules (crates/bimowl-cli/src/choose.rs `building`), `rule room light glare max` (W0608, crates/bimowl-lux/src/lib.rs `warnings`), `points L01/meeting`, `Project::most`, task evals/tasks/office-lit with 5 runs
+- Next step will use: `light --choose`, evals/runs/office-lit
+- Run: `python3 scripts/eval.py office-lit`
+- Decision: D-270 (light by places), D-271 (all rooms in one go; tenths of glare count)
+- Open: both second runs right, but 38 and 35 calls where 25 are allowed; a row that leaves a place out at a stair is not told; the least watts win even by 4 W with 21 lamps more (the next lamp is told); `for … lux` still counts by lumens; `help lamp`
+
 ## Phase 33 steps
 
 | Step | Status | Commit |

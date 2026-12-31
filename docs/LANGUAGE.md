@@ -330,6 +330,18 @@ shot (`street.jpg`, `bend-street.png`); without one the shot is drawn. E0148 som
 `bimowl qto <model> --by between [--json]` adds up walls, slabs, doors and windows by what is on their two sides: uses of rooms, `home` where two homes or a home and a room of all meet, `outside`, `earth`, or `no room`
 (a shaft, a place no `space` names). `corridor | home: wall W21 7053.5 m2 (78), door D100 686.4 m2 (312)`; floors read `living over shop`. `bimowl show <model> 'L00/wall/*'` tells the rooms on the sides of each. Areas of walls are net; floors count to their own edges.
 
+## Fire
+```
+type wall W20 thickness 200 material masonry fire REI 90 by "report 2024-118"   # as a test of its maker says; also slab, column, beam, door, window
+rule wall fire min EI 60 between home and others                    # another home, a stair, a shop: any room not of the same home
+rule door fire min EI 30 between home and corridor by "BYY 47"      # uses of rooms; also `outside`
+rule slab fire min REI 60 between home and home
+rule column fire min R 90 [for C40] [from 5 storeys]                # without `between` every element of the kind
+```
+Letters are those of EN 13501-2 (R carries, E closed to flames, I cool behind), minutes 15 to 360. bimowl never works out minutes from layers: what no type says is not known. W0609 names each type that says less than asked where it stands, or nothing:
+once for each rule and type, with how many. Between `plant` and `others` lies any room of another use. IFC has it as `FireRating` of walls, slabs, columns, beams, doors and windows and brings it back; lists of doors and windows and `qto` show it.
+Whether a building meets a law is for those who sign for it (D-009).
+
 ## Services
 ```
 needs bath, wc water, drain               # uses, then what they need from a shaft
