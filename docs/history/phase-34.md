@@ -27,14 +27,14 @@
 - Run: `cargo run -q -p bimowl-cli -- draw tests/fixtures/fire --level L00 --fire -o fire.png`
 - Open: not in `draw --all` (the whole building is asked again for each level); minutes of columns, slabs are not in the plan; no 3D by minutes
 
-### phase-34/04a-people-and-exits — done (HASH84)
+### phase-34/04a-people-and-exits — done (71f9d4e)
 - What exists: `bimowl_lint::flow` (`floors(p, g) -> Vec<Floor>`: `outs` with `takes`/`carries`, `without`, `apart`; `faults`, `warnings` W0611), `rule exit stair|door max`, `rule exit count min 2 from 50 people`, `rule exit apart min` (`Project::exits`, `ExitRule`), `ways --people` (crates/bimowl-cli/src/exits.rs)
 - Next step will use: `flow::floors`, `ways::{walk, foots}`, `bimowl_fire::compartments`; the sheet as crates/bimowl-draw/src/fire.rs
 - Run: `cargo run -q -p bimowl-cli -- ways examples/school --people`
 - Decision: D-275
 - Open: a stair within a flat counts as the exit of its upper floor; what comes from above is not added at the doors of the ground floor; widths of doors are those of the opening
 
-### phase-34/04b-ways-out — done (HASH85)
+### phase-34/04b-ways-out — done (fdf6575)
 - What exists: `rule exit dead max`, `rule exit swing max`, `rule exit protected min 1 from 5 storeys` (W0612, `bimowl_fire::stairs`), `door … into outside`, `flow::floor(p, g, level)` with `dead`, `paths`, `Exit::against`, `draw --level L01 --ways` (`View::Ways`, crates/bimowl-draw/src/flow.rs, layers `A-EGRS-WAYS/EXIT`)
 - Next step will use: assets/rules/tr.bimowl, docs/RULES.md, docs/steps/phase-34/numbers.md; every `rule` of fire takes `from n storeys` and `by`
 - Run: `cargo run -q -p bimowl-cli -- draw examples/school --level L01 --ways -o ways.png`
