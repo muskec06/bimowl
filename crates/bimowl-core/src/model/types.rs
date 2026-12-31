@@ -947,6 +947,8 @@ pub struct Types {
     pub density: BTreeMap<(Kind, String), f64>,
     /// `u` of walls, slabs, doors and windows that give one, in W/m²K.
     pub u: BTreeMap<(Kind, String), f64>,
+    /// Share of the sun that glass lets pass (`g 0.55`).
+    pub passes: BTreeMap<(Kind, String), f64>,
     /// `fire` of walls, slabs, columns, beams, doors and windows that say one.
     pub fire: BTreeMap<(Kind, String), Fire>,
     /// `sound` of walls, slabs, doors and windows that say one.

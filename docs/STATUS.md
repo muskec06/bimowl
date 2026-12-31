@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-36/02-what-a-year-needs
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-36/03-a-file-for-energyplus
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-31-phase-35-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35
 
@@ -55,13 +55,20 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-damp-in-a-wall](steps/phase-36/01-damp-in-a-wall.md) | done | HASH99 |
-| [02-what-a-year-needs](steps/phase-36/02-what-a-year-needs.md) | pending | |
+| [02-what-a-year-needs](steps/phase-36/02-what-a-year-needs.md) | done | HASH100 |
 | [03-a-file-for-energyplus](steps/phase-36/03-a-file-for-energyplus.md) | pending | |
 | [04-gbxml](steps/phase-36/04-gbxml.md) | pending | |
 | [05-what-a-certificate-asks](steps/phase-36/05-what-a-certificate-asks.md) | pending | |
 | [06-phase-end](steps/phase-36/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-36/02-what-a-year-needs — done (HASH100)
+- What exists: `crates/bimowl-heat/src/year.rs` (`year`, `sun_on`, `Year`, `Month`, `assumed`), `Line::each` (element, room, m2), `site months`, `site sun`, `g` on glass (`Types::passes`), `bimowl heat --year`, `bimowl heat <weather>.epw`
+- Next step will use: `bimowl_sides::pieces` for what adjoins what, `bimowl_heat::need` for degrees and air of a room
+- Run: `cargo test -q -p bimowl-heat a_year_by_hand`
+- Decision: D-288
+- Open: a0 and tau0 for months known by heart (EN ISO 13790 not read); shade of neighbours and own balconies only as one usual share
 
 ### phase-36/01-damp-in-a-wall — done (HASH99)
 - What exists: `crates/bimowl-heat/src/damp.rs` (`damp`, `wet`, `Wet`, `Damp`, W0616), `vapour <material> 8 | sd 100` (`Types::vapour`), `bimowl heat --damp`, docs/HEAT.md
@@ -76,13 +83,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- forms sound`
 - Decision: D-286
 - Open: no live run within its 32 calls; two walls one behind the other count side by side; a wall that crosses under beams has to be cut into pieces by hand (C0001 against W0615)
-
-### phase-35/05-rules-and-a-list — done (HASH97)
-- What exists: crates/bimowl-sound/src/judge.rs: `judged` (W0615), `asked`, `by_room`, `note`; `Project::calms: Vec<PartRule<Calm>>` from `rule room sound min DnT … [door …]` and `rule room steps max … of … over …`; sheet crates/bimowl-draw/src/sound.rs (`draw --sound`, `fire::{marks, place}` shared); `sound --csv`
-- Next step will use: `rules tr` with types that say dB, for the live task; docs/RULES.md "Sound" for what is not judged
-- Run: `cargo run -q -p bimowl-cli -- draw tests/fixtures/sound --level L00 --sound`
-- Decision: D-285
-- Open: steps beside and aslant, class D for works by itself, the new annex 4 and hotels, dormitories, hospitals are left out; a way round by a wall that says no C now counts with its Rw
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

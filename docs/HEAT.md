@@ -9,7 +9,31 @@ bimowl finds early where a wall is thin, cold or wet inside. It is no certificat
 |---|---|---|
 | What does each wall, roof and window let through? | `bimowl heat <model>`, W0578 | thickness of layers, W/mK by word or `conducts`, `u` of windows |
 | What does each room need on the coldest day? | `bimowl heat <model> --rooms` | the same, `site cold -12`, air by the hour |
+| How many kWh does heating take in a year? | `bimowl heat <model> --year` | the same, `site months` and `site sun`, glass by where it looks, `g` of windows |
 | Does water gather inside a wall or roof? | `bimowl heat <model> --damp`, W0616 | the same layers, how vapour gets through each |
+
+## What a year needs
+```
+site latitude 39.9 longitude 32.9
+site months -0.5 1 5.5 11 16 20 23.5 23.5 18.5 13 7 2          # mean degrees outside, from January
+site sun 50 70 115 145 185 200 215 190 150 100 60 45           # kWh that fall on a square metre of level ground
+type window F18 size 1800x1500 sill 900 u 1.1 g 0.55           # g: share of the sun its glass lets through; also on doors and glass walls
+```
+Both lines come from the weather service of the country, or from a file of weather: `bimowl heat Ankara.epw` prints them from an EPW file you have.
+Month by month, as EN ISO 13790 does it and as [TABULA](https://episcope.eu/fileadmin/tabula/public/docs/report/TABULA_CommonCalculationMethod.pdf) explains it with examples:
+
+1. What goes out through the envelope, to the ground, to rooms nobody heats and with the air: what `--rooms` reckons, at the mean degrees of the month.
+2. What comes in: sun through glass by the side it looks to, of which trees, reveals and curtains leave 0.6 (0.8 on a flat pane) and a slanting way
+   through the glass 0.9, `g` 0.6 where the type says none; 3 W/m2 of people, lamps and machines.
+3. Of that so much is of use as the building can keep: (1 - y^a) / (1 - y^(a+1)), y being gains over losses and a = 1 + hours/15; the hours are 45 Wh/m2K times the
+   floor over what all of it lets through for a degree.
+4. Heating is the rest. Homes are reckoned each by itself, as if those beside were as warm.
+
+Sun on an upright pane is made from that on level ground: what comes straight by the way of the sun on the middle day of the month, the share of the sky after
+Collares-Pereira and Rabl, equal from all of it, and 0.2 thrown back by the ground.
+
+Left out: cold bridges (TABULA adds 0.05 to 0.15 W/m2K on all of the envelope), nights with less heat, neighbours and one's own balconies in the way of the sun, heat won
+back from air, hot water, boilers and pumps, cooling. So the number is good to compare two walls or two plans, and may be a third off what a meter tells.
 
 ## Damp in a wall
 In winter vapour goes outward through the layers. Where they are colder than the vapour bears, water stays between them; in summer it goes again.
@@ -37,7 +61,9 @@ The three examples of DIN 4108-3 as [ubakus.de](https://www.ubakus.de/berechnung
 
 The days of the last are 6 % off: there water lies in a zone and not in one plane, which we dry from its middle.
 
-## What is left out
+`--year` is held against a room worked out by hand (in the tests), and the share that is of use against the example of TABULA (a block of flats of 1958 to 1968: 0.94).
+
+## What is left out of damp
 Rain and splash, water built in, damp from the ground, wind through gaps in a foil, corners and other cold bridges, baths and pools, what a material
 stores and draws. A roof that is planted or has its water above the insulation, and wood outside a tight layer, ask for a simulation hour by hour.
 
@@ -47,4 +73,7 @@ stores and draws. A roof that is planted or has its water above the insulation, 
 | pressures, days, limits, resistance of surfaces | DIN 4108-3 as ubakus.de tells it | read there; the text itself not |
 | mu by word | ISO 10456 and DIN 4108-4 as the [German Wikipedia](https://de.wikipedia.org/wiki/Wasserdampfdiffusionswiderstand) prints them | read there; `glass` and metals as good as tight, `gravel`, `soil` a wide guess |
 | 2.0e-10 kg/(m s Pa) through air | known by heart | the examples come out right with it |
+| 0.6, 0.8 and 0.9 of the sun, 3 W/m2, 45 Wh/m2K, 0.34 Wh/m3K | TABULA, table 1 and chapter 2 | read there |
+| a = 1 + hours/15 for months | EN ISO 13790, known by heart; TABULA has 0.8 + hours/30 for a whole season | the text itself not read |
+| sun on a wall from sun on the ground | Liu and Jordan, Klein, Collares-Pereira and Rabl, known by heart | tried on months of Germany: over a year south gets 0.8 of level ground, east 0.7, north 0.4 |
 | 12.6 degrees for mould | DIN 4108-2, known by heart | a common number |

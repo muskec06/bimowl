@@ -1617,10 +1617,25 @@ fn between(c: &mut Cursor, what: &str, lo: f64, hi: f64) -> R<f64> {
     }
 }
 
+/// A number for each month, from January.
+fn twelve(c: &mut Cursor, what: &str, lo: f64, hi: f64) -> R<[f64; 12]> {
+    let mut v = [0.0; 12];
+    for (i, x) in v.iter_mut().enumerate() {
+        if c.peek().is_none() {
+            let msg = format!("`site {what}` has {i} numbers and needs twelve, from January");
+            return Err(err(c.eol, "E0031", msg));
+        }
+        *x = between(c, what, lo, hi)?;
+    }
+    Ok(v)
+}
+
 /// ```text
 /// site latitude 41.01 longitude 28.98 [north 15] [zone 3]
 /// site climate 3
 /// site cold -12
+/// site months -1 1 6 11 16 20 23 23 18 13 7 2
+/// site sun 45 65 110 …
 /// site ground 8000 [south 12000 …] [at -150] [look grass]
 /// site street south width 12000 [look asphalt]
 /// site neighbour west gap 3000 size 15000x20000 height 18000 [at 2000] [look massing]
@@ -1630,8 +1645,9 @@ fn between(c: &mut Cursor, what: &str, lo: f64, hi: f64) -> R<f64> {
 /// ```
 fn site(c: &mut Cursor) -> R<SiteStmt> {
     const MM: f64 = f64::MAX;
-    let (w, span) =
-        c.ident("latitude, climate, cold, ground, street, neighbour, trees, pool or paving")?;
+    let (w, span) = c.ident(
+        "latitude, climate, cold, months, sun, ground, street, neighbour, trees, pool or paving",
+    )?;
     let look = |c: &mut Cursor| Ok(c.name("a look or material name")?.text);
     let unknown = |c: &Cursor, clauses: &str| {
         let e = c.expected("a clause of `site`");
@@ -1643,6 +1659,8 @@ fn site(c: &mut Cursor) -> R<SiteStmt> {
             Ok(SiteStmt::Climate(n as u8))
         }
         "cold" => Ok(SiteStmt::Cold(between(c, "cold", -60.0, 18.0)?)),
+        "months" => Ok(SiteStmt::Months(twelve(c, "months", -60.0, 50.0)?)),
+        "sun" => Ok(SiteStmt::Sun(twelve(c, "sun", 0.0, 400.0)?)),
         "latitude" => {
             let latitude = between(c, "latitude", -90.0, 90.0)?;
             c.word("longitude")?;
@@ -1833,7 +1851,7 @@ fn site(c: &mut Cursor) -> R<SiteStmt> {
             Ok(SiteStmt::Neighbour(n))
         }
         _ => Err(err(span, "E0031", format!("unknown `site` line \"{w}\""))
-            .hint("site latitude …, site climate …, site cold …, site ground …, site street …, site neighbour …, site trees …, site pool …, site paving …")),
+            .hint("site latitude …, site climate …, site cold …, site months …, site sun …, site ground …, site street …, site neighbour …, site trees …, site pool …, site paving …")),
     }
 }
 
@@ -2839,6 +2857,7 @@ fn type_props(kind: Kind) -> &'static [(&'static str, bool)] {
             ("outside", false),
             ("inside", false),
             ("u", false),
+            ("g", false),
             ("fire", false),
             ("sound", false),
         ],
@@ -2877,6 +2896,7 @@ fn type_props(kind: Kind) -> &'static [(&'static str, bool)] {
             ("material", false),
             ("look", false),
             ("u", false),
+            ("g", false),
             ("fire", false),
             ("sound", false),
         ],
@@ -2891,6 +2911,7 @@ fn type_props(kind: Kind) -> &'static [(&'static str, bool)] {
             ("material", false),
             ("look", false),
             ("u", false),
+            ("g", false),
             ("fire", false),
             ("sound", false),
         ],
@@ -3161,6 +3182,8 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
             PropValue::Sound(sound)
         } else if key == "u" {
             PropValue::Number(between(c, "u", 0.05, 10.0)?)
+        } else if key == "g" {
+            PropValue::Number(between(c, "g", 0.0, 1.0)?)
         } else {
             PropValue::Number(c.number(&format!("a number for `{key}`"))?)
         };

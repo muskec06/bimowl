@@ -1057,6 +1057,9 @@ impl<'a> Ctx<'a> {
         if let Some(u) = num("u") {
             self.types.u.insert((kind, n.clone()), u);
         }
+        if let Some(v) = num("g") {
+            self.types.passes.insert((kind, n.clone()), v);
+        }
         let fire = props.iter().find_map(|p| match &p.value {
             PropValue::Fire(x) => Some(x.clone()),
             _ => None,
@@ -1309,9 +1312,12 @@ impl<'a> Ctx<'a> {
     /// One line of the site; what it needs from other lines is checked in `site`.
     fn site_stmt(&mut self, loc: Loc, x: &SiteStmt) {
         let look = match x {
-            SiteStmt::Place(_) | SiteStmt::Climate(_) | SiteStmt::Cold(_) | SiteStmt::Trees(_) => {
-                None
-            }
+            SiteStmt::Place(_)
+            | SiteStmt::Climate(_)
+            | SiteStmt::Cold(_)
+            | SiteStmt::Months(_)
+            | SiteStmt::Sun(_)
+            | SiteStmt::Trees(_) => None,
             SiteStmt::Ground(g) => Some(&g.look),
             SiteStmt::Street(s) => Some(&s.look),
             SiteStmt::Neighbour(n) => Some(&n.look),
@@ -1326,6 +1332,8 @@ impl<'a> Ctx<'a> {
                 old.map(|_| "`site climate`")
             }
             SiteStmt::Cold(t) => self.site.cold.replace(*t).map(|_| "`site cold`"),
+            SiteStmt::Months(v) => self.site.months.replace(*v).map(|_| "`site months`"),
+            SiteStmt::Sun(v) => self.site.sun.replace(*v).map(|_| "`site sun`"),
             SiteStmt::Place(p) => self.site.place.replace(*p).map(|_| "`site latitude`"),
             SiteStmt::Ground(g) => {
                 let old = self.site.ground.replace(g.clone());
@@ -1356,7 +1364,11 @@ impl<'a> Ctx<'a> {
         }
         if !matches!(
             x,
-            SiteStmt::Place(_) | SiteStmt::Climate(_) | SiteStmt::Cold(_)
+            SiteStmt::Place(_)
+                | SiteStmt::Climate(_)
+                | SiteStmt::Cold(_)
+                | SiteStmt::Months(_)
+                | SiteStmt::Sun(_)
         ) {
             self.site_at.get_or_insert(loc);
         }

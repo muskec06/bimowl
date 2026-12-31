@@ -241,6 +241,10 @@ pub struct Site {
     pub climate: Option<u8>,
     /// °C outside on the day heating is sized for.
     pub cold: Option<f64>,
+    /// °C outside on the mean of each month.
+    pub months: Option<[f64; 12]>,
+    /// kWh of sun that fall on a square metre of level ground in each month.
+    pub sun: Option<[f64; 12]>,
     pub ground: Option<Ground>,
     /// At most one per side.
     pub streets: Vec<Street>,

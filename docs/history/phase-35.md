@@ -35,6 +35,13 @@
 - Decision: D-284
 - Open: examples gave one find, a kitchen by a bedroom in `bend`, let be by its own rule; shops under homes are not told without a rule; table 3.5 of 2018 has not been read
 
+### phase-35/05-rules-and-a-list — done (HASH97)
+- What exists: crates/bimowl-sound/src/judge.rs: `judged` (W0615), `asked`, `by_room`, `note`; `Project::calms: Vec<PartRule<Calm>>` from `rule room sound min DnT … [door …]` and `rule room steps max … of … over …`; sheet crates/bimowl-draw/src/sound.rs (`draw --sound`, `fire::{marks, place}` shared); `sound --csv`
+- Next step will use: `rules tr` with types that say dB, for the live task; docs/RULES.md "Sound" for what is not judged
+- Run: `cargo run -q -p bimowl-cli -- draw tests/fixtures/sound --level L00 --sound`
+- Decision: D-285
+- Open: steps beside and aslant, class D for works by itself, the new annex 4 and hotels, dormitories, hospitals are left out; a way round by a wall that says no C now counts with its Rw
+
 ## Phase 35 steps
 
 | Step | Status | Commit |

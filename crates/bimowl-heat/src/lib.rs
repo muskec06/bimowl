@@ -15,12 +15,18 @@ mod rooms;
 mod sizes;
 #[cfg(test)]
 mod tests;
+mod year;
 
 pub use damp::{DAYS, Damp, MOULD, Wet, damp, holds, usual as vapour, wet};
 pub use limits::{limit, missing, warnings};
 pub use matter::{Stuff, counted, stuff};
 pub use rooms::{AIR, GROUND, Heat, Need, need};
 pub use sizes::{Fit, fits};
+pub use year::{Facing, Month, Year, sun_on, year};
+/// What `year` assumes where nobody says better.
+pub mod assumed {
+    pub use crate::year::{ASLANT, HOLDS, PASSES, PEOPLE, SHADE};
+}
 
 use bimowl_core::math::Exact;
 use bimowl_core::model::{Element, ElementData, Kind, Layer, Mm, Point2, Project, Wall};
@@ -129,6 +135,8 @@ pub struct Line {
     pub rooms: Vec<(usize, f64)>,
     /// Of them m² over or under a place inside that belongs to no room, counted as air outside.
     pub gaps: Vec<(usize, f64)>,
+    /// Element, room and m² of each piece.
+    pub each: Vec<(usize, usize, f64)>,
 }
 
 impl Line {
@@ -287,6 +295,7 @@ struct Sum {
     elements: Vec<usize>,
     rooms: BTreeMap<usize, f64>,
     gaps: BTreeMap<usize, f64>,
+    each: Vec<(usize, usize, f64)>,
 }
 
 type Sums = BTreeMap<(Part, String), Sum>;
@@ -294,6 +303,7 @@ type Sums = BTreeMap<(Part, String), Sum>;
 fn add(sums: &mut Sums, part: Part, name: &str, area: f64, at: usize, room: usize) {
     let x = sums.entry((part, name.to_string())).or_default();
     x.area += area;
+    x.each.push((at, room, area));
     *x.rooms.entry(room).or_default() += area;
     if !x.elements.contains(&at) {
         x.elements.push(at);
@@ -316,6 +326,7 @@ fn lines(sums: Sums, u: impl Fn(Part, &str) -> Result<(f64, From), String>) -> V
         elements: sum.elements,
         rooms: sum.rooms.into_iter().collect(),
         gaps: sum.gaps.into_iter().collect(),
+        each: sum.each,
     };
     let mut all: Vec<Line> = sums.into_iter().map(one).collect();
     all.sort_by(|a, b| b.loss().total_cmp(&a.loss()));

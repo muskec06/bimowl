@@ -309,6 +309,7 @@ fn a_floor_over_air_has_the_limit_of_roofs() {
             elements: vec![0],
             rooms: Vec::new(),
             gaps: Vec::new(),
+            each: Vec::new(),
         };
         (limit(&p, &l(Part::Over)), limit(&p, &l(Part::Floor)))
     };
@@ -481,4 +482,44 @@ fn a_foil_keeps_a_wall_dry() {
         said.is_empty() && wall.wet == Ok(None) && wall.cold(),
         "{wall:?}"
     );
+}
+
+/// Twelve months of 5 degrees by hand: what the envelope and the air let out, less 3 W/m2 and the sun on 3 m2.
+#[test]
+fn a_year_by_hand() {
+    let place = "site latitude 40 longitude 30\nsite months 5 5 5 5 5 5 5 5 5 5 5 5";
+    let of = |more: &str| {
+        let (p, e) = house(&format!("{place}\n{more}"));
+        let g = bimowl_geom::build(&p);
+        let (y, each) = year(&p, &g, &e, |_| 27.0, &[]).unwrap();
+        assert!(each.is_empty());
+        let glass = bimowl_qto::takeoff(&p, &g).rows;
+        let glass = glass
+            .iter()
+            .find_map(|r| r.get(bimowl_qto::Measure::GlassArea));
+        let volume = need(&p, &g, &e, 5.0, |_| 27.0).rooms[0].volume;
+        (y, e, glass.unwrap(), volume)
+    };
+    let (y, e, _, volume) = of("");
+    // ground is 10 degrees, all else 5
+    let ground: f64 = (e.lines.iter().filter(|l| l.part == Part::Floor))
+        .map(Line::loss)
+        .sum();
+    let out = e.sums().1 - ground;
+    let watts = out * 15.0 + ground * 10.0 + volume * 0.5 * 0.34 * 15.0;
+    close(y.months[0].lost, watts * 0.744);
+    close(y.months[1].lost, watts * 0.672);
+    close(y.months[0].people, 27.0 * 3.0 * 0.744);
+    let hours = 45.0 * 27.0 / (watts / 15.0);
+    close(y.hours, hours);
+    let (by, a) = (81.0 / watts, 1.0 + hours / 15.0);
+    #[allow(clippy::disallowed_methods)] // against the library, not our own
+    let share = (1.0 - by.powf(a)) / (1.0 - by.powf(a + 1.0));
+    close(y.needs(), (watts - share * 81.0) * 8.76);
+    let sum: f64 = y.through.iter().map(|x| x.1).sum();
+    close(sum, watts * 8.76);
+    // the window looks south
+    let (y, _, glass, _) = of("site sun 60 70 80 90 100 110 120 110 90 70 60 50");
+    let falls = sun_on(40.0, 0, 60.0, Facing::To(180.0));
+    close(y.months[0].sun, falls * glass * 0.6 * 0.9 * 0.6);
 }
