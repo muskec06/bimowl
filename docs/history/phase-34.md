@@ -77,4 +77,4 @@
 | [06b-a-file-for-fires](../steps/phase-34/06b-a-file-for-fires.md) | done | 809bad9 |
 | [07a-flats-made-safe](../steps/phase-34/07a-flats-made-safe.md) | done | 0c28081 |
 | [07b-hatches-that-hold](../steps/phase-34/07b-hatches-that-hold.md) | done | 2401b3d |
-| [07c-phase-end](../steps/phase-34/07c-phase-end.md) | done | HASH91 |
+| [07c-phase-end](../steps/phase-34/07c-phase-end.md) | done | 2cf1cb7 |

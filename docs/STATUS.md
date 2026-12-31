@@ -64,7 +64,7 @@ Numbers of the regulation on noise: [steps/phase-35/numbers.md](steps/phase-35/n
 
 ## Handoff notes (last 3)
 
-### phase-34/07c-phase-end — done (HASH91)
+### phase-34/07c-phase-end — done (2cf1cb7)
 - What exists: phase 34 closed; docs/reports/2026-12-31-phase-34-phase-end.md; steps and numbers of phase 35 (sound)
 - Next step will use: `bimowl_sides::pieces`, `Names`, `bimowl_fire::{lies, fits}` (private: move them where sound reaches them too), `fire_class` in lang/parser.rs, `FireRating` in crates/bimowl-ifc and bimowl-ifcin
 - Run: `cargo run -q -p bimowl-cli -- qto examples/residential-6 --by between`
