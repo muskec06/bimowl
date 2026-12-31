@@ -151,6 +151,8 @@ stops nothing.
 | W0619 | a boiler that keeps fewer `litres` of hot water than its persons take in a day, a first estimate |
 | W0620 | the tanks of the building keep less cold water than `rule piece litres min … for tank` asks for its persons |
 | W0621 | a room with a warm floor and no `manifold` in its home on its level, where another floor has one: no loop is laid |
+| W0622 | fewer bays than the cars that `rule cars` lines ask |
+| W0623 | fewer trees on the plot than `rule trees` asks for |
 
 ## Warnings about a file (W00 to W03)
 | Code | When |

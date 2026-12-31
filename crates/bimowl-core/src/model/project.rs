@@ -130,6 +130,8 @@ pub struct Project {
     pub sounds: Vec<PartRule<super::Quiet>>,
     /// What does not count for the floor ratio (`rule ratio not …`); empty: nobody says.
     pub ratio: Vec<Uncounted>,
+    /// `rule cars` and `rule trees` lines, in source order.
+    pub quotas: Vec<Quota>,
     /// `rule room sound` and `rule room steps` lines; of steps the first of `between` is above.
     pub calms: Vec<PartRule<super::Calm>>,
     /// `rule compartment` lines, in source order.
@@ -770,6 +772,37 @@ impl Uncounted {
             more(below, " below ground"),
             more(apart, " apart")
         )
+    }
+}
+
+/// `rule cars 1 for 3 homes up to 80 m2`, `rule trees 1 for 30 m2`: so many for each so much.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Quota {
+    pub count: f64,
+    pub each: f64,
+    pub of: QuotaOf,
+    pub by: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum QuotaOf {
+    /// Cars for homes, those of at most so many m² gross that no line with less takes.
+    Homes(Option<f64>),
+    /// Cars for gross m² of rooms of these uses.
+    Uses(Vec<String>),
+    /// Trees for m² of the plot beside the building.
+    Garden,
+}
+
+impl QuotaOf {
+    /// As a limit is called in `Project::by`.
+    pub(crate) fn measure(&self) -> String {
+        match self {
+            QuotaOf::Homes(None) => "cars for homes".into(),
+            QuotaOf::Homes(Some(m)) => format!("cars for homes up to {m}"),
+            QuotaOf::Uses(_) => "cars".into(),
+            QuotaOf::Garden => "trees".into(),
+        }
     }
 }
 

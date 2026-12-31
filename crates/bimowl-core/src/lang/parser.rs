@@ -1760,6 +1760,17 @@ fn site(c: &mut Cursor) -> R<SiteStmt> {
             };
             Ok(SiteStmt::Street(Street { side, width, look }))
         }
+        "pit" => {
+            let form = "site pit room 800, site pit room 800 slope 60 degrees";
+            c.word("room").map_err(|e| e.hint(form))?;
+            let room = between(c, "room", 0.0, 10_000.0)?;
+            let mut slope = 90.0;
+            if c.eat_word("slope") {
+                slope = between(c, "slope", 20.0, 90.0)?;
+                c.word("degrees").map_err(|e| e.hint(form))?;
+            }
+            Ok(SiteStmt::Pit(crate::model::Pit { room, slope }))
+        }
         "trees" => {
             let mut t = Trees {
                 side: side(c)?,
@@ -1895,8 +1906,51 @@ fn site(c: &mut Cursor) -> R<SiteStmt> {
             Ok(SiteStmt::Neighbour(n))
         }
         _ => Err(err(span, "E0031", format!("unknown `site` line \"{w}\""))
-            .hint("site latitude …, site climate …, site cold …, site hot …, site months …, site sun …, site ground …, site street …, site neighbour …, site trees …, site pool …, site paving …")),
+            .hint("site latitude …, site climate …, site cold …, site hot …, site months …, site sun …, site ground …, site pit …, site street …, site neighbour …, site trees …, site pool …, site paving …")),
     }
+}
+
+/// `rule cars …` and `rule trees …`, after that word.
+fn quota(c: &mut Cursor, cars: bool) -> R<StmtKind> {
+    use crate::model::QuotaOf;
+    let form = match cars {
+        true => {
+            "rule cars 1 for 3 homes up to 80 m2, rule cars 1 for 1 home, rule cars 1 for 30 m2 of shop, office"
+        }
+        false => "rule trees 1 for 30 m2 (of the plot beside the building)",
+    };
+    let count = between(c, "how many", 0.0, 1000.0).map_err(|e| e.hint(form))?;
+    c.word("for").map_err(|e| e.hint(form))?;
+    let each = between(c, "for", 0.01, 1e6).map_err(|e| e.hint(form))?;
+    let mut uses = Vec::new();
+    let of = if cars && (c.eat_word("homes") || c.eat_word("home")) {
+        let to = match c.eat_word("up") {
+            true => {
+                c.word("to").map_err(|e| e.hint(form))?;
+                let m = between(c, "up to", 1.0, 1e6).map_err(|e| e.hint(form))?;
+                c.word("m2").map_err(|e| e.hint(form))?;
+                Some(m)
+            }
+            false => None,
+        };
+        QuotaOf::Homes(to)
+    } else {
+        c.word("m2").map_err(|e| e.hint(form))?;
+        match cars {
+            true => {
+                c.word("of").map_err(|e| e.hint(form))?;
+                uses = c.uses("a use such as shop").map_err(|e| e.hint(form))?;
+                QuotaOf::Uses(Vec::new())
+            }
+            false => QuotaOf::Garden,
+        }
+    };
+    Ok(StmtKind::Quota {
+        count,
+        each,
+        of,
+        uses,
+    })
 }
 
 /// What a floor ratio leaves out: `rule ratio not …`, after `ratio`.
@@ -1949,7 +2003,7 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
                 rule column stress max 10 [min 1] [for C40], rule ramp slope max 15, \
                 rule room light min 100 for living, rule light watts max 500";
     let (w, span) = c
-        .ident("beam, slab, column, stair, ramp, door, railing, lift, parking, piece, room, light, wet, circuit, compartment, exit, ratio or heat")
+        .ident("beam, slab, column, stair, ramp, door, railing, lift, parking, piece, room, light, wet, circuit, compartment, exit, ratio, cars, trees or heat")
         .map_err(|e| e.hint(form))?;
     if w == "room" {
         let form = "rule room height min 2500 [for corridor]; also area, width, passage, headroom; temperature min 22 (degrees), air min 0.5 (volumes per hour), window min 0.09 (m2 to the open air), extract min 40 (m3 per hour), light min 100 (lux of its lamps; of its darkest place by the mean: light even 0.4; of how much they dazzle: light glare max 20; what they take: rule light watts max 500); rule room way max 30000 [for office]; rule room shaft max 6000 [for drain]";
@@ -2126,6 +2180,9 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
     }
     if w == "ratio" {
         return ratio(c);
+    }
+    if ["cars", "trees"].contains(&w.as_str()) {
+        return quota(c, w == "cars");
     }
     if w == "wet" {
         let form = "rule wet over not bedroom, living";

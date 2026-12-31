@@ -194,6 +194,8 @@ section S1 along D offset 3000 from 1 to 6
 section S2 along 1 offset 2250 from A to H
 site latitude 41.01 longitude 28.98 zone 3
 site ground 12000 at -150 look paving
+site pit room 800 slope 60 degrees          # how it is dug: `bimowl areas` says the m3
+rule cars 1 for 100 m2 of office, retail    # an example: the town says how many
 shot corner from ne sun 06-21 17:00
 shot evening from ne distance 14000 lens 20 mood dusk
 

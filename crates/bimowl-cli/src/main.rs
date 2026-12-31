@@ -1063,6 +1063,7 @@ fn check(path: &str, lint: bool) -> ExitCode {
         shown.extend(over::seen(p, &bimowl_ceilings::over(p, &g)));
         shown.extend(bimowl_fire::note(p));
         shown.extend(bimowl_sound::note(p));
+        shown.extend(bimowl_areas::sums::note(p, &g));
         shown.extend(bimowl_sound::nowhere(p, &g));
         shown.extend(bimowl_lint::bare_stacks(p));
         shown.extend(too_warm(p, &g));
@@ -1198,6 +1199,7 @@ fn lints(
     v.extend(bimowl_lint::flow::warnings(p, g, origins));
     v.extend(bimowl_heat::warnings(p, g, origins));
     v.extend(bimowl_plant::warnings(p, g, origins));
+    v.extend(bimowl_areas::sums::warnings(p, g, origins));
     v.extend(bimowl_power::warnings(p, g, origins));
     v.extend(bimowl_air::warnings(p, &bimowl_air::rooms(p, g), origins));
     v.extend(bimowl_air::untold(p, &bimowl_air::ways(p, g), origins));
@@ -2919,6 +2921,7 @@ impl Finish {
         lines.extend(over::seen(p, &bimowl_ceilings::over(p, g)));
         lines.extend(bimowl_fire::note(p));
         lines.extend(bimowl_sound::note(p));
+        lines.extend(bimowl_areas::sums::note(p, g));
         lines.extend(bimowl_sound::nowhere(p, g));
         lines.extend(bimowl_lint::bare_stacks(p));
         lines.extend(too_warm(p, g));

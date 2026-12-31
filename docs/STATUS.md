@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-38/07 (docs/steps/phase-38/07-earth-cars-trees.md)
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-38/08 (docs/steps/phase-38/08-phase-end.md)
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-31-phase-37-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37
 
@@ -62,10 +62,17 @@ Rules: CLAUDE.md → "Session routine".
 | 04 The sheet of areas | 04-the-sheet-of-areas.md | done |
 | 05 Walls and roofs at 1:20 | 05-walls-and-roofs-1-20.md | done |
 | 06 Where parts meet | 06-where-parts-meet.md | done |
-| 07 Earth, cars and trees | 07-earth-cars-trees.md | pending |
+| 07 Earth, cars and trees | 07-earth-cars-trees.md | done |
 | 08 Phase end | 08-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-38/07-earth-cars-trees — done (HASH122)
+- What exists: `bimowl_areas::sums` (`dug`, `cars`, `trees`, `warnings`), `Project::quotas` (`Quota`, `QuotaOf`), `site.pit` (`Pit`), statements `site pit`, `rule cars`, `rule trees`; `areas` and `draw --areas` end with them; bays may lie on the plot (`parking::Yard`)
+- Next step will use: the phase's reports and the list of what is open
+- Run: `bimowl areas examples/podium-tower`
+- Decision: D-306 (`rules tr` has the trees and no cars)
+- Open: OY annex 1 not read; the pit of a lift, tanks and pools are not dug; trees count by coverage, not by the ground floor
 
 ### phase-38/06-where-parts-meet — done (HASH121)
 - What exists: `detail/joint.rs` (`sheet` = strip through the first pane with the frame parts of `Item`, up to the floor above; `jamb` = the plan, turned and cut to a box), `detail::windows`, `draw --detail <window type>`; `all` draws both kinds
@@ -80,13 +87,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl draw examples/villa --detail EW --png`
 - Decision: D-305 (a cut of the section; in no set by itself)
 - Open: a wall is cut once, where its lowest storey has a window; windows are outlines only; earth looks like other stuff
-
-### phase-38/04-the-sheet-of-areas — done (261df3f)
-- What exists: `bimowl_draw::areas` (`list(p, g)` -> `List`, `asked(p)`, `Flow` lays blocks in columns, `place` finds room for a text), `Part::outlines`, `bimowl_areas::uses`, `draw --areas`, in `--all` by `asked`
-- Next step will use: `lists::Sheet` (paper mm, tables), `section::section_on`, `Layer`s of types, `bimowl_heat` U-values
-- Run: `bimowl draw examples/residential-6 --areas --png`
-- Decision: none lasting; the storeys share the scale of the largest one, up to 1:50
-- Open: walls of alike storeys are drawn from the first; no `--tell` for this sheet
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

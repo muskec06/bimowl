@@ -194,6 +194,9 @@ template r
 `draw --site` is the plot as a sheet, `stats` counts what stands on it and what it takes: coverage, floor ratio, setbacks.
 `areas` is what a permit asks: m2 built by level and use, what counts for the ratio (`rule ratio not stairs, lift, shaft, balcony by "the law"`), and with `--units` what one can own.
 ```
+site pit room 800 slope 60 degrees            # how the pit is dug: m3 of earth
+rule cars 1 for 3 homes up to 80 m2           # against the bays of `parking`; also 1 for 1 home, 1 for 40 m2 of shop
+rule trees 1 for 30 m2                        # of plot beside the building, against `site trees`
 unit shop-1, office-2                         # owned like homes, which need no line
 unit flat-1 on L01 with store-1               # a room elsewhere that goes with it
 shares 1000 by gross                          # parts of the land; also by net, by equal

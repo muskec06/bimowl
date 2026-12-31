@@ -69,6 +69,9 @@ The first version.
 - `bimowl areas`: what is built, level by level and by use. The hole of a stair, ramp or shaft no longer comes off the floor ratio.
 - `draw --detail <wall type>`: a strip of the building at 1:20 from footing to roof, with the layers of all it cuts; `--detail <window type>`: its
   sill, head and jamb at 1:10.
+- `areas` ends with earth dug for the building (`site pit room 800 slope 60 degrees`), cars against bays (`rule cars 1 for 3 homes up to 80 m2`, W0622) and
+  trees (`rule trees 1 for 30 m2`, W0623; `rules tr` has it).
+- `parking` may lie on the plot beside the building, on the storey at the ground.
 - `draw --areas`: the sheet of areas, storeys with their parts numbered and the tables beside them; part of a set where the model says what counts.
 - `areas --units`, `unit shop-1 with store-1`, `shares 1000 by gross`: what one can own, its part of what is common and of the land.
 - `rule ratio not …`: what does not count for the floor ratio; `rules tr` has the lines of Turkish regulations, so the ratio of a model with it changes.

@@ -22,6 +22,7 @@ weather files stay with whoever has them: figures may be named here with their s
 | An EPW file, or monthly means of temperature and sun, of places in Turkey | `heat --year` |
 | Climate zones of provinces (known: Antalya 1, Istanbul 3, Ankara 4, Erzurum 6) and TS 825:2024 | U-values, `rules tr` |
 | A permit's table of areas and floor ratio of a building one may show, with names taken out | `areas`, `draw --areas` |
+| The table of cars, annex 1 of the Otopark Yönetmeliği (it is not in the PDF of the regulation) | `rules tr`, `rule cars` |
 | Coldest day by province (TS 2164), heaviest rain by province | `site cold`, `site rain` |
 | EN 12831, EN 1264, EN 12828 | rooms, warm floors, vessel |
 | EN 806-3 or DIN 1988-300, EN 12056-2 | sizes of water and waste |

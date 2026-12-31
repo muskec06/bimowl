@@ -983,6 +983,8 @@ Meaning of the clauses:
   the area one would paint. The sides of a skylight are not counted.
   They have no load. W0005 a use no space has, W0526 a ceiling below a door or window head, or
   above the underside of a beam (one that hangs no lower than a `border` is flush with it).
+- `site pit room 800 [slope 60 degrees]`: how the pit is dug: so much room round every footing, slab and cellar wall under the ground, sides of that slope
+  (without it upright). `bimowl areas` then says the m3 dug, filled back and carried away: docs/RULES.md.
 - `site` lines set the building on a plot; none of it is an element, a quantity or a cost. A
   neighbour's `size` is along the side by away from it, `gap` counts from the plot or from the far
   side of the street there, `at` from the west or south end of the side (default: its middle).
@@ -1130,7 +1132,7 @@ Meaning of the clauses:
   and how wide it is to be (6000 if not said; W0522 if something stands in it, or if you ask for
   less than 5000, a rule of thumb you change with `rule parking aisle min 4500`), `size` the width
   along the row and the depth of a bay. A line in a wall means the face of the wall. You do not
-  count bays: as many as fit stand between the columns, walls, ramps, stairs, voids and rows
+  count bays; on the storey at the ground a row may lie on the plot beside the building (`offset 6000`), clear of trees and pools: as many as fit stand between the columns, walls, ramps, stairs, voids and rows
   written before; `bimowl qto` and the plan say how many. The sizes are bimowl's own defaults.
 
 ## Rules
@@ -1150,6 +1152,8 @@ rule railing height min 1100 [for R11]
 rule ramp width min 2750                        # also slope, headroom
 rule parking width min 2400                     # also depth, aisle
 rule ratio not stairs, lift, shaft, balcony max 20 percent of home   # what does not count for the floor ratio: docs/RULES.md
+rule cars 1 for 3 homes up to 80 m2            # m2 gross; `rule cars 1 for 40 m2 of shop, office`: against the bays drawn (W0622)
+rule trees 1 for 30 m2                         # of plot beside the building, against `site trees` (W0623)
 rule room height min 2600 for office by "our standard, 2.1"   # `by` on any rule: comes back in the hint
 ```
 W0547 names what misses its rules, once for each element, once for a type of door or railing (doors of shafts for pipes do not

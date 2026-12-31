@@ -6,6 +6,7 @@
 use crate::lists::{GAP, List, PAPER, ROW, Sheet, height, long, wide};
 use crate::{Drawing, Paper, Shape, say, svg};
 use bimowl_areas::ratio::{Counted, counted};
+use bimowl_areas::sums::{self, Count};
 use bimowl_areas::units::{Unit, Units, units};
 use bimowl_areas::{Level, Part, What, areas, uses};
 use bimowl_core::math::Exact;
@@ -20,9 +21,11 @@ const STOREY: (Mm, Mm) = (185.0, 105.0);
 const HEADING: Mm = 7.0;
 const TOGETHER: usize = 4;
 
-/// Whether a set has the sheet: the model says what counts, or what one can own.
+/// Whether a set has the sheet: the model says what counts, what one can own, how the pit is dug, or how many cars
+/// and trees are asked.
 pub fn asked(p: &Project) -> bool {
-    !p.ratio.is_empty() || !p.units.is_empty() || p.shares.is_some()
+    let sums = p.site.pit.is_some() || !p.quotas.is_empty();
+    sums || !p.ratio.is_empty() || !p.units.is_empty() || p.shares.is_some()
 }
 
 /// `None` where nothing is built.
@@ -60,6 +63,10 @@ pub fn list(p: &Project, g: &Geometry) -> Option<List> {
     f.table("Built, by use", &by_use(p, &levels));
     if let Some(c) = counted(p, &levels, &homes) {
         f.table("Floor ratio", &by_ratio(p, &c));
+    }
+    let three = by_sums(p, g, &levels, &homes);
+    if three.len() > 1 {
+        f.table("Earth, cars and trees", &three);
     }
     let u = units(p, g, &levels, &homes);
     if !u.list.is_empty() {
@@ -236,6 +243,31 @@ fn by_ratio(p: &Project, c: &Counted) -> Rows {
         rows.push(vec![word("plot"), m2(p, plot), String::new()]);
         let ratio = number(p, c.counts / plot, 2);
         rows.push(vec![word("floor ratio"), ratio, String::new()]);
+    }
+    rows
+}
+
+/// Only its head where no line of the model asks for one of them.
+fn by_sums(p: &Project, g: &Geometry, levels: &[Level], homes: &[(Home, Size)]) -> Rows {
+    let mut rows = vec![head(p, &["what", "how much", "rule"])];
+    let mut put = |what: &'static str, n: String, by: Option<&String>| {
+        let what = say::word(&p.language, what).to_string();
+        rows.push(vec![what, n, by.cloned().unwrap_or_default()]);
+    };
+    if let Some(x) = sums::dug(p, g) {
+        let m3 = |v: f64| format!("{} m3", number(p, v, 1));
+        put("earth dug", m3(x.cut), None);
+        put("filled back", m3(x.back), None);
+        put("carried away", m3(x.away()), None);
+    }
+    let by = |c: &Count| (c.lines.iter()).find_map(|l| p.quotas[l.0].by.as_ref());
+    if let Some(c) = sums::cars(p, g, levels, homes) {
+        put("cars asked", c.asked().to_string(), by(&c));
+        put("bays", c.there.to_string(), None);
+    }
+    if let Some(c) = sums::trees(p, g) {
+        put("trees asked", c.asked().to_string(), by(&c));
+        put("trees", c.there.to_string(), None);
     }
     rows
 }

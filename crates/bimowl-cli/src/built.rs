@@ -5,11 +5,13 @@
 use crate::homes::sized;
 use crate::load;
 use bimowl_areas::ratio::{Counted, counted};
+use bimowl_areas::sums::{Count, Dug, cars, dug, trees};
 use bimowl_areas::units::{Unit, Units, units};
 use bimowl_areas::{Level, What, areas, uses};
 use bimowl_core::json::Json;
 use bimowl_core::model::Most;
 use bimowl_core::model::Project;
+use bimowl_core::model::QuotaOf;
 use std::process::ExitCode;
 
 /// m² of a level by kind of part, then what nobody names and what is open.
@@ -59,7 +61,13 @@ fn csv(all: &[Level]) -> String {
     out
 }
 
-fn json(p: &Project, all: &[Level], counts: Option<&Counted>, plot: Option<f64>) -> String {
+fn json(
+    p: &Project,
+    all: &[Level],
+    counts: Option<&Counted>,
+    plot: Option<f64>,
+    s: &Sums,
+) -> String {
     let q = |s: &str| Json::str(s).to_string();
     let levels = all.iter().map(|l| {
         let parts = l.parts.iter().map(|x| {
@@ -106,8 +114,9 @@ fn json(p: &Project, all: &[Level], counts: Option<&Counted>, plot: Option<f64>)
     };
     let counts = counts.map_or(String::new(), left);
     format!(
-        "{{\"built_m2\":{:.2}{counts},\"levels\":[{}]}}",
+        "{{\"built_m2\":{:.2}{counts}{},\"levels\":[{}]}}",
         all.iter().map(Level::built).sum::<f64>(),
+        sums_json(p, s),
         levels.collect::<Vec<_>>().join(",")
     )
 }
@@ -193,6 +202,88 @@ fn ratio(p: &Project, c: &Counted, plot: Option<f64>) {
             c.held
         );
     }
+}
+
+/// Earth, cars and trees, where the model has a line for them.
+struct Sums {
+    earth: Option<Dug>,
+    cars: Option<Count>,
+    trees: Option<Count>,
+}
+
+/// What a line for cars or trees is for.
+fn quota(p: &Project, i: usize) -> String {
+    match &p.quotas[i].of {
+        QuotaOf::Homes(None) => "homes".to_string(),
+        QuotaOf::Homes(Some(m)) => format!("homes up to {m} m2"),
+        QuotaOf::Uses(u) => format!("m2 of {}", u.join(", ")),
+        QuotaOf::Garden => "m2 beside the building".to_string(),
+    }
+}
+
+fn sums(p: &Project, s: &Sums) {
+    if let (Some(x), Some(pit)) = (&s.earth, p.site.pit) {
+        let sides = match pit.slope < 90.0 {
+            true => format!("sides {} degrees", pit.slope),
+            false => "upright sides".to_string(),
+        };
+        println!(
+            "  earth: {:.1} m3 dug, {:.2} m deep at most; {:.1} filled back, {:.1} carried away (room {} mm, {sides})",
+            x.cut,
+            x.deep / 1000.0,
+            x.back,
+            x.away(),
+            pit.room
+        );
+    }
+    for (c, what, there) in [(&s.cars, "cars", "bays"), (&s.trees, "trees", "trees")] {
+        let Some(c) = c else { continue };
+        println!("  {what}: {} asked, {} {there} there", c.asked(), c.there);
+        for (i, of, n) in &c.lines {
+            let of = match p.quotas[*i].of {
+                QuotaOf::Homes(_) => format!("{of}"),
+                _ => format!("{of:.1}"),
+            };
+            let by = p.quotas[*i].by.as_ref();
+            let by = by.map_or(String::new(), |b| format!(" ({b})"));
+            println!("    {n:.2} for {of} {}{by}", quota(p, *i));
+        }
+    }
+}
+
+fn sums_json(p: &Project, s: &Sums) -> String {
+    let earth = s.earth.map_or(String::new(), |x| {
+        format!(
+            ",\"earth\":{{\"dug_m3\":{:.2},\"back_m3\":{:.2},\"away_m3\":{:.2},\"deep_mm\":{:.0}}}",
+            x.cut,
+            x.back,
+            x.away(),
+            x.deep
+        )
+    });
+    let count = |c: &Option<Count>, what: &str| {
+        let Some(c) = c else { return String::new() };
+        let lines = c.lines.iter().map(|(i, of, n)| {
+            let q = &p.quotas[*i];
+            format!(
+                "{{\"for\":{},\"of\":{of:.2},\"asked\":{n:.3},\"by\":{}}}",
+                Json::str(quota(p, *i)),
+                q.by.as_ref()
+                    .map_or("null".into(), |b| Json::str(b).to_string())
+            )
+        });
+        format!(
+            ",\"{what}\":{{\"asked\":{},\"there\":{},\"lines\":[{}]}}",
+            c.asked(),
+            c.there,
+            lines.collect::<Vec<_>>().join(",")
+        )
+    };
+    format!(
+        "{earth}{}{}",
+        count(&s.cars, "cars"),
+        count(&s.trees, "trees")
+    )
 }
 
 /// Units before the list says that there are more.
@@ -328,8 +419,13 @@ pub fn run(path: &str, (as_json, by_unit): (bool, bool), to: Option<&str>) -> Ex
         println!("wrote {file}");
         return ExitCode::SUCCESS;
     }
+    let three = Sums {
+        earth: dug(p, &g),
+        cars: cars(p, &g, &all, &homes),
+        trees: trees(p, &g),
+    };
     if as_json {
-        println!("{}", json(p, &all, counts.as_ref(), plot));
+        println!("{}", json(p, &all, counts.as_ref(), plot, &three));
         return ExitCode::SUCCESS;
     }
     let (roofed, open) = all
@@ -362,5 +458,6 @@ pub fn run(path: &str, (as_json, by_unit): (bool, bool), to: Option<&str>) -> Ex
     if let Some(c) = &counts {
         ratio(p, c, plot);
     }
+    sums(p, &three);
     ExitCode::SUCCESS
 }

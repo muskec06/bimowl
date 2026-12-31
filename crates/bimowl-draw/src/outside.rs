@@ -658,6 +658,7 @@ pub(crate) fn site_on(
                 "S-COLS-HATCH",
                 "A-GLAZ",
                 "A-DOOR",
+                "A-PRKG",
             ];
             if !kept.contains(&x.layer) || matches!(x.shape, Shape::Text(..) | Shape::Dim(..)) {
                 continue;

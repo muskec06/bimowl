@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Mustafa Keceli
 //! Rows of parking bays (D-082): as many bays as fit on the floor beside a line, between the
-//! columns, walls, ramps, stairs, voids and other rows that stand there.
+//! columns, walls, ramps, stairs, voids and other rows that stand there. On the storey that meets the ground a
+//! row may also lie on the plot beside the building, between its trees.
 
 use crate::poly::inside;
 use crate::{Geometry, Item, Mm, Point2, Prism, Profile, dist};
@@ -11,6 +12,8 @@ use bimowl_core::model::{ElementData, Kind, Parking, Project};
 /// Height of a bay: what stands lower or hangs higher is not in the way.
 const TALL: Mm = 2000.0;
 const TOL: Mm = 1.0;
+/// A storey so far over the ground beside it still has its bays out there.
+const OVER: Mm = 1500.0;
 
 /// The line of a row: `u` along it, `v` towards the aisle.
 struct Line {
@@ -202,6 +205,39 @@ pub fn short(p: &Project, g: &Geometry) -> Vec<Short> {
     out
 }
 
+/// Whether a bay may lie on the open ground: on the plot, in no pool, on no tree, with the storey at `z` near it.
+struct Yard {
+    plot: Option<(Point2, Point2)>,
+    pools: Vec<(Point2, Point2)>,
+    trees: Vec<Point2>,
+}
+
+impl Yard {
+    fn of(p: &Project, level: &str) -> Yard {
+        // of the storeys near the ground only the lowest
+        let near = |z: Mm| z > p.earth_ends().0 - 300.0 && z < p.earth_ends().1 + OVER;
+        let first = p.levels.iter().find(|l| near(l.elevation));
+        let pools = p.site.patches.iter().filter(|x| x.rim.is_some());
+        Yard {
+            plot: p.plot().filter(|_| first.is_some_and(|l| l.name == level)),
+            pools: pools.filter_map(|x| p.patch(x)).collect(),
+            trees: crate::site::trees(p).iter().map(|t| t.at).collect(),
+        }
+    }
+
+    fn holds(&self, corners: &[Point2]) -> bool {
+        let Some((a, b)) = self.plot else {
+            return false;
+        };
+        let on = |q: &Point2| q.x > a.x && q.x < b.x && q.y > a.y && q.y < b.y;
+        let wet = corners.iter().any(|q| {
+            let mut all = self.pools.iter();
+            all.any(|(a, b)| q.x > a.x && q.x < b.x && q.y > a.y && q.y < b.y)
+        });
+        corners.iter().all(on) && !wet && !self.trees.iter().any(|t| inside(*t, corners))
+    }
+}
+
 /// The bays of row `me`, from the start of its line to the end.
 pub(crate) fn bays(p: &Project, items: &[Item], me: usize, x: &Parking, z: Mm) -> Vec<Prism> {
     let Some(l) = Line::of(p, x) else {
@@ -225,6 +261,7 @@ pub(crate) fn bays(p: &Project, items: &[Item], me: usize, x: &Parking, z: Mm) -
             Profile::Circle { .. } => None,
         })
         .collect();
+    let yard = Yard::of(p, items[me].id.level());
     let mut out = Vec::new();
     let mut free = 0.0;
     for (from, to) in taken {
@@ -234,15 +271,19 @@ pub(crate) fn bays(p: &Project, items: &[Item], me: usize, x: &Parking, z: Mm) -
         let first = free + (gap - n * width) / 2.0;
         for k in 0..n as usize {
             let u = first + k as Mm * width;
-            let on_floor = [(u, 0.0), (u + width, 0.0), (u, depth), (u + width, depth)]
-                .into_iter()
-                .all(|(a, v)| {
-                    let a = a + if a > u { -10.0 } else { 10.0 };
-                    let v = back + v + if v > 0.0 { -10.0 } else { 10.0 };
-                    let q = l.at(a, v);
-                    floors.is_empty() || floors.iter().any(|f| inside(q, f))
-                });
-            if on_floor {
+            let corners = [(u, 0.0), (u + width, 0.0), (u + width, depth), (u, depth)];
+            let corners = corners.map(|(a, v)| {
+                let a = a + if a > u { -10.0 } else { 10.0 };
+                l.at(a, back + v + if v > 0.0 { -10.0 } else { 10.0 })
+            });
+            let on = |q: &&Point2| floors.iter().any(|f| inside(**q, f));
+            let under = corners.iter().filter(on).count();
+            let yards = under == 0 && !floors.is_empty() && yard.holds(&corners);
+            if floors.is_empty() || under == 4 || yards {
+                let z = match yards {
+                    true => p.earth_at(l.at(u + width / 2.0, back + depth / 2.0)),
+                    false => z,
+                };
                 out.push(Prism {
                     profile: Profile::poly(vec![
                         l.at(u, back),
@@ -292,6 +333,33 @@ pub fn aisle(p: &Project, g: &Geometry, me: usize, x: &Parking) -> Option<(Mm, u
 mod tests {
     use super::*;
     use bimowl_core::resolve::{MemLoader, load_sources};
+
+    /// Bays of a row 6 m behind a house on a plot, and where they lie.
+    fn behind(site: &str) -> Vec<Prism> {
+        let src = format!(
+            "grid x A B at 0 10000\ngrid y 1 2 at 0 8000\nlevel L00 at 0\nlevel L01 at 3000\n\
+             type slab S20 thickness 200 material concrete\n{site}\noverride L00\n  slab S20 within A/1 .. B/2\n  \
+             parking along 2 from A to B aisle north offset 6000 as yard\n"
+        );
+        let l = MemLoader([("m.bimowl".to_string(), src)].into());
+        let m = load_sources("m.bimowl", &l);
+        let p = m.project.unwrap_or_else(|| panic!("{:?}", m.diags));
+        let g = crate::build(&p);
+        let row = p.elements.iter().position(|e| e.kind() == Kind::Parking);
+        g.items[row.unwrap()].solids.clone()
+    }
+
+    #[test]
+    fn cars_stand_on_the_plot_beside_the_house() {
+        let all = behind("site ground 15000 at -150");
+        assert_eq!(all.len(), 4);
+        assert!(all.iter().all(|s| s.z0 == -150.0));
+        // the plot ends before them, or trees stand there
+        assert!(behind("site ground 9000 at -150").is_empty());
+        assert!(behind("").is_empty());
+        let some = behind("site ground 15000 at -150\nsite trees north every 9000 gap 5000").len();
+        assert_eq!(some, 2);
+    }
 
     #[test]
     fn a_short_row_says_what_takes_its_bays() {

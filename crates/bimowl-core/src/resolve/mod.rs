@@ -665,6 +665,7 @@ impl<'a> Ctx<'a> {
                 | StmtKind::Quiet { .. }
                 | StmtKind::WetOver { .. }
                 | StmtKind::Ratio { .. }
+                | StmtKind::Quota { .. }
                 | StmtKind::Circuit { .. }
                 | StmtKind::Circuits { .. }
                 | StmtKind::Load { .. }
@@ -1322,6 +1323,7 @@ impl<'a> Ctx<'a> {
     fn site_stmt(&mut self, loc: Loc, x: &SiteStmt) {
         let look = match x {
             SiteStmt::Place(_)
+            | SiteStmt::Pit(_)
             | SiteStmt::Climate(_)
             | SiteStmt::Cold(_)
             | SiteStmt::Hot(_)
@@ -1337,6 +1339,7 @@ impl<'a> Ctx<'a> {
             self.look_refs.push((Some(loc), w.clone()));
         }
         let twice = match x {
+            SiteStmt::Pit(x) => self.site.pit.replace(*x).map(|_| "`site pit`"),
             SiteStmt::Climate(n) => {
                 let old = self.site.climate.replace(*n);
                 old.map(|_| "`site climate`")
@@ -1390,7 +1393,7 @@ impl<'a> Ctx<'a> {
     fn check_site(&mut self) {
         let Some(l) = self.site_at else { return };
         if self.site.ground.is_none() {
-            let msg = "a street, neighbour, tree, pool or paving without `site ground`";
+            let msg = "a street, neighbour, tree, pool, paving or pit without `site ground`";
             let hint = "say how far the plot reaches beyond the outer axes: site ground 8000";
             self.error(l, "E0130", msg, Some(hint.into()));
         } else if self.grid.x.is_empty() || self.grid.y.is_empty() {
@@ -1754,6 +1757,7 @@ impl<'a> Ctx<'a> {
         let mut services = self.services(&limits, &elements);
         let rules = self.rules(&limits, &elements);
         let ratio = self.ratio(&limits, &by, &elements);
+        let quotas = self.quotas(&limits, &by);
         let people = self.people(&limits, &elements);
         self.conducts(stmts);
         self.lamps(stmts);
@@ -1805,6 +1809,7 @@ impl<'a> Ctx<'a> {
             fires,
             sounds,
             ratio,
+            quotas,
             calms,
             compartments: compartments(&limits),
             exits: exits(&limits),
@@ -1846,6 +1851,7 @@ impl<'a> Ctx<'a> {
                 StmtKind::Ratio {
                     uses, below, apart, ..
                 } => (crate::model::Uncounted::measure(*below, *apart), uses),
+                StmtKind::Quota { of, uses, .. } => (of.measure(), uses),
                 StmtKind::Circuit { of, uses, .. } => (format!("circuit {of}"), uses),
                 StmtKind::Circuits { of, uses, .. } => (format!("circuits {of}"), uses),
                 StmtKind::Heat { part, types, .. } => (format!("heat {part}"), types),
@@ -2669,6 +2675,53 @@ impl<'a> Ctx<'a> {
             }
         }
         (language, labels)
+    }
+
+    /// `rule cars` and `rule trees` lines: one for each thing.
+    fn quotas(
+        &mut self,
+        stmts: &[FileStmt],
+        by: &[crate::model::Origin],
+    ) -> Vec<crate::model::Quota> {
+        use crate::model::{Quota, QuotaOf};
+        let mut out: Vec<Quota> = Vec::new();
+        for s in stmts {
+            let StmtKind::Quota {
+                count,
+                each,
+                of,
+                uses,
+            } = &s.kind
+            else {
+                continue;
+            };
+            let uses: Vec<String> = uses.iter().map(|n| n.text.clone()).collect();
+            let from = (by.iter()).find(|o| o.0 == of.measure() && o.1 == uses);
+            let of = match of {
+                QuotaOf::Uses(_) => QuotaOf::Uses(uses),
+                o => o.clone(),
+            };
+            let same = |x: &Quota| match (&x.of, &of) {
+                (QuotaOf::Uses(a), QuotaOf::Uses(b)) => a.iter().any(|u| b.contains(u)),
+                (a, b) => a == b,
+            };
+            if out.iter().any(same) {
+                let at = Loc {
+                    file: s.file,
+                    span: s.span,
+                };
+                let msg = format!("a second rule for {}", of.measure());
+                self.error(at, "E0102", msg, Some("write one line".to_string()));
+                continue;
+            }
+            out.push(Quota {
+                count: *count,
+                each: *each,
+                of,
+                by: from.map(|o| o.2.clone()),
+            });
+        }
+        out
     }
 
     /// `rule ratio` lines: no part left out twice in one way, and only uses that exist.

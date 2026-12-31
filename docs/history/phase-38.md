@@ -22,3 +22,10 @@ Older handoff notes.
 - Run: `bimowl areas examples/residential-6 --units`
 - Decision: D-304 (common area by gross with balconies and stores; shares are a proposal)
 - Open: a store inside a home counts with it; shares by the prices of a book are not there
+
+### phase-38/04-the-sheet-of-areas — done (261df3f)
+- What exists: `bimowl_draw::areas` (`list(p, g)` -> `List`, `asked(p)`, `Flow` lays blocks in columns, `place` finds room for a text), `Part::outlines`, `bimowl_areas::uses`, `draw --areas`, in `--all` by `asked`
+- Next step will use: `lists::Sheet` (paper mm, tables), `section::section_on`, `Layer`s of types, `bimowl_heat` U-values
+- Run: `bimowl draw examples/residential-6 --areas --png`
+- Decision: none lasting; the storeys share the scale of the largest one, up to 1:50
+- Open: walls of alike storeys are drawn from the first; no `--tell` for this sheet

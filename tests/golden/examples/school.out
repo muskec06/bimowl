@@ -1,5 +1,7 @@
 $ bimowl check
-ok: 4 levels, 100 walls, 12 slabs, 105 columns, 174 beams, 20 openings, 57 doors, 118 windows, 54 spaces, 4 stairs, 16 railings, 1 lift, 29 footings
+/home/user/bimowl/crates/bimowl-cli/../../examples/school/main.bimowl:72:3 warning W0623 15 trees on the plot; 118 are asked for 3529 m2 beside the building (PAİY 23(6), rules tr)
+  hint: site trees south every 5000: a row along that side of the plot
+ok with 1 warning: 4 levels, 100 walls, 12 slabs, 105 columns, 174 beams, 20 openings, 57 doors, 118 windows, 54 spaces, 4 stairs, 16 railings, 1 lift, 29 footings
 note: rules of fire not judged, no type says how long it holds: `type column … fire R 60 by "…"`
 note: rules of sound not judged, no type says its dB: `type wall … sound Rw 55 C -2 by "…"`
 $ bimowl stats

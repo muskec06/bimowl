@@ -152,3 +152,89 @@ fn units_add_up_to_what_is_built() {
     );
     assert_eq!(of("unit shop").expect_err("no shop"), ["E0111"]);
 }
+
+mod pits {
+    use crate::sums::{Count, cars, dug, trees, warnings};
+    use bimowl_core::model::Project;
+    use bimowl_core::resolve::{MemLoader, load};
+    use bimowl_geom::Geometry;
+
+    fn built(more: &str) -> (Project, Geometry) {
+        let src = format!(
+            "grid x A B at 0 10000\ngrid y 1 2 at 0 8000\nlevel L00 at 0 use low\nlevel RF at 3000 use top\n\
+             type wall W30 thickness 300 material concrete\ntype slab S20 thickness 200 material concrete\n\
+             template low\n  slab S20 within A/1 .. B/2\n  wall W30 along 1, 2\n  wall W30 along A, B\n\
+             template top\n  slab S20 within A/1 .. B/2\n{more}"
+        );
+        let files = MemLoader([("m.bimowl".to_string(), src)].into());
+        let (p, d) = load("m.bimowl", &files);
+        let p = p.unwrap_or_else(|| panic!("{d:?}"));
+        let g = bimowl_geom::build(&p);
+        (p, g)
+    }
+
+    fn near(a: f64, b: f64, by: f64) {
+        assert!((a - b).abs() < by, "{a} is not {b}");
+    }
+
+    #[test]
+    fn a_pit_by_hand() {
+        // a plate of 10 by 8 m, 200 thick, its top at the ground
+        let (p, g) = built("site ground 20000 at 0\nsite pit room 0\n");
+        let x = dug(&p, &g).unwrap();
+        near(x.cut, 10.0 * 8.0 * 0.2, 1e-6);
+        near(x.back, 0.0, 1e-6);
+        near(x.deep, 200.0, 1e-6);
+        // with 500 to work in, round the corners: what is beside the plate goes back
+        let (p, g) = built("site ground 20000 at 0\nsite pit room 500\n");
+        let x = dug(&p, &g).unwrap();
+        let round = 2.0 * 18.0 * 0.5 + std::f64::consts::PI * 0.25;
+        near(x.cut, (80.0 + round) * 0.2, 0.05);
+        near(x.back, round * 0.2, 0.05);
+        near(x.away(), 16.0, 1e-6);
+    }
+
+    #[test]
+    fn a_cellar_with_sides_that_slope() {
+        let cellar = "level B1 at -2800 use deep\ntemplate deep\n  slab S20 within A/1 .. B/2\n  \
+                      wall W30 along 1, 2\n  wall W30 along A, B\n  space storage within A/1 .. B/2 as all\n";
+        let (p, g) = built(&format!(
+            "{cellar}site ground 20000 at 0\nsite pit room 1000 slope 45 degrees\n"
+        ));
+        let x = dug(&p, &g).unwrap();
+        near(x.deep, 3000.0, 1e-6);
+        // a slab of 10 by 8 at -3000: with d beyond it the ring grows by 36 d + pi d^2 from d = 1 to 4; the walls stand
+        // 150 out of the slab and from -2800 on, so they ask the same slope 50 mm nearer
+        let area = |d: f64| 80.0 + 36.0 * d + std::f64::consts::PI * d * d;
+        let n = 3000;
+        let step =
+            |i: i32| area(1.0 + (f64::from(i) + 0.5) * 3.0 / f64::from(n)) * 3.0 / f64::from(n);
+        let sum: f64 = (0..n).map(step).sum();
+        near(x.cut, sum, 0.01 * sum);
+        // the cellar stays empty: to the outside of its walls, and its slab
+        near(x.away(), 10.3 * 8.3 * 2.8 + 80.0 * 0.2, 0.5);
+    }
+
+    fn sum(c: &Count) -> (usize, usize) {
+        (c.asked(), c.there)
+    }
+
+    #[test]
+    fn cars_and_trees_are_counted() {
+        let (p, g) = built(
+            "site ground 10000 at 0\nsite trees south every 8000\nrule trees 1 for 100 m2\n\
+             rule cars 1 for 40 m2 of shop\nrule cars 1 for 1 home\n\
+             override L00\n  space shop within A/1 .. B/2 as shop\n",
+        );
+        let levels = crate::areas(&p, &g, &[]);
+        // 10.3 by 8.3 m: 2.14 cars
+        let c = cars(&p, &g, &levels, &[]).unwrap();
+        assert_eq!(sum(&c), (3, 0));
+        // 30 by 28 m less the building
+        let t = trees(&p, &g).unwrap();
+        assert_eq!(sum(&t), (8, 3));
+        let codes: Vec<_> = warnings(&p, &g, &[]).iter().map(|d| d.code).collect();
+        assert_eq!(codes, ["W0622", "W0623"]);
+        assert!(warnings(&built("").0, &g, &[]).is_empty());
+    }
+}

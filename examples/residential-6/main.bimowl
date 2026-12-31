@@ -79,4 +79,6 @@ shot street from sw sun 06-21 17:00
 shot balconies from s distance 14000 lens 24 sun 09-21 13:00 size 1200x1600
 shot living in L03/space/flat-1.living look sw sun 06-21 17:00
 path tour through street, balconies, living seconds 20
-site trees south every 7500 height 6000 gap 1800
+site trees south every 5000 height 6000 gap 1800      # as many as the rules ask: `bimowl areas examples/residential-6`
+site trees north every 4500 height 4500 gap 1500
+site trees east every 5000 height 5000 gap 2000

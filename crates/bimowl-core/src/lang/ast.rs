@@ -170,6 +170,8 @@ pub enum StandPat {
 pub enum SiteStmt {
     /// `site climate 3`
     Climate(u8),
+    /// `site pit room 800 [slope 60 degrees]`
+    Pit(crate::model::Pit),
     /// `site cold -12`: °C outside on the day heating is sized for
     Cold(f64),
     /// `site hot 36`: °C outside in the hottest hour of the day cooling is sized for
@@ -429,6 +431,14 @@ pub enum StmtKind {
         below: bool,
         apart: bool,
         most: Option<crate::model::Most>,
+    },
+    /// `rule cars 1 for 3 homes [up to 80 m2]`, `rule cars 1 for 30 m2 of shop`, `rule trees 1 for 30 m2`; `of` holds
+    /// the uses only if it is for uses
+    Quota {
+        count: f64,
+        each: f64,
+        of: crate::model::QuotaOf,
+        uses: Vec<Name>,
     },
     /// `rule wet over not bedroom, living`
     WetOver {
@@ -1386,6 +1396,13 @@ impl Display for StmtKind {
                     None => Ok(()),
                 }
             }
+            StmtKind::Site(SiteStmt::Pit(x)) => {
+                write!(f, "site pit room {}", x.room)?;
+                match x.slope < 90.0 {
+                    true => write!(f, " slope {} degrees", x.slope),
+                    false => Ok(()),
+                }
+            }
             StmtKind::Site(SiteStmt::Climate(n)) => write!(f, "site climate {n}"),
             StmtKind::Site(SiteStmt::Cold(t)) => write!(f, "site cold {t}"),
             StmtKind::Site(SiteStmt::Hot(t)) => write!(f, "site hot {t}"),
@@ -1705,6 +1722,26 @@ impl Display for StmtKind {
                         write!(f, " max {a} percent")
                     }
                     Some(crate::model::Most::Share(a)) => write!(f, " max {a} percent of home"),
+                }
+            }
+            StmtKind::Quota {
+                count,
+                each,
+                of,
+                uses,
+            } => {
+                use crate::model::QuotaOf;
+                match of {
+                    QuotaOf::Homes(to) => {
+                        let homes = if *each == 1.0 { "home" } else { "homes" };
+                        write!(f, "rule cars {count} for {each} {homes}")?;
+                        to.map_or(Ok(()), |m| write!(f, " up to {m} m2"))
+                    }
+                    QuotaOf::Uses(_) => {
+                        write!(f, "rule cars {count} for {each} m2 of ")?;
+                        list(f, uses, ", ")
+                    }
+                    QuotaOf::Garden => write!(f, "rule trees {count} for {each} m2"),
                 }
             }
             StmtKind::WetOver { uses } => {

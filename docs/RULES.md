@@ -48,7 +48,7 @@ is said to touch article 10 and hospitals only; not read).
 - From the same texts, but the model does not say enough: entrance doors 1.50 m and doors of flats 1.00 m (39(1)b, c), that a public building needs a lift
   from two storeys or 800 m2 on (34(4)), room left for a later lift with three storeys (34(1)), more than 20 flats, the emergency lift,
   ramps for people (30(12)), light shafts and the size of air shafts (32), storey heights at most (28(1)), daylight for living rooms and bedrooms (32(1)),
-  the number of parking places (OY annex 1), winders.
+  the number of parking places (OY annex 1; write `rule cars`), winders.
 - Fire and sound: see below what of it is judged and what is not.
 - Accessibility (TS 9111) is a standard one has to buy; not read. Earthquake, energy, zoning plans: nothing.
 
@@ -162,6 +162,22 @@ rooms, 30 percent together; in cellars car parks, and stairs, lifts, shafts and 
 - roof terraces of all, pergolas and pools in the garden, thick stone walls, floors for earthquake bearings, a garage inside a house (it counts with its home);
 - what a plan or a town says instead.
 
+## Earth, cars and trees
+```
+site pit room 800 slope 60 degrees       # room to work round what stands in the pit, and the slope of its sides from level; without `slope` upright
+rule cars 1 for 3 homes up to 80 m2      # homes go to the line with the least that takes them, by gross m2; `1 for 1 home` takes the rest
+rule cars 1 for 40 m2 of shop, office    # gross m2 of rooms of these uses
+rule trees 1 for 30 m2                   # of the plot less what the building covers
+```
+`areas` ends with them (PAİY 57 asks the three sums of a permit: `--json` has them, `draw --areas` a table).
+- **Earth:** at each place the pit goes down to the lowest that a footing, slab, wall or room near it needs, and up from there with the slope, round corners too. What the
+  building fills, cellars with their air, does not go back. Earth is counted as it lies: on a lorry it is more. The earth of terraces is another sum (`stats`).
+  Not seen: shoring, the pit of a lift, tanks, pipes and pools, what the soil really stands at (D-009).
+- **Cars:** a part of a car is one more, once for the sum (OY 8(4)); bays are those of `parking`. `rules tr` has **no line for cars**: the numbers are in a table beside the
+  regulation (annex 1) that was not read, and a town may ask more. Homes count by gross area (OY 8(3)).
+- **Trees:** `rules tr` asks one for each 30 m2 (PAİY 23(6): "alanın her 30.00 m2’si için bir ağaç dikilir"); trees of `site trees` count. While none is drawn, `check` has a note and no warning. The text speaks of the ground the building
+  stands on; bimowl takes what it covers, balconies too.
+
 ## Examples
 examples/residential-6 has `rules tr` in its model, and `check` finds nothing against it: flats of 6 m by 6 m with a living room of 12.2 m2,
 doors of 1000 mm (900 in the clear), a stair with a landing, a lift. Before that step it had 5.1 m deep flats and a stair of one steep flight.
@@ -176,6 +192,7 @@ house/main.bimowl:48:3 warning W0547 L00/stair/stair misses its rules: riser 171
 ok with 2 warnings: 3 levels, 17 walls, 3 slabs, 1 opening, 6 doors, 11 windows, 7 spaces, 1 stair, 9 railings, 5 footings
 note: rules of fire not judged, no type says how long it holds: `type column … fire R 60 by "…"`
 note: rules of sound not judged, no type says its dB: `type wall … sound Rw 55 C -2 by "…"`
+note: trees not judged, none is drawn and the rules ask 13: `site trees south every 5000`
 ```
 
 The stair is one inside a home, where 1000 is enough; its steps are too high for a house without a lift, and the doors too narrow by this text.

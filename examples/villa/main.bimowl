@@ -12,6 +12,7 @@ site cold 0                                           # degrees outside that hea
 site hot 36                                          # and cooling: `bimowl heat --cool`
 site ground 7000 south 17000 at -150
 site street north width 7000
+site pit room 800 slope 60 degrees                    # how it is dug: `bimowl areas` says the m3
 site paving south size 15000x5000                      # the terrace before the glass
 site pool south gap 7000 size 10000x4000 depth 1400
 site trees east every 9000 height 6000 gap 3000

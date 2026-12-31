@@ -3,7 +3,7 @@ ok: 3 levels, 27 walls, 4 slabs, 1 beam, 7 openings, 15 doors, 8 windows, 15 spa
 note: waste pipes hang in sight in L00/space/villa.study (drop 180), L00/space/villa.wc (drop 180), L00/space/villa.laundry (border north 750 drop 190): `finish <use> … ceiling board` with that hides them
 note: no radiator in L01/space/villa.pass-up (132 W), L00/space/villa.pass (123 W)
 $ bimowl stats
-Garden villa: 3 levels, 175 elements, 217 source lines in 2 files, resolved in <t> ms
+Garden villa: 3 levels, 175 elements, 218 source lines in 2 files, resolved in <t> ms
   wall              27
   slab               4
   beam               1

@@ -266,6 +266,7 @@ pub fn areas(p: &Project, g: &Geometry, homes: &[Home]) -> Vec<Level> {
 }
 
 pub mod ratio;
+pub mod sums;
 pub mod units;
 
 #[cfg(test)]

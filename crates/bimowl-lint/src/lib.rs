@@ -971,7 +971,8 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
             let reach = if s.z1 > z0 { r } else { 0.0 };
             s.z0 < z1 && s.z1 > t.z && gap < reach
         };
-        let hit = |it: &bimowl_geom::Item| it.solids.iter().any(near);
+        // cars stand under a crown
+        let hit = |it: &bimowl_geom::Item| it.kind != Kind::Parking && it.solids.iter().any(near);
         if let Some(i) = g
             .items
             .iter()
@@ -1067,8 +1068,9 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
                 };
                 !slab && floors.iter().any(near)
             };
-            // a raft goes on past the building
-            let base = it.kind == Kind::Footing || p.types.screen(&p.elements[i].data);
+            // a raft goes on past the building, bays lie on the plot
+            let base = matches!(it.kind, Kind::Footing | Kind::Parking)
+                || p.types.screen(&p.elements[i].data);
             if !base && pts.iter().any(|q| beyond(q) && !on_floor(q)) {
                 warn(
                     i,

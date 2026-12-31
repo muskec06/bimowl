@@ -175,3 +175,7 @@ rule ratio not all max 30 percent by "PAİY 5(8)"
 # in cellars that no side of shows, beside those 30 %
 rule ratio not parking, garage, drive, ramp below ground apart by "PAİY 5(8)d"
 rule ratio not stairs, lift, shaft, plant below ground apart by "PAİY 5(8)b"
+
+# trees on the plot beside the building; `bimowl areas` counts them. Cars go by a table that is not in the text (OY annex 1) and that
+# towns may raise: write `rule cars 1 for 3 homes up to 80 m2` with the numbers of the town
+rule trees 1 for 30 m2 by "PAİY 23(6)"

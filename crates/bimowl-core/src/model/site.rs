@@ -248,11 +248,22 @@ pub struct Site {
     /// kWh of sun that fall on a square metre of level ground in each month.
     pub sun: Option<[f64; 12]>,
     pub ground: Option<Ground>,
+    /// How the pit is dug; `None`: nobody says, so nobody counts the earth.
+    pub pit: Option<Pit>,
     /// At most one per side.
     pub streets: Vec<Street>,
     pub neighbours: Vec<Neighbour>,
     pub trees: Vec<Trees>,
     pub patches: Vec<Patch>,
+}
+
+/// `site pit room 800 slope 60 degrees`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Pit {
+    /// To work in, round what stands in it.
+    pub room: Mm,
+    /// Of its sides, in degrees from level; 90 is upright.
+    pub slope: f64,
 }
 
 impl Project {

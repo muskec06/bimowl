@@ -205,6 +205,15 @@ Outside is on the left. Depth of frame and thickness of glass are usual ones, no
 Built, by level | Katlara göre inşaat alanı | Gebaute Fläche nach Geschossen
 Built, by use | Kullanıma göre inşaat alanı | Gebaute Fläche nach Nutzung
 Floor ratio | Emsal hesabı | Geschossflächenzahl
+Earth, cars and trees | Hafriyat, otopark ve ağaç hesabı | Erdaushub, Stellplätze und Bäume
+how much | miktar | Menge
+earth dug | kazı | Aushub
+filled back | geri dolgu | Verfüllung
+carried away | taşınan | Abfuhr
+cars asked | istenen otopark | geforderte Stellplätze
+bays | çizilen otopark | gezeichnete Stellplätze
+trees asked | istenen ağaç | geforderte Bäume
+trees | çizilen ağaç | gezeichnete Bäume
 What one can own | Bağımsız bölümler | Einheiten
 Shares {0} by {1}: a proposal by area. | Arsa payı {0}, {1}: alana göre öneri. | Anteile {0} {1}: Vorschlag nach Fläche.
 m2 to the outside of outer walls and to the middle of walls between two. | Alanlar m²: dış duvarın dışına, ortak duvarın ortasına kadar. | m² bis Außenkante der Außenwände und Mitte der Wände dazwischen.
