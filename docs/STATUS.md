@@ -52,11 +52,11 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-what-lies-between](steps/phase-34/01-what-lies-between.md) | done | HASH80 |
-| [02-minutes-of-a-type](steps/phase-34/02-minutes-of-a-type.md) | done | HASH81 |
-| [03a-compartments](steps/phase-34/03a-compartments.md) | done | HASH82 |
-| [03b-compartments-sheet](steps/phase-34/03b-compartments-sheet.md) | done | HASH83 |
-| [04a-people-and-exits](steps/phase-34/04a-people-and-exits.md) | done | HASH84 |
+| [01-what-lies-between](steps/phase-34/01-what-lies-between.md) | done | 8142cbf |
+| [02-minutes-of-a-type](steps/phase-34/02-minutes-of-a-type.md) | done | 2f8c00f |
+| [03a-compartments](steps/phase-34/03a-compartments.md) | done | c992e83 |
+| [03b-compartments-sheet](steps/phase-34/03b-compartments-sheet.md) | done | 8f18aac |
+| [04a-people-and-exits](steps/phase-34/04a-people-and-exits.md) | done | 71f9d4e |
 | [04b-ways-out](steps/phase-34/04b-ways-out.md) | pending | |
 | [05-rules-of-the-regulation](steps/phase-34/05-rules-of-the-regulation.md) | pending | |
 | [06-a-file-for-others](steps/phase-34/06-a-file-for-others.md) | pending | |
@@ -64,20 +64,20 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-34/04a-people-and-exits — done (HASH84)
+### phase-34/04a-people-and-exits — done (71f9d4e)
 - What exists: `bimowl_lint::flow` (`floors(p, g) -> Vec<Floor>`: `outs` with `takes`/`carries`, `without`, `apart`; `faults`, `warnings` W0611), `rule exit stair|door max`, `rule exit count min 2 from 50 people`, `rule exit apart min` (`Project::exits`, `ExitRule`), `ways --people` (crates/bimowl-cli/src/exits.rs)
 - Next step will use: `flow::floors`, `ways::{walk, foots}`, `bimowl_fire::compartments`; the sheet as crates/bimowl-draw/src/fire.rs
 - Run: `cargo run -q -p bimowl-cli -- ways examples/school --people`
 - Decision: D-275
 - Open: a stair within a flat counts as the exit of its upper floor; what comes from above is not added at the doors of the ground floor; widths of doors are those of the opening
 
-### phase-34/03b-compartments-sheet — done (HASH83)
+### phase-34/03b-compartments-sheet — done (8f18aac)
 - What exists: `draw --level L00 --fire` (`View::Fire`, crates/bimowl-draw/src/fire.rs: `sheet`, `draw`, `tags`), layers `A-FIRE-0030/0060/0090/0120/WEAK`, `bimowl_fire::weak(p, g, t)`
 - Next step will use: `bimowl_lint::ways`, `People`, `bimowl_fire::compartments`; rules of the regulation in docs/steps/phase-34/numbers.md
 - Run: `cargo run -q -p bimowl-cli -- draw tests/fixtures/fire --level L00 --fire -o fire.png`
 - Open: not in `draw --all` (the whole building is asked again for each level); minutes of columns, slabs are not in the plan; no 3D by minutes
 
-### phase-34/03a-compartments — done (HASH82)
+### phase-34/03a-compartments — done (c992e83)
 - What exists: `bimowl_fire::compartments(p, g, t, &asked(p)) -> Vec<Compartment>` (`rooms`, `area`, `levels`, `joins`, `uses()`, `why()`), `asked_of(kind, wall)` (doors 30 less from 90 on), `rule compartment area|levels max`, `rule compartment fire min` (`Project::compartments`), W0610, command `bimowl fire [--minutes] [--all] [--json]` (crates/bimowl-cli/src/fire.rs)
 - Next step will use: `Compartment::rooms`, `By` in crates/bimowl-draw/src/colour.rs, `bimowl_sides::pieces` for borders
 - Run: `cargo run -q -p bimowl-cli -- fire examples/office`

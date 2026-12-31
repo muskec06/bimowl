@@ -62,14 +62,14 @@
 - After it: `--choose` counts for all rooms of the name (choose.rs `hang`), met while preparing the task
 - Open: glare not compared (evalglare is in the same wheel); a room with a corner or columns not compared; the owner may still try DIALux by docs/LIGHT.md
 
-### phase-33/07a-an-office-from-a-folder — done (HASH78)
+### phase-33/07a-an-office-from-a-folder — done (bdf1c5c)
 - What exists: `bimowl light <m> --choose <folder> [--write]` for the whole building by its rules (crates/bimowl-cli/src/choose.rs `building`), `rule room light glare max` (W0608, crates/bimowl-lux/src/lib.rs `warnings`), `points L01/meeting`, `Project::most`, task evals/tasks/office-lit with 5 runs
 - Next step will use: `light --choose`, evals/runs/office-lit
 - Run: `python3 scripts/eval.py office-lit`
 - Decision: D-270 (light by places), D-271 (all rooms in one go; tenths of glare count)
 - Open: both second runs right, but 38 and 35 calls where 25 are allowed; a row that leaves a place out at a stair is not told; the least watts win even by 4 W with 21 lamps more (the next lamp is told); `for … lux` still counts by lumens; `help lamp`
 
-### phase-33/07b-phase-end — done (HASH79)
+### phase-33/07b-phase-end — done (bcd8104)
 - What exists: docs/reports/2026-12-31-phase-33-phase-end.md, steps of phase 34, docs/steps/phase-34/numbers.md: what the regulation of 27.11.2026 says, with articles, read in the gazette
 - Next step will use: `rooms`, `walls`, `plates` of crates/bimowl-heat/src/lib.rs as a pattern, `bimowl_homes::homes`
 - Run: `python3 scripts/progress.py`

@@ -8,11 +8,11 @@ People are led to the nearest exit of their level, and exits are held against nu
 ## Completed steps (this period)
 | Step | Commit | One sentence |
 | --- | --- | --- |
-| 01 what lies between | HASH80 | both sides of every wall, floor, door and window, in m2 |
-| 02 minutes of a type | HASH81 | `fire REI 90 by "…"`, rules between homes, uses and outside, `FireRating` in the IFC both ways |
-| 03a compartments | HASH82 | rooms that burn together and why, largest size and levels by rule |
-| 03b a sheet of fire | HASH83 | walls and doors in the colour of their minutes, weak ones in red |
-| 04a people and exits | HASH84 | persons by exit, width, number, distance, and one exit lost |
+| 01 what lies between | 8142cbf | both sides of every wall, floor, door and window, in m2 |
+| 02 minutes of a type | 2f8c00f | `fire REI 90 by "…"`, rules between homes, uses and outside, `FireRating` in the IFC both ways |
+| 03a compartments | c992e83 | rooms that burn together and why, largest size and levels by rule |
+| 03b a sheet of fire | 8f18aac | walls and doors in the colour of their minutes, weak ones in red |
+| 04a people and exits | 71f9d4e | persons by exit, width, number, distance, and one exit lost |
 
 ## Metrics
 | Metric | Value | Previous | Target |
