@@ -50,7 +50,7 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | house-new | reference (hand-written) | 1 | 1/1 | 4 | 1 | 2,797 (est.) |
 | house-pipes | claude opus (subagent) | 4 | 0/4 | 33.5 | 27.5 | 95,376 |
 | house-pipes | claude sonnet (subagent) | 4 | 1/4 | 33.5 | 34 | 92,556 |
-| house-pipes | reference (hand-written) | 1 | 1/1 | 3 | 1 | 4,962 (est.) |
+| house-pipes | reference (hand-written) | 1 | 1/1 | 3 | 1 | 5,021 (est.) |
 | house-power | claude opus (subagent) | 1 | 0/1 | 40 | 32 | 96,340 |
 | house-power | claude sonnet (subagent) | 1 | 0/1 | 39 | – | 98,278 |
 | house-power | reference (hand-written) | 1 | 1/1 | 6 | 1 | 4,863 (est.) |

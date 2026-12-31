@@ -1,0 +1,92 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+
+use super::*;
+use bimowl_core::resolve::{MemLoader, load_sources};
+
+const TWO: &str = "building \"T\"
+site cold -12
+grid x A B C at 0 4000 8000
+grid y 1 2 at 0 4000
+levels L00..L01 from 0 step 3000
+level RF at 6000
+type wall W200 thickness 200 material masonry
+type slab S20 thickness 200 material concrete
+type door D90 size 900x2100
+type piece R shape radiator size 1000x100 height 600 watts 1500
+type piece K shape boiler size 450x350 height 750 BOILER
+home living joins L00..L01
+override L00..L01
+  slab S20 within A/1 .. C/2
+  wall W200 from A/1 to C/1 to C/2 to A/2 to A/1 as w
+  wall W200 along B from 1 to 2 as mid
+  door D90 on B between 1 and 2 at 400 as d
+  space living within A/1 .. B/2 as living
+  space laundry within B/1 .. C/2 as laundry
+  furnish living: R on west as radiator
+override L00
+  furnish laundry: K on north, meter on east
+override L01
+  furnish laundry: basin on east
+";
+
+fn of(boiler: &str) -> (Project, Geometry, Vec<Diagnostic>) {
+    let src = TWO.replace("BOILER", boiler);
+    let r = load_sources(
+        "m.bimowl",
+        &MemLoader([("m.bimowl".to_string(), src)].into()),
+    );
+    let p = r.project.unwrap_or_else(|| panic!("{:?}", r.diags));
+    let g = bimowl_geom::build(&p);
+    let w = warnings(&p, &g, &r.origins);
+    (p, g, w)
+}
+
+/// By hand: 160 l and 8 m over the vessel: 1.1 bar before filling; 3.632 + 3 l between 1.1 and 2.5 bar.
+#[test]
+fn a_vessel_by_hand() {
+    let x = Plant {
+        boiler: 0,
+        coldest: Some(9000.0),
+        persons: 4,
+        homes: 1,
+        water: 160.0,
+        high: 8.0,
+    };
+    let v = x.vessel().unwrap();
+    assert!(
+        (v.bar - 1.1).abs() < 1e-9 && (v.litres - 6.632 * 3.5 / 1.4).abs() < 1e-9,
+        "{v:?}"
+    );
+    assert_eq!(x.vessel_name().unwrap(), "18 l");
+    // 4 x 40 l, warm in three hours from 10 to 60
+    assert_eq!((x.hot(), x.tank_name().as_str()), (160.0, "200 l"));
+    assert!((x.warms() - 3096.0).abs() < 1.0, "{}", x.warms());
+    // a shower as it runs takes more than the rooms
+    assert!((x.needs(false) - 21_945.0).abs() < 1.0 && x.needs(true) == 9000.0);
+    let tower = Plant { high: 40.0, ..x };
+    assert!(tower.vessel().is_none());
+    assert_eq!(name(buy(1300.0, &VESSELS)), "3 of 500 l");
+}
+
+#[test]
+fn what_a_boiler_says_is_held_against_its_homes() {
+    let (p, g, none) = of("");
+    assert!(none.is_empty(), "{none:?}");
+    let all = plants(
+        &p,
+        &g,
+        &bimowl_pipes::nets(&p, &g),
+        &bimowl_pipes::water(&p, &g),
+    );
+    assert_eq!(all.len(), 1);
+    assert_eq!((all[0].homes, all[0].high), (1, 4.0));
+    assert!(all[0].coldest.unwrap() > 3000.0 && all[0].water > 10.0);
+    let codes = |d: &[Diagnostic]| d.iter().map(|d| d.code).collect::<Vec<_>>();
+    // too little for a shower; with a tank for the rooms, that here lose much
+    assert_eq!(codes(&of("watts 12000").2), ["W0618"]);
+    assert_eq!(codes(&of("watts 24000 litres 20").2), ["W0619"]);
+    assert_eq!(codes(&of("watts 1000 litres 200").2), ["W0618"]);
+    assert!(of("watts 24000 litres 200").2.is_empty());
+    assert!(of("watts 24000").2.is_empty());
+}

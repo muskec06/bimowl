@@ -145,6 +145,9 @@ fn watts_are_of_radiators() {
         .replace("FURNISH", "");
     std::fs::write(dir.join("main.bimowl"), wrong).unwrap();
     let said = run(&dir, &["check"]);
-    assert!(said.contains("only a radiator has `watts`"), "{said}");
+    assert!(
+        said.contains("only a radiator or a boiler has `watts`"),
+        "{said}"
+    );
     let _ = std::fs::remove_dir_all(dir);
 }

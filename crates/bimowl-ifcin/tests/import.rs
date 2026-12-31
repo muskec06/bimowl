@@ -629,7 +629,7 @@ fn same_pieces(a: &BTreeMap<String, String>, b: &BTreeMap<String, String>, what:
 #[test]
 fn furniture_comes_back() {
     for (name, count) in [
-        ("villa", 75),
+        ("villa", 76),
         ("../gallery/attic", 17),
         ("../gallery/villa", 38),
     ] {
@@ -650,6 +650,8 @@ fn furniture_comes_back() {
         for (t, w) in &p.types.watts {
             assert_eq!(back.project.types.watts.get(t), Some(w), "{name} {t}");
         }
+        assert_eq!(back.project.types.cools, p.types.cools, "{name}");
+        assert_eq!(back.project.types.litres, p.types.litres, "{name}");
         let again = import("again.ifc", &bimowl_ifc::write(&back.project, "again.ifc"));
         let again = again.unwrap_or_else(|d| panic!("{d}"));
         let last = pieces(&again.project, &again.geometry, Kind::Piece);
@@ -779,7 +781,7 @@ fn pipes_of_radiators_are_found_again() {
             .collect()
     };
     let ours = pipes(&p, &g);
-    assert_eq!(ours.len(), 37);
+    assert_eq!(ours.len(), 38);
     // what goes to a shaft too: its holes say which one they are of
     let shafts = |p: &Project| -> Vec<_> {
         let all = p.shafts.iter().filter(|s| !s.media.is_empty());

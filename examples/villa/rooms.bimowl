@@ -14,6 +14,7 @@ type piece R18 shape radiator size 1800x100 height 600 look white watts 1550    
 type piece R12 shape radiator size 1200x100 height 600 look white watts 1030    # half of what they give with 75
 type piece R8  shape radiator size 800x100 height 600 look white watts 690
 type piece R4  shape radiator size 400x100 height 600 look white watts 345
+type piece K24 shape boiler size 600x650 height 1900 watts 24000 litres 200    # stands, with a tank: `heat --pipes` tells what the house takes
 type piece AC25 shape cooler size 800x200 height 300 cools 2500    # high on a wall: `bimowl heat --cool` tells what each room needs
 
 override L00
@@ -37,7 +38,7 @@ override L00
   furnish villa.entrance: R8 on west from north 300 as radiator, fuseboard on west from south 1800
   furnish villa.wc: R4 on west from north 100 as radiator
   furnish villa.laundry: R8 under laundry as radiator
-  furnish villa.laundry: boiler on east from north 300                      # feeds every radiator: `bimowl heat --pipes`
+  furnish villa.laundry: K24 on east from north 300 as boiler           # feeds every radiator: `bimowl heat --pipes`
   furnish villa.laundry: meter on north from west 500                       # cold and hot water to every tap
 
 override L01

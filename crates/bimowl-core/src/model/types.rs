@@ -969,8 +969,10 @@ pub struct Types {
     pub lamps: BTreeMap<String, Lamp>,
     /// Where their light goes, of those with a `file`.
     pub photos: BTreeMap<String, std::sync::Arc<bimowl_photo::Photo>>,
-    /// `watts` of radiators that give them.
+    /// `watts` of radiators and boilers that give them.
     pub watts: BTreeMap<String, f64>,
+    /// Hot water a boiler keeps, in litres.
+    pub litres: BTreeMap<String, f64>,
     /// `cools` of units that do, in W.
     pub cools: BTreeMap<String, f64>,
 }

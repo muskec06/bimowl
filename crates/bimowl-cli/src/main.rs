@@ -1165,6 +1165,7 @@ fn lints(
     v.extend(bimowl_sound::judged(p, g, origins));
     v.extend(bimowl_lint::flow::warnings(p, g, origins));
     v.extend(bimowl_heat::warnings(p, g, origins));
+    v.extend(bimowl_plant::warnings(p, g, origins));
     v.extend(bimowl_power::warnings(p, g, origins));
     v.extend(bimowl_air::warnings(p, &bimowl_air::rooms(p, g), origins));
     v.extend(bimowl_air::untold(p, &bimowl_air::ways(p, g), origins));

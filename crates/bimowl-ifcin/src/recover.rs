@@ -59,7 +59,9 @@ pub(crate) struct Said {
 pub(crate) struct SaidPiece {
     pub t: PieceType,
     pub spot: Spot,
+    /// What it gives, or a cooler takes out.
     pub watts: Option<f64>,
+    pub litres: Option<f64>,
     pub product: Option<Product>,
 }
 
@@ -1204,7 +1206,14 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                 };
                 let name = file_type(&mut t.pieces, (it.kind, &s.ty, size), x.t, same);
                 if let Some(w) = x.watts {
-                    t.watts.insert(name.clone(), w);
+                    let all = match x.t.cooler() {
+                        true => &mut t.cools,
+                        false => &mut t.watts,
+                    };
+                    all.insert(name.clone(), w);
+                }
+                if let Some(l) = x.litres {
+                    t.litres.insert(name.clone(), l);
                 }
                 if let Some(x) = &x.product {
                     t.products.insert(name.clone(), x.clone());

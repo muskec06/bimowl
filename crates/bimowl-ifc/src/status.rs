@@ -65,7 +65,7 @@ impl Ifc<'_> {
         lets: &[Option<f64>],
         products: &BTreeMap<String, Ref>,
     ) {
-        let mut sets: BTreeMap<(&str, &str, [String; 4]), Vec<Ref>> = BTreeMap::new();
+        let mut sets: BTreeMap<(&str, &str, [String; 5]), Vec<Ref>> = BTreeMap::new();
         // parts of terraces: those in the works come down in the state before, or are new in that after
         if let Some(w) = w {
             let (down, word) = match self.p.works.as_deref() {
@@ -101,26 +101,31 @@ impl Ifc<'_> {
         for (i, e) in self.p.elements.iter().enumerate() {
             let status = statuses.get(i).copied().unwrap_or_default();
             let u = lets[i].map_or(String::new(), |u| format!("{u:.3}"));
-            let heats = (matches!(e.kind(), Kind::Piece)
-                .then(|| e.type_name())
-                .flatten())
-            .and_then(|t| self.p.types.watts.get(t));
-            let w = heats.map_or(String::new(), |w| format!("{w:.1}"));
+            let t = &self.p.types;
+            let piece = e.type_name().filter(|_| e.kind() == Kind::Piece);
+            // what a radiator or boiler gives, or a unit takes out; never both
+            let gives = piece.and_then(|n| t.watts.get(n).or(t.cools.get(n)));
+            let keeps = piece.and_then(|n| t.litres.get(n));
+            let keeps = keeps.map_or(String::new(), |l| format!("{:.4}", l / 1000.0));
+            let w = gives.map_or(String::new(), |w| format!("{w:.1}"));
             let key = e.type_name().map(|t| (e.kind(), t.to_string()));
             let sound = key.as_ref().and_then(|key| self.p.types.sound.get(key));
             let sound = sound.map_or(String::new(), |x| x.to_string());
             let fire = key.and_then(|key| self.p.types.fire.get(&key));
             let fire = fire.map_or(String::new(), |f| f.to_string());
-            if [status, &u, &w, &fire, &sound].iter().all(|x| x.is_empty()) {
+            if [status, &u, &w, &fire, &sound, &keeps]
+                .iter()
+                .all(|x| x.is_empty())
+            {
                 continue;
             }
             if let (Some(set), Some(r)) = (self.status_set(e), products.get(e.id().as_str())) {
-                sets.entry((set, status, [u, w, fire, sound]))
+                sets.entry((set, status, [u, w, fire, sound, keeps]))
                     .or_default()
                     .push(*r);
             }
         }
-        for ((set, status, [u, w, fire, sound]), all) in sets {
+        for ((set, status, [u, w, fire, sound, keeps]), all) in sets {
             let mut has = Vec::new();
             if !status.is_empty() {
                 let is = format!("'Status',$,(IFCLABEL({})),$", s(status));
@@ -128,6 +133,10 @@ impl Ifc<'_> {
             }
             if !u.is_empty() {
                 let is = format!("'ThermalTransmittance',$,IFCTHERMALTRANSMITTANCEMEASURE({u}),$");
+                has.push(self.st.add("IFCPROPERTYSINGLEVALUE", &is));
+            }
+            if !keeps.is_empty() {
+                let is = format!("'WaterStorageCapacity',$,IFCVOLUMEMEASURE({keeps}),$");
                 has.push(self.st.add("IFCPROPERTYSINGLEVALUE", &is));
             }
             if !w.is_empty() {

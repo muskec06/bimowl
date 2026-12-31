@@ -405,6 +405,36 @@ pub fn damp(path: &str, as_json: bool) -> ExitCode {
 }
 
 /// `bimowl heat --pipes`
+/// What stands behind the pipes of a heating: boiler, tank and vessel.
+fn behind(p: &Project, x: &bimowl_plant::Plant) {
+    use bimowl_plant::{HOURS, PERSON};
+    let kw = |w: f64| format!("{:.1} kW", w / 1000.0);
+    let cold = match (x.coldest, p.site.cold) {
+        (Some(w), Some(at)) => format!("{} for its homes at {at} C outside", kw(w)),
+        _ => "what its homes need nobody knows (`site cold -12`)".into(),
+    };
+    let hot = match x.persons {
+        0 => String::new(),
+        n => format!(
+            "; hot water for {n} persons: {} as it runs, or a tank of {} ({PERSON} l each a day) with {} in {HOURS} hours",
+            kw(x.runs()),
+            x.tank_name(),
+            kw(x.warms())
+        ),
+    };
+    println!("  boiler: {cold}{hot}");
+    match (x.vessel(), x.vessel_name()) {
+        (Some(v), Some(name)) => println!(
+            "  vessel: {name} with {:.1} bar before filling, for {:.0} l of water up to {:.1} m over it",
+            v.bar, x.water, x.high
+        ),
+        _ => println!(
+            "  vessel: none for {:.0} m of water over it with a valve of 3 bar: heat the upper levels by a loop of their own",
+            x.high
+        ),
+    }
+}
+
 pub fn pipes(path: &str, json: bool) -> ExitCode {
     use bimowl_pipes::{COOLS, FALL, Medium, RUNS, SPEED, nets, water};
     let mut loaded = load::model(path);
@@ -412,8 +442,9 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
         return loaded.fail();
     };
     let g = loaded.geometry(p);
-    let mut all = nets(p, &g);
-    all.extend(water(p, &g));
+    let (mut all, taps) = (nets(p, &g), water(p, &g));
+    let plants = bimowl_plant::plants(p, &g, &all, &taps);
+    all.extend(taps);
     let id = |i: usize| p.elements[i].id().to_string();
     let sizes = |n: &bimowl_pipes::Net, on: Option<&str>| -> Vec<(String, f64)> {
         let m = n.metres(on).into_iter();
@@ -455,7 +486,26 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
                     id(t.to)
                 )
             });
-            let pump = pump.or(tap).unwrap_or_default();
+            let mut pump = pump.or(tap).unwrap_or_default();
+            let of = |x: &&bimowl_plant::Plant| n.source.piece() == Some(x.boiler);
+            if n.medium == Medium::Heating
+                && let Some(x) = plants.iter().find(of)
+            {
+                let num = |v: Option<f64>| v.map_or("null".into(), |v| format!("{v:.1}"));
+                let v = x.vessel();
+                pump += &format!(
+                    ",\"plant\":{{\"coldest_W\":{},\"persons\":{},\"hot_l\":{},\"runs_W\":{:.0},\"tank_W\":{:.0},\"water_l\":{:.1},\"high_m\":{:.2},\"vessel_l\":{},\"vessel_bar\":{}}}",
+                    num(x.coldest),
+                    x.persons,
+                    x.hot(),
+                    x.runs(),
+                    x.warms(),
+                    x.water,
+                    x.high,
+                    num(v.map(|v| v.litres)),
+                    num(v.map(|v| v.bar))
+                );
+            }
             format!(
                 "{{\"medium\":\"{}\",\"{from}\":\"{}\",{load}{pump},\"m\":{{{}}},\"levels\":[{}],\"{to}\":{{{}}},\"lost\":[{}]}}",
                 n.medium.word(),
@@ -571,6 +621,12 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
                 w.pipes / 1000.0,
                 id(w.to)
             );
+        }
+        let of = |x: &&bimowl_plant::Plant| n.source.piece() == Some(x.boiler);
+        if n.medium == Medium::Heating
+            && let Some(x) = plants.iter().find(of)
+        {
+            behind(p, x);
         }
         if let Some(t) = bimowl_pipes::press::taps(p, n).first() {
             use bimowl_pipes::press::{HEATER, METER, TAP};

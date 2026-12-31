@@ -5,7 +5,7 @@ A first estimate for choosing and comparing, no design of a heating (D-009). Way
 ## The pump of a heating
 `bimowl heat <model> --pipes` ends each boiler with what its pump has to give:
 ```
-  pump: 1.01 m3/h at 29 kPa; 14.0 kPa of them in the pipes to L01/piece/villa.master.radiator and back, the way that takes most
+  pump: 1.01 m3/h at 29 kPa; 14.1 kPa of them in the pipes to L01/piece/villa.master.radiator and back, the way that takes most
 ```
 - **Water:** the watts of the radiators over 4180 J/kgK and the 10 degrees between flow and return.
 - **Friction:** Darcy and Weisbach for each piece of the way by its size and the water in it, there and back; 64/Re where it runs quietly, Blasius (0.3164 / Re^0.25) beyond Re 2320.
@@ -20,10 +20,26 @@ A first estimate for choosing and comparing, no design of a heating (D-009). Way
 
 - `--json` has `pump` with `m3/h`, `kPa`, `pipes_kPa` and `to`.
 
+## Boiler, hot water and vessel
+Under the pump `heat --pipes` says what has to stand there:
+```
+  boiler: 8.9 kW for its homes at 0 C outside; hot water for 5 persons: 21.9 kW as it runs, or a tank of 200 l (40 l each a day) with 3.9 kW in 3 hours
+  vessel: 12 l with 0.7 bar before filling, for 78 l of water up to 4.1 m over it
+```
+- **Boiler:** W the rooms of its homes need on the coldest day (`heat --rooms`, `site cold`). Hot water goes before the radiators, so it needs the larger of both, not the sum.
+- **Persons:** one for each bedroom or study of a home and one more. **Assumed:** 40 l of 60 C a person a day; a tank is warm again in 3 hours, from 10 to 60 C.
+- **As it runs:** a shower of 0.15 l/s in each home, from 10 to 45 C, as many as run at once by the curve below: 22 kW for one home.
+- **Vessel:** water in pipes by their size, 3.5 l for each kW of radiators, 3 l in the boiler. It grows by 2.27 % up to 70 C, 0.5 % or 3 l are kept for losses; before filling it has the height over it and 0.3 bar,
+  0.7 at least, and is full at 2.5 bar, under a valve of 3. Sizes are those one can buy.
+- `type piece K24 shape boiler watts 24000 litres 150`: `check` names a boiler that gives too little (W0618) or keeps too little hot water (W0619); without these words nothing is judged. A boiler without
+  `litres` warms water as it runs.
+- `--json` has `plant` with each number. The figures are the usual ones of handbooks, known by heart; the texts of EN 12828 and EN 12831-3 were not read. Heat pumps with a store of their own, legionella and
+  several boilers in a row are left out.
+
 ## What taps ask for
 Cold and hot water end with the tap that asks most:
 ```
-  asks for 260 kPa before the meter: 69 in the pipes to L01/piece/villa.ensuite.shower, 41 for 4.2 m of height, 100 before the tap, 50 in what it begins at
+  asks for 265 kPa before the meter: 74 in the pipes to L01/piece/villa.ensuite.shower, 41 for 4.2 m of height, 100 before the tap, 50 in what it begins at
 ```
 - Friction as above, one way, with what runs at once of all taps behind a pipe (1.48 sum^0.19 - 0.94 l/s, never more than their sum); cold water of 10 C, hot of 60.
 - Height is that of the tap over the floor its meter or boiler stands on. **Assumed:** 100 kPa (1 bar) before each tap, 50 kPa for a meter with its filter, 50 kPa for a boiler that warms

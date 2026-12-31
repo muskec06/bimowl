@@ -13,3 +13,10 @@
 - Run: `bimowl heat examples/villa --pipes`
 - Decision: D-293 (no line for what the mains give)
 - Open: the riser in a shaft for water of many homes and a booster are not worked out
+
+### phase-37/02b-pressure-of-air — done (cc4c9ec)
+- What exists: `crates/bimowl-air/src/press.rs` (`fans(ways)` → `Fan{shaft, room, flow, ducts, stack}`), `a fan of … Pa` and JSON `fan` in `bimowl air`, `Floor::rooms`, docs/PIPES.md
+- Next step will use: `need()` and `heat --rooms` of `bimowl-heat`, sun of `heat --year`
+- Run: `bimowl air examples/residential-6`
+- Decision: D-294 (once the pressure of speed for each piece)
+- Open: grille 40 Pa and hood 20 Pa are assumed; kitchen hoods and filters are not in it

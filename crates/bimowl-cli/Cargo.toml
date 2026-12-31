@@ -35,6 +35,7 @@ bimowl-air = { path = "../bimowl-air" }
 bimowl-light = { path = "../bimowl-light" }
 bimowl-lux = { path = "../bimowl-lux" }
 bimowl-photo = { path = "../bimowl-photo" }
+bimowl-plant = { path = "../bimowl-plant" }
 bimowl-power = { path = "../bimowl-power" }
 bimowl-qto = { path = "../bimowl-qto" }
 bimowl-cost = { path = "../bimowl-cost" }

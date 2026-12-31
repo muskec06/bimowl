@@ -1054,6 +1054,9 @@ impl<'a> Ctx<'a> {
         if let Some(w) = num("watts") {
             self.types.watts.insert(n.clone(), w);
         }
+        if let Some(l) = num("litres") {
+            self.types.litres.insert(n.clone(), l);
+        }
         if let Some(w) = num("cools") {
             self.types.cools.insert(n.clone(), w);
         }

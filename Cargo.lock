@@ -80,6 +80,7 @@ dependencies = [
  "bimowl-pdf",
  "bimowl-photo",
  "bimowl-pipes",
+ "bimowl-plant",
  "bimowl-png",
  "bimowl-points",
  "bimowl-power",
@@ -341,6 +342,17 @@ dependencies = [
  "bimowl-geom",
  "bimowl-homes",
  "bimowl-points",
+]
+
+[[package]]
+name = "bimowl-plant"
+version = "0.1.0"
+dependencies = [
+ "bimowl-core",
+ "bimowl-geom",
+ "bimowl-heat",
+ "bimowl-homes",
+ "bimowl-pipes",
 ]
 
 [[package]]
