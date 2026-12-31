@@ -809,7 +809,8 @@ fn fronts(p: &Project, on: &Level, wrong: &[usize], warn: &mut Warn) {
             continue;
         };
         let rule = |of: &dyn Fn(&[String]) -> bool| {
-            let mut all = p.rules.iter().filter(|r| r.kind == Kind::Piece);
+            let mut all =
+                (p.rules.iter()).filter(|r| r.kind == Kind::Piece && r.measure == "front");
             all.find(|r| of(&r.types)).and_then(|r| r.min)
         };
         let named = rule(&|t| t.contains(&piece.piece_type))
@@ -1068,7 +1069,7 @@ fn ways(
             }
             s if flat(s) => continue,
             "kitchen" | "corner-kitchen" | "wardrobe" | "open-wardrobe" | "shelf" | "lowboard"
-            | "washer" | "boiler" | "toilet" | "basin" | "shower" => {
+            | "washer" | "boiler" | "tank" | "toilet" | "basin" | "shower" => {
                 vec![frame.at(-w, d), frame.at(w, d)]
             }
             _ => x.ring.clone(),

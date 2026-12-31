@@ -36,6 +36,17 @@ Under the pump `heat --pipes` says what has to stand there:
 - `--json` has `plant` with each number. The figures are the usual ones of handbooks, known by heart; the texts of EN 12828 and EN 12831-3 were not read. Heat pumps with a store of their own, legionella and
   several boilers in a row are left out.
 
+## Cold water kept
+```
+type piece T2000 shape tank size 1200x1200 height 1700 litres 2000
+rule piece litres min 100 for tank         # cold water kept for each person
+furnish plant: T2000 x2 on north
+```
+- `check` holds all tanks of the building against the persons of all homes (one for each bedroom or study and one more): W0620. How many litres a town or a client asks for is for the model to say, nothing is assumed.
+- `heat --pipes` tells litres, persons and what a full tank presses on the floor under it; `structure --loads` counts its water on the columns below. A type without `litres` keeps four fifths of its box.
+- `rule piece litres min 50 for boiler` sets the hot water of a person in place of the 40 l above.
+- Left out: water for fire, rain that is kept, the pump behind a tank, pipes to and from it; shops and offices have no persons here.
+
 ## What taps ask for
 Cold and hot water end with the tap that asks most:
 ```

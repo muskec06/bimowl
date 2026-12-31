@@ -47,6 +47,7 @@ impl Ifc<'_> {
             Kind::Tray => "Pset_CableCarrierSegmentTypeCommon",
             Kind::Piece => match crate::runs::piece(t.piece(e.type_name()?)?.shape).0 {
                 "IFCSPACEHEATER" => "Pset_SpaceHeaterTypeCommon",
+                "IFCTANK" => "Pset_TankTypeCommon",
                 "IFCBOILER" => "Pset_BoilerTypeCommon",
                 "IFCUNITARYEQUIPMENT" => "Pset_UnitaryEquipmentTypeCommon",
                 "IFCFLOWMETER" => "Pset_FlowMeterTypeCommon",
@@ -136,7 +137,11 @@ impl Ifc<'_> {
                 has.push(self.st.add("IFCPROPERTYSINGLEVALUE", &is));
             }
             if !keeps.is_empty() {
-                let is = format!("'WaterStorageCapacity',$,IFCVOLUMEMEASURE({keeps}),$");
+                let word = match set {
+                    "Pset_TankTypeCommon" => "NominalCapacity",
+                    _ => "WaterStorageCapacity",
+                };
+                let is = format!("'{word}',$,IFCVOLUMEMEASURE({keeps}),$");
                 has.push(self.st.add("IFCPROPERTYSINGLEVALUE", &is));
             }
             if !w.is_empty() {

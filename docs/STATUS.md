@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-37/04b-cold-water-kept
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-37/05-a-warm-floor
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-31-phase-36-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36
 
@@ -61,12 +61,19 @@ Rules: CLAUDE.md → "Session routine".
 | [03a-what-a-room-needs-cooled](steps/phase-37/03a-what-a-room-needs-cooled.md) | done | 5fffdf7 |
 | [03b-units-that-cool](steps/phase-37/03b-units-that-cool.md) | done | dca51c6 |
 | [04a-boiler-vessel-hot-water](steps/phase-37/04a-boiler-vessel-hot-water.md) | done | 0cfd3b6 |
-| [04b-cold-water-kept](steps/phase-37/04b-cold-water-kept.md) | pending | |
+| [04b-cold-water-kept](steps/phase-37/04b-cold-water-kept.md) | done | HASH111 |
 | [05-a-warm-floor](steps/phase-37/05-a-warm-floor.md) | pending | |
 | [06-a-file-for-epanet](steps/phase-37/06-a-file-for-epanet.md) | pending | |
 | [07-phase-end](steps/phase-37/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-37/04b-cold-water-kept — done (HASH111)
+- What exists: `shape tank`, `Types::keeps(name)` -> (litres, said), `rule piece litres min N for tank|boiler`, `bimowl_plant::kept` -> `Kept{tanks, persons, least}`, W0620, water of tanks in `structure --loads`, IFCTANK there and back
+- Next step will use: `press::ways(net)`, `Need` of `bimowl-heat`, `Net{levels, risers, source}`
+- Run: `bimowl heat <file> --pipes`
+- Decision: D-298 (litres of a person are a rule of the model)
+- Open: pump behind a tank, pipes to it, water for fire
 
 ### phase-37/04a-boiler-vessel-hot-water — done (0cfd3b6)
 - What exists: crate `bimowl-plant` (`plants(p, g, heating, water)` → `Plant{coldest, persons, homes, water, high}`, `vessel`, `needs`, `warnings`), `boiler:` and `vessel:` lines and JSON `plant` in `heat --pipes`, `litres` and `watts` on boilers, W0618, W0619
@@ -81,13 +88,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl heat examples/villa --cool`
 - Decision: D-296 (mass by class, all W of a unit count)
 - Open: a unit has no drain, no outer unit and no circuit of its own yet
-
-### phase-37/03a-what-a-room-needs-cooled — done (5fffdf7)
-- What exists: `crates/bimowl-heat/src/cool.rs` (`cool(p, g, envelope, net)` → `Cool{room, area, hours, most}`, `clear` sky by hour, `outside`), `site hot 36`, `bimowl heat --cool [--json]`
-- Next step will use: `Cool::peak()` → (hour, W), `types.heats` as the pattern for `cools`, `bimowl-energy` and EnergyPlus (`Site:Location`, a design day) for the comparison
-- Run: `bimowl heat <model> --cool` with `site hot` and `site latitude`
-- Decision: D-295 (a switch of `heat`, one clear day of July)
-- Open: not held against EnergyPlus yet; moisture and the low sun of September are not in it
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

@@ -149,6 +149,7 @@ stops nothing.
 | W0617 | units that cool (`cools`) less than their room needs on the hottest day (`site hot`), a first estimate |
 | W0618 | a boiler whose `watts` are less than its homes need on the coldest day, or than hot water asks for, a first estimate |
 | W0619 | a boiler that keeps fewer `litres` of hot water than its persons take in a day, a first estimate |
+| W0620 | the tanks of the building keep less cold water than `rule piece litres min … for tank` asks for its persons |
 
 ## Warnings about a file (W00 to W03)
 | Code | When |

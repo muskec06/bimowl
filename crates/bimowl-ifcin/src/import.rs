@@ -76,6 +76,7 @@ fn kind_of(class: &str) -> Option<Kind> {
         | "IFCFLOWMETER"
         | "IFCELECTRICDISTRIBUTIONBOARD"
         | "IFCUNITARYEQUIPMENT"
+        | "IFCTANK"
         | "IFCBOILER" => Kind::Piece,
         _ => return None,
     })
@@ -559,7 +560,10 @@ fn piece(
     let own = props(f, sets.iter().filter_map(|s| f.get(*s)));
     let long = |of: &HashMap<&str, &Value>, word: &str| Some(of.get(word)?.as_f64()? * k);
     let watts = own.get("OutputCapacity").and_then(|v| v.as_f64());
-    let keeps = own.get("WaterStorageCapacity").and_then(|v| v.as_f64());
+    let keeps = own
+        .get("WaterStorageCapacity")
+        .or(own.get("NominalCapacity"))
+        .and_then(|v| v.as_f64());
     let word = |w: &str| Some(kind.get(w)?.as_str()?.to_string());
     let product = Product {
         maker: word("Manufacturer"),

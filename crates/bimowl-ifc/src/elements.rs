@@ -1467,6 +1467,7 @@ impl Ifc<'_> {
                             place.as_str()
                         }),
                         ("IFCSPACEHEATER", sort) => ("IFCSPACEHEATERTYPE", sort),
+                        ("IFCTANK", sort) => ("IFCTANKTYPE", sort),
                         ("IFCBOILER", sort) => ("IFCBOILERTYPE", sort),
                         ("IFCUNITARYEQUIPMENT", sort) => ("IFCUNITARYEQUIPMENTTYPE", sort),
                         ("IFCFLOWMETER", sort) => ("IFCFLOWMETERTYPE", sort),

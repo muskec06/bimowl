@@ -1041,3 +1041,22 @@ fn a_house_steps_down_a_slope() {
     );
     assert_ne!(on("site ground 5000"), [On::Ground]);
 }
+
+#[test]
+fn a_tank_weighs_what_it_keeps() {
+    let own = |tank: &str| {
+        let src = format!(
+            "building \"T\"\ngrid x A B at 0 6000\ngrid y 1 2 at 0 6000\nlevel L00 at 0\nlevel L01 at 3000\nlevel L02 at 6000\n\
+             type column C40 section 400x400 material concrete\ntype slab S20 thickness 200 material concrete\n\
+             type piece T shape tank size 1200x1200 height 1700 litres 2000\n\
+             override L00\n  column C40 at */*\noverride L01\n  slab S20 within A/1 .. B/2\n  space plant within A/1 .. B/2 as plant\n{tank}"
+        );
+        let l = MemLoader([("m.bimowl".to_string(), src)].into());
+        let r = load_sources("m.bimowl", &l);
+        let p = r.project.unwrap_or_else(|| panic!("{:?}", r.diags));
+        let t = loads::take_down(&p, &bimowl_geom::build(&p));
+        t.total.own
+    };
+    let more = own("  furnish plant: T on north\n") - own("");
+    assert!((more - 2000.0 * 9.81e-3).abs() < 0.01, "{more}");
+}

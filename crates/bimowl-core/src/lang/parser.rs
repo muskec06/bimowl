@@ -2084,7 +2084,9 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
             "rule footing pressure max 250 [for P25] (kN/m2 on the soil), rule footing slope max 58 (per cent, from the edge of a deeper one up to a higher one)"
         }
         Kind::Duct | Kind::Pipe => "rule duct speed max 6 [for SUP] (m/s), rule pipe speed max 1.5",
-        Kind::Piece => "rule piece front min 900 [for kitchen]",
+        Kind::Piece => {
+            "rule piece front min 900 [for kitchen], rule piece litres min 100 for tank (cold water kept for each person; for boiler: hot)"
+        }
         Kind::Drain => "rule drain rain max 0.041 (the heaviest rain, in litres a second on a m2)",
         Kind::Lift => {
             "rule lift width min 1200 (narrow side of the car), rule lift area min 1.8, rule lift door min 900 [for P13 | for half | for one] [from 4 storeys]; also count, landing, interval (s), peak (%)"
@@ -3226,8 +3228,8 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
                 "e.g. type piece R22 shape radiator size 1200x100 height 600 watts 1900",
             ),
             "litres" => (
-                made.is_some_and(|t| t.shape == "boiler"),
-                "only a boiler has `litres`",
+                made.is_some_and(|t| ["boiler", "tank"].contains(&t.shape)),
+                "only a boiler or a tank has `litres`",
                 "e.g. type piece K24 shape boiler watts 24000 litres 150",
             ),
             _ => (

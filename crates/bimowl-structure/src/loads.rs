@@ -674,9 +674,12 @@ pub(crate) fn weight(p: &Project, i: usize, it: &Item, unknown: &mut BTreeSet<St
         | ElementData::Opening(_)
         | ElementData::Parking(_)
         | ElementData::Run(_)
-        | ElementData::Drain(_)
-        // furniture is part of the live load
-        | ElementData::Piece(_) => return 0.0,
+        | ElementData::Drain(_) => return 0.0,
+        // furniture is part of the live load; a tank full of water is not
+        ElementData::Piece(x) => {
+            let keeps = p.types.keeps(&x.piece_type);
+            return keeps.map_or(0.0, |k| k.0 * G);
+        }
         _ => "",
     };
     // a stair or ramp has no type and no material word: it is cast with the floors

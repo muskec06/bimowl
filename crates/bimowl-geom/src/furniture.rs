@@ -1147,6 +1147,13 @@ pub fn parts(t: &PieceType, f: &Frame, room: &Around) -> Vec<Part> {
             }
         }
         "box" => m.main("wood", all, (0.0, d), (0.0, h)),
+        "tank" => {
+            // under a ceiling there is room for a hand over it
+            let z = heights(t, room.height);
+            m.main("ceramic", all, (0.0, d), z);
+            let r = w.min(d / 2.0) * 0.45;
+            m.disc("charcoal", (0.0, d / 2.0), r, (z.1, z.1 + 40.0));
+        }
         "boiler" => {
             let z = heights(t, room.height);
             m.main("ceramic", all, (0.0, d), z);
@@ -1370,7 +1377,7 @@ pub fn material(types: &Types, name: &str) -> &'static str {
         "plant" => "leaf",
         "planter" => "clay",
         "radiator" | "meter" | "fuseboard" => "steel",
-        "boiler" | "cooler" => "ceramic",
+        "boiler" | "cooler" | "tank" => "ceramic",
         _ => "wood",
     }
 }

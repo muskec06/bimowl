@@ -49,6 +49,7 @@ fn a_vessel_by_hand() {
         boiler: 0,
         coldest: Some(9000.0),
         persons: 4,
+        each: PERSON,
         homes: 1,
         water: 160.0,
         high: 8.0,
@@ -89,4 +90,40 @@ fn what_a_boiler_says_is_held_against_its_homes() {
     assert_eq!(codes(&of("watts 1000 litres 200").2), ["W0618"]);
     assert!(of("watts 24000 litres 200").2.is_empty());
     assert!(of("watts 24000").2.is_empty());
+}
+
+fn codes(all: &[Diagnostic]) -> Vec<&str> {
+    all.iter().map(|d| d.code).collect()
+}
+
+#[test]
+fn cold_water_kept_by_a_rule() {
+    // two storeys joined, no bedroom: one person
+    let with = |more: &str, tank: &str| {
+        let src = TWO
+            .replace("BOILER", "")
+            .replace("home living", &format!("{more}\nhome living"))
+            .replace("override L01\n", &format!("override L01\n{tank}"));
+        let r = load_sources(
+            "m.bimowl",
+            &MemLoader([("m.bimowl".to_string(), src)].into()),
+        );
+        let p = r.project.unwrap_or_else(|| panic!("{:?}", r.diags));
+        let g = bimowl_geom::build(&p);
+        let all = warnings(&p, &g, &r.origins);
+        (kept(&p, &g), all)
+    };
+    let rule = "rule piece litres min 200 for tank";
+    assert_eq!(with("", "").0, None);
+    let (k, all) = with(rule, "");
+    assert_eq!((k.unwrap().short(), all.len()), (Some(200.0), 1));
+    assert_eq!(codes(&all), ["W0620"]);
+    let tank = "  furnish laundry: T on west\n";
+    let small = format!("{rule}\ntype piece T shape tank size 500x500 height 800 litres 150");
+    let (k, all) = with(&small, tank);
+    assert_eq!((k.unwrap().litres(), codes(&all)), (150.0, vec!["W0620"]));
+    // what its type does not say is four fifths of its box
+    let usual = format!("{rule}\ntype piece T shape tank size 1000x500 height 1000");
+    let (k, all) = with(&usual, tank);
+    assert_eq!((k.unwrap().litres(), all.len()), (400.0, 0));
 }

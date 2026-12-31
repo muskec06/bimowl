@@ -407,7 +407,7 @@ pub fn damp(path: &str, as_json: bool) -> ExitCode {
 /// `bimowl heat --pipes`
 /// What stands behind the pipes of a heating: boiler, tank and vessel.
 fn behind(p: &Project, x: &bimowl_plant::Plant) {
-    use bimowl_plant::{HOURS, PERSON};
+    use bimowl_plant::HOURS;
     let kw = |w: f64| format!("{:.1} kW", w / 1000.0);
     let cold = match (x.coldest, p.site.cold) {
         (Some(w), Some(at)) => format!("{} for its homes at {at} C outside", kw(w)),
@@ -416,9 +416,10 @@ fn behind(p: &Project, x: &bimowl_plant::Plant) {
     let hot = match x.persons {
         0 => String::new(),
         n => format!(
-            "; hot water for {n} persons: {} as it runs, or a tank of {} ({PERSON} l each a day) with {} in {HOURS} hours",
+            "; hot water for {n} persons: {} as it runs, or a tank of {} ({} l each a day) with {} in {HOURS} hours",
             kw(x.runs()),
             x.tank_name(),
+            x.each,
             kw(x.warms())
         ),
     };
@@ -433,6 +434,31 @@ fn behind(p: &Project, x: &bimowl_plant::Plant) {
             x.high
         ),
     }
+}
+
+/// The cold water a building keeps, and what the fullest of its tanks presses on the floor.
+fn cold(p: &Project, k: &bimowl_plant::Kept) {
+    let each = match k.persons {
+        0 => String::new(),
+        n => format!(" for {n} persons, {:.0} l each", k.litres() / n as f64),
+    };
+    let asked = k.least.filter(|_| k.persons > 0);
+    let asked = asked.map_or(String::new(), |l| format!(" (the rule: {l:.0})"));
+    let presses = k.tanks.iter().filter_map(|(i, l)| {
+        let t = p.types.piece(p.elements[*i].type_name()?)?;
+        Some(l * 9.81e-3 / (t.width * t.depth / 1e6))
+    });
+    let most = presses.fold(0.0, f64::max);
+    let on = match k.tanks.len() {
+        0 => "; no `tank` stands anywhere".to_string(),
+        _ => format!("; a full one presses {most:.1} kN/m2 on what is under it"),
+    };
+    let many = if k.tanks.len() == 1 { "" } else { "s" };
+    println!(
+        "cold water kept: {:.0} l in {} tank{many}{each}{asked}{on}",
+        k.litres(),
+        k.tanks.len()
+    );
 }
 
 pub fn pipes(path: &str, json: bool) -> ExitCode {
@@ -518,6 +544,9 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
         });
         println!("[{}]", each.collect::<Vec<_>>().join(","));
         return ExitCode::SUCCESS;
+    }
+    if let Some(k) = bimowl_plant::kept(p, &g) {
+        cold(p, &k);
     }
     if all.is_empty() {
         println!(

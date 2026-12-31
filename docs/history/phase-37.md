@@ -20,3 +20,10 @@
 - Run: `bimowl air examples/residential-6`
 - Decision: D-294 (once the pressure of speed for each piece)
 - Open: grille 40 Pa and hood 20 Pa are assumed; kitchen hoods and filters are not in it
+
+### phase-37/03a-what-a-room-needs-cooled — done (5fffdf7)
+- What exists: `crates/bimowl-heat/src/cool.rs` (`cool(p, g, envelope, net)` → `Cool{room, area, hours, most}`, `clear` sky by hour, `outside`), `site hot 36`, `bimowl heat --cool [--json]`
+- Next step will use: `Cool::peak()` → (hour, W), `types.heats` as the pattern for `cools`, `bimowl-energy` and EnergyPlus (`Site:Location`, a design day) for the comparison
+- Run: `bimowl heat <model> --cool` with `site hot` and `site latitude`
+- Decision: D-295 (a switch of `heat`, one clear day of July)
+- Open: not held against EnergyPlus yet; moisture and the low sun of September are not in it

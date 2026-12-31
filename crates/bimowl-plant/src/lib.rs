@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Mustafa Keceli
 //! What stands behind the pipes: kW of a boiler from the coldest day and from hot water, litres of hot water by
 //! persons, the vessel by the water in pipes and radiators and the height over it (docs/PIPES.md). A first
-//! estimate, no design (D-009). W0618: a boiler too small. W0619: too little hot water kept.
+//! estimate, no design (D-009). W0618: a boiler too small. W0619: too little hot water kept. W0620: too little
+//! cold water kept, by a rule of the model.
 
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{ElementData, Project};
@@ -14,7 +15,7 @@ use bimowl_pipes::{Medium, Net, SIZES, Source};
 use std::collections::BTreeSet;
 use std::f64::consts::PI;
 
-/// Litres of 60 °C a person takes in a day.
+/// Litres of 60 °C a person takes in a day, where no rule says it.
 pub const PERSON: f64 = 40.0;
 /// Hours in which a tank is warm again, from 10 to 60 °C.
 pub const HOURS: f64 = 3.0;
@@ -49,6 +50,8 @@ pub struct Plant {
     pub coldest: Option<f64>,
     /// Persons that have hot water from it; 0 if no tap has.
     pub persons: usize,
+    /// Litres of it for each of them in a day.
+    pub each: f64,
     /// Homes with such taps.
     pub homes: usize,
     /// Litres of water in pipes, radiators and boiler, and metres from it to the highest radiator.
@@ -97,7 +100,7 @@ impl Plant {
 
     /// Litres of hot water for a day.
     pub fn hot(&self) -> f64 {
-        self.persons as f64 * PERSON
+        self.persons as f64 * self.each
     }
 
     pub fn tank_name(&self) -> String {
@@ -134,6 +137,57 @@ fn holds(n: &Net) -> f64 {
         PI / 4.0 * inside * inside * m * 10.0
     })
     .sum()
+}
+
+/// `rule piece litres min 100 for tank`: litres kept for each person in pieces of this shape.
+fn rule(p: &Project, shape: &str) -> Option<f64> {
+    let mut all = p.rules.iter().filter(|r| r.measure == "litres");
+    all.find(|r| r.types.iter().any(|t| t == shape))?.min
+}
+
+/// Cold water the tanks of a building keep.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Kept {
+    /// Tanks and their litres.
+    pub tanks: Vec<(usize, f64)>,
+    /// Persons in all homes.
+    pub persons: usize,
+    /// Litres each of them is to have, by the rule.
+    pub least: Option<f64>,
+}
+
+impl Kept {
+    pub fn litres(&self) -> f64 {
+        self.tanks.iter().map(|t| t.1).sum()
+    }
+
+    /// Litres that are missing.
+    pub fn short(&self) -> Option<f64> {
+        let asked = self.least? * self.persons as f64;
+        Some(asked - self.litres()).filter(|l| *l > 0.5)
+    }
+}
+
+/// Every tank, and what the rule asks for all persons; `None` where there is neither.
+pub fn kept(p: &Project, g: &Geometry) -> Option<Kept> {
+    let each = p.elements.iter().enumerate();
+    let tanks: Vec<_> = each
+        .filter_map(|(i, e)| match &e.data {
+            ElementData::Piece(x) => Some((i, p.types.keeps(&x.piece_type)?.0)),
+            _ => None,
+        })
+        .collect();
+    let least = rule(p, "tank");
+    if tanks.is_empty() && least.is_none() {
+        return None;
+    }
+    // one in each bedroom and one more
+    let of = homes(p, g).into_iter().filter_map(|h| h.mix);
+    Some(Kept {
+        tanks,
+        persons: of.map(|m| m.0 + 1).sum(),
+        least,
+    })
 }
 
 /// Every boiler that feeds radiators, by the heating and the water that were found.
@@ -190,6 +244,7 @@ pub fn plants(p: &Project, g: &Geometry, heating: &[Net], water: &[Net]) -> Vec<
                 here.map(bimowl_heat::Need::watts).sum()
             }),
             persons,
+            each: rule(p, "boiler").unwrap_or(PERSON),
             homes: with.len(),
             water: holds(n) + n.watts / 1000.0 * PANELS + INSIDE,
             high: top / 1000.0 + 1.0,
@@ -200,6 +255,24 @@ pub fn plants(p: &Project, g: &Geometry, heating: &[Net], water: &[Net]) -> Vec<
 
 /// What the type of a boiler says it gives and keeps, against what its homes need.
 pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
+    let mut out = Vec::new();
+    if let Some(k) = kept(p, g)
+        && let Some(short) = k.short()
+    {
+        let first = k.tanks.first().and_then(|t| origins.get(t.0));
+        let (file, line, col) = first.or(origins.first()).cloned().unwrap_or_default();
+        let msg = format!(
+            "{:.0} l of cold water kept for {} persons; the rule asks for {:.0} l, {:.0} l for each",
+            k.litres(),
+            k.persons,
+            k.litres() + short,
+            k.least.unwrap_or_default()
+        );
+        let hint = format!(
+            "{short:.0} l more, e.g. type piece T shape tank litres {short:.0}, then furnish <room>: T on north"
+        );
+        out.push(Diagnostic::warning(file, line, col, "W0620", msg).with_hint(hint));
+    }
     let says = |i: usize| {
         let name = p.elements[i].type_name()?;
         let (w, l) = (p.types.watts.get(name), p.types.litres.get(name));
@@ -207,10 +280,9 @@ pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Ve
         (boiler && (w.is_some() || l.is_some())).then_some((w.copied(), l.copied()))
     };
     if !(0..p.elements.len()).any(|i| says(i).is_some()) {
-        return Vec::new();
+        return out;
     }
     let water = bimowl_pipes::water(p, g);
-    let mut out = Vec::new();
     for x in plants(p, g, &bimowl_pipes::nets(p, g), &water) {
         let Some((watts, litres)) = says(x.boiler) else {
             continue;

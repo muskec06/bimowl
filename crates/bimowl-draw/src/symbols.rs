@@ -347,7 +347,7 @@ pub(crate) fn symbol(
             let slot = format!("M{},{y}H{}", i(40.0 - half), i(half - 40.0));
             p.line(&tone(&m, -0.35), 9.0, &slot);
         }
-        "boiler" => {
+        "boiler" | "tank" => {
             let m = of("ceramic");
             p.fill(&m, &rounded(all, (0.0, d), 25.0));
             p.line(

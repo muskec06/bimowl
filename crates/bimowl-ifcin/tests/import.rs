@@ -1004,3 +1004,21 @@ override L00
     let f = &own["L00/space/one"];
     assert!(f.ceiling.is_none() && f.walls.as_deref() == Some("board"));
 }
+
+/// Water a boiler and a tank keep, and what a boiler gives.
+#[test]
+fn litres_come_back() {
+    let own = "building \"T\"\ngrid x A B at 0 6000\ngrid y 1 2 at 0 4000\nlevel L00 at 0\nlevel L01 at 3000\n\
+        type piece K shape boiler size 600x650 height 1900 watts 24000 litres 150\n\
+        type piece T shape tank size 1200x1200 height 1700 litres 2000\n\
+        override L00\n  space plant within A/1 .. B/2 as plant\n  furnish plant: K on north, T on south\n";
+    let of = bimowl_core::resolve::MemLoader([("m.bimowl".to_string(), own.to_string())].into());
+    let p = load_sources("m.bimowl", &of).project.expect("resolves");
+    let back = import("x.ifc", &bimowl_ifc::write(&p, "x.ifc")).unwrap();
+    let t = &back.project.types;
+    assert_eq!((t.litres["K"], t.litres["T"]), (150.0, 2000.0));
+    assert_eq!(
+        (t.watts["K"], t.keeps("T")),
+        (24000.0, Some((2000.0, true)))
+    );
+}

@@ -390,7 +390,7 @@ def check_example(d, tmp):
     want = {"IfcBuildingStorey": stats["levels"]}
     for k, cls in CLASSES.items():
         want[cls] = kinds.get(k, 0)
-    placed = [f.by_type(c, include_subtypes=False) for c in ("IfcFurniture", "IfcSanitaryTerminal", "IfcSpaceHeater", "IfcBoiler", "IfcFlowMeter", "IfcUnitaryEquipment", "IfcElectricDistributionBoard")]
+    placed = [f.by_type(c, include_subtypes=False) for c in ("IfcFurniture", "IfcSanitaryTerminal", "IfcSpaceHeater", "IfcBoiler", "IfcFlowMeter", "IfcUnitaryEquipment", "IfcTank", "IfcElectricDistributionBoard")]
     if (got := sum(map(len, placed))) != kinds.get("piece", 0):
         errs.append(f"furniture: {got} in IFC, {kinds.get('piece', 0)} in model")
     # gutters, outlets and downpipes

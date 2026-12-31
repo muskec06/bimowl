@@ -62,6 +62,7 @@ The first version.
 - `shape cooler … cools 2500`: a unit high on a wall, in plan, 3D and IFC; `check` warns where it is too small (W0617).
 - `bimowl heat --pipes` tells what the pump of a heating has to give, and the pressure taps ask for; `bimowl air` the fan of each shaft (docs/PIPES.md).
 - `bimowl heat --pipes` tells kW of the boiler, litres of hot water and the vessel; `watts` and `litres` of a boiler are judged (W0618, W0619).
+- `tank`, a piece that keeps cold water, with `litres`; `rule piece litres min 100 for tank` holds them against the persons (W0620); its water weighs on the columns.
 - Walls moved by `offset` join their neighbours at corners and tees; no W0502 for them any more.
 - `bimowl heat --areas`: heated area, volume and the envelope by where it looks, as a certificate asks.
 - `bimowl heat --idf` for EnergyPlus and `--gbxml`: rooms, faces with layers, windows (docs/HEAT.md, with both results side by side).
