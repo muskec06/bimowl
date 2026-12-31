@@ -110,52 +110,85 @@ fn found(
         .collect()
 }
 
-/// W0607: `rule room light even` is not met; once for each use, the least even room.
+/// W0607: `rule room light even` is not met, W0608: `rule room light glare` is not; once for each
+/// use, the worst room.
 pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
-    let asked = |r: &bimowl_core::model::Rule| r.kind == Kind::Space && r.measure == "even";
+    let asked = |r: &bimowl_core::model::Rule| {
+        r.kind == Kind::Space && ["even", "glare"].contains(&r.measure)
+    };
     if !p.rules.iter().any(asked) {
         return Vec::new();
     }
-    let least = |i: usize| match &p.elements[i].data {
-        ElementData::Space(s) => p.least("even", &s.usage).map(|v| (s.usage.as_str(), v)),
-        _ => None,
+    let usage = |i: usize| match &p.elements[i].data {
+        ElementData::Space(s) => s.usage.as_str(),
+        _ => "",
     };
-    let mut worst: Vec<(&str, f64, Field, usize)> = Vec::new();
-    for f in fields(p, g, |i| least(i).is_some()) {
-        let Some((of, min)) = least(f.room).filter(|x| f.even() + 0.005 < x.1) else {
-            continue;
-        };
-        match worst.iter_mut().find(|w| w.0 == of) {
-            Some(w) => {
-                w.3 += 1;
-                if f.even() < w.2.even() {
-                    w.2 = f;
-                }
-            }
-            None => worst.push((of, min, f, 1)),
-        }
-    }
-    let one = |(of, min, f, n): (&str, f64, Field, usize)| {
-        let (file, line, col) = origins.get(f.room)?;
-        let more = match n {
-            1 => String::new(),
-            n => format!(" (and {} more of {of})", n - 1),
-        };
+    let least = |i: usize| p.least("even", usage(i));
+    let most = |i: usize| p.most("glare", usage(i));
+    let all = fields(p, g, |i| least(i).is_some() || most(i).is_some());
+    let mut out = Vec::new();
+    let uneven = |f: &Field| Some(least(f.room)? - f.even()).filter(|by| *by > 0.005);
+    for (f, more) in worst(&all, &usage, uneven) {
+        let of = usage(f.room);
         let msg = format!(
-            "light in {} is {:.2} even: {:.0} lx at least, {:.0} on the mean (min {min}{}){more}",
+            "light in {} is {:.2} even: {:.0} lx at least, {:.0} on the mean (min {}{}){more}",
             p.elements[f.room].id(),
             f.even(),
             f.least(),
             f.mean(),
+            least(f.room).unwrap_or_default(),
             p.by("room even", of)
         );
         let hint = format!(
-            "more lamps of fewer lumens in even rows: `points {of}: SPOT x6`, or ones with a wider beam; `bimowl light <model> --points {}` shows where it is dark",
+            "more lamps of fewer lumens in even rows, a count that makes full rows (`x6`, not `x7`), or a wider beam; `bimowl light <model> --points {}` shows where it is dark",
             p.elements[f.room].name
         );
-        Some(Diagnostic::warning(file, *line, *col, "W0607", msg).with_hint(&hint))
+        out.push((f.room, "W0607", msg, hint));
+    }
+    let dazzles = |f: &Field| Some(f.glare? - most(f.room)?).filter(|by| *by > 0.05);
+    for (f, more) in worst(&all, &usage, dazzles) {
+        let of = usage(f.room);
+        let msg = format!(
+            "lamps in {} dazzle, glare {:.1} (max {}{}){more}",
+            p.elements[f.room].id(),
+            f.glare.unwrap_or_default(),
+            most(f.room).unwrap_or_default(),
+            p.by("room glare", of)
+        );
+        let hint = "a lamp with a narrower beam or a larger face; `bimowl light <model> --choose <folder of lamps>` tries them";
+        out.push((f.room, "W0608", msg, hint.to_string()));
+    }
+    let one = |(room, code, msg, hint): (usize, &'static str, String, String)| {
+        let (file, line, col) = origins.get(room)?;
+        Some(Diagnostic::warning(file, *line, *col, code, msg).with_hint(&hint))
     };
-    worst.into_iter().filter_map(one).collect()
+    out.into_iter().filter_map(one).collect()
+}
+
+/// Of each use the room that fails by the most, with a word on the others.
+fn worst<'a>(
+    all: &'a [Field],
+    usage: &dyn Fn(usize) -> &'a str,
+    fails: impl Fn(&Field) -> Option<f64>,
+) -> Vec<(&'a Field, String)> {
+    let mut out: Vec<(&Field, f64, usize)> = Vec::new();
+    for f in all {
+        let Some(by) = fails(f) else { continue };
+        match out.iter_mut().find(|w| usage(w.0.room) == usage(f.room)) {
+            Some(w) => {
+                w.2 += 1;
+                if by > w.1 {
+                    (w.0, w.1) = (f, by);
+                }
+            }
+            None => out.push((f, by, 1)),
+        }
+    }
+    let more = |(f, _, n): (&'a Field, f64, usize)| match n {
+        1 => (f, String::new()),
+        n => (f, format!(" (and {} more of {})", n - 1, usage(f.room))),
+    };
+    out.into_iter().map(more).collect()
 }
 
 #[cfg(test)]

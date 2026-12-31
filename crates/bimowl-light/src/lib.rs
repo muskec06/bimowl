@@ -275,6 +275,15 @@ fn watts(p: &Project, lit: &[Room], origins: &[(String, u32, u32)]) -> Vec<Diagn
     out
 }
 
+/// What a line of points calls a room: its name, with its level where others have it too.
+pub fn word(p: &Project, room: usize) -> String {
+    let e = &p.elements[room];
+    match p.rooms_called(&e.name).len() {
+        1 => e.name.clone(),
+        _ => format!("{}/{}", e.level, e.name),
+    }
+}
+
 /// W0604: `rule room light min` is not met by the lights of a room; once for each use, the darkest.
 /// W0605: more watts than `rule light watts max`.
 /// `lit`: the rooms with what is known of them, asked only if there is a rule.
@@ -323,11 +332,16 @@ pub fn warnings(
         let by = p.by("room light", of);
         let id = p.elements[i].id();
         let msg = format!("lamps make {id} {has:.0} lx bright (min {least}{by}){more}");
-        let hint = match lacks > 0.0 {
-            true => format!(
-                "{lacks:.0} lm more: `points {of}: light for {least} lux` hangs rows, a brighter lamp is `type lamp SPOT lumens 800 watts 9`; `bimowl light` tells of all rooms"
+        // the word of a line of points for it
+        let word = word(p, i);
+        let hint = match (lacks > 0.0, p.types.photos.is_empty()) {
+            (true, true) => format!(
+                "{lacks:.0} lm more: `points {word}: light for {least} lux` hangs rows, a brighter lamp is `type lamp SPOT lumens 800 watts 9`; `bimowl light` tells of all rooms"
             ),
-            false => format!("it has no light: `points {of}: light centre`"),
+            (true, false) => format!(
+                "{lacks:.0} lm more; `bimowl light <model> --choose <folder> --room {word} --lux {least}` tries the lamps of a folder, `bimowl light` tells of all rooms"
+            ),
+            _ => format!("it has no light: `points {word}: light centre`"),
         };
         Some(Diagnostic::warning(file, *line, *col, "W0604", msg).with_hint(&hint))
     };

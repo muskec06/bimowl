@@ -2888,7 +2888,42 @@ fn a_lamp_is_chosen_from_a_folder() {
     let now = std::fs::read_to_string(&model).unwrap();
     assert!(ok && now.contains("points hall: "), "{said}");
     assert!(now.contains("type lamp ") && !now.contains("-2 "), "{now}");
-    std::fs::remove_dir_all(&dir).unwrap();
+    // the whole building by its rules, and a room by its id
+    let rules = "rule room light min 300 for office\nrule room light even 0.5\nrule room light glare max 21\n";
+    let own = std::fs::read_to_string(&model).unwrap();
+    let kept = own
+        .lines()
+        .filter(|l| !l.contains("points ") && !l.starts_with("rule room light"));
+    let own = kept.collect::<Vec<_>>().join("\n") + "\n" + rules;
+    std::fs::write(&model, &own).unwrap();
+    let (ok, said) = run(&["--write"]);
+    assert!(
+        ok && said.contains(" rooms by the rules, 4 files of lamps:"),
+        "{said}"
+    );
+    assert!(
+        said.contains(" W in all") && said.contains("points desks: "),
+        "{said}"
+    );
+    assert!(!said.contains("W0604") && !said.contains("W0608"), "{said}");
+    let (ok, said) = run(&[]);
+    assert!(ok && said.contains("keep them"), "{said}");
+    let (ok, _) = run(&["--room", "L00/space/desks", "--lux", "100"]);
+    assert!(ok);
+    let strict = std::fs::read_to_string(&model)
+        .unwrap()
+        .replace("max 21", "max 5");
+    std::fs::write(&model, strict).unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_bimowl"))
+        .args(["check", "house"])
+        .current_dir(&dir)
+        .output()
+        .unwrap();
+    let said = String::from_utf8(out.stdout).unwrap();
+    assert!(
+        said.contains("W0608") && said.contains(" dazzle, glare "),
+        "{said}"
+    );
 }
 
 /// `light --file -o`: the light of a lamp by angle as a picture, the same bytes each time.

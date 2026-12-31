@@ -604,7 +604,8 @@ finish living floor oak walls paint ceiling board border 600 drop 200 cove
 
 rule room light min 100 for living                      # lux on a table; W0604 tells where lamps make less
 rule room light min 200 for bath
-rule room light even 0.3 for living                     # its darkest place by the mean (W0607)
+rule room light even 0.3 for living                     # its darkest place by the mean (W0607); also `glare max 20`
+# lamps of makers: `bimowl light <model> --choose <folder> --write` lights all rooms by these rules
 rule light watts max 400                                # all lamps; `max 5 per m2 for bath` in each room (W0605)
 
 override L00

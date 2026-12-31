@@ -1212,7 +1212,11 @@ fn rooms_of(c: &mut Cursor, form: &str) -> R<Vec<Name>> {
             .name("a use or the name of a room")
             .map_err(|e| e.hint(form))?;
         if c.eat(&Tok::Slash) {
-            let on = c.name("the room on that level").map_err(|e| e.hint(form))?;
+            let mut on = c.name("the room on that level").map_err(|e| e.hint(form))?;
+            // its id: L00/space/bath
+            if on.text == "space" && c.eat(&Tok::Slash) {
+                on = c.name("the room on that level").map_err(|e| e.hint(form))?;
+            }
             room.text = format!("{}/{}", room.text, on.text);
         }
         rooms.push(room);
@@ -1820,17 +1824,27 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
         .ident("beam, slab, column, stair, ramp, door, railing, lift, parking, piece, room, light, wet, circuit or heat")
         .map_err(|e| e.hint(form))?;
     if w == "room" {
-        let form = "rule room height min 2500 [for corridor]; also area, width, passage, headroom; temperature min 22 (degrees), air min 0.5 (volumes per hour), window min 0.09 (m2 to the open air), extract min 40 (m3 per hour), light min 100 (lux of its lamps; of its darkest place by the mean: light even 0.4; what they take: rule light watts max 500); rule room way max 30000 [for office]; rule room shaft max 6000 [for drain]";
+        let form = "rule room height min 2500 [for corridor]; also area, width, passage, headroom; temperature min 22 (degrees), air min 0.5 (volumes per hour), window min 0.09 (m2 to the open air), extract min 40 (m3 per hour), light min 100 (lux of its lamps; of its darkest place by the mean: light even 0.4; of how much they dazzle: light glare max 20; what they take: rule light watts max 500); rule room way max 30000 [for office]; rule room shaft max 6000 [for drain]";
         for measure in rule_measures(Kind::Space) {
             // `even` is said of the light: `rule room light even 0.5`
-            if *measure == "even"
+            // so is `glare`: `rule room light glare max 20`
+            if ["even", "glare"].contains(measure)
                 || !(c.eat_word(measure) || (*measure == "light" && c.eat_word("lux")))
             {
                 continue;
             }
             let even = *measure == "light" && c.eat_word("even");
-            let measure = if even { "even" } else { *measure };
-            let bound = if measure == "way" { "max" } else { "min" };
+            let glare = !even && *measure == "light" && c.eat_word("glare");
+            let measure = match (even, glare) {
+                (true, _) => "even",
+                (_, true) => "glare",
+                _ => *measure,
+            };
+            let bound = if ["way", "glare"].contains(&measure) {
+                "max"
+            } else {
+                "min"
+            };
             let v = match even {
                 true => {
                     c.eat_word("min");
@@ -3072,6 +3086,7 @@ fn body_stmt(c: &mut Cursor, block: Option<&StmtKind>) -> R<BodyStmt> {
         | "needs" | "home" | "people" | "conducts" | "demand" | "massing" | "works" | "option" => {
             let hint = match kw.as_str() {
                 "finish" => "not indented, with its levels: finish hall levels L00 ceiling board",
+                "points" => "not indented; the room of one level: points L01/office: light x6",
                 _ => "write it at the start of the line, not indented",
             };
             return Err(err(kspan, "E0022", format!("`{kw}` inside a block")).hint(hint));

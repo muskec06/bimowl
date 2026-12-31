@@ -581,6 +581,7 @@ pub fn rule_measures(kind: Kind) -> &'static [&'static str] {
             "extract",
             "light",
             "even",
+            "glare",
         ],
         Kind::Piece => &["front"],
         Kind::Lift => &[
@@ -691,13 +692,21 @@ pub const HEADROOM: Mm = 1800.0;
 impl Project {
     /// The least a `rule room <measure> min` asks of rooms of this use.
     pub fn least(&self, measure: &str, usage: &str) -> Option<f64> {
+        self.bound(measure, usage).and_then(|r| r.min)
+    }
+
+    /// The most a room of this use may have.
+    pub fn most(&self, measure: &str, usage: &str) -> Option<f64> {
+        self.bound(measure, usage).and_then(|r| r.max)
+    }
+
+    fn bound(&self, measure: &str, usage: &str) -> Option<&Rule> {
         let lines = || {
             let all = self.rules.iter();
             all.filter(|r| r.kind == Kind::Space && r.measure == measure)
         };
         let named = lines().find(|r| r.types.iter().any(|t| t == usage));
-        let rule = named.or_else(|| lines().find(|r| r.types.is_empty()));
-        rule.and_then(|r| r.min)
+        named.or_else(|| lines().find(|r| r.types.is_empty()))
     }
 
     /// How high (mm) a room of this use has to be where its area counts; matters under a slope.

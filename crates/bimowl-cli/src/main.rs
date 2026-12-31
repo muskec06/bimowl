@@ -187,10 +187,11 @@ Commands:
   light <file|dir> --points [<room>] [--json]
                      How bright it is from place to place: the least, the mean, the
                      most and how even; of one room a map of numbers.
-  light <file|dir> --choose <folder> --room <room> --lux <n>
+  light <file|dir> --choose <folder> [--room <room> --lux <n>]
         [--even <0..1>] [--glare <n>] [--write]
                      Which of the lamps whose files (IES, LDT) are in the folder would
-                     do in that room, how many of each in even rows, with watts, lux
+                     do in that room, or in all rooms by the rules of the model
+                     (`rule room light min 500 for office`), how many of each in even rows, with watts, lux
                      and how even; --write puts the one of the fewest watts in.
   light --file <lamp.ies|lamp.ldt> [-o <file.svg>]
                      What the file of a lamp holds: lumens, watts, beam and size;
@@ -814,38 +815,32 @@ fn main() -> ExitCode {
             },
             Some(path) if args.iter().any(|a| a == "--choose") => {
                 let number = |w: &str| flag(&args, w).map(str::parse::<f64>);
-                let wish = match (
-                    flag(&args, "--choose"),
-                    flag(&args, "--room"),
-                    number("--lux"),
-                ) {
-                    (Some(folder), Some(room), Some(Ok(lux)))
-                        if (1.0..=10_000.0).contains(&lux) =>
-                    {
-                        Some((folder, room, lux))
+                let has = |w: &str| args.iter().any(|a| a == w);
+                let room = match (flag(&args, "--room"), number("--lux")) {
+                    (Some(room), Some(Ok(lux))) if (1.0..=10_000.0).contains(&lux) => {
+                        Some(Some((room, lux)))
                     }
+                    (None, None) if !has("--room") && !has("--lux") => Some(None),
                     _ => None,
                 };
+                let wish = flag(&args, "--choose").zip(room);
                 let limit = |w: &str, most: f64| match number(w) {
                     None => Ok(None),
                     Some(Ok(v)) if (0.0..=most).contains(&v) => Ok(Some(v)),
                     Some(_) => Err(()),
                 };
                 match (wish, limit("--even", 0.99), limit("--glare", 40.0)) {
-                    (Some((folder, room, lux)), Ok(even), Ok(glare)) => {
-                        choose::run(&choose::Wish {
-                            path,
-                            folder,
-                            room,
-                            lux,
-                            even,
-                            glare,
-                            write: args.iter().any(|a| a == "--write"),
-                        })
-                    }
+                    (Some((folder, room)), Ok(even), Ok(glare)) => choose::run(&choose::Wish {
+                        path,
+                        folder,
+                        room,
+                        even,
+                        glare,
+                        write: args.iter().any(|a| a == "--write"),
+                    }),
                     _ => {
                         eprintln!(
-                            "bimowl light: --choose takes a folder, a room and lux\n  hint: bimowl light house --choose lamps --room office --lux 500 --even 0.6 --glare 20"
+                            "bimowl light: --choose takes a folder; --room and --lux go together, without them all rooms are lit by the rules of the model\n  hint: bimowl light house --choose lamps --room office --lux 500 --even 0.6 --glare 20"
                         );
                         ExitCode::from(2)
                     }

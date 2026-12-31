@@ -192,6 +192,10 @@ Phase 32 ended with four runs. `refit-pipes` a fifth time: Opus stays within the
 them a loop over places for fixtures). All four end clean, both houses with a new stack between the two west windows of the living room, as `furnish --pipes` proposes. Sonnet still changed files beside the tool in both runs, though told not to. What cost
 the calls now is ceilings: nobody is told that a strip along the wall hides a pipe where the room as a whole may not be lowered so far, and each drop is found by trying. The rest is phase-33/01.
 
+Phase 33 ended with four runs of a new task. `office-lit`: nine rooms of an office on two levels get lamps from a folder of three files, by lux, evenness and glare. The first two runs were right but for one lamp, after 59 (Opus) and 79 calls (Sonnet), most of them
+one room at a time; to give rooms of one name different lamps they renamed rooms. The lamp that was wrong is ours: a glare of 25.5 was told as 25. With all rooms lit in one go by the rules of the model and `points L01/meeting`, both are right after 30 and 25 calls,
+38 and 35 in all, nothing renamed. Sonnet still asked room by room first. Both say of their own accord that 27 spots win over 6 panels by only 4 W and would take the panels.
+
 ## Runs: `evals/runs/<task>/<run>.jsonl`
 One JSON object per line:
 - `{"type": "meta", "task": "...", "agent": "..."}` — who produced the run. `"moved": true`: `edit` already found

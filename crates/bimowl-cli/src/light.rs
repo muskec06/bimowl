@@ -171,7 +171,7 @@ pub const GLARE: &str = "; glare: the rating of the CIE (UGR, by its formula) fo
 
 /// `, glare 17` where it is known.
 pub fn glare(g: Option<f64>) -> String {
-    g.map_or(String::new(), |g| format!(", glare {g:.0}"))
+    g.map_or(String::new(), |g| format!(", glare {g:.1}"))
 }
 
 fn field_line(p: &Project, f: &bimowl_lux::Field) -> String {

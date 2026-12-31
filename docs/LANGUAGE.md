@@ -637,6 +637,7 @@ points living: SPOT x6                          # rows under the ceiling, half a
 points office: PANEL for 500 lux                # as many as make it so bright with the other lamps, a few more where that makes even rows
 rule room light min 100 for living              # lux; W0604 where the lamps of a room make less
 rule room light even 0.4 for office             # the darkest place by the mean; W0607 where it is less
+rule room light glare max 20 for office         # how much its lamps with files dazzle (see below); W0608 where it is more
 rule light watts max 500                        # all lamps together, `for office` those of a use; W0605 where they take more
 rule light watts max 5 per m2 for office        # in each room; a use with a line of its own keeps to that
 ```
@@ -652,7 +653,8 @@ lines and panels are cut into small pieces, walls and columns stand in the way, 
 No furniture, daylight, glare or light through open doors; a lit border shines evenly up to the ceiling.
 `bimowl light <model> --choose lamps --room office --lux 500 --even 0.6` tries every file of a folder in that room, in as many even rows as it takes, and lists count, watts, lux and how even, the fewest watts first; where that `points` line hangs lamps in several rooms (a name on two levels, or the use of another room) all have to get what is asked, and the worst is told;
 where every lamp of a room has a file, `light` and `rule room light min` too take the mean of its places, else the lumens alone;
-`--write` puts the first into the model: its `type lamp … file` and a `points` line.
+`--write` puts the first into the model: its `type lamp … file` and a `points` line. `--room L01/meeting` is the room of one level, as in `points L01/meeting: PANEL x6`.
+**The whole building at once:** `bimowl light <model> --choose lamps [--write]` without a room lights every room that `rule room light min` asks light for and that has no lamps of a type yet, each by its rules (`light min`, `even`, `glare max`), and tells of each the lamp of the fewest watts and the next one, then watts in all.
 Of lamps with files `--choose` and `--points` also say `glare`: the unified glare rating of the CIE by its formula, for one who sits (eyes 1200 mm up) with the back to the middle of a wall, the worst of these seats. Less is better (3 steps are just seen); it is for comparing lamps, not a proof; `--glare 20` leaves out those that dazzle more.
 `bimowl light --file spot.ies -o spot.svg` draws the light of a lamp by angle.
 In 3D (GLB, viewer, pictures) each has a body and a face that shines; a picture at `mood dusk` lights a room with typed lamps by just those, each by its lumens, a room without by usual ones of the picture.

@@ -1361,6 +1361,8 @@ impl Display for StmtKind {
                 };
                 if let (Kind::Space, "even", Some(v)) = (kind, measure, min) {
                     write!(f, "rule room light even {v}")?;
+                } else if let (Kind::Space, "glare") = (kind, measure) {
+                    write!(f, "rule room light glare")?;
                 } else {
                     write!(f, "rule {word} {measure}")?;
                 }

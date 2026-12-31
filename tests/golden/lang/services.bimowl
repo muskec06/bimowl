@@ -29,3 +29,5 @@ rule circuit cable min 3
 points kitchen: double socket on north
 type lamp DOWN file "lamps/down.ies" watts 8 shape ring size 200
 rule room light even 0.4 for office
+rule room light glare max 20 for office
+points L00/space/bath: light centre

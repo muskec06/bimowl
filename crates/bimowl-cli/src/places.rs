@@ -381,7 +381,7 @@ fn kept(a: &Ask, e: &Edit, name: &str) -> Option<(Best, usize, usize)> {
 }
 
 /// `f` of each, on as many threads as there are, in the order of `all`.
-pub fn each<T: Sync, R: Send>(all: &[T], f: impl Fn(&T) -> R + Sync) -> Vec<R> {
+pub fn each<'a, T: Sync, R: Send>(all: &'a [T], f: impl Fn(&'a T) -> R + Sync) -> Vec<R> {
     let n = std::thread::available_parallelism().map_or(1, |n| n.get());
     let next = std::sync::atomic::AtomicUsize::new(0);
     let mut out: Vec<(usize, R)> = std::thread::scope(|s| {
