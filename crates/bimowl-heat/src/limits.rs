@@ -88,11 +88,13 @@ pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Ve
     let heaters = p.site.cold.is_some()
         && p.elements_of(Kind::Piece)
             .any(|e| e.type_name().is_some_and(|t| p.types.heats(t).is_some()));
+    let floors = p.elements.iter().filter_map(|e| p.worn(e));
+    let floors = p.site.cold.is_some() && floors.into_iter().any(|f| f.warm.is_some());
     let damp = crate::damp::suspect(p);
     let coolers = p.site.hot.is_some()
         && p.elements_of(Kind::Piece)
             .any(|e| e.type_name().is_some_and(|t| p.types.cools(t).is_some()));
-    if p.heat.is_empty() && !heaters && !damp && !coolers {
+    if p.heat.is_empty() && !heaters && !floors && !damp && !coolers {
         return Vec::new();
     }
     let e = envelope(p, g);
@@ -103,8 +105,12 @@ pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Ve
     if coolers {
         out.extend(crate::cool::warnings(p, g, &e, origins));
     }
-    if let (Some(at), true) = (p.site.cold, heaters) {
-        out.extend(too_cold(p, g, &need(p, g, &e, at, |_| 0.0), origins));
+    if let (Some(at), true) = (p.site.cold, heaters || floors) {
+        // a floor gives by its area
+        let nets = floors.then(|| bimowl_homes::nets(p, g, None));
+        let net = |i: usize| nets.as_ref().and_then(|n| n.get(&i).copied());
+        let needs = need(p, g, &e, at, |i| net(i).unwrap_or(0.0));
+        out.extend(too_cold(p, g, &needs, origins));
     }
     out
 }
@@ -118,7 +124,7 @@ fn too_cold(
 ) -> Vec<Diagnostic> {
     let mut out = Vec::new();
     for n in &h.rooms {
-        let (Some(has), needs) = (n.has, n.watts()) else {
+        let (Some(has), needs) = (n.gives(), n.watts()) else {
             continue;
         };
         // half a per cent is no matter
@@ -126,15 +132,24 @@ fn too_cold(
             continue;
         }
         let (file, line, col) = origins.get(n.room).cloned().unwrap_or_default();
+        let what = match (&n.floor, n.has) {
+            (Some(_), Some(_)) => "radiators and a warm floor",
+            (Some(_), None) => "a warm floor",
+            _ => "radiators",
+        };
         let msg = format!(
-            "{} has radiators of {has:.0} W and needs {needs:.0} W at {} C outside, a first estimate",
+            "{} has {what} of {has:.0} W and needs {needs:.0} W at {} C outside, a first estimate",
             p.elements[n.room].name, h.at
         );
         let would = would(p, g, n).map_or("a larger one".into(), |w| w.0);
-        let hint = format!(
-            "{:.0} W more: {would}, or a type with its own `watts`",
-            needs - has
-        );
+        let more = needs - has;
+        let hint = match &n.floor {
+            Some(f) if f.every > 100.0 => {
+                format!("{more:.0} W more: a radiator beside it ({would}), or `warm 100`")
+            }
+            Some(_) => format!("{more:.0} W more: a radiator beside it ({would})"),
+            None => format!("{more:.0} W more: {would}, or a type with its own `watts`"),
+        };
         out.push(Diagnostic::warning(file, line, col, "W0583", msg).with_hint(hint));
     }
     out

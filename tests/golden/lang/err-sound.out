@@ -4,6 +4,8 @@
 15:1 type slab G thickness 200 sound Rw 55 Lnw 78 dLw 22
 16:1 rule quiet bedroom, study from lift, riser, bath
 17:1 rule quiet none
+19:1 finish living floor oak dLw 12 warm 100 walls paint
+20:1 finish hall floor tile warm 150
 --- diagnostics
 err-sound.bimowl:1:33 error E0011 expected `Rw`, found number 52
   hint: dB of a test: sound Rw 52 C -2 Ctr -6 by "…" (what C and Ctr add to Rw, if it says so)
@@ -28,3 +30,5 @@ err-sound.bimowl:14:39 error E0011 dLw is of slabs, not of a wall
   hint: dB of a test: sound Rw 52 C -2 Ctr -6 by "…" (what C and Ctr add to Rw, if it says so)
 err-sound.bimowl:18:20 error E0011 expected `from`, found "not"
   hint: rule quiet bedroom, study from lift, riser, plant, wet (wet: baths and kitchens of other homes); or rule quiet none
+err-sound.bimowl:21:27 error E0031 warm 900: it goes from 50 to 300
+  hint: pipes that warm the floor, mm apart: finish living floor oak warm 150

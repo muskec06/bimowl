@@ -1128,7 +1128,7 @@ fn unheated(p: &bimowl_core::model::Project, g: &bimowl_geom::Geometry) -> Optio
     let none = h
         .rooms
         .iter()
-        .filter(|n| n.has.is_none() && n.watts() > 100.0);
+        .filter(|n| n.has.is_none() && n.floor.is_none() && n.watts() > 100.0);
     let mut none: Vec<_> = none.map(|n| (n.room, n.watts())).collect();
     none.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
     let first = none.iter().take(4);

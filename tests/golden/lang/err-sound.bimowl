@@ -16,3 +16,6 @@ type slab G thickness 200 sound Rw 55 Lnw 78 dLw 22
 rule quiet bedroom, study from lift, riser, bathroom
 rule quiet none
 rule quiet bedroom not lift
+finish living floor oak dLw 12 warm 100 walls paint
+finish hall floor tile warm
+finish wc floor tile warm 900

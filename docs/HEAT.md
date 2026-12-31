@@ -38,6 +38,22 @@ Collares-Pereira and Rabl, equal from all of it, and 0.2 thrown back by the grou
 Left out: cold bridges (TABULA adds 0.05 to 0.15 W/m2K on all of the envelope), nights with less heat, neighbours and one's own balconies in the way of the sun, heat won
 back from air, hot water, boilers and pumps, cooling (see below). So the number is good to compare two walls or two plans; how far it may be off, see below.
 
+## Warm floors
+```
+finish living floor oak-boards warm 150     # pipes of 16 mm in the screed, 150 apart; `warm` alone: 150
+finish bath floor tile warm 100
+```
+`heat --rooms` tells for each what it has to give, how warm its water has to be for that, and metres of pipe in loops:
+```
+  L00/space/villa.living: warm floor of 51.6 m2, pipes every 150: 34 W/m2 with water of 32 C (78 at most), 384 m in 4 loops
+```
+- **What it gives:** the usual formula for wet systems, pipe 16 x 2 under 45 mm of screed: W/m2 for each K the water is warmer than the room, by the space between pipes and what lies on the floor. Tile and stone count 0.01 m2K/W,
+  vinyl 0.02, wood 0.09, carpet 0.12, by the word of the finish.
+- **At most:** 100 W/m2, a floor 9 K over its room (29 C in a living room, 33 in a bath), and no water over 45 C, which loses 5 K on its way.
+- **Where:** the room without what stands on the floor for good: kitchens, wardrobes, baths, showers, tanks. No loop is longer than 100 m, 10 of them for the way from the manifold and back.
+- Radiators in the same room give what the floor does not. `check` tells a room where both are too little (W0583).
+- The formula is that of EN 1264, known by heart; its text was not read and no table of a maker was held against it. What a floor over a cold cellar loses downward, cold strips under windows and the manifold are left out.
+
 ## What a room needs cooled
 `site hot 36` (degrees outside at three in the afternoon of the day cooling is sized for) and `site latitude …`; then `bimowl heat <model> --cool` tells W, W/m2, the hour, what a unit would have to give and
 what brings most for each room people stay in, `--json` all 24 hours. Baths, halls, stairs and stores are not cooled.

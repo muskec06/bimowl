@@ -622,3 +622,26 @@ fn a_unit_too_small_is_told() {
     );
     assert!(of(9000).iter().all(|d| d.code != "W0617"));
 }
+
+/// Pipes of 16 mm every 150 under tiles: 6.7 x 1.058 x 1.23^-1 / 1.04 = 5.54 W/m2K, so 100 W/m2 at most with
+/// water of 45 C; under oak every 300 the floor stays under that.
+#[test]
+fn a_warm_floor_by_hand() {
+    let f = |every: f64, over: f64| crate::Warm {
+        room: 0,
+        every,
+        area: 20.0,
+        over,
+        inside: 20.0,
+    };
+    let tile = f(150.0, 0.0);
+    // 50 W/m2: 9 K over the room, and half of the 5 the water loses
+    assert!((tile.water(1000.0) - (20.0 + 50.0 / 5.54 + 2.5)).abs() < 0.05);
+    assert!((tile.most() - 100.0).abs() < 1e-9, "{}", tile.most());
+    let oak = f(300.0, 0.09);
+    assert!(oak.most() < 60.0 && oak.most() > 40.0, "{}", oak.most());
+    assert!((oak.water(1e6) - 45.0).abs() < 1e-6);
+    // 133 m under the room: two loops, each with 10 m of way
+    let (m, loops) = tile.pipe();
+    assert!((m - 153.33).abs() < 0.01 && loops == 2, "{m} {loops}");
+}

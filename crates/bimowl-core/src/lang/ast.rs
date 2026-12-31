@@ -1350,6 +1350,9 @@ impl Display for StmtKind {
                     if let (Some(db), "floor") = (x.takes, on) {
                         write!(f, " dLw {db}")?;
                     }
+                    if let (Some(mm), "floor") = (x.warm, on) {
+                        write!(f, " warm {mm}")?;
+                    }
                 }
                 if x.drop > 0.0 {
                     write!(f, " drop {}", x.drop)?;

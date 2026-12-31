@@ -27,3 +27,10 @@
 - Run: `bimowl heat <model> --cool` with `site hot` and `site latitude`
 - Decision: D-295 (a switch of `heat`, one clear day of July)
 - Open: not held against EnergyPlus yet; moisture and the low sun of September are not in it
+
+### phase-37/03b-units-that-cool — done (dca51c6)
+- What exists: `shape cooler`, `cools 2500` (`Types::cools`), `Cool::has`, `bimowl_heat::unit`, W0617, `Mass` by the weight of slabs and walls; comparison in docs/HEAT.md
+- Next step will use: `Types::heats/cools` as the pattern for `litres`, `Net::metres` for the water in pipes, `need().watts()` for the boiler
+- Run: `bimowl heat examples/villa --cool`
+- Decision: D-296 (mass by class, all W of a unit count)
+- Open: a unit has no drain, no outer unit and no circuit of its own yet

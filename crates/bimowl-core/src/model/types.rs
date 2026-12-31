@@ -395,6 +395,8 @@ pub struct RoomFinish {
     pub floor: Option<String>,
     /// What the floor takes away of steps: ΔLw of its test, in dB.
     pub takes: Option<i32>,
+    /// Pipes that warm it, so many mm apart.
+    pub warm: Option<Mm>,
     pub walls: Option<String>,
     pub ceiling: Option<String>,
     /// At the foot of the walls.

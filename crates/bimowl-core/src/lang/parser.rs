@@ -1301,7 +1301,7 @@ fn style(c: &mut Cursor) -> R<StmtKind> {
     Ok(StmtKind::Style { name, sets })
 }
 
-/// `finish <use or room>[, …] [levels <range>] [floor <material> [dLw <dB>]] [walls <material>] [skirting <material>]
+/// `finish <use or room>[, …] [levels <range>] [floor <material> [dLw <dB>] [warm [<mm>]]] [walls <material>] [skirting <material>]
 /// [ceiling <material> [drop <mm>] [border [<side>] <width> drop <mm> [cove]]]`
 fn finish(c: &mut Cursor) -> R<StmtKind> {
     let shape = "e.g. finish bath, kitchen floor tile walls tile ceiling board drop 400";
@@ -1380,6 +1380,13 @@ fn finish(c: &mut Cursor) -> R<StmtKind> {
         if key == "floor" && c.eat_word("dLw") {
             let shape = "what a floor takes away of steps, as its test says: finish bedroom floor carpet dLw 24";
             finish.takes = Some(whole(c, "dLw", 0, 60).map_err(|e| e.hint(shape))? as i32);
+        }
+        if key == "floor" && c.eat_word("warm") {
+            let shape = "pipes that warm the floor, mm apart: finish living floor oak warm 150";
+            finish.warm = Some(match c.peek_at(0) {
+                Some(Tok::Num(..)) => between(c, "warm", 50.0, 300.0).map_err(|e| e.hint(shape))?,
+                _ => 150.0,
+            });
         }
     }
     Ok(StmtKind::Finish {

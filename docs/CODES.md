@@ -255,7 +255,7 @@ stops nothing.
 | W0580 | a downpipe before a door, a window or an opening |
 | W0581 | a flat roof in a parapet without an outlet, in a model with a `drain` line |
 | W0582 | a drained roof in a parapet without an overflow |
-| W0583 | a room whose radiators give less than it needs on the coldest day (`site cold`), a first estimate |
+| W0583 | a room whose radiators and warm floor give less than it needs on the coldest day (`site cold`), a first estimate |
 | W0584 | a door, window or opening that goes up higher than its wall is there |
 | W0585 | a wall that goes through a roof that falls and stands more than 500 mm over it |
 | W0586 | the window of a dormer that begins under the top of the roof before it; a higher dormer or a lower window |

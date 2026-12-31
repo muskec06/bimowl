@@ -24,13 +24,18 @@ pub struct Fit {
     pub would: String,
 }
 
+/// W a warm floor leaves to radiators.
+fn left(n: &Need) -> f64 {
+    n.watts() - n.floor.as_ref().map_or(0.0, crate::Warm::watts)
+}
+
 /// Rooms with too little, with much too much, and those with none beside others that have some.
 pub fn fits(p: &Project, g: &Geometry, h: &Heat) -> Vec<Fit> {
     if h.rooms.iter().all(|n| n.has.is_none()) {
         return Vec::new();
     }
     let all = h.rooms.iter().filter_map(|n| {
-        let needs = n.watts();
+        let needs = left(n);
         let (would, gives) = would(p, g, n)?;
         let off = match n.has {
             None => needs >= SPARE,
@@ -50,7 +55,7 @@ pub fn fits(p: &Project, g: &Geometry, h: &Heat) -> Vec<Fit> {
 
 /// What would do for a room and how much it gives.
 pub(crate) fn would(p: &Project, g: &Geometry, n: &Need) -> Option<(String, f64)> {
-    let needs = n.watts();
+    let needs = left(n);
     if needs <= 0.0 {
         return None;
     }

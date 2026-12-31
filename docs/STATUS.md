@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-37/05-a-warm-floor
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-37/05b-loops-on-the-plan
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-31-phase-36-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36
 
@@ -62,11 +62,19 @@ Rules: CLAUDE.md → "Session routine".
 | [03b-units-that-cool](steps/phase-37/03b-units-that-cool.md) | done | dca51c6 |
 | [04a-boiler-vessel-hot-water](steps/phase-37/04a-boiler-vessel-hot-water.md) | done | 0cfd3b6 |
 | [04b-cold-water-kept](steps/phase-37/04b-cold-water-kept.md) | done | HASH111 |
-| [05-a-warm-floor](steps/phase-37/05-a-warm-floor.md) | pending | |
+| [05a-a-warm-floor](steps/phase-37/05a-a-warm-floor.md) | done | HASH112 |
+| [05b-loops-on-the-plan](steps/phase-37/05b-loops-on-the-plan.md) | pending | |
 | [06-a-file-for-epanet](steps/phase-37/06-a-file-for-epanet.md) | pending | |
 | [07-phase-end](steps/phase-37/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-37/05a-a-warm-floor — done (HASH112)
+- What exists: `RoomFinish.warm`, `bimowl_heat::Warm{room, every, area, over, inside}` (`most`, `watts`, `water(W)`, `pipe()` -> metres, loops), `Need::gives()`, lines in `heat --rooms` and JSON `floor`
+- Next step will use: `Need.floor`, `bimowl_pipes::nets`, plan of heating `draw --level L00 --services`
+- Run: `bimowl heat <file> --rooms`
+- Decision: D-299 (a word of the finish; the water is told, not asked for)
+- Open: `warm` is not in the IFC yet, `heat --pipes` does not feed floors; formula by heart, no maker's table read
 
 ### phase-37/04b-cold-water-kept — done (HASH111)
 - What exists: `shape tank`, `Types::keeps(name)` -> (litres, said), `rule piece litres min N for tank|boiler`, `bimowl_plant::kept` -> `Kept{tanks, persons, least}`, W0620, water of tanks in `structure --loads`, IFCTANK there and back
@@ -81,13 +89,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl heat examples/villa --pipes`
 - Decision: D-297 (a crate of its own, no new command)
 - Open: heat pumps with a store, several boilers in a row; figures are usual ones, texts of standards not read
-
-### phase-37/03b-units-that-cool — done (dca51c6)
-- What exists: `shape cooler`, `cools 2500` (`Types::cools`), `Cool::has`, `bimowl_heat::unit`, W0617, `Mass` by the weight of slabs and walls; comparison in docs/HEAT.md
-- Next step will use: `Types::heats/cools` as the pattern for `litres`, `Net::metres` for the water in pipes, `need().watts()` for the boiler
-- Run: `bimowl heat examples/villa --cool`
-- Decision: D-296 (mass by class, all W of a unit count)
-- Open: a unit has no drain, no outer unit and no circuit of its own yet
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

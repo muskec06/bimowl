@@ -63,12 +63,27 @@ fn by_home(p: &Project, g: &Geometry, h: &Heat) -> Vec<(String, f64, f64)> {
         .collect()
 }
 
+/// The warm floor of a room in JSON; nothing without one.
+fn floor(n: &Need) -> String {
+    n.floor.as_ref().map_or(String::new(), |f| {
+        let asks = n.watts();
+        let (metres, loops) = f.pipe();
+        format!(
+            ",\"floor\":{{\"area\":{:.2},\"every\":{},\"most_W\":{:.0},\"water_C\":{:.1},\"m\":{metres:.1},\"loops\":{loops}}}",
+            f.area,
+            f.every,
+            f.watts(),
+            f.water(asks)
+        )
+    })
+}
+
 fn rooms_json(p: &Project, homes: &[(String, f64, f64)], h: &Heat) -> String {
     let rooms = h.rooms.iter().map(|n| {
         let e = &p.elements[n.room];
         format!(
-            "{{\"room\":\"{}\",\"inside\":{},\"area\":{:.2},\"volume\":{:.2},\"loss\":{:.2},\"outside\":{:.0},\"ground\":{:.0},\"unheated\":{:.0},\"air\":{:.0},\"watts\":{:.0},\"radiators\":{}}}",
-            e.id(), n.inside, n.area, n.volume, n.loss, n.outside, n.ground, n.cold, n.air, n.watts(), n.has.map_or("null".into(), |w| format!("{w:.0}"))
+            "{{\"room\":\"{}\",\"inside\":{},\"area\":{:.2},\"volume\":{:.2},\"loss\":{:.2},\"outside\":{:.0},\"ground\":{:.0},\"unheated\":{:.0},\"air\":{:.0},\"watts\":{:.0},\"radiators\":{}{}}}",
+            e.id(), n.inside, n.area, n.volume, n.loss, n.outside, n.ground, n.cold, n.air, n.watts(), n.has.map_or("null".into(), |w| format!("{w:.0}")), floor(n)
         )
     });
     let homes = homes
@@ -120,7 +135,7 @@ fn by_room(p: &Project, g: &Geometry, e: &Envelope, as_json: bool) -> ExitCode {
     let id = |n: &Need| p.elements[n.room].id().to_string();
     let wide = shown.iter().map(|n| id(n).len()).max().unwrap_or(0).max(8);
     // how much the radiators give, if there are any
-    let any = h.rooms.iter().any(|n| n.has.is_some());
+    let any = h.rooms.iter().any(|n| n.gives().is_some());
     let has = |w: Option<f64>| match (any, w) {
         (false, _) => String::new(),
         (_, None) => format!("{:>8}", "-"),
@@ -150,7 +165,7 @@ fn by_room(p: &Project, g: &Geometry, e: &Envelope, as_json: bool) -> ExitCode {
             n.cold,
             n.air,
             n.watts(),
-            has(n.has),
+            has(n.gives()),
             each(n)
         );
     }
@@ -165,9 +180,26 @@ fn by_room(p: &Project, g: &Geometry, e: &Envelope, as_json: bool) -> ExitCode {
         sum(|n| n.cold),
         sum(|n| n.air),
         h.watts(),
-        has(Some(h.rooms.iter().filter_map(|n| n.has).sum())),
+        has(Some(h.rooms.iter().filter_map(Need::gives).sum())),
         h.watts() / area.max(0.1)
     );
+    for n in &h.rooms {
+        if let Some(f) = &n.floor {
+            // the floor first, radiators give the rest
+            let asks = n.watts();
+            let (metres, loops) = f.pipe();
+            let many = if loops == 1 { "" } else { "s" };
+            println!(
+                "  {}: warm floor of {:.1} m2, pipes every {:.0}: {:.0} W/m2 with water of {:.0} C ({:.0} at most), {metres:.0} m in {loops} loop{many}",
+                id(n),
+                f.area,
+                f.every,
+                (asks / f.area.max(0.1)).min(f.most()),
+                f.water(asks),
+                f.most()
+            );
+        }
+    }
     // which radiators would fit
     let fits = bimowl_heat::fits(p, g, &h);
     for x in fits.iter().take(FITS) {

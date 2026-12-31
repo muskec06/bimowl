@@ -14,7 +14,7 @@ use bimowl_geom::{Geometry, Item};
 const WARM: f64 = 20.0;
 const WASH: f64 = 24.0;
 /// Uses where people wash.
-const BATHS: [&str; 3] = ["bath", "shower", "ensuite"];
+pub(crate) const BATHS: [&str; 3] = ["bath", "shower", "ensuite"];
 /// °C under a floor and behind a wall in the ground.
 pub const GROUND: f64 = 10.0;
 /// Volumes of air an hour that a room changes; `rule room air min 1 for kitchen` goes before.
@@ -41,11 +41,21 @@ pub struct Need {
     changes: f64,
     /// What its radiators give, in W; `None` without one.
     pub has: Option<f64>,
+    /// Its warm floor.
+    pub floor: Option<crate::Warm>,
     /// What loses most, and how much of it.
     pub most: Option<(Part, String, f64)>,
 }
 
 impl Need {
+    /// W of radiators and floor together; `None` without either.
+    pub fn gives(&self) -> Option<f64> {
+        match (self.has, &self.floor) {
+            (has, Some(f)) => Some(has.unwrap_or(0.0) + f.watts()),
+            (has, None) => has,
+        }
+    }
+
     /// Volumes of air an hour.
     pub fn changes(&self) -> f64 {
         self.changes
@@ -130,6 +140,7 @@ pub fn need(p: &Project, g: &Geometry, e: &Envelope, at: f64, net: impl Fn(usize
             changes: air,
             air: volume * air * HEAT_OF_AIR * (warm - at).max(0.0),
             has: gives(p, g, room),
+            floor: crate::warm::of(p, g, room, net(room) * left, warm),
             most: None,
         };
         let share = |l: &Line| l.rooms.iter().find(|r| r.0 == room).map(|r| r.1);

@@ -17,6 +17,7 @@ mod rooms;
 mod sizes;
 #[cfg(test)]
 mod tests;
+mod warm;
 mod year;
 
 pub use areas::{Areas, Side, areas, compass};
@@ -28,6 +29,7 @@ pub use limits::{limit, missing, warnings};
 pub use matter::{Stuff, counted, of as known, stuff};
 pub use rooms::{AIR, GROUND, Heat, Need, need};
 pub use sizes::{Fit, fits};
+pub use warm::{LOOP, MOST, WATER, Warm};
 pub use year::{Facing, Month, Year, looks, sun_on, year};
 /// What `year` assumes where nobody says better.
 pub mod assumed {

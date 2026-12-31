@@ -1685,7 +1685,7 @@ impl<'a> Ctx<'a> {
                     (f.drop, f.border) = (x.drop, x.border);
                 }
                 if x.floor.is_some() {
-                    f.takes = x.takes;
+                    (f.takes, f.warm) = (x.takes, x.warm);
                 }
                 for (to, from) in [
                     (&mut f.floor, &x.floor),

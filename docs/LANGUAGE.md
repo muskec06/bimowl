@@ -252,7 +252,7 @@ furnish living: R22 under south-1 as radiator, R22 on east as radiator-2
 ```
 A `radiator` hangs 120 above the floor; one higher than the sill of its window has no place (W0540). Without `watts` it counts 27 kW for each m3 of its box, as
 panel radiators give with water of 75 degrees: 1.9 kW for 1200x600x100; with 55 degrees about half. `heat --rooms` has a column with what the radiators of each room give, `check` names
-a room that has some and too few (W0583), a room with none is not judged. Under the table `heat --rooms` says for rooms with too few, with more than half too much, or none, which types of the model would do, how many and under which windows, or how long a new one has to be; where all give more than twice what is needed `check` ends with a note. The IFC has them as `IfcSpaceHeater`, with `OutputCapacity` if the type gives `watts`.
+a room that has some and too few (W0583), a room with none is not judged. `finish living floor oak-boards warm 150`: pipes in the floor, 150 apart, count with them (docs/HEAT.md, Warm floors). Under the table `heat --rooms` says for rooms with too few, with more than half too much, or none, which types of the model would do, how many and under which windows, or how long a new one has to be; where all give more than twice what is needed `check` ends with a note. The IFC has them as `IfcSpaceHeater`, with `OutputCapacity` if the type gives `watts`.
 ```
 furnish laundry: boiler on east                                    # hangs on the wall; a heat pump is a tall one that stands:
 type piece HP shape boiler size 600x650 height 1900
