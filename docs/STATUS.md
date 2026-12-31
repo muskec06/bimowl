@@ -60,12 +60,12 @@ Numbers of the regulation on noise: [steps/phase-35/numbers.md](steps/phase-35/n
 | [02b-ways-round](steps/phase-35/02b-ways-round.md) | done | f1348c7 |
 | [03-steps-and-floors](steps/phase-35/03-steps-and-floors.md) | done | 13efbc9 |
 | [04-noisy-beside-quiet](steps/phase-35/04-noisy-beside-quiet.md) | done | 82d3012 |
-| [05-rules-and-a-list](steps/phase-35/05-rules-and-a-list.md) | done | HASH97 |
+| [05-rules-and-a-list](steps/phase-35/05-rules-and-a-list.md) | done | 93d47cf |
 | [06-phase-end](steps/phase-35/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-35/05-rules-and-a-list — done (HASH97)
+### phase-35/05-rules-and-a-list — done (93d47cf)
 - What exists: crates/bimowl-sound/src/judge.rs: `judged` (W0615), `asked`, `by_room`, `note`; `Project::calms: Vec<PartRule<Calm>>` from `rule room sound min DnT … [door …]` and `rule room steps max … of … over …`; sheet crates/bimowl-draw/src/sound.rs (`draw --sound`, `fire::{marks, place}` shared); `sound --csv`
 - Next step will use: `rules tr` with types that say dB, for the live task; docs/RULES.md "Sound" for what is not judged
 - Run: `cargo run -q -p bimowl-cli -- draw tests/fixtures/sound --level L00 --sound`
