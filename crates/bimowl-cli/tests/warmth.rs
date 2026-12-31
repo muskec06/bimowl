@@ -97,3 +97,20 @@ fn files_for_other_programs() {
     let xml = std::fs::read_to_string(xml).unwrap();
     assert!(xml.contains("surfaceType=\"SlabOnGrade\""), "{xml}");
 }
+
+#[test]
+fn what_a_certificate_asks() {
+    let told = said("areas", "", &["heat", "--areas"]);
+    assert!(told.contains("the climate zone: site climate 3"), "{told}");
+    assert!(told.contains("not in a model: the plot"), "{told}");
+    let csv = std::env::temp_dir().join(format!("bimowl-{}-areas.csv", std::process::id()));
+    said(
+        "areas-csv",
+        "",
+        &["heat", "--areas", "--csv", csv.to_str().unwrap()],
+    );
+    let csv = std::fs::read_to_string(csv).unwrap();
+    assert!(csv.starts_with("entry,of,looks,value,unit,from\n"), "{csv}");
+    assert!(csv.lines().all(|l| l.matches(',').count() == 5), "{csv}");
+    assert!(csv.lines().any(|l| l.starts_with("layer,wall ")), "{csv}");
+}

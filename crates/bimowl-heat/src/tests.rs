@@ -523,3 +523,38 @@ fn a_year_by_hand() {
     let falls = sun_on(40.0, 0, 60.0, Facing::To(180.0));
     close(y.months[0].sun, falls * glass * 0.6 * 0.9 * 0.6);
 }
+
+/// The house of one room by where each side looks; with `north` the plan turns under the compass.
+#[test]
+fn the_envelope_by_where_it_looks() {
+    let of = |more: &str| {
+        let (p, e) = house(more);
+        let g = bimowl_geom::build(&p);
+        let t = bimowl_qto::takeoff(&p, &g);
+        (areas(&p, &g, &t, &e, |_| 25.0), e)
+    };
+    let (a, e) = of("");
+    let at = |a: &Areas, part: Part, looks: &str| -> f64 {
+        let all = a
+            .sides
+            .iter()
+            .filter(|s| s.part == part && s.looks == looks);
+        all.map(|s| s.area).sum()
+    };
+    close(at(&a, Part::Window, "S"), 3.0);
+    close(at(&a, Part::Door, "N"), 2.1);
+    close(at(&a, Part::Roof, "up"), line(&e, Part::Roof).area);
+    close(at(&a, Part::Floor, "earth"), line(&e, Part::Floor).area);
+    let walls: f64 = ["N", "E", "S", "W"]
+        .iter()
+        .map(|w| at(&a, Part::Wall, w))
+        .sum();
+    close(walls, line(&e, Part::Wall).area);
+    close(at(&a, Part::Wall, "E"), at(&a, Part::Wall, "W"));
+    close(a.envelope(), e.sums().0);
+    close(a.heated, 25.0);
+    close(a.volume, 90.0);
+    let (turned, _) = of("site latitude 40 longitude 30 zone 3 north 45");
+    close(at(&turned, Part::Window, "S"), 0.0);
+    close(turned.envelope(), a.envelope());
+}

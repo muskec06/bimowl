@@ -4,6 +4,7 @@
 
 use bimowl_core::math::Exact;
 mod air;
+mod areas;
 mod between;
 mod board;
 mod changes;
@@ -175,13 +176,14 @@ Commands:
                      storeys, the sides they look to; the mix, and their share of the floor.
                      --sun: hours of sun in the living room on 21 December, 21 March and
                      21 June. --prices: a price for each from the `price home` lines.
-  heat <file|dir> [--rooms | --pipes | --damp | --year] [--json]
+  heat <file|dir> [--rooms | --pipes | --damp | --year | --areas [--csv <file>]] [--json]
        [--idf <file>] [--gbxml <file>]
                      U-values of outer walls, roofs, floors, windows and doors with their
                      areas, the mean, what loses most. A first estimate, no certificate.
                      --rooms: what each needs on the coldest day; --pipes: from the boiler to the radiators;
                      --damp: whether water gathers inside walls and roofs in winter and dries again;
                      --year: kWh that heating takes in a year. heat <weather>.epw: `site months`, `site sun`.
+                     --areas: heated area, volume and the envelope by where it looks, as a certificate asks.
                      --idf: rooms and what lies between for EnergyPlus; --gbxml: the same for others.
   circuits <file|dir> [--json]
                      Per home which lights, sockets and machines hang on which
@@ -830,6 +832,9 @@ fn main() -> ExitCode {
                         year::files(path, flag(&args, "--idf"), flag(&args, "--gbxml"))
                     }
                     false if has("--year") => year::run(path, has("--json")),
+                    false if has("--areas") => {
+                        areas::run(path, has("--json"), flag(&args, "--csv"))
+                    }
                     false if has("--damp") => heat::damp(path, has("--json")),
                     false => heat::run(path, has("--rooms"), has("--json")),
                 }
@@ -1448,11 +1453,12 @@ fn no_works(command: &str) -> ExitCode {
 }
 
 /// Flags that stand alone; every other one is followed by its value.
-const SWITCHES: [&str; 41] = [
+const SWITCHES: [&str; 42] = [
     "--ways",
     "--people",
     "--fire",
     "--sound",
+    "--areas",
     "--damp",
     "--year",
     "--shaft",

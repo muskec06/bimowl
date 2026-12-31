@@ -8,6 +8,7 @@
 //! those of rooms: walls as `qto` measures them without their openings, roofs and floors as large as
 //! the rooms under and over them, to the axes.
 
+mod areas;
 mod damp;
 pub mod limits;
 pub mod matter;
@@ -17,12 +18,13 @@ mod sizes;
 mod tests;
 mod year;
 
+pub use areas::{Areas, Side, areas, compass};
 pub use damp::{DAYS, Damp, MOULD, Wet, damp, holds, usual as vapour, wet};
 pub use limits::{limit, missing, warnings};
 pub use matter::{Stuff, counted, of as known, stuff};
 pub use rooms::{AIR, GROUND, Heat, Need, need};
 pub use sizes::{Fit, fits};
-pub use year::{Facing, Month, Year, sun_on, year};
+pub use year::{Facing, Month, Year, looks, sun_on, year};
 /// What `year` assumes where nobody says better.
 pub mod assumed {
     pub use crate::year::{ASLANT, HOLDS, PASSES, PEOPLE, SHADE};

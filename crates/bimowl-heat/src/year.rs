@@ -134,7 +134,9 @@ fn middle(it: &Item) -> Option<Point2> {
 /// Outer glass: the room behind it, where it looks, m² of panes times how much of the sun they let pass.
 type Pane = (usize, Facing, f64);
 
-fn panes(p: &Project, g: &Geometry, e: &Envelope) -> Vec<Pane> {
+/// Where each wall, window and door of the outside looks, with the share of it that does: a round wall looks
+/// to many sides. What is in no wall lies on a roof.
+pub fn looks<'a>(p: &'a Project, g: &'a Geometry) -> impl Fn(usize) -> Vec<(Facing, f64)> + 'a {
     let north = p.site.place.map_or(0.0, |x| x.north);
     let mut walls = HashMap::new();
     for (i, left) in outward(p, g).into_iter().enumerate() {
@@ -145,7 +147,7 @@ fn panes(p: &Project, g: &Geometry, e: &Envelope) -> Vec<Pane> {
             walls.insert((x.level.as_str(), x.name.as_str()), (line, left));
         }
     }
-    let facing = |i: usize| {
+    move |i: usize| {
         let x = &p.elements[i];
         let wall = match &x.data {
             ElementData::Door(d) => &d.wall,
@@ -153,16 +155,31 @@ fn panes(p: &Project, g: &Geometry, e: &Envelope) -> Vec<Pane> {
             _ => &x.name,
         };
         let Some((line, left)) = walls.get(&(x.level.as_str(), wall.as_str())) else {
-            return Facing::Up;
+            return vec![(Facing::Up, 1.0)];
         };
-        let u = match x.kind() {
-            Kind::Wall => None,
-            _ => middle(&g.items[i]).map(|q| line.local(q).0),
+        let to = |d: Point2| {
+            let (x, y) = if *left { (-d.y, d.x) } else { (d.y, -d.x) };
+            Facing::To((x.arctangent2(y).to_degrees() - north).rem_euclid(360.0))
         };
-        let d = line.at(u.unwrap_or(line.length() / 2.0), 0.0).1;
-        let (x, y) = if *left { (-d.y, d.x) } else { (d.y, -d.x) };
-        Facing::To((x.arctangent2(y).to_degrees() - north).rem_euclid(360.0))
-    };
+        if x.kind() != Kind::Wall {
+            let u = middle(&g.items[i]).map(|q| line.local(q).0);
+            let d = line.at(u.unwrap_or(line.length() / 2.0), 0.0).1;
+            return vec![(to(d), 1.0)];
+        }
+        let turns = line.points();
+        let long = |q: &[Point2]| (q[1].x - q[0].x).hypotenuse(q[1].y - q[0].y);
+        let all: f64 = turns.windows(2).map(long).sum();
+        (turns.windows(2))
+            .map(|q| {
+                let d = Point2::new(q[1].x - q[0].x, q[1].y - q[0].y);
+                (to(d), long(q) / all.max(1e-9))
+            })
+            .collect()
+    }
+}
+
+fn panes(p: &Project, g: &Geometry, e: &Envelope) -> Vec<Pane> {
+    let looks = looks(p, g);
     let rows = bimowl_qto::takeoff(p, g).rows;
     let rows: BTreeMap<String, _> = rows.iter().map(|r| (r.id.to_string(), r)).collect();
     let mut out = Vec::new();
@@ -178,11 +195,12 @@ fn panes(p: &Project, g: &Geometry, e: &Envelope) -> Vec<Pane> {
             let all = row.get(Measure::Area).or(row.get(Measure::NetSideArea));
             let glass = row.get(Measure::GlassArea).unwrap_or(0.0) / all.unwrap_or(0.0).max(1e-9);
             if glass > 0.0 {
-                out.push((
-                    *room,
-                    facing(*i),
-                    area * glass.min(1.0) * own.unwrap_or(&PASSES),
-                ));
+                let lets = area * glass.min(1.0) * own.unwrap_or(&PASSES);
+                out.extend(
+                    looks(*i)
+                        .into_iter()
+                        .map(|(to, share)| (*room, to, lets * share)),
+                );
             }
         }
     }

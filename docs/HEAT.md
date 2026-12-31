@@ -11,6 +11,7 @@ bimowl finds early where a wall is thin, cold or wet inside. It is no certificat
 | What does each room need on the coldest day? | `bimowl heat <model> --rooms` | the same, `site cold -12`, air by the hour |
 | How many kWh does heating take in a year? | `bimowl heat <model> --year` | the same, `site months` and `site sun`, glass by where it looks, `g` of windows |
 | What does a program made for it say? | `bimowl heat <model> --idf <file>`, `--gbxml <file>` | rooms, faces between them, layers, windows |
+| What would who makes the certificate measure again? | `bimowl heat <model> --areas` | heated area and volume, the envelope by where it looks |
 | Does water gather inside a wall or roof? | `bimowl heat <model> --damp`, W0616 | the same layers, how vapour gets through each |
 
 ## What a year needs
@@ -63,6 +64,26 @@ What goes out agrees within 4 % where walls are insulated. **The sun makes the d
 warms the walls outside too. With our 0.54 on the glass and air of sea level it says 22 805 for the villa. So where the sun is strong our number is much too high, and a file for
 EnergyPlus is the better answer. Sun on upright panes, made from level ground, was held against the hours of five places in America: south 2 to 9 % too much over a year, east 9 to 26, north
 4 to 13.
+
+## What a certificate asks
+Who makes an energy certificate (in Turkey an EKB with BEP-TR) draws the building once more over the plans and types the rest. `bimowl heat --areas` has it from the model, `--csv areas.csv` or
+`--json` with one row for each entry: `entry,of,looks,value,unit,from`. It gives no class and sends nothing.
+
+| Entry | From |
+|---|---|
+| `place`: latitude, longitude, north, climate zone | the `site` lines |
+| `building`: homes, heated area | the rooms, between walls; garages and the like are left out |
+| `building`: heated volume, envelope; A/V in the text | slabs without balconies times the height of the storey, or the outlines of the rooms if these are more; outer faces |
+| `storey`: height of each with heated rooms | the levels |
+| `area`, `glass`: of each part and type, by eighth of the compass, `up`, `down` or `earth` | where the outer side of its wall looks, with `north` of the site; a round wall by its pieces |
+| `U`, `g` | the type, its layers, or a usual value: the column `from` tells which |
+| `layer` in mm, `conducts` in W/mK, by number from outside or above | the type, `conducts` or a usual value |
+
+Said to be missing, with the line that mends it: place, climate zone, U-values and `g` that are only usual ones. Never in a model: plot and address, year of the permit, boiler and fuel, hot
+water, cooling, panels and heat pumps, cold bridges, shade of neighbours and trees; lamps and ducts are in `bimowl light` and `bimowl air`.
+
+What is asked was gathered from papers on BEP-TR (areas, heated volume, A/V, storey height, U-values, systems; heated by the hour after EN ISO 13790) and not from its handbook, which could not be
+opened: a certifier has not tried the table yet. The method of TS 825 may measure volume otherwise.
 
 ## Damp in a wall
 In winter vapour goes outward through the layers. Where they are colder than the vapour bears, water stays between them; in summer it goes again.

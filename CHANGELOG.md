@@ -58,6 +58,7 @@ The first version.
   W0615 holds rooms against `rule room sound min DnT 52` and `rule room steps max 54`, with the limits of the Turkish regulation in `rules tr`; `draw --sound` shows it, `sound --csv` lists it.
 - A year of heat: `site months …`, `site sun …` and `g 0.55` of a window; `bimowl heat --year` tells kWh by month, by part and by home; `bimowl heat <weather>.epw`
   prints the lines from a file of weather.
+- `bimowl heat --areas`: heated area, volume and the envelope by where it looks, as a certificate asks.
 - `bimowl heat --idf` for EnergyPlus and `--gbxml`: rooms, faces with layers, windows (docs/HEAT.md, with both results side by side).
 - Damp: `bimowl heat --damp` tells whether water gathers inside a wall or roof in winter and dries again, `check` warns with W0616;
   `vapour brick 8` and `vapour foil sd 100` say how well a layer holds vapour back (docs/HEAT.md).
