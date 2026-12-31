@@ -134,6 +134,13 @@ half of one between two of them. A core in a car park, a shaft in a room is take
 - How homes are told apart: docs/LANGUAGE.md, Homes. A gallery over a hall is in no home's area.
 - What of it counts for the floor ratio is another question, answered next.
 
+### Units
+`areas --units` gives what PAİY 57(3) asks of each part one can own (bağımsız bölüm): net and gross as below, what goes with it (eklenti: rooms named after `with`), its part of
+what is common (genel brüt: stairs, halls, shafts, plant, what no room names, shared out by gross area with balconies and stores), and all of it. The parts add up to
+everything built. The text does not say by what the common area is shared out, nor whether a balcony is part of the gross area: here it stands beside it and counts in the total.
+`shares 1000 by gross` proposes parts of the land, whole numbers that add up; units alike may differ by one, so choose a number the areas divide well. By law they go by
+what each unit is worth (Kat Mülkiyeti Kanunu, which was not read for this): **it is a proposal for who writes the deed.**
+
 ## What counts for the floor ratio
 ```
 rule ratio not stairs, lift, shaft                      # also ramp, balcony, and uses of rooms such as parking, plant

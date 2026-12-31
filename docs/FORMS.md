@@ -192,6 +192,12 @@ template r
 ```
 `preview --shot street` draws what the camera sees; `shots` says it in words; `preview --site`.
 `draw --site` is the plot as a sheet, `stats` counts what stands on it and what it takes: coverage, floor ratio, setbacks.
+`areas` is what a permit asks: m2 built by level and use, what counts for the ratio (`rule ratio not stairs, lift, shaft, balcony by "the law"`), and with `--units` what one can own.
+```
+unit shop-1, office-2                         # owned like homes, which need no line
+unit flat-1 on L01 with store-1               # a room elsewhere that goes with it
+shares 1000 by gross                          # parts of the land; also by net, by equal
+```
 In brief.req: `require coverage <= 40 %`, `require floor ratio <= 1.5`, `require setback north >= 5 m` (no side: all).
 
 ## rules

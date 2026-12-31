@@ -229,7 +229,13 @@ pub(super) fn point(
 }
 
 /// Elements, loads, shafts and homes.
-type Built = (Vec<Element>, Vec<Load>, Vec<Shaft>, Vec<project::HomeLine>);
+type Built = (
+    Vec<Element>,
+    Vec<Load>,
+    Vec<Shaft>,
+    Vec<project::HomeLine>,
+    Vec<project::UnitLine>,
+);
 
 pub(super) fn build(cx: &mut Ctx<'_>, stmts: &[FileStmt]) -> Built {
     let mut b = B {
@@ -423,6 +429,7 @@ pub(super) fn build(cx: &mut Ctx<'_>, stmts: &[FileStmt]) -> Built {
     let loads = b.loads(stmts);
     let shafts = b.shafts(stmts);
     let homes = b.homes(stmts);
+    let units = b.units(stmts);
     let rain = stmts.iter().find_map(|s| match &s.kind {
         StmtKind::Rule {
             kind: Kind::Drain,
@@ -432,7 +439,7 @@ pub(super) fn build(cx: &mut Ctx<'_>, stmts: &[FileStmt]) -> Built {
         _ => None,
     });
     let all = b.finish(&shafts, rain.unwrap_or(crate::model::drain::RAIN));
-    (all, loads, shafts, homes)
+    (all, loads, shafts, homes, units)
 }
 
 impl B<'_, '_> {

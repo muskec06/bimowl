@@ -31,3 +31,13 @@ type lamp DOWN file "lamps/down.ies" watts 8 shape ring size 200
 rule room light even 0.4 for office
 rule room light glare max 20 for office
 points L00/space/bath: light centre
+rule ratio not stairs, lift below ground apart by "PAİY 5(8)b"
+rule ratio not balcony max 20 percent of home
+rule ratio not all max 30 percent
+rule ratio not all below ground
+rule ratio not parking max 20
+unit shop-1, shop-2
+unit flat-1 on L01 with store-1, garage-1
+unit
+shares 1000 by gross
+shares 1000 by price

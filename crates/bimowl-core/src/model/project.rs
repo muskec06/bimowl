@@ -103,6 +103,10 @@ pub struct Project {
     pub rules: Vec<Rule>,
     /// `home` lines, in source order.
     pub homes: Vec<HomeLine>,
+    /// `unit` lines: what one can own beside homes, and what goes with it.
+    pub units: Vec<UnitLine>,
+    /// `shares 1000 by gross`: parts of the land, and by what they are shared out.
+    pub shares: Option<(u32, ShareBy)>,
     /// Whose drawings these are.
     pub office: Option<Office>,
     /// `title`: words of the title block of drawings, in the order of [`TITLE_WORDS`].
@@ -678,6 +682,37 @@ pub struct HomeLine {
     pub kind: Option<String>,
     /// Levels whose rooms of the same name are one home.
     pub joins: Vec<String>,
+}
+
+/// `unit flat-1 on L01 with store-1`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct UnitLine {
+    /// Names of rooms or homes.
+    pub names: Vec<String>,
+    /// Empty: on every level.
+    pub levels: Vec<String>,
+    /// Rooms elsewhere in the building that go with it.
+    pub with: Vec<String>,
+}
+
+/// What the parts of the land go by.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ShareBy {
+    Gross,
+    Net,
+    Equal,
+}
+
+impl ShareBy {
+    pub const ALL: [ShareBy; 3] = [ShareBy::Gross, ShareBy::Net, ShareBy::Equal];
+
+    pub fn word(self) -> &'static str {
+        match self {
+            ShareBy::Gross => "gross",
+            ShareBy::Net => "net",
+            ShareBy::Equal => "equal",
+        }
+    }
 }
 
 impl HomeLine {

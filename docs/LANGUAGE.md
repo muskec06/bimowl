@@ -305,6 +305,13 @@ names a home gives its type. `2+1` is counted, never typed: bedrooms and studies
 `bimowl homes <model> [--json] [--csv out.csv]` prints for each type how many there are and on which levels, net and gross area, balconies and the sides they
 look to (glass and outer doors by true north, `up` for skylights, those with a tenth of it or more), then the mix, net to gross and the share of the floor. How areas are measured: docs/RULES.md.
 `bimowl areas <model> [--json] [--csv out.csv]` adds up what is built, level by level: homes, rooms, stairs, lifts, shafts, balconies, and what nobody has named (docs/RULES.md, What is built).
+```
+unit shop-1, office-2                               # owned by themselves, like the homes, which need no line
+unit flat-1 on L01 with store-1, garage-1           # rooms elsewhere that go with it: one unit, each room once
+shares 1000 by gross                                # parts of the land; also by net, by equal
+```
+`bimowl areas <model> --units [--json] [--csv units.csv]` lists each unit: net, gross, balconies, what goes with it, its part of what is common, all of it, its share of the land.
+E0111 no such room, E0102 a room that goes with two units or a line with more than one unit before `with`.
 `homes --sun` adds the hours of sun in the living rooms on 21 December, 21 March and 21 June, from `site latitude … longitude … north …`. A room has
 sun while the middle of one metre of its glass has it, at the inner face of the wall, 1.2 m over the floor (0.3 m over a higher sill); looked at every five
 minutes. At a skylight it is looked at from the middle of the pane. In the way are the building itself and the `site neighbour` lines; the sky is clear, the horizon open; trees, railings and screens are left out.

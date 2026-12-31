@@ -115,3 +115,40 @@ fn what_counts_by_hand() {
     let counts = built - 3.0 * stair;
     close(c.counts, counts + (3.0 * stair - counts * 0.1));
 }
+
+/// The office with the smaller store in the cellar, the flat for itself.
+#[test]
+fn units_add_up_to_what_is_built() {
+    let of = |lines: &str| {
+        let src = HOUSE.replace("shaft well", &format!("{lines}\nshaft well"));
+        let files = MemLoader([("m.bimowl".to_string(), src)].into());
+        let (p, d) = load("m.bimowl", &files);
+        p.map(|p| {
+            let g = bimowl_geom::build(&p);
+            let homes = bimowl_homes::homes(&p, &g);
+            let sizes = bimowl_homes::measure(&p, &g, &homes);
+            let all = areas(&p, &g, &homes);
+            let homes: Vec<_> = homes.into_iter().zip(sizes).collect();
+            crate::units::units(&p, &g, &all, &homes)
+        })
+        .ok_or_else(|| d.iter().map(|x| x.code).collect::<Vec<_>>())
+    };
+    let u =
+        of("unit office on L00 with two\nunit office on L01\nshares 100 by gross").expect("fine");
+    let ids: Vec<&str> = u.list.iter().map(|x| x.id.as_str()).collect();
+    assert_eq!(ids, ["L00/flat", "L00/office", "L01/flat", "L01/office"]);
+    let (level, office, store) = (12.3 * 11.3, 6.15 * 6.15, 6.15 * 6.15);
+    close(u.list[1].with.1, store);
+    close(u.list[1].total(), office + store);
+    close(u.list[3].total(), office);
+    close(u.list[1].net, 5.75 * 5.75);
+    let all: f64 = u.list.iter().map(|x| x.all()).sum();
+    close(all, 3.0 * level + 2.0 * 4.5);
+    assert_eq!(u.list.iter().map(|x| x.share).sum::<u32>(), 100);
+    // a store goes with one office, not with that of every level
+    assert_eq!(
+        of("unit office with two").expect_err("two levels"),
+        ["E0102"]
+    );
+    assert_eq!(of("unit shop").expect_err("no shop"), ["E0111"]);
+}

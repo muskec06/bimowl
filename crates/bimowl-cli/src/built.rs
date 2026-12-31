@@ -5,6 +5,7 @@
 use crate::homes::sized;
 use crate::load;
 use bimowl_areas::ratio::{Counted, counted};
+use bimowl_areas::units::{Unit, Units, units};
 use bimowl_areas::{Level, What, areas};
 use bimowl_core::json::Json;
 use bimowl_core::model::Most;
@@ -16,7 +17,7 @@ fn uses(all: &[Level]) -> Vec<(&str, f64, usize)> {
     let mut out: Vec<(&str, f64, usize)> = Vec::new();
     let mut homes = Vec::new();
     for x in all.iter().flat_map(|l| &l.parts) {
-        let new = match x.home {
+        let new = match x.home.filter(|_| x.what == What::Home) {
             Some(h) if homes.contains(&h) => 0,
             Some(h) => {
                 homes.push(h);
@@ -219,7 +220,118 @@ fn ratio(p: &Project, c: &Counted, plot: Option<f64>) {
     }
 }
 
-pub fn run(path: &str, as_json: bool, to: Option<&str>) -> ExitCode {
+/// Units before the list says that there are more.
+const LISTED: usize = 60;
+
+/// `areas --units`.
+fn owned(p: &Project, u: &Units, as_json: bool, to: Option<&str>) -> ExitCode {
+    let cells = |x: &Unit| {
+        [
+            x.net,
+            x.gross,
+            x.open,
+            x.with.0,
+            x.with.1,
+            x.total(),
+            x.common,
+            x.all(),
+        ]
+    };
+    if let Some(file) = to {
+        let mut out = String::from(
+            "unit,use,net_m2,gross_m2,balcony_m2,with_net_m2,with_gross_m2,total_gross_m2,part_of_common_m2,all_m2,share\n",
+        );
+        for x in &u.list {
+            let v: Vec<String> = cells(x).iter().map(|a| format!("{a:.2}")).collect();
+            let share = p.shares.map_or(String::new(), |_| x.share.to_string());
+            out += &format!("{},{},{},{share}\n", x.id, x.usage, v.join(","));
+        }
+        if let Err(e) = std::fs::write(file, out) {
+            eprintln!("bimowl areas: cannot write {file}: {e}");
+            return ExitCode::from(1);
+        }
+        println!("wrote {file}: {} units", u.list.len());
+        return ExitCode::SUCCESS;
+    }
+    if as_json {
+        let one = u.list.iter().map(|x| {
+            format!(
+                "{{\"id\":{},\"use\":{},\"net_m2\":{:.2},\"gross_m2\":{:.2},\"balcony_m2\":{:.2},\"with_net_m2\":{:.2},\"with_gross_m2\":{:.2},\"common_m2\":{:.2},\"all_m2\":{:.2},\"share\":{}}}",
+                Json::str(&x.id),
+                Json::str(&x.usage),
+                x.net,
+                x.gross,
+                x.open,
+                x.with.0,
+                x.with.1,
+                x.common,
+                x.all(),
+                p.shares.map_or("null".into(), |_| x.share.to_string())
+            )
+        });
+        println!(
+            "{{\"common_m2\":{:.2},\"shares\":{},\"units\":[{}]}}",
+            u.common,
+            p.shares.map_or("null".into(), |s| s.0.to_string()),
+            one.collect::<Vec<_>>().join(",")
+        );
+        return ExitCode::SUCCESS;
+    }
+    let own: f64 = u.list.iter().map(Unit::total).sum();
+    let n = match u.list.len() {
+        0 => {
+            println!(
+                "units: none\n  hint: homes are units by themselves (bimowl forms homes); unit shop-1, office-2 for others"
+            );
+            return ExitCode::SUCCESS;
+        }
+        1 => "1".to_string(),
+        n => n.to_string(),
+    };
+    println!(
+        "units: {n} with {own:.1} m2 of their own and {:.1} in common, of {:.1} built",
+        u.common,
+        own + u.common
+    );
+    let wide = u.list.iter().map(|x| x.id.len()).max().unwrap_or(0).max(6);
+    let stores = u.list.iter().any(|x| x.with.1 > 0.0);
+    let mut heads = vec!["net", "gross", "balcony"];
+    if stores {
+        heads.push("stores");
+    }
+    heads.extend(["of common", "all"]);
+    let share = p.shares.map(|(of, by)| (format!("of {of}"), by));
+    let head: String = heads.iter().map(|h| format!(" {h:>9}")).collect();
+    let last = share
+        .as_ref()
+        .map_or(String::new(), |s| format!(" {:>9}", s.0));
+    println!("  {:<wide$}{head}{last}", "unit");
+    for x in u.list.iter().take(LISTED) {
+        let mut v = vec![x.net, x.gross, x.open];
+        if stores {
+            v.push(x.with.1);
+        }
+        v.extend([x.common, x.all()]);
+        let v: String = v.iter().map(|a| format!(" {a:>9.1}")).collect();
+        let last = share
+            .as_ref()
+            .map_or(String::new(), |_| format!(" {:>9}", x.share));
+        println!("  {:<wide$}{v}{last}", x.id);
+    }
+    if u.list.len() > LISTED {
+        println!("  and {} more: --csv units.csv", u.list.len() - LISTED);
+    }
+    match share {
+        Some((of, by)) => println!(
+            "  shares {of} by {}: a proposal by area; a deed goes by what each is worth",
+            by.word()
+        ),
+        None => println!("  hint: `shares 1000 by gross` shares out the land"),
+    }
+    ExitCode::SUCCESS
+}
+
+pub fn run(path: &str, (as_json, by_unit): (bool, bool), to: Option<&str>) -> ExitCode {
     let mut loaded = load::model(path);
     let Some(p) = &loaded.project.take() else {
         return loaded.fail();
@@ -230,6 +342,9 @@ pub fn run(path: &str, as_json: bool, to: Option<&str>) -> ExitCode {
     let all = areas(p, &g, &bare);
     let counts = counted(p, &all, &homes);
     let plot = p.plot().map(|(a, b)| (b.x - a.x) * (b.y - a.y) / 1e6);
+    if by_unit {
+        return owned(p, &units(p, &g, &all, &homes), as_json, to);
+    }
     if let Some(file) = to {
         if let Err(e) = std::fs::write(file, csv(&all)) {
             eprintln!("bimowl areas: cannot write {file}: {e}");

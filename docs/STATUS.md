@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-38/03 (docs/steps/phase-38/03-shares-of-homes.md)
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-38/04 (docs/steps/phase-38/04-the-sheet-of-areas.md)
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-31-phase-37-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37
 
@@ -58,7 +58,7 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | 01 What is built | 01-what-is-built.md | done |
 | 02 What counts | 02-what-counts.md | done |
-| 03 Shares of homes | 03-shares-of-homes.md | pending |
+| 03 Shares of homes | 03-shares-of-homes.md | done |
 | 04 The sheet of areas | 04-the-sheet-of-areas.md | pending |
 | 05 Walls and roofs at 1:20 | 05-walls-and-roofs-1-20.md | pending |
 | 06 Where parts meet | 06-where-parts-meet.md | pending |
@@ -66,6 +66,13 @@ Rules: CLAUDE.md → "Session routine".
 | 08 Phase end | 08-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-38/03-shares-of-homes — done (HASH118)
+- What exists: `unit … with …`, `shares N by gross|net|equal` (`Project::units`, `shares`), `bimowl_areas::units` (`units(p, g, levels, homes)` -> `Units{list, common}`, `shared_out`), `areas --units [--csv]`
+- Next step will use: `areas`, `ratio::counted`, `units` for the sheet; `lists.rs` (tables), `set.rs` (--all), assets/sheets.txt (words)
+- Run: `bimowl areas examples/residential-6 --units`
+- Decision: D-304 (common area by gross with balconies and stores; shares are a proposal)
+- Open: a store inside a home counts with it; shares by the prices of a book are not there
 
 ### phase-38/02-what-counts — done (6c7cc10)
 - What exists: `rule ratio not …` (`Project::ratio`: `Uncounted{what, below, apart, most, by}`), `bimowl_areas::ratio` (`counted(p, levels, homes)` -> `Counted{left, held, most, counts}`, `plot(p, g)` -> `Built` with `counts`), lines in assets/rules/tr.bimowl
@@ -80,12 +87,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl areas examples/podium-tower`
 - Decision: D-302 (parts add up to the level; the hole of a stair, ramp or shaft is no court)
 - Open: galleries and corridors of bend, courtyard and tower-30 have no `space`
-
-### phase-37/07-phase-end — done (41c9b0e)
-- What exists: live task `office-climate` (start evals/start/office-bare), two runs; `floors::floors` shortens loops far from their manifold, `bimowl_heat::as_laid`, a boiler heats rooms that are in no home, `bare` looks past tiles
-- Next step will use: the owner's choice of phase 38 (docs/reports/2026-12-31-phase-37-phase-end.md, Next); then docs/PROJECT.md §5 gets its row and docs/steps/phase-38/ its files
-- Run: `python3 scripts/eval.py office-climate`
-- Open: `draw --services --tell` is refused; supply air is in no load; after a heavier floor W0550 speaks of the footing only
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

@@ -23,6 +23,8 @@ home flat-1, flat-3 type A            # the same rooms, one the mirror of the ot
 home flat.2 type D
 home flat.4 type B
 home flat.5 type C
+unit shop-1, shop-2                   # the shops are owned like the flats: `bimowl areas examples/residential-6 --units`
+shares 1000 by gross                  # a first proposal for the land
 people 3 for flat                    # an assumption of this project
 shaft stairwell within flight levels L00..RF
 shaft lift within lift levels L00..L05 cars P8 doors south

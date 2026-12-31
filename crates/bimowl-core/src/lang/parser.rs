@@ -40,7 +40,7 @@ impl Err {
     }
 }
 
-const STATEMENTS: &str = "building, import, let, grid, level, levels, type, look, style, finish, load, conducts, vapour, rule, rules, site, shot, path, template, override, section, region, shaft, needs, home, people, demand, massing, works, option, language, label, office, title, board, sheets, points";
+const STATEMENTS: &str = "building, import, let, grid, level, levels, type, look, style, finish, load, conducts, vapour, rule, rules, site, shot, path, template, override, section, region, shaft, needs, home, unit, shares, people, demand, massing, works, option, language, label, office, title, board, sheets, points";
 const BODY: &str = "column, wall, slab, beam, door, window, opening, void, space, stair, ramp, parking, railing, balcony, drain, rooms, furnish, remove, replace";
 
 /// Parses one file that stands alone: its names are its own `let` lines.
@@ -880,6 +880,41 @@ fn stmt(c: &mut Cursor) -> R<StmtKind> {
                 all,
                 kind,
                 joins,
+            }
+        }
+        "unit" => {
+            let form = "unit shop-1, shop-2, or unit flat-1 on L01 with store-1, garage-1";
+            StmtKind::Unit {
+                names: c.names("a room or a home").map_err(|e| e.hint(form))?,
+                levels: match c.eat_word("on") {
+                    true => c.name_items("a level").map_err(|e| e.hint(form))?,
+                    false => Vec::new(),
+                },
+                with: match c.eat_word("with") {
+                    true => c
+                        .names("a room such as store-1")
+                        .map_err(|e| e.hint(form))?,
+                    false => Vec::new(),
+                },
+            }
+        }
+        "shares" => {
+            use crate::model::ShareBy;
+            let form = "shares 1000 by gross; also by net, by equal";
+            let of = whole(c, "shares", 1, 1_000_000).map_err(|e| e.hint(form))?;
+            c.word("by").map_err(|e| e.hint(form))?;
+            let (w, span) = c.ident("gross, net or equal").map_err(|e| e.hint(form))?;
+            let by = ShareBy::ALL.into_iter().find(|b| b.word() == w);
+            let msg = || {
+                err(
+                    span,
+                    "E0011",
+                    format!("expected gross, net or equal, found \"{w}\""),
+                )
+            };
+            StmtKind::Shares {
+                of,
+                by: by.ok_or_else(|| msg().hint(form))?,
             }
         }
         "conducts" => {
@@ -3576,8 +3611,8 @@ fn body_stmt(c: &mut Cursor, block: Option<&StmtKind>) -> R<BodyStmt> {
         "building" | "language" | "office" | "title" | "board" | "sheets" | "points" | "label"
         | "import" | "let" | "grid" | "level" | "levels" | "type" | "template" | "load"
         | "rule" | "rules" | "finish" | "style" | "override" | "section" | "region" | "shaft"
-        | "needs" | "home" | "people" | "conducts" | "vapour" | "demand" | "massing" | "works"
-        | "option" => {
+        | "needs" | "home" | "unit" | "shares" | "people" | "conducts" | "vapour" | "demand"
+        | "massing" | "works" | "option" => {
             let hint = match kw.as_str() {
                 "finish" => "not indented, with its levels: finish hall levels L00 ceiling board",
                 "points" => "not indented; the room of one level: points L01/office: light x6",

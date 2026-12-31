@@ -70,6 +70,12 @@
 - Decision: D-301 (loops by a rule from a manifold, the pipe once round a tree of squares)
 - Open: loops in works, valve settings; 50 W/m2 assumed. What only the owner can bring: docs/NEEDED.md
 
+### phase-37/07-phase-end — done (41c9b0e)
+- What exists: live task `office-climate` (start evals/start/office-bare), two runs; `floors::floors` shortens loops far from their manifold, `bimowl_heat::as_laid`, a boiler heats rooms that are in no home, `bare` looks past tiles
+- Next step will use: the owner's choice of phase 38 (docs/reports/2026-12-31-phase-37-phase-end.md, Next); then docs/PROJECT.md §5 gets its row and docs/steps/phase-38/ its files
+- Run: `python3 scripts/eval.py office-climate`
+- Open: `draw --services --tell` is refused; supply air is in no load; after a heavier floor W0550 speaks of the footing only
+
 ## Phase 37 steps
 
 | Step | Status | Commit |

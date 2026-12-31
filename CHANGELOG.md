@@ -67,6 +67,7 @@ The first version.
 - `bimowl heat <file> --epanet water.inp` writes cold and hot water for EPANET (docs/PIPES.md).
 - Warm floors (`finish living floor oak warm 150`, `manifold`), boilers, tanks, units that cool, pumps and water pressure in `heat`, a file for EPANET.
 - `bimowl areas`: what is built, level by level and by use. The hole of a stair, ramp or shaft no longer comes off the floor ratio.
+- `areas --units`, `unit shop-1 with store-1`, `shares 1000 by gross`: what one can own, its part of what is common and of the land.
 - `rule ratio not …`: what does not count for the floor ratio; `rules tr` has the lines of Turkish regulations, so the ratio of a model with it changes.
 - Walls moved by `offset` join their neighbours at corners and tees; no W0502 for them any more.
 - `bimowl heat --areas`: heated area, volume and the envelope by where it looks, as a certificate asks.

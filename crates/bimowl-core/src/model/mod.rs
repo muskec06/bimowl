@@ -25,7 +25,8 @@ pub use points::{POINTS, PointItem, Points, Rows};
 pub use project::{
     AIR_RULES, Board, Climb, CompartmentRule, Demand, ExitRule, FIRE_KINDS, HEAT_PARTS, HeatRule,
     HomeLine, LANGUAGES, Load, Most, Office, OnBoard, Origin, PartRule, People, Per, Rule,
-    SOUND_KINDS, Services, Shaft, TITLE_WORDS, Uncounted, Works, room_group, rule_measures, unit,
+    SOUND_KINDS, Services, Shaft, ShareBy, TITLE_WORDS, Uncounted, UnitLine, Works, room_group,
+    rule_measures, unit,
 };
 pub(crate) use project::{height, storeys};
 pub use style::{OWN, STYLED, Style, styled, styles};

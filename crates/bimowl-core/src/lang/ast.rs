@@ -290,6 +290,17 @@ pub enum StmtKind {
         /// Levels whose rooms of the same name are one home.
         joins: Vec<NameItem>,
     },
+    /// `unit shop-1, shop-2`, `unit flat-1 on L01 with store-1`: what one can own by itself, and what goes with it.
+    Unit {
+        names: Vec<Name>,
+        levels: Vec<NameItem>,
+        with: Vec<Name>,
+    },
+    /// `shares 1000 by gross`: the land in parts, shared out by a measure of the units
+    Shares {
+        of: u32,
+        by: crate::model::ShareBy,
+    },
     /// `people 10 m2 for office`, `people 30 for classroom`: m² for each person, or persons in each room.
     People {
         each: f64,
@@ -1551,6 +1562,24 @@ impl Display for StmtKind {
             }
             StmtKind::By { rule, by } => write!(f, "{rule} by \"{by}\""),
             StmtKind::Rules(n) => write!(f, "rules {n}"),
+            StmtKind::Unit {
+                names,
+                levels,
+                with,
+            } => {
+                f.write_str("unit ")?;
+                list(f, names, ", ")?;
+                if !levels.is_empty() {
+                    f.write_str(" on ")?;
+                    list(f, levels, ", ")?;
+                }
+                if !with.is_empty() {
+                    f.write_str(" with ")?;
+                    list(f, with, ", ")?;
+                }
+                Ok(())
+            }
+            StmtKind::Shares { of, by } => write!(f, "shares {of} by {}", by.word()),
             StmtKind::Home {
                 names,
                 all,

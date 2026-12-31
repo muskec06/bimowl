@@ -46,8 +46,10 @@ pub struct Part {
     /// `home`, `corridor`, `stairs` …
     pub usage: String,
     pub gross: f64,
-    /// The home, by its place in the list that was given.
+    /// The home, by its place in the list that was given; of stairs, the one they are in.
     pub home: Option<usize>,
+    /// A room of no home, by its place in `Project::elements`.
+    pub room: Option<usize>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -128,6 +130,7 @@ pub fn areas(p: &Project, g: &Geometry, homes: &[Home]) -> Vec<Level> {
                             usage: part.2,
                             gross: 0.0,
                             home,
+                            room: home.is_none().then_some(i),
                         },
                         v,
                     ));
@@ -181,6 +184,7 @@ pub fn areas(p: &Project, g: &Geometry, homes: &[Home]) -> Vec<Level> {
                 usage: what.word().to_string(),
                 gross: 0.0,
                 home: None,
+                room: None,
             });
             shafts.push(v);
         }
@@ -192,13 +196,16 @@ pub fn areas(p: &Project, g: &Geometry, homes: &[Home]) -> Vec<Level> {
                 .filter(|_| l.under_roof(q) && !shafts.iter().any(|s| inside(q, s))) else {
                 continue;
             };
+            let mut around = owned[..rooms].iter().filter(|r| inside(q, &r.1));
+            let inner = around.find_map(|r| parts[r.0].home);
             owned.push((parts.len(), h.clone()));
             parts.push(Part {
                 what: *what,
                 name: what.word().to_string(),
                 usage: what.word().to_string(),
                 gross: 0.0,
-                home: None,
+                home: inner,
+                room: None,
             });
         }
         // a part under the open sky, such as a shaft that ends in a roof
@@ -226,6 +233,7 @@ pub fn areas(p: &Project, g: &Geometry, homes: &[Home]) -> Vec<Level> {
 }
 
 pub mod ratio;
+pub mod units;
 
 #[cfg(test)]
 mod tests;

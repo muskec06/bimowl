@@ -15,6 +15,12 @@
 31:1 rule room light even 0.4 for office
 32:1 rule room light glare max 20 for office
 33:1 points L00/bath: light centre
+34:1 rule ratio not stairs, lift below ground apart by "PAİY 5(8)b"
+35:1 rule ratio not balcony max 20 percent of home
+36:1 rule ratio not all max 30 percent
+39:1 unit shop-1, shop-2
+40:1 unit flat-1 on L01 with store-1, garage-1
+42:1 shares 1000 by gross
 --- diagnostics
 services.bimowl:6:11 error E0011 expected what it needs, such as water, found end of line
   hint: needs wc, bath water, drain
@@ -48,3 +54,11 @@ services.bimowl:28:20 error E0011 expected `max`, found "min"
   hint: rule circuit lights max 9 [for bath], rule circuit sockets max 7, rule circuit cable max 16000; in a home: rule circuit lights min 2, rule circuit count min 4 [from 50 m2]
 services.bimowl:29:17 error E0031 unknown point "double"
   hint: two side by side: `socket x2 on north`
+services.bimowl:37:20 error E0011 expected `max`, found "below"
+  hint: rule ratio not stairs, lift, shaft, parking; rule ratio not parking below ground apart (not part of what `all` holds); rule ratio not balcony max 20 percent of home; rule ratio not office max 70 m2; rule ratio not all max 30 percent
+services.bimowl:38:30 error E0011 expected `percent`, found end of line
+  hint: rule ratio not stairs, lift, shaft, parking; rule ratio not parking below ground apart (not part of what `all` holds); rule ratio not balcony max 20 percent of home; rule ratio not office max 70 m2; rule ratio not all max 30 percent
+services.bimowl:41:5 error E0011 expected a room or a home, found end of line
+  hint: unit shop-1, shop-2, or unit flat-1 on L01 with store-1, garage-1
+services.bimowl:43:16 error E0011 expected gross, net or equal, found "price"
+  hint: shares 1000 by gross; also by net, by equal

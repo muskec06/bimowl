@@ -4,7 +4,7 @@ note: ducts hang in sight in L01/space/flat.1 (border east 750 drop 150), L01/sp
 note: rules of fire not judged, no type says how long it holds: `type column … fire R 60 by "…"`
 note: rules of sound not judged, no type says its dB: `type wall … sound Rw 55 C -2 by "…"`
 $ bimowl stats
-Residential 6: 7 levels, 788 elements, 194 source lines in 4 files, resolved in <t> ms
+Residential 6: 7 levels, 788 elements, 196 source lines in 4 files, resolved in <t> ms
   wall             163
   slab              32
   column            90

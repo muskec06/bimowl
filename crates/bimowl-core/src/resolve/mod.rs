@@ -652,6 +652,8 @@ impl<'a> Ctx<'a> {
                 | StmtKind::Shaft { .. }
                 | StmtKind::Needs { .. }
                 | StmtKind::Home { .. }
+                | StmtKind::Unit { .. }
+                | StmtKind::Shares { .. }
                 | StmtKind::People { .. }
                 | StmtKind::Conducts { .. }
                 | StmtKind::Vapour { .. }
@@ -1732,7 +1734,7 @@ impl<'a> Ctx<'a> {
     fn build(&mut self, stmts: &'a [FileStmt]) -> Project {
         self.check_looks();
         self.check_site();
-        let (elements, loads, shafts, homes) = elements::build(self, stmts);
+        let (elements, loads, shafts, homes, units) = elements::build(self, stmts);
         self.check_outside(&elements);
         let rooms = self.check_finishes(&elements);
         if !self.types.style.is_empty() {
@@ -1759,6 +1761,8 @@ impl<'a> Ctx<'a> {
         let (fires, sounds, calms) = self.parts(stmts, &limits, &elements);
         let demand = self.demand(&limits, &elements);
         self.check_homes(stmts, &elements);
+        self.check_units(stmts, &elements, (&units, &homes));
+        let shares = self.shares(stmts);
         for d in demand
             .iter()
             .filter(|d| crate::model::unit(&d.medium).is_some())
@@ -1787,6 +1791,8 @@ impl<'a> Ctx<'a> {
             loads,
             rules,
             homes,
+            units,
+            shares,
             office,
             title,
             boards,
