@@ -35,14 +35,14 @@
 - Decision: D-284
 - Open: examples gave one find, a kitchen by a bedroom in `bend`, let be by its own rule; shops under homes are not told without a rule; table 3.5 of 2018 has not been read
 
-### phase-35/05-rules-and-a-list — done (HASH97)
+### phase-35/05-rules-and-a-list — done (93d47cf)
 - What exists: crates/bimowl-sound/src/judge.rs: `judged` (W0615), `asked`, `by_room`, `note`; `Project::calms: Vec<PartRule<Calm>>` from `rule room sound min DnT … [door …]` and `rule room steps max … of … over …`; sheet crates/bimowl-draw/src/sound.rs (`draw --sound`, `fire::{marks, place}` shared); `sound --csv`
 - Next step will use: `rules tr` with types that say dB, for the live task; docs/RULES.md "Sound" for what is not judged
 - Run: `cargo run -q -p bimowl-cli -- draw tests/fixtures/sound --level L00 --sound`
 - Decision: D-285
 - Open: steps beside and aslant, class D for works by itself, the new annex 4 and hotels, dormitories, hospitals are left out; a way round by a wall that says no C now counts with its Rw
 
-### phase-35/06-phase-end — done (HASH98)
+### phase-35/06-phase-end — done (fee61b6)
 - What exists: live task `residential-quiet` (start evals/start/residential-6-quiet), `forms sound`, `bimowl_sound::nowhere` (a note of `check`), the home listens (`Pair::rooms[1]`); docs/reports/2026-12-31-phase-35-phase-end.md; steps of phase 36
 - Next step will use: `bimowl_heat::{envelope, stuff}`, layers from outside to inside, `conducts` in lang/parser.rs
 - Run: `cargo run -q -p bimowl-cli -- forms sound`
@@ -58,5 +58,5 @@
 | [02b-ways-round](../steps/phase-35/02b-ways-round.md) | done | f1348c7 |
 | [03-steps-and-floors](../steps/phase-35/03-steps-and-floors.md) | done | 13efbc9 |
 | [04-noisy-beside-quiet](../steps/phase-35/04-noisy-beside-quiet.md) | done | 82d3012 |
-| [05-rules-and-a-list](../steps/phase-35/05-rules-and-a-list.md) | done | HASH97 |
-| [06-phase-end](../steps/phase-35/06-phase-end.md) | done | HASH98 |
+| [05-rules-and-a-list](../steps/phase-35/05-rules-and-a-list.md) | done | 93d47cf |
+| [06-phase-end](../steps/phase-35/06-phase-end.md) | done | fee61b6 |

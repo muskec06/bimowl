@@ -7,9 +7,9 @@ Held against EnergyPlus, our yearly heat is right without sun (within 4 % where 
 ## Completed steps (this period)
 | Step | Commit | One sentence |
 | --- | --- | --- |
-| 01 damp in a wall | HASH99 | `heat --damp`, W0616, mu of materials; the worked examples of DIN 4108-3 met |
-| 02 what a year needs | HASH100 | `heat --year` from `site months` and `site sun`, by home; `heat <weather>.epw` prints both lines |
-| 03 a file for EnergyPlus | HASH101 | `heat --idf`, five examples run without a severe error |
+| 01 damp in a wall | a729188 | `heat --damp`, W0616, mu of materials; the worked examples of DIN 4108-3 met |
+| 02 what a year needs | ba1ddbc | `heat --year` from `site months` and `site sun`, by home; `heat <weather>.epw` prints both lines |
+| 03 a file for EnergyPlus | 5edcd32 | `heat --idf`, five examples run without a severe error |
 | 04 gbXML | this push | `heat --gbxml`, all examples hold against two versions of the schema |
 
 ## Metrics

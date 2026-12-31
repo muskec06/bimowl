@@ -9,8 +9,8 @@ Phase 36 (warmth) is planned.
 | Step | Commit | One sentence |
 | --- | --- | --- |
 | 04 noisy beside quiet | 82d3012 | W0614 from the plan alone |
-| 05 rules and a list | HASH97 | W0615, limits of the regulation as changed in 2018, `draw --sound`, `sound --csv` |
-| 06 phase end | HASH98 | live task `residential-quiet`, `forms sound`, phase 36 |
+| 05 rules and a list | 93d47cf | W0615, limits of the regulation as changed in 2018, `draw --sound`, `sound --csv` |
+| 06 phase end | fee61b6 | live task `residential-quiet`, `forms sound`, phase 36 |
 
 ## The live task
 | Run | Result |
