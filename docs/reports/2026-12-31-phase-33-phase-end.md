@@ -8,8 +8,8 @@ Phase 34 (fire) is planned, and the text of the Turkish regulation of 27.11.2026
 ## Completed steps (since the second interim report)
 | Step | Commit | One sentence |
 | --- | --- | --- |
-| 07a an office from a folder | HASH78 | one answer to how bright a room is; all rooms lit in one go; limits of glare; a new live task |
-| 07b phase end | HASH79 | steps and numbers of phase 34 |
+| 07a an office from a folder | bdf1c5c | one answer to how bright a room is; all rooms lit in one go; limits of glare; a new live task |
+| 07b phase end | bcd8104 | steps and numbers of phase 34 |
 
 ## Acceptance (docs/PROJECT.md §7)
 | Criterion | State |

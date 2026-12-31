@@ -62,13 +62,13 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-33/07b-phase-end — done (HASH79)
+### phase-33/07b-phase-end — done (bcd8104)
 - What exists: docs/reports/2026-12-31-phase-33-phase-end.md, steps of phase 34, docs/steps/phase-34/numbers.md: what the regulation of 27.11.2026 says, with articles, read in the gazette
 - Next step will use: `rooms`, `walls`, `plates` of crates/bimowl-heat/src/lib.rs as a pattern, `bimowl_homes::homes`
 - Run: `python3 scripts/progress.py`
 - Open: files of lamps of makers from the owner; glare against another program; the regulation of 2007 is read only in annex 5/B and article 41
 
-### phase-33/07a-an-office-from-a-folder — done (HASH78)
+### phase-33/07a-an-office-from-a-folder — done (bdf1c5c)
 - What exists: `bimowl light <m> --choose <folder> [--write]` for the whole building by its rules (crates/bimowl-cli/src/choose.rs `building`), `rule room light glare max` (W0608, crates/bimowl-lux/src/lib.rs `warnings`), `points L01/meeting`, `Project::most`, task evals/tasks/office-lit with 5 runs
 - Next step will use: `light --choose`, evals/runs/office-lit
 - Run: `python3 scripts/eval.py office-lit`

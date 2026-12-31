@@ -67,5 +67,5 @@
 | [05b-glare-and-curves](../steps/phase-33/05b-glare-and-curves.md) | done | 59e32fa |
 | [06a-cases-with-an-answer](../steps/phase-33/06a-cases-with-an-answer.md) | done | dd6c6da |
 | [06b-held-against-another-program](../steps/phase-33/06b-held-against-another-program.md) | done | 0ca5ae2 |
-| [07a-an-office-from-a-folder](../steps/phase-33/07a-an-office-from-a-folder.md) | done | HASH78 |
-| [07b-phase-end](../steps/phase-33/07b-phase-end.md) | done | HASH79 |
+| [07a-an-office-from-a-folder](../steps/phase-33/07a-an-office-from-a-folder.md) | done | bdf1c5c |
+| [07b-phase-end](../steps/phase-33/07b-phase-end.md) | done | bcd8104 |
