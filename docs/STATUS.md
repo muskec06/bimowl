@@ -57,7 +57,7 @@ Numbers of the regulation on noise: [steps/phase-35/numbers.md](steps/phase-35/n
 | --- | --- | --- |
 | [01-decibels-of-a-type](steps/phase-35/01-decibels-of-a-type.md) | done | 10049d5 |
 | [02a-from-room-to-room](steps/phase-35/02a-from-room-to-room.md) | done | a4cf196 |
-| [02b-ways-round](steps/phase-35/02b-ways-round.md) | done | HASH94 |
+| [02b-ways-round](steps/phase-35/02b-ways-round.md) | done | f1348c7 |
 | [03-steps-and-floors](steps/phase-35/03-steps-and-floors.md) | pending | |
 | [04-noisy-beside-quiet](steps/phase-35/04-noisy-beside-quiet.md) | pending | |
 | [05-rules-and-a-list](steps/phase-35/05-rules-and-a-list.md) | pending | |
@@ -65,7 +65,7 @@ Numbers of the regulation on noise: [steps/phase-35/numbers.md](steps/phase-35/n
 
 ## Handoff notes (last 3)
 
-### phase-35/02b-ways-round — done (HASH94)
+### phase-35/02b-ways-round — done (f1348c7)
 - What exists: crates/bimowl-sound/src/round.rs: `round(parts, &Edge)`, `Shell::{beside, over, ways}` find the edges of a wall or floor between two rooms; `Pair::{dnt, direct, by_round, left}`; docs/SOUND.md says how and how right
 - Next step will use: `Sound::lnw`, `Pair::volume`, pieces of slabs between rooms (`sides[0]` below), `Shell::over` for walls under a floor
 - Run: `cargo run -q -p bimowl-cli -- sound tests/fixtures/sound`
