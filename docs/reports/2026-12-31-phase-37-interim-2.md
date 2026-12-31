@@ -9,8 +9,8 @@ The cooling load was held against EnergyPlus: our worst hour is 1.07 to 1.33 tim
 | --- | --- | --- |
 | 03b units that cool | dca51c6 | `shape cooler … cools 2500`, W0617 where it is too small; mass of rooms by class |
 | 04a boiler, vessel, hot water | 0cfd3b6 | under each boiler of `heat --pipes`; `watts` and `litres` are judged (W0618, W0619) |
-| 04b cold water kept | HASH111 | `shape tank`, litres for each person by a rule (W0620); a full tank weighs on the columns |
-| 05a a warm floor | HASH112 | `finish … floor oak warm 150`: W/m2, the water it takes, metres and loops |
+| 04b cold water kept | d62b2c1 | `shape tank`, litres for each person by a rule (W0620); a full tank weighs on the columns |
+| 05a a warm floor | 7b460f8 | `finish … floor oak warm 150`: W/m2, the water it takes, metres and loops |
 
 ## Metrics
 | Metric | Value | Previous | Target |

@@ -61,29 +61,29 @@ Rules: CLAUDE.md → "Session routine".
 | [03a-what-a-room-needs-cooled](steps/phase-37/03a-what-a-room-needs-cooled.md) | done | 5fffdf7 |
 | [03b-units-that-cool](steps/phase-37/03b-units-that-cool.md) | done | dca51c6 |
 | [04a-boiler-vessel-hot-water](steps/phase-37/04a-boiler-vessel-hot-water.md) | done | 0cfd3b6 |
-| [04b-cold-water-kept](steps/phase-37/04b-cold-water-kept.md) | done | HASH111 |
-| [05a-a-warm-floor](steps/phase-37/05a-a-warm-floor.md) | done | HASH112 |
+| [04b-cold-water-kept](steps/phase-37/04b-cold-water-kept.md) | done | d62b2c1 |
+| [05a-a-warm-floor](steps/phase-37/05a-a-warm-floor.md) | done | 7b460f8 |
 | [05b-loops-on-the-plan](steps/phase-37/05b-loops-on-the-plan.md) | pending | |
-| [06-a-file-for-epanet](steps/phase-37/06-a-file-for-epanet.md) | done | HASH113 |
+| [06-a-file-for-epanet](steps/phase-37/06-a-file-for-epanet.md) | done | 3efac95 |
 | [07-phase-end](steps/phase-37/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-37/06-a-file-for-epanet — done (HASH113)
+### phase-37/06-a-file-for-epanet — done (3efac95)
 - What exists: crate `bimowl-epanet` (`file(p, nets, medium)` -> text, taps), `heat <file> --epanet water.inp` (hot in `water-hot.inp`), section in docs/PIPES.md
 - Next step will use: (05b) `Need.floor`, `Warm::pipe()`, `bimowl_pipes::nets`, plan `draw --level L00 --services`
 - Run: `bimowl heat examples/villa --epanet /tmp/w.inp`
 - Decision: D-300 (one file each for cold and hot, run by hand)
 - Open: held against EPANET 2.2 by hand (friction 1.01 in all); heating, pumps and valves not written
 
-### phase-37/05a-a-warm-floor — done (HASH112)
+### phase-37/05a-a-warm-floor — done (7b460f8)
 - What exists: `RoomFinish.warm`, `bimowl_heat::Warm{room, every, area, over, inside}` (`most`, `watts`, `water(W)`, `pipe()` -> metres, loops), `Need::gives()`, lines in `heat --rooms` and JSON `floor`
 - Next step will use: `Need.floor`, `bimowl_pipes::nets`, plan of heating `draw --level L00 --services`
 - Run: `bimowl heat <file> --rooms`
 - Decision: D-299 (a word of the finish; the water is told, not asked for)
 - Open: `warm` is not in the IFC yet, `heat --pipes` does not feed floors; formula by heart, no maker's table read
 
-### phase-37/04b-cold-water-kept — done (HASH111)
+### phase-37/04b-cold-water-kept — done (d62b2c1)
 - What exists: `shape tank`, `Types::keeps(name)` -> (litres, said), `rule piece litres min N for tank|boiler`, `bimowl_plant::kept` -> `Kept{tanks, persons, least}`, W0620, water of tanks in `structure --loads`, IFCTANK there and back
 - Next step will use: `press::ways(net)`, `Need` of `bimowl-heat`, `Net{levels, risers, source}`
 - Run: `bimowl heat <file> --pipes`
