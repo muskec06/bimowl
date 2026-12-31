@@ -139,6 +139,25 @@ pub fn load_with(entry: &str, loader: &dyn Loader, v: &Variant) -> Loaded {
     l
 }
 
+/// `rule exit` lines.
+fn exits(stmts: &[FileStmt]) -> Vec<crate::model::ExitRule> {
+    let one = |s: &FileStmt| match &s.kind {
+        StmtKind::Exit {
+            of,
+            value,
+            from,
+            uses,
+        } => Some(crate::model::ExitRule {
+            of,
+            value: *value,
+            from: *from,
+            uses: uses.iter().map(|n| n.text.clone()).collect(),
+        }),
+        _ => None,
+    };
+    stmts.iter().filter_map(one).collect()
+}
+
 /// `rule compartment` lines.
 fn compartments(stmts: &[FileStmt]) -> Vec<crate::model::CompartmentRule> {
     let one = |s: &FileStmt| match &s.kind {
@@ -640,6 +659,7 @@ impl<'a> Ctx<'a> {
                 | StmtKind::Heat { .. }
                 | StmtKind::Fire { .. }
                 | StmtKind::Compartment { .. }
+                | StmtKind::Exit { .. }
                 | StmtKind::By { .. }
                 | StmtKind::Rules(_)
                 | StmtKind::Option { .. }
@@ -1734,6 +1754,7 @@ impl<'a> Ctx<'a> {
             heat,
             fires,
             compartments: compartments(&limits),
+            exits: exits(&limits),
             shafts,
             services,
             works: None,
@@ -1779,6 +1800,10 @@ impl<'a> Ctx<'a> {
                 } => match between {
                     Some([a, b]) => (format!("{kind} fire between {a} and {b}"), types),
                     None => (format!("{kind} fire"), types),
+                },
+                StmtKind::Exit { of, from, uses, .. } => match *from > 0.0 {
+                    true => (format!("exit {of} from {from}"), uses),
+                    false => (format!("exit {of}"), uses),
                 },
                 StmtKind::Compartment { of, uses, .. } => (format!("compartment {of}"), uses),
                 _ => return None,

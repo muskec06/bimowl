@@ -2111,3 +2111,63 @@ fn a_wall_that_stops_short_says_by_how_much() {
         "{hint} {all:?}"
     );
 }
+
+/// One room of 20 by 10 m on two storeys: doors at both ends of the south wall below, stairs at both
+/// ends above.
+const WIDE: &str = "building \"B\"\n\
+grid x A B C D at 0 4000 16000 20000\ngrid y 1 2 at 0 10000\n\
+level L00 at 0 use low\nlevel L01 at 3000 use high\n\
+type wall W20 thickness 200 material masonry\ntype slab S20 thickness 200 material concrete\n\
+type door D10 size 1000x2100\n\
+template low\n  slab S20 within A/1 .. D/2\n  wall W20 along 1, 2, A, D\n\
+\x20 door D10 on 1 between A and B as d-w\n  door D10 on 1 between C and D as d-e\n\
+\x20 space office within A/1 .. D/2 as hall\n\
+template high\n  slab S20 within A/1 .. D/2\n  wall W20 along 1, 2, A, D\n  space office within A/1 .. D/2 as hall\n";
+
+fn flows(more: &str) -> (Vec<crate::flow::Floor>, Vec<String>) {
+    let src = WIDE.to_string() + more;
+    let loader = MemLoader([("m.bimowl".to_string(), src)].into());
+    let (p, d) = bimowl_core::resolve::load("m.bimowl", &loader);
+    let p = p.unwrap_or_else(|| panic!("{d:?}"));
+    let g = bimowl_geom::build(&p);
+    let at = vec![("m.bimowl".into(), 1, 1); p.elements.len()];
+    let said = crate::flow::warnings(&p, &g, &at);
+    (
+        crate::flow::floors(&p, &g),
+        said.into_iter().map(|d| d.message).collect(),
+    )
+}
+
+#[test]
+fn people_part_between_two_doors() {
+    // 200 m2 at 1 m2 each: 100 to each door of a plan that is the same on both halves
+    let (f, said) = flows(
+        "people 1 m2 for office\nrule exit door max 100\nrule exit count min 2 from 50 people\n",
+    );
+    let ground = &f[0];
+    assert!(ground.ground && ground.outs.len() == 2, "{ground:?}");
+    assert!((ground.persons - 200.0).abs() < 0.01);
+    for o in &ground.outs {
+        assert!(
+            (o.takes - 100.0).abs() < 3.0 && o.carries == Some(200.0),
+            "{o:?}"
+        );
+    }
+    // one lost: all to the other
+    assert!(ground.without.iter().all(|n| (n - 200.0).abs() < 0.01));
+    // doors 16 m apart in a hall of 22.36 m from corner to corner
+    let (far, wide) = ground.apart.unwrap();
+    assert!((far - 16000.0).abs() < 300.0 && (wide - 22360.7).abs() < 1.0);
+    // nothing leads down from the upper floor
+    assert_eq!(said, ["L01: 0 exits for 200 persons (min 2)"]);
+    let (_, said) = flows(
+        "people 1 m2 for office\nrule exit door max 45 for office\nrule exit apart min 0.8\n",
+    );
+    assert_eq!(
+        said,
+        [
+            "L00: 2000 mm of exits for 200 persons, 2222 needed (45 persons for 500 mm)",
+            "L00: exits at most 16.0 m from each other, 0.72 of the diagonal of 22.4 m (min 0.8)"
+        ]
+    );
+}

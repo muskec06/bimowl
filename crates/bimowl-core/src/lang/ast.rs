@@ -330,6 +330,13 @@ pub enum StmtKind {
         uses: Vec<Name>,
         when: When,
     },
+    /// `rule exit stair max 60 [for office]`, `rule exit count min 2 from 50 people`, `rule exit apart min 0.5`
+    Exit {
+        of: &'static str,
+        value: f64,
+        from: f64,
+        uses: Vec<Name>,
+    },
     /// Any `rule` with `by "…"`: where it comes from.
     By {
         rule: Box<StmtKind>,
@@ -1463,6 +1470,27 @@ impl Display for StmtKind {
                     Some(n) => write!(f, " from {n} storeys"),
                     None => Ok(()),
                 }
+            }
+            StmtKind::Exit {
+                of,
+                value,
+                from,
+                uses,
+            } => {
+                let word = if matches!(*of, "stair" | "door") {
+                    "max"
+                } else {
+                    "min"
+                };
+                write!(f, "rule exit {of} {word} {value}")?;
+                if *from > 0.0 {
+                    write!(f, " from {from} people")?;
+                }
+                if !uses.is_empty() {
+                    f.write_str(" for ")?;
+                    list(f, uses, ", ")?;
+                }
+                Ok(())
             }
             StmtKind::By { rule, by } => write!(f, "{rule} by \"{by}\""),
             StmtKind::Rules(n) => write!(f, "rules {n}"),

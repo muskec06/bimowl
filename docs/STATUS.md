@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-34/04-ways-out.md
-**Report counter:** 4 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-31-phase-33-phase-end.md
+**Next step:** phase-34/04b-ways-out.md
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-31-phase-34-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33
 
 ## Phases
@@ -56,12 +56,20 @@ Rules: CLAUDE.md → "Session routine".
 | [02-minutes-of-a-type](steps/phase-34/02-minutes-of-a-type.md) | done | HASH81 |
 | [03a-compartments](steps/phase-34/03a-compartments.md) | done | HASH82 |
 | [03b-compartments-sheet](steps/phase-34/03b-compartments-sheet.md) | done | HASH83 |
-| [04-ways-out](steps/phase-34/04-ways-out.md) | pending | |
+| [04a-people-and-exits](steps/phase-34/04a-people-and-exits.md) | done | HASH84 |
+| [04b-ways-out](steps/phase-34/04b-ways-out.md) | pending | |
 | [05-rules-of-the-regulation](steps/phase-34/05-rules-of-the-regulation.md) | pending | |
 | [06-a-file-for-others](steps/phase-34/06-a-file-for-others.md) | pending | |
 | [07-phase-end](steps/phase-34/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-34/04a-people-and-exits — done (HASH84)
+- What exists: `bimowl_lint::flow` (`floors(p, g) -> Vec<Floor>`: `outs` with `takes`/`carries`, `without`, `apart`; `faults`, `warnings` W0611), `rule exit stair|door max`, `rule exit count min 2 from 50 people`, `rule exit apart min` (`Project::exits`, `ExitRule`), `ways --people` (crates/bimowl-cli/src/exits.rs)
+- Next step will use: `flow::floors`, `ways::{walk, foots}`, `bimowl_fire::compartments`; the sheet as crates/bimowl-draw/src/fire.rs
+- Run: `cargo run -q -p bimowl-cli -- ways examples/school --people`
+- Decision: D-275
+- Open: a stair within a flat counts as the exit of its upper floor; what comes from above is not added at the doors of the ground floor; widths of doors are those of the opening
 
 ### phase-34/03b-compartments-sheet — done (HASH83)
 - What exists: `draw --level L00 --fire` (`View::Fire`, crates/bimowl-draw/src/fire.rs: `sheet`, `draw`, `tags`), layers `A-FIRE-0030/0060/0090/0120/WEAK`, `bimowl_fire::weak(p, g, t)`
@@ -75,13 +83,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- fire examples/office`
 - Decision: D-274
 - Open: a shaft that is no `space` is taken as closed and not named; the edge of a compartment on the outside is not looked at; flats-40 takes 8 s in a debug build
-
-### phase-34/02-minutes-of-a-type — done (HASH81)
-- What exists: `type … fire REI 90 by "…"` (`Types::fire`, `Fire::meets/read/letters`), `rule wall fire min EI 60 [for] [between home and others] [from n storeys]` (`Project::fires`, `FireRule`), crate `bimowl-fire` (`warnings`, W0609), `FireRating` out and in, `holds` in `qto`, minutes in lists of doors and windows
-- Next step will use: `bimowl_sides::pieces`, `Types::fire`, `Fire::meets`
-- Run: `cargo run -q -p bimowl-cli -- check tests/fixtures/fire`
-- Decision: D-273
-- Open: the plan coloured by minutes is in 03b; `rule wall … for bearing` is not there; a rule between two uses says nothing where they lie open to each other
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

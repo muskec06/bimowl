@@ -348,6 +348,15 @@ rule compartment area max 2000 for office       # m2, of those with such a room;
 rule compartment levels max 3 [from 8 storeys]
 ```
 `bimowl fire <model>` lists them, the largest first, with their uses, levels and what in them is open or too weak; `--minutes 60` asks for other minutes. `bimowl draw <model> --level L00 --fire` draws them: walls and doors in the colour of their minutes with their class, red where less than asked (a weak door in a wall that holds, or what W0609 finds), under each room its compartment; also as DXF (layers `A-FIRE-0030` to `-0120`, `A-FIRE-WEAK`). Shafts that are no `space` are taken as closed; smoke, sprinklers and seals round pipes are not looked at.
+
+Ways out for the people of the `people` lines:
+```
+rule exit stair max 60 [for office]        # persons for each 500 mm of width of the stairs of a level; the strictest of the uses on it
+rule exit door max 100                     # the same of the doors to the outside, where a level has some
+rule exit count min 2 from 50 people       # exits of a level; one line for each number of people
+rule exit apart min 0.5                    # two of them, by the diagonal of its corridors (without any, of its rooms)
+```
+`bimowl ways <model> --people` tells for each level how many take which exit and what that carries, and how many the busiest other one takes when it is lost; W0611 where a level lacks width, exits or distance. People stand evenly in their rooms and walk to the nearest exit; each level counts for itself, as codes have it.
 Whether a building meets a law is for those who sign for it (D-009).
 
 ## Services

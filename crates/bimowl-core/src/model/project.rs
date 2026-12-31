@@ -124,6 +124,8 @@ pub struct Project {
     pub fires: Vec<FireRule>,
     /// `rule compartment` lines, in source order.
     pub compartments: Vec<CompartmentRule>,
+    /// `rule exit` lines, in source order.
+    pub exits: Vec<ExitRule>,
     /// `shaft` lines, in source order.
     pub shafts: Vec<Shaft>,
     pub services: Services,
@@ -775,6 +777,29 @@ pub struct CompartmentRule {
     pub least: Option<super::Fire>,
     /// Compartments with a room of one of these; empty: all.
     pub uses: Vec<String>,
+}
+
+/// `rule exit stair max 60 for office`, `rule exit count min 2 from 50 people`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ExitRule {
+    /// `stair` and `door`: persons for each 500 mm of width; `count`: how many there are; `apart`: the
+    /// share of the diagonal two of them are apart.
+    pub of: &'static str,
+    pub value: f64,
+    /// For levels with so many persons.
+    pub from: f64,
+    /// Levels with a room of one of these; empty: all.
+    pub uses: Vec<String>,
+}
+
+impl ExitRule {
+    /// What `by` calls it.
+    pub fn measure(&self) -> String {
+        match self.from > 0.0 {
+            true => format!("exit {} from {}", self.of, self.from),
+            false => format!("exit {}", self.of),
+        }
+    }
 }
 
 impl FireRule {

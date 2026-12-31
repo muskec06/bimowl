@@ -10,6 +10,7 @@ mod changes;
 mod choose;
 mod circuits;
 mod compare;
+mod exits;
 mod fire;
 mod furnish;
 mod heat;
@@ -206,10 +207,12 @@ Commands:
                      Which rooms burn together: compartments with m2 and levels, and
                      what in them is open or says too few minutes (`fire EI 60` of
                      types; a border holds EI 30 or what `rule compartment` says)
-  ways <file|dir> [--rooms] [--json]
+  ways <file|dir> [--rooms | --people] [--json]
                      How far it is from the farthest point of each room to a stair or
                      outside, walked round walls; the longest of each level, --rooms:
                      of every room. A length, not a check of escape routes.
+                     --people: persons of each level by the exit they take, what
+                     its width carries (`rule exit`), and when one is lost
   rules [<pack>]     The limits of a country that `rules tr` in a model takes, with their articles.
   forms [<topic> …]  Statement forms of topics (services, furniture, interiors, site, rules, heat, homes, …), as a model.
   compare <file|dir> [<file|dir|file.ifc> ...] [--options a,b] [--prices <book>]
@@ -903,6 +906,9 @@ fn main() -> ExitCode {
         Some("ways") => match positional(&args) {
             Some(path) => {
                 let has = |w: &str| args.iter().any(|a| a == w);
+                if has("--people") {
+                    return exits::run(path, has("--json"));
+                }
                 ways(path, has("--rooms"), has("--json"))
             }
             None => {
@@ -1100,6 +1106,7 @@ fn lints(
     ));
     v.extend(bimowl_lux::warnings(p, g, origins));
     v.extend(bimowl_fire::warnings(p, g, origins));
+    v.extend(bimowl_lint::flow::warnings(p, g, origins));
     v.extend(bimowl_heat::warnings(p, g, origins));
     v.extend(bimowl_power::warnings(p, g, origins));
     v.extend(bimowl_air::warnings(p, &bimowl_air::rooms(p, g), origins));
@@ -1392,7 +1399,8 @@ fn no_works(command: &str) -> ExitCode {
 }
 
 /// Flags that stand alone; every other one is followed by its value.
-const SWITCHES: [&str; 36] = [
+const SWITCHES: [&str; 37] = [
+    "--people",
     "--fire",
     "--shaft",
     "--ceilings",

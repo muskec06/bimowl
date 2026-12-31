@@ -7,7 +7,7 @@
 
 use crate::access::{OUT, Raster, SHUT, paint};
 use bimowl_core::math::Exact;
-use bimowl_core::model::{ElementData, Mm, Point2, Project};
+use bimowl_core::model::{Element, ElementData, Mm, Point2, Project, Stair};
 use bimowl_geom::Geometry;
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
@@ -27,9 +27,9 @@ pub struct Way {
 }
 
 /// A way out of a level: its name and the line one steps over.
-struct Exit {
-    name: String,
-    cells: Vec<usize>,
+pub(crate) struct Exit {
+    pub name: String,
+    pub cells: Vec<usize>,
 }
 
 pub fn ways(p: &Project, g: &Geometry) -> Vec<Way> {
@@ -86,45 +86,54 @@ pub fn ways(p: &Project, g: &Geometry) -> Vec<Way> {
     all
 }
 
+/// The cells before the first step of a stair and past its last one, on a level it touches.
+pub(crate) fn foots(p: &Project, e: &Element, s: &Stair, level: &str, r: &Raster) -> Vec<usize> {
+    let Some(c) = p.climb(&e.level, s) else {
+        return Vec::new();
+    };
+    let n = c.walk.len();
+    let step = |at: Point2, inner: Point2| {
+        let l = (at.x - inner.x).hypotenuse(at.y - inner.y).max(1e-9);
+        let u = Point2::new((at.x - inner.x) / l, (at.y - inner.y) / l);
+        let half = s.width / 2.0 - r.cell / 2.0;
+        let k = (s.width / r.cell * 2.0).ceil() as i32;
+        let mut cells: Vec<usize> = (0..=k)
+            .filter_map(|i| {
+                let v = half * (2.0 * f64::from(i) / f64::from(k) - 1.0);
+                let x = at.x + u.x * r.cell * 0.75 - u.y * v;
+                r.at(Point2::new(x, at.y + u.y * r.cell * 0.75 + u.x * v))
+            })
+            .filter(|c| r.v[*c] != SHUT)
+            .collect();
+        cells.sort_unstable();
+        cells.dedup();
+        cells
+    };
+    let mut out = Vec::new();
+    if e.level == level {
+        out.extend(step(c.walk[0], c.walk[1]));
+    }
+    if s.to_level == level {
+        out.extend(step(c.walk[n - 1], c.walk[n - 2]));
+    }
+    out
+}
+
 /// The foot of each stair that goes up, the head of each that comes from below, the outside.
 fn exits(p: &Project, level: &str, r: &Raster) -> Vec<Exit> {
-    let mut out = Vec::new();
+    let mut out: Vec<Exit> = Vec::new();
     for e in &p.elements {
         let ElementData::Stair(s) = &e.data else {
             continue;
         };
-        let Some(c) = p.climb(&e.level, s) else {
+        let cells = foots(p, e, s, level, r);
+        if cells.is_empty() {
             continue;
-        };
-        let n = c.walk.len();
-        let mut step = |at: Point2, inner: Point2| {
-            let l = (at.x - inner.x).hypotenuse(at.y - inner.y).max(1e-9);
-            let u = Point2::new((at.x - inner.x) / l, (at.y - inner.y) / l);
-            let half = s.width / 2.0 - r.cell / 2.0;
-            let k = (s.width / r.cell * 2.0).ceil() as i32;
-            let mut cells: Vec<usize> = (0..=k)
-                .filter_map(|i| {
-                    let v = half * (2.0 * f64::from(i) / f64::from(k) - 1.0);
-                    let x = at.x + u.x * r.cell * 0.75 - u.y * v;
-                    r.at(Point2::new(x, at.y + u.y * r.cell * 0.75 + u.x * v))
-                })
-                .filter(|c| r.v[*c] != SHUT)
-                .collect();
-            cells.sort_unstable();
-            cells.dedup();
-            if !cells.is_empty() {
-                let name = e.name.clone();
-                match out.iter_mut().find(|x: &&mut Exit| x.name == name) {
-                    Some(x) => x.cells.extend(cells),
-                    None => out.push(Exit { name, cells }),
-                }
-            }
-        };
-        if e.level == level {
-            step(c.walk[0], c.walk[1]);
         }
-        if s.to_level == level {
-            step(c.walk[n - 1], c.walk[n - 2]);
+        let name = e.name.clone();
+        match out.iter_mut().find(|x| x.name == name) {
+            Some(x) => x.cells.extend(cells),
+            None => out.push(Exit { name, cells }),
         }
     }
     let cells: Vec<usize> = (0..r.v.len()).filter(|c| r.v[*c] == OUT).collect();
@@ -136,8 +145,8 @@ fn exits(p: &Project, level: &str, r: &Raster) -> Vec<Exit> {
 }
 
 #[derive(Clone)]
-struct Walked {
-    far: Mm,
+pub(crate) struct Walked {
+    pub far: Mm,
     /// The corner one walks straight to from here.
     by: usize,
     exit: usize,
@@ -145,7 +154,7 @@ struct Walked {
 
 /// Shortest ways from the exits to every cell, straight wherever nothing stands between: the
 /// next corner is the one the neighbour walks to, if it can be seen from here.
-fn walk(r: &Raster, exits: &[Vec<usize>]) -> Vec<Walked> {
+pub(crate) fn walk(r: &Raster, exits: &[Vec<usize>]) -> Vec<Walked> {
     let none = Walked {
         far: Mm::MAX,
         by: usize::MAX,

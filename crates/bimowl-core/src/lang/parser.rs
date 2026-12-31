@@ -1821,7 +1821,7 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
                 rule column stress max 10 [min 1] [for C40], rule ramp slope max 15, \
                 rule room light min 100 for living, rule light watts max 500";
     let (w, span) = c
-        .ident("beam, slab, column, stair, ramp, door, railing, lift, parking, piece, room, light, wet, circuit or heat")
+        .ident("beam, slab, column, stair, ramp, door, railing, lift, parking, piece, room, light, wet, circuit, compartment, exit or heat")
         .map_err(|e| e.hint(form))?;
     if w == "room" {
         let form = "rule room height min 2500 [for corridor]; also area, width, passage, headroom; temperature min 22 (degrees), air min 0.5 (volumes per hour), window min 0.09 (m2 to the open air), extract min 40 (m3 per hour), light min 100 (lux of its lamps; of its darkest place by the mean: light even 0.4; of how much they dazzle: light glare max 20; what they take: rule light watts max 500); rule room way max 30000 [for office]; rule room shaft max 6000 [for drain]";
@@ -1920,6 +1920,9 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
         && c.eat_word("fire")
     {
         return fire(c, kind);
+    }
+    if w == "exit" {
+        return exit(c);
     }
     if w == "compartment" {
         return compartment(c);
@@ -2161,6 +2164,46 @@ fn fire(c: &mut Cursor, kind: Kind) -> R<StmtKind> {
         types,
         between,
         when,
+    })
+}
+
+/// `rule exit stair max 60 [for office]`, `rule exit count min 2 [from 50 people]`, after `exit`
+fn exit(c: &mut Cursor) -> R<StmtKind> {
+    let form = "rule exit stair max 60 [for office] and rule exit door max 100 (persons for each 500 mm of width); rule exit count min 2 from 50 people; rule exit apart min 0.5 (of the diagonal)";
+    let known = ["stair", "door", "count", "apart"];
+    let Some(of) = known.into_iter().find(|w| c.eat_word(w)) else {
+        return Err(c.expected("`stair`, `door`, `count` or `apart`").hint(form));
+    };
+    let value = match of {
+        "count" => {
+            c.word("min").map_err(|e| e.hint(form))?;
+            f64::from(whole(c, "min", 1, 20).map_err(|e| e.hint(form))?)
+        }
+        "apart" => {
+            c.word("min").map_err(|e| e.hint(form))?;
+            between(c, "min", 0.05, 1.0).map_err(|e| e.hint(form))?
+        }
+        _ => {
+            c.word("max").map_err(|e| e.hint(form))?;
+            between(c, "max", 1.0, 1000.0).map_err(|e| e.hint(form))?
+        }
+    };
+    let (mut from, mut uses) = (0.0, Vec::new());
+    while c.peek().is_some() && !c.is_word("by") {
+        if from == 0.0 && c.eat_word("from") {
+            from = between(c, "from", 1.0, 100_000.0).map_err(|e| e.hint(form))?;
+            c.word("people").map_err(|e| e.hint(form))?;
+        } else if uses.is_empty() && c.eat_word("for") {
+            uses = c.uses("a use such as office")?;
+        } else {
+            return Err(c.expected("`from` or `for`, once each").hint(form));
+        }
+    }
+    Ok(StmtKind::Exit {
+        of,
+        value,
+        from,
+        uses,
     })
 }
 
