@@ -20,8 +20,8 @@ use crate::step::{Entity, StepFile, Value, parse};
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{
     DrainPart, Element, ElementData, ElementId, FIRE_KINDS, Finish, Fire, Kind, Layer, Level, Look,
-    OpeningHost, PieceType, Point2, Product, Project, Rule, Section, Shaft, Slab, Spot, Track,
-    Worn, core,
+    OpeningHost, PieceType, Point2, Product, Project, Rule, SOUND_KINDS, Section, Shaft, Slab,
+    Sound, Spot, Track, Worn, core,
 };
 use bimowl_geom::furniture::{self, Frame};
 use bimowl_geom::{Geometry, Item, Prism, Profile, Rake, frames};
@@ -510,14 +510,15 @@ fn props<'a>(
         .collect()
 }
 
-/// `FireRating` of elements or of their types; the first of a type counts for all of it.
-fn fires(f: &StepFile, rels: &Rels, p: &mut Project, source: &[u64]) {
+/// `FireRating` and `AcousticRating` of elements or of their types; the first of a type counts for all of it.
+fn ratings(f: &StepFile, rels: &Rels, p: &mut Project, source: &[u64]) {
+    let mut done: std::collections::BTreeSet<(Kind, String)> = Default::default();
     for (e, id) in p.elements.iter().zip(source) {
         let Some(name) = e.type_name().filter(|_| FIRE_KINDS.contains(&e.kind())) else {
             continue;
         };
         let key = (e.kind(), name.to_string());
-        if p.types.fire.contains_key(&key) {
+        if done.contains(&key) {
             continue;
         }
         let own = rels.sets.get(id).map(Vec::as_slice).unwrap_or_default();
@@ -526,9 +527,18 @@ fn fires(f: &StepFile, rels: &Rels, p: &mut Project, source: &[u64]) {
         let ty = ty.and_then(|t| t.arg(5).as_list()).unwrap_or_default();
         let ty = ty.iter().filter_map(|s| f.follow(s));
         let said = props(f, own.chain(ty));
-        let said = said.get("FireRating").and_then(|v| v.as_str());
-        if let Some(fire) = said.and_then(Fire::read) {
-            p.types.fire.insert(key, fire);
+        let word = |w: &str| said.get(w).and_then(|v| v.as_str());
+        let fire = word("FireRating").and_then(Fire::read);
+        let sound = word("AcousticRating").filter(|_| SOUND_KINDS.contains(&e.kind()));
+        let sound = sound.and_then(Sound::read);
+        if fire.is_some() && (sound.is_some() || !SOUND_KINDS.contains(&e.kind())) {
+            done.insert(key.clone());
+        }
+        if let Some(x) = fire {
+            p.types.fire.entry(key.clone()).or_insert(x);
+        }
+        if let Some(x) = sound {
+            p.types.sound.entry(key).or_insert(x);
         }
     }
 }
@@ -1097,7 +1107,7 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
     let ids: Vec<u64> = source.iter().map(|s| s.id).collect();
     let made = (&mut project, &mut geometry);
     crate::worn::rooms(&f, &mut geo, &rels, made, &ids, &mut notes);
-    fires(&f, &rels, &mut project, &ids);
+    ratings(&f, &rels, &mut project, &ids);
     let stuff: Vec<String> = geometry.items.iter().map(|i| i.material.clone()).collect();
     furniture::set(&project, &mut geometry.items);
     // a box is of what the file says

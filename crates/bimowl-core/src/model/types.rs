@@ -118,6 +118,156 @@ impl std::fmt::Display for Fire {
     }
 }
 
+/// What a part lets through of sound, as a test in a laboratory says: dB of one number (EN ISO 717).
+/// Of the part alone; in a building sound goes round it too.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Sound {
+    /// Rw: how much less there is behind it.
+    pub rw: i32,
+    /// What to add to Rw for talk and music.
+    pub c: Option<i32>,
+    /// What to add to Rw for traffic and bass.
+    pub ctr: Option<i32>,
+    /// Ln,w of a bare floor: how loud steps on it are below; less is better.
+    pub lnw: Option<i32>,
+    /// The test or paper it is from.
+    pub by: Option<String>,
+}
+
+impl Sound {
+    /// The words a type and the property of an IFC say, with what they may be.
+    pub const WORDS: [(&'static str, i32, i32); 4] = [
+        ("Rw", 5, 90),
+        ("C", -20, 5),
+        ("Ctr", -30, 5),
+        ("Lnw", 20, 120),
+    ];
+
+    /// Sets one of [`Sound::WORDS`].
+    pub fn set(&mut self, word: &str, v: i32) {
+        match word {
+            "Rw" => self.rw = v,
+            "C" => self.c = Some(v),
+            "Ctr" => self.ctr = Some(v),
+            _ => self.lnw = Some(v),
+        }
+    }
+
+    /// Nothing said yet.
+    pub fn none() -> Sound {
+        Sound {
+            rw: 0,
+            c: None,
+            ctr: None,
+            lnw: None,
+            by: None,
+        }
+    }
+
+    /// What a property of an IFC says: `Rw 52 C -2 Ctr -6`, `Rw 52 (-2;-6) dB`. A number alone may be
+    /// anything, and one measured in a building (`R'w`, `DnT,w`) is not of the part.
+    pub fn read(text: &str) -> Option<Sound> {
+        let text = text.replace("(C;Ctr)", " ").replace("L_n,w", "Lnw");
+        let text = text.replace("Ln,w", "Lnw").replace("R_w", "Rw");
+        let split = |c: char| c.is_whitespace() || "=:;,()".contains(c);
+        let mut words = text.split(split).filter(|w| !w.is_empty() && *w != "dB");
+        let (mut out, mut bare) = (Sound::none(), ["C", "Ctr"].into_iter());
+        while let Some(w) = words.next() {
+            let (word, value) = match Sound::WORDS.iter().find(|k| k.0 == w) {
+                Some(k) => (k.0, words.next()?),
+                None if out.rw > 0 => (bare.next()?, w),
+                None => return None,
+            };
+            let value: i32 = value.trim_end_matches("dB").parse().ok()?;
+            let (_, lo, hi) = Sound::WORDS.into_iter().find(|k| k.0 == word)?;
+            if !(lo..=hi).contains(&value) {
+                return None;
+            }
+            out.set(word, value);
+        }
+        (out.rw > 0).then_some(out)
+    }
+
+    /// Rw, or with C or Ctr; `None` where the test does not say that one.
+    pub fn value(&self, with: Option<&str>) -> Option<i32> {
+        match with {
+            None => Some(self.rw),
+            Some("C") => self.c.map(|c| self.rw + c),
+            Some(_) => self.ctr.map(|c| self.rw + c),
+        }
+    }
+
+    pub fn meets(&self, asked: &Quiet) -> bool {
+        self.value(asked.with).is_some_and(|v| v >= asked.rw)
+    }
+}
+
+/// `Rw 52 C -2 Ctr -6`.
+impl std::fmt::Display for Sound {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Rw {}", self.rw)?;
+        for (word, v) in [("C", self.c), ("Ctr", self.ctr), ("Lnw", self.lnw)] {
+            if let Some(v) = v {
+                write!(f, " {word} {v}")?;
+            }
+        }
+        Ok(())
+    }
+}
+
+/// What a rule asks of a part: `Rw 52 with C`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Quiet {
+    pub rw: i32,
+    /// `C` or `Ctr`, added to Rw before it is judged.
+    pub with: Option<&'static str>,
+}
+
+impl std::fmt::Display for Quiet {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Rw {}", self.rw)?;
+        self.with.map_or(Ok(()), |w| write!(f, " with {w}"))
+    }
+}
+
+/// What a `rule … min` of a part between rooms asks.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Asked {
+    Fire(Fire),
+    Sound(Quiet),
+}
+
+/// A thing rules ask of parts.
+pub trait Ask: std::fmt::Display {
+    /// What the line and `by` call it.
+    fn word(&self) -> &'static str;
+}
+
+impl Ask for Fire {
+    fn word(&self) -> &'static str {
+        "fire"
+    }
+}
+
+impl Ask for Quiet {
+    fn word(&self) -> &'static str {
+        match self.with {
+            None => "sound",
+            Some("C") => "sound with C",
+            Some(_) => "sound with Ctr",
+        }
+    }
+}
+
+impl Asked {
+    pub fn word(&self) -> &'static str {
+        match self {
+            Asked::Fire(x) => x.word(),
+            Asked::Sound(x) => x.word(),
+        }
+    }
+}
+
 /// Which way the blades of a screen run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Blades {
@@ -728,6 +878,8 @@ pub struct Types {
     pub u: BTreeMap<(Kind, String), f64>,
     /// `fire` of walls, slabs, columns, beams, doors and windows that say one.
     pub fire: BTreeMap<(Kind, String), Fire>,
+    /// `sound` of walls, slabs, doors and windows that say one.
+    pub sound: BTreeMap<(Kind, String), Sound>,
     /// `conducts` lines: heat conductivity of a material word, in W/mK.
     pub conducts: BTreeMap<String, f64>,
     /// `type lamp` lines. [`LIGHT`] is every light without a type, [`COVE`] a metre of the lit border.

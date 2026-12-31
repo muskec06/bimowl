@@ -323,7 +323,7 @@ fn a_room_round_the_rooms_of_a_home_is_of_the_home() {
     );
     let p = p.unwrap();
     let g = bimowl_geom::build(&p);
-    let names = Names::of(&p, &g, &bimowl_homes::homes(&p, &g));
+    let names = bimowl_sides::Names::of(&p, &g, &bimowl_homes::homes(&p, &g));
     let home = |id: &str| {
         let at = p.elements.iter().position(|e| e.id().to_string() == id);
         names.home(at.unwrap())

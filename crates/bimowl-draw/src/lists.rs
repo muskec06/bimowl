@@ -67,6 +67,7 @@ struct Type<'a> {
     /// W/m²K, if the model says it.
     u: Option<f64>,
     fire: Option<&'a bimowl_core::model::Fire>,
+    sound: Option<&'a bimowl_core::model::Sound>,
     /// Its number on each level of the model.
     on: Vec<usize>,
 }
@@ -99,6 +100,7 @@ impl Type<'_> {
         let mut words: Vec<String> = words.iter().map(|w| say::stuff(p, w)).collect();
         words.extend(self.u.map(|u| format!("U {u} W/m²K")));
         words.extend(self.fire.map(|f| f.to_string()));
+        words.extend(self.sound.map(|x| format!("{x} dB")));
         words.join(", ")
     }
 }
@@ -166,6 +168,7 @@ fn types<'a>(p: &'a Project, t: &Takeoff, kind: Kind) -> Vec<Type<'a>> {
             look: worn.and_then(|w| w.look.as_deref()),
             u: p.types.u.get(&(kind, name.clone())).copied(),
             fire: p.types.fire.get(&(kind, name.clone())),
+            sound: p.types.sound.get(&(kind, name.clone())),
             on,
         });
     }

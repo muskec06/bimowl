@@ -2992,6 +2992,80 @@ fn minutes_of_types_go_to_ifc_and_back() {
     assert_eq!(own, back);
 }
 
+/// Flats with dB of made-up tests are judged by pair of rooms, and the IFC comes back with the same.
+#[test]
+fn decibels_of_types_by_pair_of_rooms() {
+    let run = |args: &[&str]| -> String {
+        let out = Command::new(env!("CARGO_BIN_EXE_bimowl"))
+            .args(args)
+            .output()
+            .unwrap();
+        String::from_utf8(out.stdout).unwrap()
+    };
+    let from = std::path::Path::new(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../examples/residential-6"
+    ));
+    let dir = std::env::temp_dir().join(format!("bimowl-sound-{}", std::process::id()));
+    std::fs::create_dir_all(dir.join("floors")).unwrap();
+    for f in [
+        "main.bimowl",
+        "types.bimowl",
+        "floors/typical.bimowl",
+        "floors/roof.bimowl",
+    ] {
+        let mut text = std::fs::read_to_string(from.join(f)).unwrap();
+        if f == "types.bimowl" {
+            let lines = text.lines().map(|l| {
+                let (said, rest) = l.split_once('#').unwrap_or((l, ""));
+                let db = match said.split_whitespace().collect::<Vec<_>>()[..] {
+                    ["type", "wall", ..] if !said.contains("louvres") => " sound Rw 53 C -2 Ctr -6",
+                    ["type", "slab", ..] => " sound Rw 55 C -1 Lnw 77",
+                    ["type", "door", ..] => " sound Rw 32",
+                    _ => "",
+                };
+                format!("{}{db} #{rest}\n", said.trim_end())
+            });
+            text = lines.collect();
+        }
+        std::fs::write(dir.join(f), text).unwrap();
+    }
+    let main = dir.join("main.bimowl");
+    let mut text = std::fs::read_to_string(&main).unwrap();
+    text.push_str("\nrule wall sound min Rw 52 with C between home and home\nrule door sound min Rw 34 between home and others\nrule slab sound min Rw 54 with C between home and home\n");
+    std::fs::write(&main, text).unwrap();
+    let model = dir.to_str().unwrap();
+    let ifc = dir.join("out.ifc");
+    let told = run(&["check", model]);
+    let mine: Vec<&str> = told.lines().filter(|l| l.contains("W0613")).collect();
+    run(&["build", model, "-o", ifc.to_str().unwrap()]);
+    let said = |of: &str| -> Vec<String> {
+        let all = run(&["qto", of]);
+        let lines = all.lines().filter_map(|l| l.split_once(", sound "));
+        let of = |(l, db): (&str, &str)| format!("{} {db}", l.split(':').next().unwrap());
+        lines.map(of).collect()
+    };
+    let (own, back) = (said(model), said(ifc.to_str().unwrap()));
+    std::fs::remove_dir_all(&dir).unwrap();
+    assert!(
+        !mine.is_empty() && mine.iter().all(|l| l.contains(" | L0")),
+        "{told}"
+    );
+    assert!(
+        mine.iter()
+            .any(|l| l.contains("has Rw 51 with C, dB of the part alone (min Rw 52 with C)")),
+        "{mine:?}"
+    );
+    assert!(
+        mine.iter()
+            .any(|l| l.contains("door ") && l.contains("(min Rw 34)")),
+        "{mine:?}"
+    );
+    assert!(!mine.iter().any(|l| l.contains("W0613 slab")), "{mine:?}");
+    assert!(own.len() > 5, "{own:?}");
+    assert_eq!(own, back);
+}
+
 #[test]
 fn what_lies_between_is_told() {
     let office = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/office");

@@ -366,6 +366,18 @@ rule exit protected min 1 [from 5 storeys] # stairs of a level in a compartment 
 `bimowl ways <model> --jupedsim <folder>` hands the same floors and people to JuPedSim, which walks each person by itself, `bimowl fire <model> --fds <file>` the shell to FDS, which reckons smoke (docs/FIRE.md).
 `rules tr` takes the limits of the Turkish regulation (docs/RULES.md, Fire). Whether a building meets a law is for those who sign for it (D-009).
 
+## Sound
+```
+type wall W20 thickness 200 material masonry sound Rw 54 C -1 Ctr -5 by "report 311"   # dB, as a laboratory test of its maker says; also door, window
+type slab S20 thickness 200 material concrete sound Rw 55 C -1 Lnw 78                  # Lnw: steps on the bare floor, heard below; less is better
+rule wall sound min Rw 52 with C between home and others     # Rw + C (talk, music); `with Ctr` (traffic, bass) or neither. `for`, `between`, `from` as for fire
+rule door sound min Rw 34 between home and corridor
+```
+Nothing is worked out from thickness or weight: a type without `sound` says nothing. `check` tells W0613 where a type keeps out less than asked or does not say it, once for each rule and
+type, with the two rooms of the first. **These are dB of the part alone.** In a building sound also goes round it, through floors, side walls and gaps, so what one measures from room to room
+(`DnT,w`, `R'w`, the values of most regulations) is lower: a wall that meets its number here has not met such a rule. A door in a wall is judged by itself, not the wall with the door in it.
+IFC has the values as `AcousticRating` of walls, slabs, doors and windows (`Rw 54 C -1 Ctr -5`); `Rw 54 (-1;-5) dB` of other programs is read, a number without `Rw` is not. `qto` and the lists of doors and windows show them.
+
 ## Services
 ```
 needs bath, wc water, drain               # uses, then what they need from a shaft

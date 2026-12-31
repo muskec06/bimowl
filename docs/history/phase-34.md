@@ -62,6 +62,12 @@
 - Decision: D-279
 - Open: no file was run in FDS (not to be had here: not on PyPI, conda-forge or apt)
 
+### phase-34/07a-flats-made-safe — done (0c28081)
+- What exists: live task `residential-safe` (opus clean in 30 calls; sonnet met the brief too, but in 34 calls where 30 are allowed: a fail); `Why::Low`: a wall that leaves more than 60 mm under the slab with no beam on it joins rooms (our own office had one of 220 mm); a room drawn round the rooms of one home is of it (`Names::of(p, g, homes)`), so inner walls are not `home and others`; steps of phase 35 with numbers of the regulation on noise
+- Next step will use: docs/steps/phase-34/07b-hatches-that-hold.md, `type door`, `flow.rs`, W0543
+- Run: `python3 scripts/eval.py residential-safe`
+- Open: hatches that hold (07b); table 3.5 of the regulation on noise as changed in 2018 is not read; the hint of C0001 still offers `height` without saying that fire needs the rest closed
+
 ## Phase 34 steps
 
 | Step | Status | Commit |

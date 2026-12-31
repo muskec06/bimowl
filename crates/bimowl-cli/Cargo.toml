@@ -24,6 +24,7 @@ bimowl-changes = { path = "../bimowl-changes" }
 bimowl-homes = { path = "../bimowl-homes" }
 bimowl-sides = { path = "../bimowl-sides" }
 bimowl-fire = { path = "../bimowl-fire" }
+bimowl-sound = { path = "../bimowl-sound" }
 bimowl-heat = { path = "../bimowl-heat" }
 bimowl-pipes = { path = "../bimowl-pipes" }
 bimowl-points = { path = "../bimowl-points" }

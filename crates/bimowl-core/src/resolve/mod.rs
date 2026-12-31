@@ -28,12 +28,12 @@ use crate::lang::ast::{
 };
 use crate::lang::ast::{Prop, PropValue};
 use crate::model::{
-    Axis, AxisDir, BeamType, Beside, Blades, ColumnType, Curtain, Demand, DoorType, DrainType,
-    Element, ElementData, FALL, Finish, FootingType, Frame, Grid, GridRef, HEAT_PARTS, HeatRule,
-    Infill, Kind, Layer, Level, LiftType, Load, Look, Mm, OWN, People, Per, PieceType, Point2,
-    Product, Project, RailingType, Rule, RunType, Section, SectionCut, Services, Shot, Site,
-    SlabType, Stand, Style, Tour, Turned, Types, WINDOW_OPENS, WallType, WindowType, Works, Worn,
-    styles,
+    Asked, Axis, AxisDir, BeamType, Beside, Blades, ColumnType, Curtain, Demand, DoorType,
+    DrainType, Element, ElementData, FALL, Finish, Fire, FootingType, Frame, Grid, GridRef,
+    HEAT_PARTS, HeatRule, Infill, Kind, Layer, Level, LiftType, Load, Look, Mm, OWN, PartRule,
+    People, Per, PieceType, Point2, Product, Project, Quiet, RailingType, Rule, RunType, Section,
+    SectionCut, Services, Shot, Site, SlabType, Stand, Style, Tour, Turned, Types, WINDOW_OPENS,
+    WallType, WindowType, Works, Worn, styles,
 };
 use std::collections::{BTreeSet, HashMap};
 
@@ -658,7 +658,7 @@ impl<'a> Ctx<'a> {
                 | StmtKind::Load { .. }
                 | StmtKind::Rule { .. }
                 | StmtKind::Heat { .. }
-                | StmtKind::Fire { .. }
+                | StmtKind::Part { .. }
                 | StmtKind::Compartment { .. }
                 | StmtKind::Exit { .. }
                 | StmtKind::By { .. }
@@ -1054,6 +1054,13 @@ impl<'a> Ctx<'a> {
         });
         if let Some(x) = fire {
             self.types.fire.insert((kind, n.clone()), x);
+        }
+        let sound = props.iter().find_map(|p| match &p.value {
+            PropValue::Sound(x) => Some(x.clone()),
+            _ => None,
+        });
+        if let Some(x) = sound {
+            self.types.sound.insert((kind, n.clone()), x);
         }
         if worn != Worn::default() {
             self.types.worn.insert((kind, n.clone()), worn);
@@ -1714,7 +1721,7 @@ impl<'a> Ctx<'a> {
         self.conducts(stmts);
         self.lamps(stmts);
         let heat = self.heat(&limits);
-        let fires = self.fires(stmts, &limits, &elements);
+        let (fires, sounds) = self.parts(stmts, &limits, &elements);
         let demand = self.demand(&limits, &elements);
         self.check_homes(stmts, &elements);
         for d in demand
@@ -1755,6 +1762,7 @@ impl<'a> Ctx<'a> {
             by,
             heat,
             fires,
+            sounds,
             compartments: compartments(&limits),
             exits: exits(&limits),
             shafts,
@@ -1794,8 +1802,9 @@ impl<'a> Ctx<'a> {
                 StmtKind::Circuit { of, uses, .. } => (format!("circuit {of}"), uses),
                 StmtKind::Circuits { of, uses, .. } => (format!("circuits {of}"), uses),
                 StmtKind::Heat { part, types, .. } => (format!("heat {part}"), types),
-                StmtKind::Fire {
+                StmtKind::Part {
                     kind,
+                    least,
                     types,
                     between,
                     ..
@@ -1805,11 +1814,15 @@ impl<'a> Ctx<'a> {
                             let all: Vec<&str> = s.iter().map(|n| n.text.as_str()).collect();
                             all.join(", ")
                         };
-                        let what =
-                            format!("{kind} fire between {} and {}", side(&b[0]), side(&b[1]));
+                        let what = format!(
+                            "{kind} {} between {} and {}",
+                            least.word(),
+                            side(&b[0]),
+                            side(&b[1])
+                        );
                         (what, types)
                     }
-                    None => (format!("{kind} fire"), types),
+                    None => (format!("{kind} {}", least.word()), types),
                 },
                 StmtKind::Exit { of, from, uses, .. } => match *from > 0.0 {
                     true => (format!("exit {of} from {from}"), uses),
@@ -1837,7 +1850,7 @@ impl<'a> Ctx<'a> {
                 StmtKind::By { rule, .. } => when(rule),
                 StmtKind::Rule { when, .. }
                 | StmtKind::Heat { when, .. }
-                | StmtKind::Fire { when, .. }
+                | StmtKind::Part { when, .. }
                 | StmtKind::Exit { when, .. }
                 | StmtKind::Compartment { when, .. } => Some(*when),
                 _ => None,
@@ -1995,13 +2008,13 @@ impl<'a> Ctx<'a> {
         out
     }
 
-    /// `rule … fire` lines; those of a pack may speak of rooms the model does not have.
-    fn fires(
+    /// `rule … fire` and `rule … sound` lines; those of a pack may speak of rooms the model does not have.
+    fn parts(
         &mut self,
         own: &[FileStmt],
         stmts: &[FileStmt],
         elements: &[Element],
-    ) -> Vec<crate::model::FireRule> {
+    ) -> (Vec<PartRule<Fire>>, Vec<PartRule<Quiet>>) {
         let uses: BTreeSet<&str> = (elements.iter())
             .filter_map(|e| match &e.data {
                 ElementData::Space(s) => Some(s.usage.as_str()),
@@ -2013,7 +2026,7 @@ impl<'a> Ctx<'a> {
                 StmtKind::By { rule, .. } => rule,
                 k => k,
             };
-            let StmtKind::Fire {
+            let StmtKind::Part {
                 kind,
                 types,
                 between,
@@ -2048,23 +2061,38 @@ impl<'a> Ctx<'a> {
             }
         }
         let text = |n: &Name| n.text.clone();
-        let one = |s: &FileStmt| match &s.kind {
-            StmtKind::Fire {
+        let (mut fires, mut sounds) = (Vec::new(), Vec::new());
+        for s in stmts {
+            let StmtKind::Part {
                 kind,
                 least,
                 types,
                 between,
                 ..
-            } => Some(crate::model::FireRule {
-                kind: *kind,
-                least: least.clone(),
-                types: types.iter().map(text).collect(),
-                between: (between.as_ref())
-                    .map(|b| b.each_ref().map(|s| s.iter().map(text).collect())),
-            }),
-            _ => None,
-        };
-        stmts.iter().filter_map(one).collect()
+            } = &s.kind
+            else {
+                continue;
+            };
+            let kind = *kind;
+            let types = types.iter().map(text).collect();
+            let sides = |b: &[Vec<Name>; 2]| b.each_ref().map(|s| s.iter().map(text).collect());
+            let between = between.as_ref().map(sides);
+            match least.clone() {
+                Asked::Fire(least) => fires.push(PartRule {
+                    kind,
+                    least,
+                    types,
+                    between,
+                }),
+                Asked::Sound(least) => sounds.push(PartRule {
+                    kind,
+                    least,
+                    types,
+                    between,
+                }),
+            }
+        }
+        (fires, sounds)
     }
 
     /// What materials let through; of two lines for one the second is an error.

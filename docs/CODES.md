@@ -142,6 +142,7 @@ stops nothing.
 | W0610 | a compartment, that is rooms nothing holds a fire between, is larger or over more levels than a `rule compartment` lets it be |
 | W0611 | a level has too few exits, too little width of them, none far enough from another, a corridor with one way only for too long or a door that opens against too many people, by `rule exit` |
 | W0612 | a level has fewer protected stairs than `rule exit protected` asks for |
+| W0613 | the type of a wall, slab, door or window says to keep out fewer dB of sound than a `rule … sound min` asks where it stands, or does not say it |
 
 ## Warnings about a file (W00 to W03)
 | Code | When |

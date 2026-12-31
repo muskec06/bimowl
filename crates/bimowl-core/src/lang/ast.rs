@@ -328,9 +328,9 @@ pub enum StmtKind {
         when: When,
     },
     /// `rule wall fire min EI 60 [for W20] [between home and others] [from 5 storeys]`
-    Fire {
+    Part {
         kind: Kind,
-        least: crate::model::Fire,
+        least: crate::model::Asked,
         types: Vec<Name>,
         between: Option<[Vec<Name>; 2]>,
         when: When,
@@ -516,6 +516,8 @@ pub enum PropValue {
     Layers(Vec<Layer>),
     /// `fire EI 60 by "report 123"`
     Fire(crate::model::Fire),
+    /// `sound Rw 52 C -2 Ctr -6 by "report 123"`
+    Sound(crate::model::Sound),
     /// A size and what it is of: `spandrel 700 stone`.
     Of(f64, String),
     /// Panels of a curtain wall in a row, how many of each, and `shift`.
@@ -1198,6 +1200,10 @@ impl Display for PropValue {
                 Some(by) => write!(f, "{x} by \"{by}\""),
                 None => write!(f, "{x}"),
             },
+            PropValue::Sound(x) => match &x.by {
+                Some(by) => write!(f, "{x} by \"{by}\""),
+                None => write!(f, "{x}"),
+            },
             PropValue::Of(v, w) => write!(f, "{v} {w}"),
             PropValue::Panels(all, shift) => {
                 for (i, (w, n)) in all.iter().enumerate() {
@@ -1445,14 +1451,17 @@ impl Display for StmtKind {
                     None => Ok(()),
                 }
             }
-            StmtKind::Fire {
+            StmtKind::Part {
                 kind,
                 least,
                 types,
                 between,
                 when,
             } => {
-                write!(f, "rule {kind} fire min {least}")?;
+                match least {
+                    crate::model::Asked::Fire(x) => write!(f, "rule {kind} fire min {x}")?,
+                    crate::model::Asked::Sound(x) => write!(f, "rule {kind} sound min {x}")?,
+                }
                 if !types.is_empty() {
                     f.write_str(" for ")?;
                     list(f, types, ", ")?;

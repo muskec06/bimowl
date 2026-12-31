@@ -1,0 +1,11 @@
+type wall A thickness 200 sound 52
+type wall B thickness 200 sound Rw 52 Ctr -6 C -2
+type wall C thickness 200 sound Rw 52 Lnw 60
+type wall D thickness 200 sound Rw 520
+type wall E thickness 200 sound Rw 52 (-2;-6)
+type slab F thickness 200 sound Rw 55 C -1 Lnw 78 by "a test" material concrete
+type column G section 300x300 sound Rw 50
+rule wall sound min 52 between home and others
+rule wall sound min Rw 52 with D
+rule column sound min Rw 52
+rule wall sound min Rw 52 with Ctr for A between home, lobby and others from 2 storeys by "x"

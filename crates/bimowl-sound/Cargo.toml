@@ -1,0 +1,19 @@
+[package]
+name = "bimowl-sound"
+description = "Quiet a building is planned for: what its walls, floors, doors and windows let through of sound, by what they lie between. No external dependencies."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+bimowl-core = { path = "../bimowl-core" }
+bimowl-geom = { path = "../bimowl-geom" }
+bimowl-qto = { path = "../bimowl-qto" }
+bimowl-sides = { path = "../bimowl-sides" }
+
+[lints]
+workspace = true

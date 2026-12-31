@@ -23,13 +23,16 @@ mod words;
 pub use pack::{PACKS, Pack};
 pub use points::{POINTS, PointItem, Points, Rows};
 pub use project::{
-    AIR_RULES, Board, Climb, CompartmentRule, Demand, ExitRule, FIRE_KINDS, FireRule, HEAT_PARTS,
-    HeatRule, HomeLine, LANGUAGES, Load, Office, OnBoard, Origin, People, Per, Rule, Services,
-    Shaft, TITLE_WORDS, Works, room_group, rule_measures, unit,
+    AIR_RULES, Board, Climb, CompartmentRule, Demand, ExitRule, FIRE_KINDS, HEAT_PARTS, HeatRule,
+    HomeLine, LANGUAGES, Load, Office, OnBoard, Origin, PartRule, People, Per, Rule, SOUND_KINDS,
+    Services, Shaft, TITLE_WORDS, Works, room_group, rule_measures, unit,
 };
 pub(crate) use project::{height, storeys};
 pub use style::{OWN, STYLED, Style, styled, styles};
-pub use types::{Along, Border, COVE, LAMPS, LIGHT, Lamp, Layer, RoomFinish, Strip, core, density};
+pub use types::{
+    Along, Ask, Asked, Border, COVE, LAMPS, LIGHT, Lamp, Layer, Quiet, RoomFinish, Sound, Strip,
+    core, density,
+};
 
 pub use arc::{Arc, ArcEdge, Edge, Track};
 pub use builder::ProjectBuilder;

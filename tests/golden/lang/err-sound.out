@@ -1,0 +1,20 @@
+6:1 type slab F thickness 200 sound Rw 55 C -1 Lnw 78 by "a test" material concrete
+11:1 rule wall sound min Rw 52 with Ctr for A between home, lobby and others from 2 storeys by "x"
+--- diagnostics
+err-sound.bimowl:1:33 error E0011 expected `Rw`, found number 52
+  hint: dB of a test: sound Rw 52 C -2 Ctr -6 by "…" (what C and Ctr add to Rw, if it says so)
+err-sound.bimowl:2:46 error E0011 `C` has its place: Rw, C, Ctr, Lnw, once each
+  hint: dB of a test: sound Rw 52 C -2 Ctr -6 by "…" (what C and Ctr add to Rw, if it says so)
+err-sound.bimowl:3:39 error E0011 Lnw is of slabs, not of a wall
+  hint: dB of a test: sound Rw 52 C -2 Ctr -6 by "…" (what C and Ctr add to Rw, if it says so)
+err-sound.bimowl:4:36 error E0011 Rw 520: whole dB from 5 to 90
+  hint: dB of a test: sound Rw 52 C -2 Ctr -6 by "…" (what C and Ctr add to Rw, if it says so)
+err-sound.bimowl:5:42 error E0001 unexpected character ';'
+err-sound.bimowl:7:31 error E0016 unknown property "sound" for type column
+  hint: column properties: section, diameter, material, density, look, fire
+err-sound.bimowl:8:21 error E0011 expected `Rw`, found number 52
+  hint: rule wall sound min Rw 52 with C between home and others; rule door sound min Rw 32 between home and corridor (dB of the part alone, as its test says; `with C`, `with Ctr` or neither)
+err-sound.bimowl:9:32 error E0011 expected `C` or `Ctr`, found "D"
+  hint: rule wall sound min Rw 52 with C between home and others; rule door sound min Rw 32 between home and corridor (dB of the part alone, as its test says; `with C`, `with Ctr` or neither)
+err-sound.bimowl:10:13 error E0011 expected `stress` or `push`, found "sound"
+  hint: rule beam span/depth max 14, rule slab span/thickness max 30, rule column stress max 10 [min 1] [for C40], rule ramp slope max 15, rule room light min 100 for living, rule light watts max 500

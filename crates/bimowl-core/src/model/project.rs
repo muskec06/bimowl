@@ -121,7 +121,9 @@ pub struct Project {
     pub by: Vec<Origin>,
     pub heat: Vec<HeatRule>,
     /// `rule … fire` lines, in source order.
-    pub fires: Vec<FireRule>,
+    pub fires: Vec<PartRule<super::Fire>>,
+    /// `rule … sound` lines, in source order.
+    pub sounds: Vec<PartRule<super::Quiet>>,
     /// `rule compartment` lines, in source order.
     pub compartments: Vec<CompartmentRule>,
     /// `rule exit` lines, in source order.
@@ -779,11 +781,14 @@ pub const FIRE_KINDS: [Kind; 6] = [
     Kind::Window,
 ];
 
-/// `rule wall fire min EI 60 between home, lobby and others`.
+/// Kinds a type of which can say `sound`.
+pub const SOUND_KINDS: [Kind; 4] = [Kind::Wall, Kind::Slab, Kind::Door, Kind::Window];
+
+/// `rule wall fire min EI 60 between home, lobby and others`, `rule wall sound min Rw 52 …`.
 #[derive(Debug, Clone, PartialEq)]
-pub struct FireRule {
+pub struct PartRule<T> {
     pub kind: Kind,
-    pub least: super::Fire,
+    pub least: T,
     /// Empty: all.
     pub types: Vec<String>,
     /// Uses of rooms, `home`, `others` (any room that is not of the same home) or `outside`.
@@ -833,19 +838,20 @@ impl Project {
     }
 }
 
-impl FireRule {
+impl<T: super::Ask> PartRule<T> {
     /// What `by` calls it.
     pub fn measure(&self) -> String {
         match &self.between {
             Some([a, b]) => {
                 format!(
-                    "{} fire between {} and {}",
+                    "{} {} between {} and {}",
                     self.kind,
+                    self.least.word(),
                     a.join(", "),
                     b.join(", ")
                 )
             }
-            None => format!("{} fire", self.kind),
+            None => format!("{} {}", self.kind, self.least.word()),
         }
     }
 }

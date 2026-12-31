@@ -7,6 +7,7 @@
 //! by cell between the corners of rooms. Areas of walls are net, as `qto` measures them; slabs count to
 //! the edges of the rooms under and over them.
 
+pub mod rules;
 #[cfg(test)]
 mod tests;
 

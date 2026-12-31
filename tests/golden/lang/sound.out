@@ -1,0 +1,2 @@
+1:1 type slab F thickness 200 sound Rw 55 C -1 Lnw 78 by "a test" material concrete
+2:1 rule wall sound min Rw 52 with Ctr for A between home, lobby and others from 2 storeys by "x"

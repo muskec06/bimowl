@@ -1118,6 +1118,7 @@ fn lints(
     ));
     v.extend(bimowl_lux::warnings(p, g, origins));
     v.extend(bimowl_fire::warnings(p, g, origins));
+    v.extend(bimowl_sound::warnings(p, g, origins));
     v.extend(bimowl_lint::flow::warnings(p, g, origins));
     v.extend(bimowl_heat::warnings(p, g, origins));
     v.extend(bimowl_power::warnings(p, g, origins));
@@ -2367,10 +2368,13 @@ fn qto(path: &str, by: &str, json: bool) -> ExitCode {
                         q_json(&mut tot.q.iter())
                     )
                 } else {
-                    let fire = p.types.fire.get(&(k, ty.clone()));
+                    let key = (k, ty.clone());
+                    let sound = p.types.sound.get(&key);
+                    let sound = sound.map_or(String::new(), |x| format!(", sound {x} dB"));
+                    let fire = p.types.fire.get(&key);
                     let fire = fire.map_or(String::new(), |f| format!(", holds {f}"));
                     format!(
-                        "{} {ty} x{}: {}{fire}",
+                        "{} {ty} x{}: {}{fire}{sound}",
                         k.as_str(),
                         tot.elements,
                         describe(&tot.q)

@@ -1921,6 +1921,11 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
     {
         return fire(c, kind);
     }
+    if let Some(kind) = Kind::parse(&w).filter(|k| crate::model::SOUND_KINDS.contains(k))
+        && c.eat_word("sound")
+    {
+        return quiet(c, kind);
+    }
     if w == "exit" {
         return exit(c);
     }
@@ -2127,7 +2132,71 @@ fn fire_class(c: &mut Cursor) -> R<crate::model::Fire> {
 fn fire(c: &mut Cursor, kind: Kind) -> R<StmtKind> {
     let form = "rule wall fire min EI 60 between home, lobby and others; rule door fire min EI 30 between home and corridor; rule column fire min R 90 [for C40] [from 5 storeys, from 21500 high]";
     c.word("min").map_err(|e| e.hint(form))?;
-    let least = fire_class(c)?;
+    let least = crate::model::Asked::Fire(fire_class(c)?);
+    asks(c, kind, least, form)
+}
+
+/// `Rw 52 C -2 Ctr -6 [Lnw 75]`: what a test of the part alone found, in dB.
+fn sound(c: &mut Cursor, kind: Kind) -> R<crate::model::Sound> {
+    use crate::model::Sound;
+    let hint = match kind {
+        Kind::Slab => {
+            "dB of a test: sound Rw 55 C -1 Ctr -5 Lnw 76 by \"…\" (Lnw: steps on it, heard below)"
+        }
+        _ => {
+            "dB of a test: sound Rw 52 C -2 Ctr -6 by \"…\" (what C and Ctr add to Rw, if it says so)"
+        }
+    };
+    let mut out = Sound::none();
+    let mut said: Vec<&str> = Vec::new();
+    for (word, lo, hi) in Sound::WORDS {
+        if word == "Lnw" && kind != Kind::Slab {
+            continue;
+        }
+        if word == "Rw" {
+            c.word(word).map_err(|e| e.hint(hint))?;
+        } else if !c.eat_word(word) {
+            continue;
+        }
+        let span = c.span();
+        let v = c.number("whole dB").map_err(|e| e.hint(hint))?;
+        if v.fract() != 0.0 || !(f64::from(lo)..=f64::from(hi)).contains(&v) {
+            let msg = format!("{word} {v}: whole dB from {lo} to {hi}");
+            return Err(err(span, "E0011", msg).hint(hint));
+        }
+        out.set(word, v as i32);
+        said.push(word);
+    }
+    let known = Sound::WORDS.iter().map(|k| k.0);
+    if let Some(w) = known.into_iter().find(|w| c.is_word(w)) {
+        let msg = match said.contains(&w) {
+            false if w == "Lnw" => format!("Lnw is of slabs, not of a {kind}"),
+            _ => format!("`{w}` has its place: Rw, C, Ctr, Lnw, once each"),
+        };
+        return Err(err(c.span(), "E0011", msg).hint(hint));
+    }
+    Ok(out)
+}
+
+/// `rule wall sound min Rw 52 with C [for W20] [between home and others]`, after `sound`
+fn quiet(c: &mut Cursor, kind: Kind) -> R<StmtKind> {
+    let form = "rule wall sound min Rw 52 with C between home and others; rule door sound min Rw 32 between home and corridor (dB of the part alone, as its test says; `with C`, `with Ctr` or neither)";
+    c.word("min").map_err(|e| e.hint(form))?;
+    c.word("Rw").map_err(|e| e.hint(form))?;
+    let rw = whole(c, "Rw", 5, 90).map_err(|e| e.hint(form))? as i32;
+    let mut with = None;
+    if c.eat_word("with") {
+        with = ["C", "Ctr"].into_iter().find(|w| c.eat_word(w));
+        if with.is_none() {
+            return Err(c.expected("`C` or `Ctr`").hint(form));
+        }
+    }
+    let least = crate::model::Asked::Sound(crate::model::Quiet { rw, with });
+    asks(c, kind, least, form)
+}
+
+/// `[for W20] [between home and others] [from 5 storeys]`, after what a rule asks of a part
+fn asks(c: &mut Cursor, kind: Kind, least: crate::model::Asked, form: &str) -> R<StmtKind> {
     let (mut types, mut between, mut when) = (Vec::new(), None, When::default());
     while c.peek().is_some() && !c.is_word("by") {
         if types.is_empty() && c.eat_word("for") {
@@ -2164,7 +2233,7 @@ fn fire(c: &mut Cursor, kind: Kind) -> R<StmtKind> {
                 .hint(form));
         }
     }
-    Ok(StmtKind::Fire {
+    Ok(StmtKind::Part {
         kind,
         least,
         types,
@@ -2669,6 +2738,7 @@ fn type_props(kind: Kind) -> &'static [(&'static str, bool)] {
             ("inside", false),
             ("u", false),
             ("fire", false),
+            ("sound", false),
         ],
         Kind::Slab => &[
             ("thickness", false),
@@ -2678,6 +2748,7 @@ fn type_props(kind: Kind) -> &'static [(&'static str, bool)] {
             ("density", false),
             ("u", false),
             ("fire", false),
+            ("sound", false),
         ],
         Kind::Column => &[
             ("section", true),
@@ -2705,6 +2776,7 @@ fn type_props(kind: Kind) -> &'static [(&'static str, bool)] {
             ("look", false),
             ("u", false),
             ("fire", false),
+            ("sound", false),
         ],
         Kind::Window => &[
             ("size", true),
@@ -2718,6 +2790,7 @@ fn type_props(kind: Kind) -> &'static [(&'static str, bool)] {
             ("look", false),
             ("u", false),
             ("fire", false),
+            ("sound", false),
         ],
         Kind::Railing => &[
             ("height", false),
@@ -2978,6 +3051,12 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
                 fire.by = Some(string(c, "the test it is from")?);
             }
             PropValue::Fire(fire)
+        } else if key == "sound" {
+            let mut sound = sound(c, kind)?;
+            if c.eat_word("by") {
+                sound.by = Some(string(c, "the test it is from")?);
+            }
+            PropValue::Sound(sound)
         } else if key == "u" {
             PropValue::Number(between(c, "u", 0.05, 10.0)?)
         } else {

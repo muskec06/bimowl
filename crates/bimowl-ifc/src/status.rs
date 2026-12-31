@@ -64,7 +64,7 @@ impl Ifc<'_> {
         lets: &[Option<f64>],
         products: &BTreeMap<String, Ref>,
     ) {
-        let mut sets: BTreeMap<(&str, &str, [String; 3]), Vec<Ref>> = BTreeMap::new();
+        let mut sets: BTreeMap<(&str, &str, [String; 4]), Vec<Ref>> = BTreeMap::new();
         // parts of terraces: those in the works come down in the state before, or are new in that after
         if let Some(w) = w {
             let (down, word) = match self.p.works.as_deref() {
@@ -105,19 +105,21 @@ impl Ifc<'_> {
                 .flatten())
             .and_then(|t| self.p.types.watts.get(t));
             let w = heats.map_or(String::new(), |w| format!("{w:.1}"));
-            let fire = (e.type_name().map(|t| (e.kind(), t.to_string())))
-                .and_then(|key| self.p.types.fire.get(&key));
+            let key = e.type_name().map(|t| (e.kind(), t.to_string()));
+            let sound = key.as_ref().and_then(|key| self.p.types.sound.get(key));
+            let sound = sound.map_or(String::new(), |x| x.to_string());
+            let fire = key.and_then(|key| self.p.types.fire.get(&key));
             let fire = fire.map_or(String::new(), |f| f.to_string());
-            if [status, &u, &w, &fire].iter().all(|x| x.is_empty()) {
+            if [status, &u, &w, &fire, &sound].iter().all(|x| x.is_empty()) {
                 continue;
             }
             if let (Some(set), Some(r)) = (self.status_set(e), products.get(e.id().as_str())) {
-                sets.entry((set, status, [u, w, fire]))
+                sets.entry((set, status, [u, w, fire, sound]))
                     .or_default()
                     .push(*r);
             }
         }
-        for ((set, status, [u, w, fire]), all) in sets {
+        for ((set, status, [u, w, fire, sound]), all) in sets {
             let mut has = Vec::new();
             if !status.is_empty() {
                 let is = format!("'Status',$,(IFCLABEL({})),$", s(status));
@@ -133,6 +135,10 @@ impl Ifc<'_> {
             }
             if !fire.is_empty() {
                 let is = format!("'FireRating',$,IFCLABEL({}),$", s(&fire));
+                has.push(self.st.add("IFCPROPERTYSINGLEVALUE", &is));
+            }
+            if !sound.is_empty() {
+                let is = format!("'AcousticRating',$,IFCLABEL({}),$", s(&sound));
                 has.push(self.st.add("IFCPROPERTYSINGLEVALUE", &is));
             }
             if set == "Pset_ColumnCommon" {
@@ -151,6 +157,10 @@ impl Ifc<'_> {
             let key = match fire.as_str() {
                 "" => key,
                 f => format!("{key}/{f}"),
+            };
+            let key = match sound.as_str() {
+                "" => key,
+                x => format!("{key}/{x}"),
             };
             let g = self.gid(&format!("pset/{key}"));
             let has: Vec<String> = has.iter().map(Ref::to_string).collect();
