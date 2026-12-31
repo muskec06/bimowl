@@ -13,3 +13,10 @@
 - Run: `cargo run -q -p bimowl-cli -- check tests/fixtures/fire`
 - Decision: D-273
 - Open: the plan coloured by minutes is in 03b; `rule wall … for bearing` is not there; a rule between two uses says nothing where they lie open to each other
+
+### phase-34/03a-compartments — done (HASH82)
+- What exists: `bimowl_fire::compartments(p, g, t, &asked(p)) -> Vec<Compartment>` (`rooms`, `area`, `levels`, `joins`, `uses()`, `why()`), `asked_of(kind, wall)` (doors 30 less from 90 on), `rule compartment area|levels max`, `rule compartment fire min` (`Project::compartments`), W0610, command `bimowl fire [--minutes] [--all] [--json]` (crates/bimowl-cli/src/fire.rs)
+- Next step will use: `Compartment::rooms`, `By` in crates/bimowl-draw/src/colour.rs, `bimowl_sides::pieces` for borders
+- Run: `cargo run -q -p bimowl-cli -- fire examples/office`
+- Decision: D-274
+- Open: a shaft that is no `space` is taken as closed and not named; the edge of a compartment on the outside is not looked at; flats-40 takes 8 s in a debug build

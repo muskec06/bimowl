@@ -135,7 +135,7 @@ impl Traffic {
 }
 
 /// Persons of a room by the `people` lines.
-pub(crate) fn persons(p: &Project, g: &Geometry, i: usize, usage: &str) -> Option<f64> {
+pub fn persons(p: &Project, g: &Geometry, i: usize, usage: &str) -> Option<f64> {
     let area = match g.items[i].solids.first().map(|s| &s.profile) {
         Some(Profile::Polygon { outer, .. }) => shared(outer, outer) / 1e6,
         _ => 0.0,

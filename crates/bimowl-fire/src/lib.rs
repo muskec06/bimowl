@@ -6,6 +6,9 @@
 //! for those who sign it (D-009).
 
 mod parts;
+mod stairs;
+
+pub use stairs::{Stairs, stairs};
 
 pub use parts::{Compartment, Join, Why, asked, asked_of, compartments};
 
@@ -124,7 +127,10 @@ pub fn weak(p: &Project, g: &Geometry, t: &Takeoff) -> Vec<usize> {
 /// W0609: a type says to hold less than a `rule … fire` asks where it stands, or nothing; once for each
 /// rule and type.
 pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
-    if p.fires.is_empty() && p.compartments.iter().all(|r| r.of == "fire") {
+    if p.fires.is_empty()
+        && p.compartments.iter().all(|r| r.of == "fire")
+        && p.exits.iter().all(|r| r.of != "protected")
+    {
         return Vec::new();
     }
     let t = bimowl_qto::takeoff(p, g);
@@ -153,6 +159,7 @@ pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Ve
     };
     let mut out: Vec<Diagnostic> = faults(p, g, &t).into_iter().filter_map(one).collect();
     out.extend(large(p, g, &t, origins));
+    out.extend(stairs::warnings(p, g, &t, origins));
     out
 }
 

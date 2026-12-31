@@ -168,3 +168,25 @@ fn more_minutes_need_better_doors() {
     );
     assert_eq!(ninety.to_string(), "EI 60");
 }
+
+/// The stair of the office stands in the lobby; in a room of its own between good walls it is protected.
+#[test]
+fn a_stair_is_protected_or_not() {
+    let rule = "\nrule exit protected min 1\n";
+    let (_, _, w) = office(|s| told_all(s) + rule);
+    let said: Vec<&str> = w.iter().map(|d| d.message.as_str()).collect();
+    assert!(
+        said.is_empty(),
+        "nothing but the lobby is with it: {said:?}"
+    );
+    let (_, _, w) = office(|s| s + rule);
+    assert_eq!(
+        w[0].message,
+        "L01: 0 of 1 stairs protected (min 1): stair not"
+    );
+    let hint = w[0].hint.clone().unwrap();
+    assert!(
+        hint.starts_with("it burns together with L00/space/"),
+        "{hint}"
+    );
+}

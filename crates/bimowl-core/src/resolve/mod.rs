@@ -147,6 +147,7 @@ fn exits(stmts: &[FileStmt]) -> Vec<crate::model::ExitRule> {
             value,
             from,
             uses,
+            ..
         } => Some(crate::model::ExitRule {
             of,
             value: *value,
@@ -1824,6 +1825,7 @@ impl<'a> Ctx<'a> {
                 StmtKind::Rule { when, .. }
                 | StmtKind::Heat { when, .. }
                 | StmtKind::Fire { when, .. }
+                | StmtKind::Exit { when, .. }
                 | StmtKind::Compartment { when, .. } => Some(*when),
                 _ => None,
             }

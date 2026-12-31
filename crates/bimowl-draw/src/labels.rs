@@ -208,7 +208,9 @@ impl Field {
     pub(crate) fn signs(&mut self, d: &Drawing) {
         // curves of light give way to names
         let own = |x: &&crate::Prim| {
-            crate::fitters::LAYERS.contains(&x.layer) && x.layer != crate::lux::CURVES
+            crate::fitters::LAYERS.contains(&x.layer)
+                && x.layer != crate::lux::CURVES
+                && x.layer != crate::flow::LAYERS[0]
         };
         for x in d.prims.iter().filter(own) {
             let ring = match &x.shape {

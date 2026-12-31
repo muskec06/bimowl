@@ -783,7 +783,8 @@ pub struct CompartmentRule {
 #[derive(Debug, Clone, PartialEq)]
 pub struct ExitRule {
     /// `stair` and `door`: persons for each 500 mm of width; `count`: how many there are; `apart`: the
-    /// share of the diagonal two of them are apart.
+    /// share of the diagonal two of them are apart; `dead`: mm of a corridor with one way only; `swing`:
+    /// persons a door may open against; `protected`: stairs that are.
     pub of: &'static str,
     pub value: f64,
     /// For levels with so many persons.

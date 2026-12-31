@@ -2169,13 +2169,23 @@ fn fire(c: &mut Cursor, kind: Kind) -> R<StmtKind> {
 
 /// `rule exit stair max 60 [for office]`, `rule exit count min 2 [from 50 people]`, after `exit`
 fn exit(c: &mut Cursor) -> R<StmtKind> {
-    let form = "rule exit stair max 60 [for office] and rule exit door max 100 (persons for each 500 mm of width); rule exit count min 2 from 50 people; rule exit apart min 0.5 (of the diagonal)";
-    let known = ["stair", "door", "count", "apart"];
+    let form = "rule exit stair max 60 [for office] and rule exit door max 100 (persons for each 500 mm of width); rule exit count min 2 from 50 people; rule exit apart min 0.5 (of the diagonal); rule exit dead max 15000 (mm of corridor with one way only); rule exit swing max 50 (persons a door may open against); rule exit protected min 1 [from 5 storeys]";
+    let known = [
+        "stair",
+        "door",
+        "count",
+        "apart",
+        "dead",
+        "swing",
+        "protected",
+    ];
     let Some(of) = known.into_iter().find(|w| c.eat_word(w)) else {
-        return Err(c.expected("`stair`, `door`, `count` or `apart`").hint(form));
+        return Err(c
+            .expected("stair, door, count, apart, dead, swing or protected")
+            .hint(form));
     };
     let value = match of {
-        "count" => {
+        "count" | "protected" => {
             c.word("min").map_err(|e| e.hint(form))?;
             f64::from(whole(c, "min", 1, 20).map_err(|e| e.hint(form))?)
         }
@@ -2183,16 +2193,26 @@ fn exit(c: &mut Cursor) -> R<StmtKind> {
             c.word("min").map_err(|e| e.hint(form))?;
             between(c, "min", 0.05, 1.0).map_err(|e| e.hint(form))?
         }
+        "dead" => {
+            c.word("max").map_err(|e| e.hint(form))?;
+            between(c, "max", 1000.0, 200_000.0).map_err(|e| e.hint(form))?
+        }
         _ => {
             c.word("max").map_err(|e| e.hint(form))?;
             between(c, "max", 1.0, 1000.0).map_err(|e| e.hint(form))?
         }
     };
-    let (mut from, mut uses) = (0.0, Vec::new());
+    let (mut from, mut uses, mut when) = (0.0, Vec::new(), When::default());
     while c.peek().is_some() && !c.is_word("by") {
-        if from == 0.0 && c.eat_word("from") {
-            from = between(c, "from", 1.0, 100_000.0).map_err(|e| e.hint(form))?;
-            c.word("people").map_err(|e| e.hint(form))?;
+        if from == 0.0 && when.storeys.is_none() && c.eat_word("from") {
+            let n = whole(c, "from", 1, 100_000).map_err(|e| e.hint(form))?;
+            if c.eat_word("storeys") {
+                when.storeys = Some(n as usize);
+            } else {
+                c.word("people")
+                    .map_err(|_| c.expected("`people` or `storeys`").hint(form))?;
+                from = f64::from(n);
+            }
         } else if uses.is_empty() && c.eat_word("for") {
             uses = c.uses("a use such as office")?;
         } else {
@@ -2204,6 +2224,7 @@ fn exit(c: &mut Cursor) -> R<StmtKind> {
         value,
         from,
         uses,
+        when,
     })
 }
 

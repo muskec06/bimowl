@@ -1,7 +1,7 @@
 err-door-into.bimowl:7:7 warning W0101 level U has no template and no override
   hint: add `use <template>` to the level
 err-door-into.bimowl:15:36 error E0111 door front is not on room bath on L
-  hint: `into` names the room on one side of the door, the one its leaf opens to
+  hint: `into` names the room on one side of the door, the one its leaf opens to, or `outside`
 err-door-into.bimowl:16:36 error E0111 no room "cellar" on L
   hint: rooms there include: hall, bath
 2 errors, 1 warning

@@ -452,7 +452,21 @@ impl B<'_, '_> {
         room: &Name,
         level: &str,
     ) -> Option<Door> {
-        let ring = self.room_ring(grid, drafts, d, room, level)?;
+        // the open air is where no room is; one may be called so
+        let named = |s: &&Draft| s.ek == ElemKind::Space && s.name == room.text;
+        let out = room.text == "outside" && on_level(drafts, d.level).all(|s| !named(&s));
+        let rings: Vec<Vec<Point2>> = if out {
+            let rooms = on_level(drafts, d.level).filter_map(|s| match &s.body {
+                Body::Ready(ElementData::Space(s)) => Some(&s.boundary),
+                _ => None,
+            });
+            let ring = |b: &Vec<crate::model::Anchor>| {
+                b.iter().filter_map(|a| grid.grid.resolve(a)).collect()
+            };
+            rooms.map(ring).collect()
+        } else {
+            vec![self.room_ring(grid, drafts, d, room, level)?]
+        };
         let width = (self.cx.types.door.get(&door.door_type)).map_or(0.0, |t| t.width);
         let host = |w: &&Draft| w.ek == ElemKind::Wall && w.name == door.wall;
         let wall = on_level(drafts, d.level).find(host)?;
@@ -463,10 +477,10 @@ impl B<'_, '_> {
         let off = self.half(wall) + BESIDE;
         let beside = |v: Mm| line.at(door.at + width / 2.0, v).0;
         let mut sides = [off, -off].map(beside).into_iter();
-        door.into = sides.find(|q| inside(*q, &ring));
+        door.into = sides.find(|q| rings.iter().any(|r| inside(*q, r)) != out);
         if door.into.is_none() {
             let msg = format!("door {} is not on room {} on {level}", d.name, room.text);
-            let hint = "`into` names the room on one side of the door, the one its leaf opens to";
+            let hint = "`into` names the room on one side of the door, the one its leaf opens to, or `outside`";
             let loc = Loc {
                 file: d.loc.file,
                 span: room.span,

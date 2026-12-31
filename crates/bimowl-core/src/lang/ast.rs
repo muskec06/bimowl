@@ -336,6 +336,7 @@ pub enum StmtKind {
         value: f64,
         from: f64,
         uses: Vec<Name>,
+        when: When,
     },
     /// Any `rule` with `by "…"`: where it comes from.
     By {
@@ -1476,12 +1477,10 @@ impl Display for StmtKind {
                 value,
                 from,
                 uses,
+                when,
             } => {
-                let word = if matches!(*of, "stair" | "door") {
-                    "max"
-                } else {
-                    "min"
-                };
+                let most = ["stair", "door", "dead", "swing"].contains(of);
+                let word = if most { "max" } else { "min" };
                 write!(f, "rule exit {of} {word} {value}")?;
                 if *from > 0.0 {
                     write!(f, " from {from} people")?;
@@ -1490,7 +1489,10 @@ impl Display for StmtKind {
                     f.write_str(" for ")?;
                     list(f, uses, ", ")?;
                 }
-                Ok(())
+                match when.storeys {
+                    Some(n) => write!(f, " from {n} storeys"),
+                    None => Ok(()),
+                }
             }
             StmtKind::By { rule, by } => write!(f, "{rule} by \"{by}\""),
             StmtKind::Rules(n) => write!(f, "rules {n}"),

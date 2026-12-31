@@ -116,6 +116,7 @@ dependencies = [
  "bimowl-fire",
  "bimowl-geom",
  "bimowl-homes",
+ "bimowl-lint",
  "bimowl-lux",
  "bimowl-pipes",
  "bimowl-points",
@@ -150,6 +151,7 @@ dependencies = [
  "bimowl-core",
  "bimowl-geom",
  "bimowl-homes",
+ "bimowl-lint",
  "bimowl-qto",
  "bimowl-sides",
 ]

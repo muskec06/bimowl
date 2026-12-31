@@ -78,6 +78,10 @@ pub fn run(path: &str, json: bool) -> ExitCode {
         if let Some((far, wide)) = f.apart {
             text += &format!("; {:.1} m apart, diagonal {:.1} m", far / 1e3, wide / 1e3);
         }
+        if let Some((far, _, room)) = f.dead {
+            let room = &p.elements[room].name;
+            text += &format!("; dead end {:.1} m in {room}", far / 1e3);
+        }
         if f.lost > 0.0 {
             text += &format!("; no way out for {:.0}", f.lost);
         }
@@ -103,7 +107,7 @@ pub fn run(path: &str, json: bool) -> ExitCode {
         println!("not counted: {}", uses.join(", "));
     }
     println!(
-        "spread over their rooms, each to the nearest exit; widths of door types and stairs; no smoke, no word on protected stairs (docs/RULES.md)"
+        "spread over their rooms, each to the nearest exit; widths of door types and stairs; no smoke; protected stairs: `rule exit protected` (docs/LANGUAGE.md)"
     );
     ExitCode::SUCCESS
 }

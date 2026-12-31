@@ -2171,3 +2171,58 @@ fn people_part_between_two_doors() {
         ]
     );
 }
+
+/// A corridor of 30 m with stairs at 10 and 20 m, or round a core.
+#[test]
+fn a_corridor_beyond_its_stair_is_a_dead_end() {
+    let floor = |inner: &str| {
+        let src = format!(
+            "building \"B\"\ngrid x A B at 0 30000\ngrid y 1 2 at 0 10000\n\
+level L00 at 0 use low\nlevel L01 at 3000 use high\n\
+type wall W20 thickness 200 material masonry\ntype slab S20 thickness 200 material concrete\n\
+template low\n  slab S20 within A/1 .. B/2\n  wall W20 along 1, 2, A, B\n\
+\x20 stair from A/1+(9000,4500) to A/1+(9000,9000) width 1200 as st-w\n\
+\x20 stair from A/1+(20000,4500) to A/1+(20000,9000) width 1200 as st-e\n\
+template high\n  slab S20 within A/1 .. B/2\n  wall W20 along 1, 2, A, B\n{inner}\
+rule exit dead max 5000\npeople 2 for corridor\n"
+        );
+        let loader = MemLoader([("m.bimowl".to_string(), src)].into());
+        let (p, d) = bimowl_core::resolve::load("m.bimowl", &loader);
+        let p = p.unwrap_or_else(|| panic!("{d:?}"));
+        let g = bimowl_geom::build(&p);
+        let at = vec![("m.bimowl".into(), 1, 1); p.elements.len()];
+        let said = crate::flow::warnings(&p, &g, &at);
+        let said: Vec<String> = said.into_iter().map(|d| d.message).collect();
+        (crate::flow::floor(&p, &g, "L01").unwrap(), said)
+    };
+    // 2 m wide along the south wall: the stairs come up behind it, through gaps in its wall
+    let (f, said) = floor(
+        "  wall W20 from A/1+(0,2000) to A/1+(8300,2000) as s1\n\
+\x20 wall W20 from A/1+(9700,2000) to A/1+(19300,2000) as s2\n\
+\x20 wall W20 from A/1+(20700,2000) to A/1+(30000,2000) as s3\n\
+\x20 space corridor within A/1 .. A/1+(30000,2000)\n",
+    );
+    assert_eq!(f.outs.len(), 2, "{f:?}");
+    let (far, ..) = f.dead.unwrap();
+    // from either end to the gap at 9 or 20 m: about 8 to 10 m
+    assert!((7500.0..10_500.0).contains(&far), "{far}");
+    assert!(said[0].contains("a dead end of "), "{said:?}");
+}
+
+/// A door to the outside opens into the hall as drawn, and out of it with `into outside`.
+#[test]
+fn a_door_out_opens_the_right_way() {
+    let rule = "people 1 m2 for office\nrule exit swing max 50\n";
+    let (f, said) = flows(rule);
+    assert!(f[0].outs.iter().all(|o| o.against), "{f:?}");
+    assert_eq!(
+        said[0],
+        "L00: L00/door/d-w opens against 101 persons on their way out (max 50)"
+    );
+    let src = WIDE.replace(" as d-w", " into outside as d-w") + rule;
+    let loader = MemLoader([("m.bimowl".to_string(), src)].into());
+    let (p, d) = bimowl_core::resolve::load("m.bimowl", &loader);
+    let p = p.unwrap_or_else(|| panic!("{d:?}"));
+    let f = crate::flow::floor(&p, &bimowl_geom::build(&p), "L00").unwrap();
+    assert_eq!([f.outs[0].against, f.outs[1].against], [false, true]);
+}

@@ -148,7 +148,7 @@ fn exits(p: &Project, level: &str, r: &Raster) -> Vec<Exit> {
 pub(crate) struct Walked {
     pub far: Mm,
     /// The corner one walks straight to from here.
-    by: usize,
+    pub by: usize,
     exit: usize,
 }
 
