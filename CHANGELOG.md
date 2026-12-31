@@ -54,7 +54,8 @@ The first version.
   `draw --fire` and `--ways` show it; exits, dead ends, protected stairs; files for JuPedSim and FDS (docs/FIRE.md).
 - Sound: types say the dB of a test (`sound Rw 52 C -2 by "…"`), rules ask for them by what lies between; `AcousticRating` in the IFC, both ways;
   `bimowl sound` adds up what lies between two rooms and what goes round it, and tells steps from above
-  by `Lnw` of a slab and `dLw` of its layers or of a `finish … floor` (docs/SOUND.md). `check` tells W0614 where a lift, a riser, plant or a bath of another home lies by a bedroom; `rule quiet` names other rooms.
+  by `Lnw` of a slab and `dLw` of its layers or of a `finish … floor` (docs/SOUND.md). `check` tells W0614 where a lift, a riser, plant or a bath of another home lies by a bedroom; `rule quiet` names other rooms;
+  W0615 holds rooms against `rule room sound min DnT 52` and `rule room steps max 54`, with the limits of the Turkish regulation in `rules tr`; `draw --sound` shows it, `sound --csv` lists it.
 - Light: lamps from the IES and LDT files you have, lux from place to place, evenness, glare, a lamp chosen from a folder (docs/LIGHT.md).
 - `bimowl ways`: how far one walks from each room to a stair or outside, and `rule room way max`; a stair without a door is told.
 - A wing at an angle with axes of its own: `grid x P..R every 6000 turned 30 at D/3`.

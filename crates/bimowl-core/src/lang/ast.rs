@@ -1466,7 +1466,13 @@ impl Display for StmtKind {
                 between,
                 when,
             } => {
+                let below = matches!(
+                    least,
+                    crate::model::Asked::Room(crate::model::Calm::Steps { .. })
+                );
                 match least {
+                    crate::model::Asked::Room(x) if below => write!(f, "rule room steps max {x}")?,
+                    crate::model::Asked::Room(x) => write!(f, "rule room sound min {x}")?,
                     crate::model::Asked::Fire(x) => write!(f, "rule {kind} fire min {x}")?,
                     crate::model::Asked::Sound(x) => write!(f, "rule {kind} sound min {x}")?,
                 }
@@ -1475,9 +1481,9 @@ impl Display for StmtKind {
                     list(f, types, ", ")?;
                 }
                 if let Some([a, b]) = between {
-                    f.write_str(" between ")?;
+                    f.write_str(if below { " of " } else { " between " })?;
                     list(f, a, ", ")?;
-                    f.write_str(" and ")?;
+                    f.write_str(if below { " over " } else { " and " })?;
                     list(f, b, ", ")?;
                 }
                 when.from(f)

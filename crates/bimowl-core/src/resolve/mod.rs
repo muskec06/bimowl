@@ -180,6 +180,13 @@ fn compartments(stmts: &[FileStmt]) -> Vec<crate::model::CompartmentRule> {
 }
 
 /// File and line of each statement before the `works` line.
+/// What `rule` lines ask of fire and sound of parts, and from room to room.
+type Asks = (
+    Vec<PartRule<Fire>>,
+    Vec<PartRule<Quiet>>,
+    Vec<PartRule<crate::model::Calm>>,
+);
+
 type Stands = BTreeSet<(String, u32)>;
 
 /// Elements before the works by id: file and line that made them, and what they are.
@@ -1725,7 +1732,7 @@ impl<'a> Ctx<'a> {
         self.conducts(stmts);
         self.lamps(stmts);
         let heat = self.heat(&limits);
-        let (fires, sounds) = self.parts(stmts, &limits, &elements);
+        let (fires, sounds, calms) = self.parts(stmts, &limits, &elements);
         let demand = self.demand(&limits, &elements);
         self.check_homes(stmts, &elements);
         for d in demand
@@ -1767,6 +1774,7 @@ impl<'a> Ctx<'a> {
             heat,
             fires,
             sounds,
+            calms,
             compartments: compartments(&limits),
             exits: exits(&limits),
             shafts,
@@ -1950,6 +1958,9 @@ impl<'a> Ctx<'a> {
                     continue;
                 };
                 let same = || own.iter().filter(|o| o.0 == measure);
+                if measure == "quiet" && same().next().is_some() {
+                    continue; // what the model says of quiet is all of it
+                }
                 let all = uses.is_empty();
                 // a line of the model for all stairs is for those inside a home too
                 let theirs = |u: &str| {
@@ -1961,6 +1972,10 @@ impl<'a> Ctx<'a> {
                     continue;
                 }
                 by.push((measure, words(uses), format!("{from}, rules {name}")));
+                if let StmtKind::Quiet { from, .. } = &mut kind {
+                    let any = |w: &str| matches!(w, "lift" | "riser" | "wet") || used(w);
+                    from.retain(|n| any(&n.text));
+                }
                 out.push(FileStmt { file, span, kind });
             }
         }
@@ -2014,12 +2029,7 @@ impl<'a> Ctx<'a> {
     }
 
     /// `rule … fire` and `rule … sound` lines; those of a pack may speak of rooms the model does not have.
-    fn parts(
-        &mut self,
-        own: &[FileStmt],
-        stmts: &[FileStmt],
-        elements: &[Element],
-    ) -> (Vec<PartRule<Fire>>, Vec<PartRule<Quiet>>) {
+    fn parts(&mut self, own: &[FileStmt], stmts: &[FileStmt], elements: &[Element]) -> Asks {
         let uses: BTreeSet<&str> = (elements.iter())
             .filter_map(|e| match &e.data {
                 ElementData::Space(s) => Some(s.usage.as_str()),
@@ -2066,7 +2076,7 @@ impl<'a> Ctx<'a> {
             }
         }
         let text = |n: &Name| n.text.clone();
-        let (mut fires, mut sounds) = (Vec::new(), Vec::new());
+        let (mut fires, mut sounds, mut calms) = (Vec::new(), Vec::new(), Vec::new());
         for s in stmts {
             let StmtKind::Part {
                 kind,
@@ -2089,6 +2099,12 @@ impl<'a> Ctx<'a> {
                     types,
                     between,
                 }),
+                Asked::Room(least) => calms.push(PartRule {
+                    kind,
+                    least,
+                    types,
+                    between,
+                }),
                 Asked::Sound(least) => sounds.push(PartRule {
                     kind,
                     least,
@@ -2097,7 +2113,7 @@ impl<'a> Ctx<'a> {
                 }),
             }
         }
-        (fires, sounds)
+        (fires, sounds, calms)
     }
 
     /// What materials let through; of two lines for one the second is an error.

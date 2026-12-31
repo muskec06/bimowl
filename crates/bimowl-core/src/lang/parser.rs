@@ -1875,6 +1875,12 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
                 when: When::default(),
             });
         }
+        if c.eat_word("sound") {
+            return calm(c);
+        }
+        if c.eat_word("steps") {
+            return steps(c);
+        }
         let height = c.eat_word("height");
         if height || c.eat_word("passage") {
             c.word("min").map_err(|e| e.hint(form))?;
@@ -2209,6 +2215,68 @@ fn quiet(c: &mut Cursor, kind: Kind) -> R<StmtKind> {
     }
     let least = crate::model::Asked::Sound(crate::model::Quiet { rw, with });
     asks(c, kind, least, form)
+}
+
+/// `rule room sound min DnT 52 with C door 38 between home and others`, after `sound`
+fn calm(c: &mut Cursor) -> R<StmtKind> {
+    let form = "rule room sound min DnT 52 with C door 38 between home and others (from room to room, in the building; `door`: where one is between them); of a part alone: rule wall sound min Rw 55";
+    c.word("min").map_err(|e| e.hint(form))?;
+    c.word("DnT").map_err(|e| e.hint(form))?;
+    let least = whole(c, "DnT", 5, 90).map_err(|e| e.hint(form))? as i32;
+    let mut with = None;
+    if c.eat_word("with") {
+        with = ["C", "Ctr"].into_iter().find(|w| c.eat_word(w));
+        if with.is_none() {
+            return Err(c.expected("`C` or `Ctr`").hint(form));
+        }
+    }
+    let mut door = None;
+    if c.eat_word("door") {
+        door = Some(whole(c, "door", 5, 90).map_err(|e| e.hint(form))? as i32);
+    }
+    let least = crate::model::Asked::Room(crate::model::Calm::Air { least, with, door });
+    let at = c.span();
+    let line = asks(c, Kind::Space, least, form)?;
+    if let StmtKind::Part {
+        between: Some([a, b]),
+        ..
+    } = &line
+        && let Some(n) = a.iter().chain(b).find(|n| n.text == "outside")
+    {
+        let msg = "this is from room to room, not from outside";
+        return Err(err(n.span, "E0011", msg).hint(form));
+    }
+    if let StmtKind::Part { types, .. } = &line
+        && !types.is_empty()
+    {
+        return Err(err(at, "E0011", "a room has no type: `between` says which").hint(form));
+    }
+    Ok(line)
+}
+
+/// `rule room steps max 54 of home over home`, after `steps`
+fn steps(c: &mut Cursor) -> R<StmtKind> {
+    let form = "rule room steps max 54 of home over home, rule room steps max 48 of shop, plant over home (LnT, in the room below)";
+    c.word("max").map_err(|e| e.hint(form))?;
+    let most = whole(c, "max", 20, 100).map_err(|e| e.hint(form))? as i32;
+    let mut between = None;
+    if c.eat_word("of") {
+        let what = "a use of rooms, `home` or `others`";
+        let above = c.uses(what).map_err(|e| e.hint(form))?;
+        c.word("over").map_err(|e| e.hint(form))?;
+        between = Some([above, c.uses(what).map_err(|e| e.hint(form))?]);
+    }
+    let when = match c.eat_word("from") {
+        true => tall(c, form)?,
+        false => When::default(),
+    };
+    Ok(StmtKind::Part {
+        kind: Kind::Space,
+        least: crate::model::Asked::Room(crate::model::Calm::Steps { most }),
+        types: Vec::new(),
+        between,
+        when,
+    })
 }
 
 /// `[for W20] [between home and others] [from 5 storeys]`, after what a rule asks of a part

@@ -48,6 +48,7 @@ pub fn view<'a>(name: &'a str, kind: u8, (limits, worked): Known<'a>) -> Option<
         15 => View::Ceilings(name),
         16 => View::Lux(name),
         17 => View::Fire(name),
+        19 => View::Sound(name),
         18 => View::Ways(name),
         4 => View::Foundations(name),
         5 => View::Site(limits),

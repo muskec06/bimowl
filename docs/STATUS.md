@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-35/05-rules-and-a-list
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-35/06-phase-end
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-31-phase-35-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34
 
@@ -60,10 +60,17 @@ Numbers of the regulation on noise: [steps/phase-35/numbers.md](steps/phase-35/n
 | [02b-ways-round](steps/phase-35/02b-ways-round.md) | done | f1348c7 |
 | [03-steps-and-floors](steps/phase-35/03-steps-and-floors.md) | done | 13efbc9 |
 | [04-noisy-beside-quiet](steps/phase-35/04-noisy-beside-quiet.md) | done | 82d3012 |
-| [05-rules-and-a-list](steps/phase-35/05-rules-and-a-list.md) | pending | |
+| [05-rules-and-a-list](steps/phase-35/05-rules-and-a-list.md) | done | HASH97 |
 | [06-phase-end](steps/phase-35/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-35/05-rules-and-a-list — done (HASH97)
+- What exists: crates/bimowl-sound/src/judge.rs: `judged` (W0615), `asked`, `by_room`, `note`; `Project::calms: Vec<PartRule<Calm>>` from `rule room sound min DnT … [door …]` and `rule room steps max … of … over …`; sheet crates/bimowl-draw/src/sound.rs (`draw --sound`, `fire::{marks, place}` shared); `sound --csv`
+- Next step will use: `rules tr` with types that say dB, for the live task; docs/RULES.md "Sound" for what is not judged
+- Run: `cargo run -q -p bimowl-cli -- draw tests/fixtures/sound --level L00 --sound`
+- Decision: D-285
+- Open: steps beside and aslant, class D for works by itself, the new annex 4 and hotels, dormitories, hospitals are left out; a way round by a wall that says no C now counts with its Rw
 
 ### phase-35/04-noisy-beside-quiet — done (82d3012)
 - What exists: crates/bimowl-sound/src/beside.rs: `beside(p, g, origins)` gives W0614 (lift, riser, loud uses, wet rooms of other homes by rooms to sleep in); `rule quiet <uses> from <lift, riser, wet, uses>` / `rule quiet none` → `Services::quiet`
@@ -78,13 +85,6 @@ Numbers of the regulation on noise: [steps/phase-35/numbers.md](steps/phase-35/n
 - Run: `cargo test -q -p bimowl-sound`
 - Decision: D-283
 - Open: a limit for steps is a rule of 05; steps heard beside or aslant and the `dLw` of a finish in IFC are left out; table 3.5 of 2018 has not been read
-
-### phase-35/02b-ways-round — done (f1348c7)
-- What exists: crates/bimowl-sound/src/round.rs: `round(parts, &Edge)`, `Shell::{beside, over, ways}` find the edges of a wall or floor between two rooms; `Pair::{dnt, direct, by_round, left}`; docs/SOUND.md says how and how right
-- Next step will use: `Sound::lnw`, `Pair::volume`, pieces of slabs between rooms (`sides[0]` below), `Shell::over` for walls under a floor
-- Run: `cargo run -q -p bimowl-cli -- sound tests/fixtures/sound`
-- Decision: D-282
-- Open: ways by light walls are only named ("at most"); the rule on DnT,w is in 05; `corr-n` of residential-6 ends 350 mm under the slab; no measured building was compared
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

@@ -383,8 +383,15 @@ rule quiet bedroom, class from lift, riser, wet, plant   # what may not lie besi
 Before anyone types a dB `check` looks at the plan (W0614). Without the rule it asks for rooms to sleep in: no lift shaft, no riser (a shaft for water, drain or air), no plant, gym, music, workshop, restaurant,
 canteen, bar, club, cinema or pool beside, over or under them, and no wet room (bath, wc, shower, laundry, kitchen) of another home beside or over them. In a house of one home its risers are its own and not asked. A wall or floor whose type says `sound` is left to its dB; a lift and a riser are
 told all the same, for they shake the wall. Class rooms, meeting rooms and homes over shops are asked only by a rule.
+```
+rule room sound min DnT 52 with C door 38 between home and others   # from room to room, in the building; `door`: where one is between them. `with Ctr` or neither, `between`, `from` as above
+rule room steps max 54 of home, others over home                    # L'nT,w in the room below, less is better
+```
+These two are held against what `bimowl sound` reckons (W0615), the strictest line that fits a pair: a value too low is told, also one that is "at most"; that nothing is told is no proof. Rooms of a rule that stand open to
+each other are told too, but not those of one home. `rules tr` has the limits of the Turkish regulation ([Rules](RULES.md#sound)); it says nothing until a type says a dB.
 
-`bimowl sound <model>` tells how much quieter it is from room to room through wall, door and floor together, and how loud steps from above are ([Sound](SOUND.md)). `dLw` of a `finish` stays in the text and is not in the IFC.
+`bimowl sound <model>` tells how much quieter it is from room to room through wall, door and floor together, and how loud steps from above are ([Sound](SOUND.md)); `--csv <file>` has each part between two rooms in a row.
+`bimowl draw <model> --level L00 --sound` draws walls and doors in the colour of their dB, red where a rule asks more, and under each room `D 50, L 54`: the least DnT,w to a neighbour and the loudest steps from above. `dLw` of a `finish` stays in the text and is not in the IFC.
 IFC has the values as `AcousticRating` of walls, slabs, doors and windows (`Rw 54 C -1 Ctr -5`); `Rw 54 (-1;-5) dB` of other programs is read, a number without `Rw` is not. `qto` and the lists of doors and windows show them.
 
 ## Services

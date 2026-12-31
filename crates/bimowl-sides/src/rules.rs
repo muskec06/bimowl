@@ -17,6 +17,13 @@ pub fn lies(p: &Project, names: &Names, sides: [Side; 2], between: &[Vec<String>
         .any(|(a, b)| fits(p, names, sides, a, b) || fits(p, names, turned, a, b))
 }
 
+/// Whether the first of two rooms, which is above, is what the first of a rule names, and the other the other.
+pub fn under(p: &Project, names: &Names, sides: [Side; 2], over: &[Vec<String>; 2]) -> bool {
+    let [a, b] = over;
+    let mut all = a.iter().flat_map(|a| b.iter().map(move |b| (a, b)));
+    all.any(|(a, b)| fits(p, names, sides, a, b))
+}
+
 fn fits(p: &Project, names: &Names, [x, y]: [Side; 2], a: &str, b: &str) -> bool {
     let usage = |r: usize| match &p.elements[r].data {
         ElementData::Space(s) => s.usage.as_str(),

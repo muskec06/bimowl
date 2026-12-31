@@ -48,6 +48,7 @@ mod sales;
 pub mod say;
 pub mod section;
 pub mod set;
+mod sound;
 pub mod svg;
 pub mod works;
 pub use svg::Paper;
@@ -949,6 +950,7 @@ enum For {
     Ceilings,
     Lux,
     Fire,
+    Sound,
     Ways,
 }
 
@@ -984,6 +986,16 @@ pub(crate) fn fire_on(p: &Project, g: &Geometry, level: &str, paper: &Paper) -> 
     }
     let mut d = drawn(p, g, level, CUT, For::Fire, paper)?;
     d.title = say::say(&p.language, "{0} fire {1}", &[&p.name, level]);
+    Some(d)
+}
+
+/// Walls and doors of `level` by the dB they keep out, with what each room hears; `None` where no type says any.
+pub(crate) fn sound_on(p: &Project, g: &Geometry, level: &str, paper: &Paper) -> Option<Drawing> {
+    if p.types.sound.is_empty() {
+        return None;
+    }
+    let mut d = drawn(p, g, level, CUT, For::Sound, paper)?;
+    d.title = say::say(&p.language, "{0} sound {1}", &[&p.name, level]);
     Some(d)
 }
 
@@ -1588,7 +1600,7 @@ fn drawn(
     let mut n = svg::scale(&d);
     if matches!(
         of,
-        For::Power | For::Ceilings | For::Lux | For::Fire | For::Ways
+        For::Power | For::Ceilings | For::Lux | For::Fire | For::Sound | For::Ways
     ) {
         // the rows under the plan may ask for a smaller scale
         let (x, y) = foot(&d);
@@ -1603,7 +1615,11 @@ fn drawn(
     }
     let mut over = BTreeMap::new();
     let mut burns = None;
-    if matches!(of, For::Ceilings | For::Lux | For::Fire | For::Ways) {
+    let mut sounds = None;
+    if matches!(
+        of,
+        For::Ceilings | For::Lux | For::Fire | For::Sound | For::Ways
+    ) {
         // what stands on the floor is not seen in it
         let floor = ["A-FURN", "P-FIXT", "A-PRKG", "P-STRM", "A-HRAL"];
         d.prims
@@ -1627,6 +1643,10 @@ fn drawn(
                 over = fire::tags(p, g, &s);
                 burns = Some((fire::draw(p, &s, level, &mut d), s));
             }
+        } else if of == For::Sound {
+            let s = sound::sheet(p, g);
+            sounds = Some(sound::draw(p, &s, level, &mut d));
+            over = s.tags;
         } else {
             ceilings::draw(p, g, level, n, &mut d);
             over = ceilings::tags(p, g, level);
@@ -1654,6 +1674,9 @@ fn drawn(
     );
     if let Some((marks, s)) = burns {
         fire::words(p, &s, level, marks, n, &mut d);
+    }
+    if let Some(marks) = sounds {
+        sound::words(p, marks, n, &mut d);
     }
     if !services {
         // the shaft a pipe goes down has its name on every plan
@@ -1862,12 +1885,15 @@ fn annotate(
         }
     }
     let mut field = Field::of(d);
-    if matches!(of, For::Ceilings | For::Lux | For::Fire | For::Ways) {
+    if matches!(
+        of,
+        For::Ceilings | For::Lux | For::Fire | For::Sound | For::Ways
+    ) {
         // its walls are not filled
         field.wall(d);
     }
     match of {
-        For::Power | For::Ceilings | For::Lux | For::Fire | For::Ways => {
+        For::Power | For::Ceilings | For::Lux | For::Fire | For::Sound | For::Ways => {
             field.told(d, n);
             field.signs(d);
         }
@@ -1939,7 +1965,10 @@ fn annotate(
         // the well of a stair on an upper level has no floor
         match over.get(i) {
             Some(t) => lines.push((t.clone(), TEXT * 0.8)),
-            None if matches!(of, For::Ceilings | For::Lux | For::Fire | For::Ways) => {}
+            None if matches!(
+                of,
+                For::Ceilings | For::Lux | For::Fire | For::Sound | For::Ways
+            ) => {}
             None if net >= 0.05 => lines.push((size_of, TEXT * 0.8)),
             None => {}
         }
@@ -2180,7 +2209,7 @@ fn annotate(
     }
     if matches!(
         of,
-        For::Power | For::Ceilings | For::Lux | For::Fire | For::Ways
+        For::Power | For::Ceilings | For::Lux | For::Fire | For::Sound | For::Ways
     ) {
         return;
     }

@@ -113,6 +113,10 @@ lux at the height of a table, after some years, by lamps alone: a curve where it
 # fire
 {0} fire {1} | {0} {1} yangın planı | {0} Brandschutz {1}
 C: rooms that burn together; minutes of walls and doors as their types say, red: less than asked | C: birlikte yanan odalar; duvar ve kapıların dakikası tiplerinin dediği gibidir, kırmızı: istenenden az | C: Räume, die zusammen brennen; Minuten der Wände und Türen, wie ihre Typen sagen; rot: weniger als gefordert
+# sound
+{0} sound {1} | {0} {1} ses planı | {0} Schallschutz {1}
+Rw: dB of walls and doors as their types say; red: less than asked, or most goes through here | Rw: duvar ve kapıların dB değeri, tiplerinin dediği gibi; kırmızı: istenenden az, ya da sesin çoğu buradan geçiyor | Rw: dB der Wände und Türen, wie ihre Typen sagen; rot: weniger als gefordert, oder das meiste geht hier durch
+D: how much quieter it is to the loudest neighbour, DnT,w; L: steps from above, L'nT,w, less is better; first estimates | D: en çok duyulan komşuya karşı yalıtım, DnT,w; L: üstten gelen ayak sesi, L'nT,w, azı iyidir; ilk tahminler | D: Schutz gegen den lautesten Nachbarn, DnT,w; L: Trittschall von oben, L'nT,w, weniger ist besser; erste Schätzungen
 # ways out
 {0} ways out {1} | {0} {1} kaçış planı | {0} Rettungswege {1}
 from the farthest place of each room to the nearest exit; P: persons, at an exit those who take it / the most another takes when it is lost | her odanın en uzak yerinden en yakın çıkışa; P: kişi, çıkışta onu kullananlar / o kapanırsa başka bir çıkışın alacağı en çok kişi | von der entferntesten Stelle jedes Raums zum nächsten Ausgang; P: Personen, am Ausgang seine Nutzer / die meisten eines anderen, wenn er ausfällt

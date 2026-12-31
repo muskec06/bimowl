@@ -469,7 +469,9 @@ impl<'a> Shell<'a> {
             let e = &self.p.elements[i];
             let name = e.type_name().unwrap_or("-");
             let db = self.p.types.sound.get(&(e.kind(), name.to_string()));
-            let db = db.and_then(|s| s.value(with)).map(f64::from);
+            // a way round by what says Rw and no C is loud by its Rw, not silent
+            let db = db.and_then(|s| s.value(with).or(s.value(None)));
+            let db = db.map(f64::from);
             let own = db.zip(mass(self.p, e.kind(), name));
             if own.is_none() {
                 left.insert(format!("{} {name}", e.kind()));

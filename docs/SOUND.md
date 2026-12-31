@@ -11,6 +11,8 @@ bimowl finds early where a plan is loud. It is no proof for a permit and takes t
 | Does a wall, floor, door or window keep out what I ask of it? | `bimowl check <model>`, W0613 | dB that a type says (`sound Rw 52 C -2 by "…"`), what lies on both sides, the `rule … sound` lines |
 | How much quieter is it in the next room? | `bimowl sound <model>` | the same dB, areas, masses, edges, and the air of the room that listens |
 
+| Is that enough? | `bimowl check <model>`, W0615 | the same numbers, held against `rule room sound` and `rule room steps`, yours or those of `rules tr` |
+| Where? | `bimowl draw <model> --level L00 --sound` | walls and doors in the colour of their dB, red where less than asked; under each room the least DnT,w and the loudest steps |
 | How loud are steps from above? | `bimowl sound <model>`, "steps from above" | `Lnw` of the bare slab, `dLw` of its layers or of the covering above, masses, the air of the room below |
 
 `bimowl sound` adds up all that lies between two rooms: 8 m2 of wall with 50 dB and a door of 2 m2 with 30 dB are 36.8 dB together. It takes the smaller room as the one that listens, and
@@ -26,7 +28,9 @@ tells the worst pairs first, with what lets most through:
   there, Ff, Fd and Df, each with `Rij = Ri/2 + Rj/2 + Kij + 10 lg(S / l)`, and all are added to what comes straight.
 - Kij is what the corner keeps back, by `M = lg(mass of what crosses / mass of the side wall or floor)`: where both go on past each other `8.7 + 17.1 M + 5.7 M^2` (Ff) and `8.7 + 5.7 M^2` (Fd, Df),
   where one ends `5.7 + 14.1 M + 5.7 M^2` and `5.7 + 5.7 M^2`. Masses come from thickness and `density`.
-- `with C` takes `Rw + C` of each part, if all say it.
+- `with C` takes `Rw + C` of each part, if all say it; a way round by a wall that says no C counts with its Rw.
+- `bimowl sound <model> --csv rooms.csv` writes a row for each part between two rooms: rooms, volume, type, area, dB, what comes out and what is asked. With it one can go on in a program of acoustics; which of
+  them read such a table has not been tried.
 
 - Steps, by the simplified method of EN 12354-2 (DIN 4109-2): `L'n,w = Ln,w - dLw + K`, with `K = 0.6 + 5.5 lg(mass of the bare floor / mean mass of the walls under it)`, and none where the walls are heavier.
   The mean is by length along the edge of the room below; light walls are left out of it. In the room below it is `L'nT,w = L'n,w - 10 lg(0.032 V)`. Less is better.

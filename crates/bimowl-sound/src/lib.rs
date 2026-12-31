@@ -6,11 +6,13 @@
 //! building sound goes round it too, and less is kept out.
 
 mod beside;
+mod judge;
 mod rooms;
 mod round;
 mod steps;
 
 pub use beside::beside;
+pub use judge::{Heard, asked, asked_below, by_room, judged, note, word};
 pub use rooms::{Pair, Part, level, rooms, through};
 pub use round::{Edge, Meet, round};
 pub use steps::{Step, by_walls, heard};

@@ -22,6 +22,7 @@ bimowl-pipes = { path = "../bimowl-pipes" }
 bimowl-points = { path = "../bimowl-points" }
 bimowl-power = { path = "../bimowl-power" }
 bimowl-qto = { path = "../bimowl-qto" }
+bimowl-sound = { path = "../bimowl-sound" }
 
 [lints]
 workspace = true

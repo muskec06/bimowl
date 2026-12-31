@@ -30,8 +30,8 @@ pub use project::{
 pub(crate) use project::{height, storeys};
 pub use style::{OWN, STYLED, Style, styled, styles};
 pub use types::{
-    Along, Ask, Asked, Border, COVE, LAMPS, LIGHT, Lamp, Layer, Quiet, RoomFinish, Sound, Strip,
-    core, density,
+    Along, Ask, Asked, Border, COVE, Calm, LAMPS, LIGHT, Lamp, Layer, Quiet, RoomFinish, Sound,
+    Strip, core, density,
 };
 
 pub use arc::{Arc, ArcEdge, Edge, Track};

@@ -245,6 +245,33 @@ impl std::fmt::Display for Quiet {
 pub enum Asked {
     Fire(Fire),
     Sound(Quiet),
+    Room(Calm),
+}
+
+/// What a rule asks from room to room, in the building: `DnT 52 with C door 38`, or steps of `54` at most.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Calm {
+    /// DnT,w, with C or Ctr if it says so; `door`: where a door is between them.
+    Air {
+        least: i32,
+        with: Option<&'static str>,
+        door: Option<i32>,
+    },
+    /// L'nT,w.
+    Steps { most: i32 },
+}
+
+impl std::fmt::Display for Calm {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Calm::Air { least, with, door } => {
+                write!(f, "DnT {least}")?;
+                with.map_or(Ok(()), |w| write!(f, " with {w}"))?;
+                door.map_or(Ok(()), |d| write!(f, " door {d}"))
+            }
+            Calm::Steps { most } => write!(f, "{most}"),
+        }
+    }
 }
 
 /// A thing rules ask of parts.
@@ -269,11 +296,25 @@ impl Ask for Quiet {
     }
 }
 
+impl Ask for Calm {
+    fn word(&self) -> &'static str {
+        match self {
+            Calm::Steps { .. } => "steps",
+            Calm::Air { with: None, .. } => "sound",
+            Calm::Air {
+                with: Some("C"), ..
+            } => "sound with C",
+            Calm::Air { .. } => "sound with Ctr",
+        }
+    }
+}
+
 impl Asked {
     pub fn word(&self) -> &'static str {
         match self {
             Asked::Fire(x) => x.word(),
             Asked::Sound(x) => x.word(),
+            Asked::Room(x) => x.word(),
         }
     }
 }

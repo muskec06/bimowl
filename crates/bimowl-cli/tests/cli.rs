@@ -3063,7 +3063,34 @@ fn decibels_of_types_by_pair_of_rooms() {
     let each = run(&["sound", model, "--json"]);
     assert!(each.matches("\"LnTw\":").count() >= 52, "{each}");
     assert!(each.matches("\"DnTw\":").count() > 150, "{each}");
+    // a row for each part, and the plan: 32 dB of a door, what a room hears
+    let (table, sheet) = (dir.join("rooms.csv"), dir.join("sound.svg"));
+    run(&["sound", model, "--csv", table.to_str().unwrap()]);
+    let rows = std::fs::read_to_string(&table).unwrap();
+    let wide = |l: &str| l.matches(',').count();
+    assert!(rows.lines().all(|l| wide(l) == 16), "{rows}");
+    assert!(
+        rows.contains(",door,D100,") && rows.contains("\nsteps,L02/space/"),
+        "{rows}"
+    );
+    run(&[
+        "draw",
+        model,
+        "--level",
+        "L02",
+        "--sound",
+        "-o",
+        sheet.to_str().unwrap(),
+    ]);
+    let drawn = std::fs::read_to_string(&sheet).unwrap();
+    for word in ["A-SOUN-WEAK", "A-SOUN-0050", ">Rw 32<", ">D 50, L 8"] {
+        assert!(drawn.contains(word), "{word}");
+    }
     let told = run(&["check", model]);
+    assert!(
+        told.contains("sound between home and others (BGKKHY Ek-3, 3.4, rules tr): "),
+        "{told}"
+    );
     let mine: Vec<&str> = told.lines().filter(|l| l.contains("W0613")).collect();
     run(&["build", model, "-o", ifc.to_str().unwrap()]);
     let said = |of: &str| -> Vec<String> {

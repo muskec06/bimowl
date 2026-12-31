@@ -11,7 +11,7 @@ use std::process::ExitCode;
 
 const LINES: usize = 12;
 
-pub fn run(path: &str, all: bool, json: bool) -> ExitCode {
+pub fn run(path: &str, all: bool, json: bool, to: Option<&str>) -> ExitCode {
     let mut loaded = load::model(path);
     let Some(p) = &loaded.project.take() else {
         return loaded.fail();
@@ -20,6 +20,19 @@ pub fn run(path: &str, all: bool, json: bool) -> ExitCode {
     let t = bimowl_qto::takeoff(p, &g);
     let (pairs, steps) = bimowl_sound::rooms(p, &g, &t);
     let id = |i: usize| p.elements[i].id().to_string();
+    let names = Names::of(p, &g, &bimowl_homes::homes(p, &g));
+    if let Some(to) = to {
+        if let Err(e) = std::fs::write(to, csv(p, &names, &pairs, &steps)) {
+            eprintln!("bimowl sound: cannot write {to}: {e}");
+            return ExitCode::from(2);
+        }
+        println!(
+            "{to}: {} pairs of rooms, {} floors",
+            pairs.len(),
+            steps.len()
+        );
+        return ExitCode::SUCCESS;
+    }
     if json {
         let db = |v: Option<f64>| v.map_or("null".into(), |v| format!("{v:.1}"));
         let one = |x: &Pair| {
@@ -72,7 +85,6 @@ pub fn run(path: &str, all: bool, json: bool) -> ExitCode {
         );
         return ExitCode::SUCCESS;
     }
-    let names = Names::of(p, &g, &bimowl_homes::homes(p, &g));
     let tie = |x: &Pair| names.tie(x.rooms.map(Side::Room));
     let homes = pairs.iter().any(|x| tie(x) != Tie::One);
     let (told, within): (Vec<&Pair>, Vec<&Pair>) =
@@ -151,6 +163,64 @@ pub fn run(path: &str, all: bool, json: bool) -> ExitCode {
         println!("{} more pairs within homes: --all", within.len());
     }
     ExitCode::SUCCESS
+}
+
+/// A row for each part between two rooms, for a program of acoustics or a table: what lies there and what
+/// comes out for the two rooms.
+fn csv(p: &Project, names: &Names, pairs: &[Pair], steps: &[Step]) -> String {
+    let id = |i: usize| p.elements[i].id().to_string();
+    let n = |v: Option<i32>| v.map_or(String::new(), |v| v.to_string());
+    let db = |v: Option<f64>| v.map_or(String::new(), |v| format!("{v:.1}"));
+    let mut out = String::from(
+        "sound,from,to,volume_m3,part,kind,type,area_m2,Rw,C,Ctr,Lnw,dLw,rooms_dB,rooms_with_C_dB,asked_dB,note\n",
+    );
+    for x in pairs {
+        let note = match (&x.open, x.left.is_empty()) {
+            (Some(_), _) => "open to each other",
+            (None, false) if x.dnt(None).is_some() => "at most",
+            _ => "",
+        };
+        let asked = bimowl_sound::asked(p, names, x).map(|a| a.1);
+        for q in &x.parts {
+            let s = q.sound.as_ref();
+            out += &format!(
+                "air,{},{},{:.2},{},{},{},{:.3},{},{},{},,,{},{},{},{note}\n",
+                id(x.rooms[0]),
+                id(x.rooms[1]),
+                x.volume,
+                id(q.element),
+                q.kind,
+                q.type_name,
+                q.area,
+                n(s.map(|s| s.rw)),
+                n(s.and_then(|s| s.c)),
+                n(s.and_then(|s| s.ctr)),
+                db(x.dnt(None)),
+                db(x.dnt(Some("C"))),
+                n(asked),
+            );
+        }
+    }
+    for x in steps {
+        out += &format!(
+            "steps,{},{},{:.2},{},slab,{},,,,,{},{},{},,{},{}\n",
+            id(x.rooms[0]),
+            id(x.rooms[1]),
+            x.volume,
+            id(x.element),
+            x.type_name,
+            n(x.lnw),
+            n(x.takes.as_ref().map(|t| t.0)),
+            db(x.level()),
+            n(bimowl_sound::asked_below(p, names, x).map(|a| a.1)),
+            if x.walls.is_none() && x.lnw.is_some() {
+                "at least"
+            } else {
+                ""
+            }
+        );
+    }
+    out
 }
 
 /// A line for each pair, the worst first; those alike share one.

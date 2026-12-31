@@ -443,3 +443,117 @@ fn loud_rooms_by_quiet_ones() {
         told(&plant)
     );
 }
+
+/// What `rule room sound` and `rule room steps` find in a model with more lines.
+fn heard_in(src: &str) -> Vec<String> {
+    let p = model(src);
+    let at = vec![("m.bimowl".into(), 1, 1); p.elements.len()];
+    let all = judged(&p, &bimowl_geom::build(&p), &at);
+    all.into_iter().map(|d| d.message).collect()
+}
+
+/// Two flats by a stair: 49 dB with C through the wall, 39 where the door is.
+#[test]
+fn rooms_are_held_against_what_is_asked_between_them() {
+    let with = |rule: &str| heard_in(&format!("{FLATS}{rule}\n"));
+    let said =
+        with("rule room sound min DnT 52 with C door 38 between home and others by \"a book\"");
+    assert_eq!(said.len(), 1, "{said:?}");
+    assert!(
+        said[0]
+            .starts_with("sound between home and others (a book): 49 dB (min 52), wall W20 lets ")
+            && said[0].ends_with("L00/space/flat-2.living | L00/space/stair"),
+        "{said:?}"
+    );
+    // without a word for doors the door is asked as much, and it is the worst
+    let said = with("rule room sound min DnT 49 with C between home and others");
+    assert!(
+        said[0].contains("39 dB (min 49 with a door), door D90 lets "),
+        "{said:?}"
+    );
+    assert!(with("rule room sound min DnT 49 with C door 39 between home and others").is_empty());
+    // of two lines the one that asks more
+    let both = "rule room sound min DnT 40 door 30\nrule room sound min DnT 51 door 30 between living and stairwell";
+    assert!(with(both)[0].contains("(min 51)"), "{:?}", with(both));
+    // a type without dB, and a wall that ends under the slab
+    let silent = FLATS.replace(
+        "type door D90 size 900x2100 sound Rw 32 C -2",
+        "type door D90 size 900x2100",
+    );
+    let said = heard_in(&format!("{silent}rule room sound min DnT 30\n"));
+    assert!(
+        said[0].contains("cannot be told, no Rw of door D90: "),
+        "{said:?}"
+    );
+    let low = FLATS.replace("wall W20 along B, C", "wall W20 along B, C height 2400");
+    let said = heard_in(&format!("{low}rule room sound min DnT 30\n"));
+    assert!(
+        said[0].contains("they stand open to each other: "),
+        "{said:?}"
+    );
+}
+
+const OVER: &str = r#"building "B"
+grid x A B C D at 0 5000 10000 15000
+grid y 1 2 at 0 5000
+level L00 at 0 use low
+level L01 at 3000 use high
+level RF at 6000 use roof
+type wall W thickness 200 material masonry sound Rw 54 C -1
+type slab S thickness 200 material concrete sound Rw 60 C -1 Lnw 71
+type door D90 size 900x2100 sound Rw 32 C -1
+template low
+  slab S within A/1 .. C/2
+  wall W along A, B, C, 1, 2
+  space living within A/1 .. B/2 as flat-1.living
+  space living within B/1 .. C/2 as flat-2.living
+template high
+  slab S within A/1 .. D/2
+  wall W along A, B, C, D, 1, 2
+  door D90 on B between 1 and 2 as d
+  space office within A/1 .. B/2 as flat-3.office
+  space hall within B/1 .. C/2 as flat-3.hall
+  space living within C/1 .. D/2 as flat-3.living
+template roof
+  slab S within A/1 .. D/2
+"#;
+
+/// Steps from above, softer with a screed; what a pack asks of offices is not asked within a home.
+#[test]
+fn steps_are_held_against_what_is_asked_below() {
+    let steps = "rule room steps max 54 of home over home\n";
+    let said = heard_in(&format!("{OVER}{steps}"));
+    assert_eq!(said.len(), 1, "{said:?}");
+    assert!(
+        said[0].starts_with("steps of home over home: ")
+            && said[0].contains("dB (max 54), slab S, nothing on it says dLw: L01/space/flat-3.")
+            && said[0].ends_with(" (and 1 more)"),
+        "{said:?}"
+    );
+    let soft = OVER.replace("Lnw 71", "Lnw 71 dLw 25");
+    assert!(heard_in(&format!("{soft}{steps}")).is_empty());
+    let mute = OVER.replace(" Lnw 71", "");
+    let said = heard_in(&format!("{mute}{steps}"));
+    assert!(
+        said[0].contains("cannot be told, no Lnw of slab S: "),
+        "{said:?}"
+    );
+    // the one above is named first
+    assert!(
+        heard_in(&format!(
+            "{OVER}rule room steps max 30 of living over hall\n"
+        ))
+        .is_empty()
+    );
+    let pack = heard_in(&format!("{soft}rules tr\n"));
+    assert!(pack.iter().all(|m| !m.contains("office")), "{pack:?}");
+    let own = "rule room sound min DnT 49 between office and hall\n";
+    assert!(heard_in(&format!("{soft}{own}"))[0].contains("with a door"));
+    // a pack is silent until a type says a dB
+    let mute = OVER
+        .replace(" sound Rw 54 C -1", "")
+        .replace(" sound Rw 60 C -1 Lnw 71", "")
+        .replace(" sound Rw 32 C -1", "");
+    let p = model(&format!("{mute}rules tr\n"));
+    assert!(note(&p).is_some() && judged(&p, &bimowl_geom::build(&p), &[]).is_empty());
+}

@@ -95,7 +95,24 @@ pub(crate) struct Mark {
 
 /// The lines; their words come when the rooms have their names ([`words`]).
 pub(crate) fn draw(p: &Project, s: &Sheet, level: &str, d: &mut Drawing) -> Vec<Mark> {
-    let said = |kind: Kind, ty: &str| p.types.fire.get(&(kind, ty.to_string()));
+    let said = |kind: Kind, ty: &str| {
+        let f = p.types.fire.get(&(kind, ty.to_string()))?;
+        Some((layer(f), f.to_string()))
+    };
+    marks(p, level, (&s.weak, LAYERS[4]), said, d)
+}
+
+/// What a type says: its layer and the word beside it.
+type Said = Option<(&'static str, String)>;
+
+/// Walls, doors and windows of `level` as lines on the layer `said` gives them; those of `weak` on its own.
+pub(crate) fn marks(
+    p: &Project,
+    level: &str,
+    (weak, red): (&[usize], &'static str),
+    said: impl Fn(Kind, &str) -> Said,
+    d: &mut Drawing,
+) -> Vec<Mark> {
     let mut marks = Vec::new();
     for (i, e) in p.numbered_on(level) {
         let ElementData::Wall(w) = &e.data else {
@@ -105,7 +122,7 @@ pub(crate) fn draw(p: &Project, s: &Sheet, level: &str, d: &mut Drawing) -> Vec<
             continue;
         };
         // doors and windows of the wall, along it
-        let mut own: Vec<(Mm, Mm, usize, Option<&Fire>)> = (p.numbered_on(level))
+        let mut own: Vec<(Mm, Mm, usize, Said)> = (p.numbered_on(level))
             .filter_map(|(k, x)| match &x.data {
                 ElementData::Door(o) if o.wall == e.name => {
                     let wide = p.types.door.get(&o.door_type)?.width;
@@ -120,18 +137,19 @@ pub(crate) fn draw(p: &Project, s: &Sheet, level: &str, d: &mut Drawing) -> Vec<
             .collect();
         own.sort_by(|a, b| a.0.total_cmp(&b.0));
         let wall = said(Kind::Wall, &w.wall_type);
-        let mut parts: Vec<(Mm, Mm, usize, Option<&Fire>)> = Vec::new();
+        let mut parts: Vec<(Mm, Mm, usize, Said)> = Vec::new();
         let mut last = 0.0;
         for x in own {
-            parts.push((last, x.0, i, wall));
+            parts.push((last, x.0, i, wall.clone()));
             last = x.1;
             parts.push(x);
         }
         parts.push((last, line.length(), i, wall));
-        for (from, to, of, fire) in parts.into_iter().filter(|x| x.1 - x.0 > 1.0) {
-            let on = match fire {
-                _ if s.weak.contains(&of) => LAYERS[4],
-                Some(f) => layer(f),
+        for (from, to, of, says) in parts.into_iter().filter(|x| x.1 - x.0 > 1.0) {
+            let (on, word) = match says {
+                Some((_, w)) if weak.contains(&of) => (red, w),
+                None if weak.contains(&of) => (red, "—".to_string()),
+                Some(x) => x,
                 None => continue,
             };
             let id = p.elements[of].id().to_string();
@@ -142,7 +160,7 @@ pub(crate) fn draw(p: &Project, s: &Sheet, level: &str, d: &mut Drawing) -> Vec<
             marks.push(Mark {
                 layer: on,
                 id,
-                word: fire.map_or("—".to_string(), Fire::to_string),
+                word,
                 line,
                 along: (from, to),
                 half: p.types.wall.get(&w.wall_type).map_or(0.0, |t| t.thickness) / 2.0,
@@ -153,16 +171,8 @@ pub(crate) fn draw(p: &Project, s: &Sheet, level: &str, d: &mut Drawing) -> Vec<
     marks
 }
 
-/// The class of each part beside it, clear of the wall, of columns and of other words; and the rows
-/// under the plan.
-pub(crate) fn words(
-    p: &Project,
-    s: &Sheet,
-    level: &str,
-    marks: Vec<Mark>,
-    n: f64,
-    d: &mut Drawing,
-) {
+/// The word of each part beside it, clear of the wall, of columns and of other words.
+pub(crate) fn place(marks: Vec<Mark>, n: f64, d: &mut Drawing) {
     let edge = |x: &crate::Prim| match &x.shape {
         Shape::Polygon(v) if x.layer == "S-COLS" => v
             .iter()
@@ -201,6 +211,18 @@ pub(crate) fn words(
             d.push(m.layer, Some(&m.id), Shape::Text(at, 0.7 * TEXT, m.word));
         }
     }
+}
+
+/// The class of each part beside it, and the rows under the plan.
+pub(crate) fn words(
+    p: &Project,
+    s: &Sheet,
+    level: &str,
+    marks: Vec<Mark>,
+    n: f64,
+    d: &mut Drawing,
+) {
+    place(marks, n, d);
     let (left, y) = crate::foot(d);
     let mut rows = Vec::new();
     let here = |c: &&(usize, &Compartment)| c.1.levels.iter().any(|l| l == level);

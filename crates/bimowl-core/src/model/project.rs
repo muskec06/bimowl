@@ -124,6 +124,8 @@ pub struct Project {
     pub fires: Vec<PartRule<super::Fire>>,
     /// `rule … sound` lines, in source order.
     pub sounds: Vec<PartRule<super::Quiet>>,
+    /// `rule room sound` and `rule room steps` lines; of steps the first of `between` is above.
+    pub calms: Vec<PartRule<super::Calm>>,
     /// `rule compartment` lines, in source order.
     pub compartments: Vec<CompartmentRule>,
     /// `rule exit` lines, in source order.

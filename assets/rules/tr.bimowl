@@ -98,6 +98,29 @@ rule exit protected min 2 for living, bedroom, bed, master from 30500 high by "B
 # the longest where there are two ways; where there is one, 15 m (sprinklers: 75 and 30, shops 60 and 25)
 rule room way max 45000 for office, meeting, classroom, shop, restaurant, cafe by "BYKHY Ek-5/B"
 
+# BGKKHY: Binaların Gürültüye Karşı Korunması Hakkında Yönetmelik, 31.5.2017, as changed on 31.5.2018; class C, which
+# new buildings need (works on standing ones: D, 4 dB less strict). From room to room, in the building, D_nT,w + C; where a
+# door is between them 14 dB less. An `office` is taken as an open one; between private ones 52.
+rule room sound min DnT 58 with C door 44 between shop, retail, supermarket, restaurant, cafe, plant and home by "BGKKHY Ek-3, 3.4"
+rule room sound min DnT 52 with C door 38 between home and others by "BGKKHY Ek-3, 3.4"
+rule room sound min DnT 44 with C door 30 between bedroom, bed, master, child, guest, living and bedroom, bed, master, child, guest, living, kitchen, bath, wc by "BGKKHY Ek-3, 3.4"
+rule room sound min DnT 58 with C door 44 between music, gym, sports, workshop, plant and classroom, class, library by "BGKKHY Ek-3, 3.4"
+rule room sound min DnT 52 with C door 38 between classroom, class, office, corridor, hall, lobby, stairwell and classroom, class, library by "BGKKHY Ek-3, 3.4"
+rule room sound min DnT 58 with C door 44 between plant and meeting by "BGKKHY Ek-3, 3.4"
+rule room sound min DnT 52 with C door 38 between office, meeting, lounge, corridor, hall, lobby, stairwell and meeting by "BGKKHY Ek-3, 3.4"
+rule room sound min DnT 55 with C door 41 between plant and office, lounge by "BGKKHY Ek-3, 3.4"
+rule room sound min DnT 49 with C door 35 between office, lounge, corridor, hall, lobby, stairwell and office, lounge by "BGKKHY Ek-3, 3.4"
+# steps, L'_nT,w, by the room above
+rule room steps max 48 of shop, retail, supermarket, restaurant, cafe, plant over home by "BGKKHY Ek-3, 3.5"
+rule room steps max 54 of home, others over home by "BGKKHY Ek-3, 3.5"
+rule room steps max 62 of bedroom, bed, master, child, guest, living, kitchen, bath, wc over bedroom, bed, master, child, guest, living by "BGKKHY Ek-3, 3.5"
+rule room steps max 48 of music, gym, sports, workshop, plant over classroom, class, library, office, meeting, lounge by "BGKKHY Ek-3, 3.5"
+rule room steps max 54 of classroom, class, office, meeting, lounge, corridor, hall, lobby over classroom, class, library, office, meeting, lounge by "BGKKHY Ek-3, 3.5"
+# before anyone types a dB: loud uses beside rooms the annex calls most sensitive; lifts, risers and baths are no
+# matter of the annex, but of any plan with rooms to sleep in
+rule quiet bedroom, bed, master, child, guest, dormitory, ward from lift, riser, wet, plant, gym, sports, music, workshop, restaurant, canteen, bar, club, pool by "BGKKHY Ek-2, 2.1"
+rule quiet classroom, class, library, meeting, cinema, auditorium from plant, gym, sports, music, workshop, restaurant, canteen, shop, retail, supermarket, pool by "BGKKHY Ek-2, 2.1"
+
 # lifts by the number of storeys; a house of one home needs none. Sizes: half of them, one at least
 rule lift count min 1 from 4 storeys by "PAİY 34(1)"
 rule lift count min 2 from 10 storeys by "PAİY 34(4)"

@@ -12,6 +12,7 @@ municipality may ask for more, and texts change: read the article before you rel
 Read on 24 December 2026 in the official consolidated texts:
 **PAİY** [Planlı Alanlar İmar Yönetmeliği](https://www.mevzuat.gov.tr/MevzuatMetin/yonetmelik/7.5.23722.pdf), changes up to 24.12.2026;
 **EİTY** [the rules for electricity in buildings](https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=10391&MevzuatTur=7&MevzuatTertip=5), articles 51 and 52 only, read on 29.12.2026;
+**BGKKHY** the regulation on noise, see [Sound](#sound), read on 31.12.2026;
 **BYKHY** [the fire regulation](https://www.mevzuat.gov.tr/MevzuatMetin/21.5.200712937.pdf), articles 24, 31 to 33, 38 to 41, 47, 48, annexes 3 to 5, version of 1.7.2025;
 **OY** [Otopark Yönetmeliği](https://www.mevzuat.gov.tr/MevzuatMetin/yonetmelik/7.5.24408.pdf), changes noted up to 12.8.2023 (one of 27.12.2025
 is said to touch article 10 and hospitals only; not read).
@@ -48,7 +49,7 @@ is said to touch article 10 and hospitals only; not read).
   from two storeys or 800 m2 on (34(4)), room left for a later lift with three storeys (34(1)), more than 20 flats, the emergency lift,
   ramps for people (30(12)), light shafts and the size of air shafts (32), storey heights at most (28(1)), daylight for living rooms and bedrooms (32(1)),
   the number of parking places (OY annex 1), winders.
-- Fire: see below what of it is judged and what is not.
+- Fire and sound: see below what of it is judged and what is not.
 - Accessibility (TS 9111) is a standard one has to buy; not read. Earthquake, energy, zoning plans: nothing.
 
 ## Fire
@@ -81,6 +82,26 @@ same in both. A building whose permit comes after 1.1.2028 needs these lines wri
 (48(5)c, ç), smoke, lifts for the fire brigade, facades and roofs, materials, wards, hotels and industry beyond these lines, alarms and extinguishing.
 Persons for each use by annex 5/A, for lines of your own: `people 10 m2 for office`, `people 1.5 m2 for classroom, restaurant, meeting`, `people 5 m2 for shop`,
 `people 30 m2 for store, parking`; halls, classes and shows count net area, the other uses gross. **No word of this proves that a design meets the law** (D-009).
+
+## Sound
+**BGKKHY**: [Binaların Gürültüye Karşı Korunması Hakkında Yönetmelik](https://alomaliye.com/2017/05/31/binalarin-gurultuye-karsi-korunmasi-hakkinda-yonetmelik/) of 31.5.2017 with its
+[annexes](https://www.resmigazete.gov.tr/eskiler/2017/05/20170531-7-1.pdf) and the [change of 31.5.2018](https://www.resmigazete.gov.tr/eskiler/2018/05/20180531-2.htm), which replaced
+[table 3.5](https://www.resmigazete.gov.tr/eskiler/2018/05/20180531-2-1.pdf). New buildings need class C; a model says dB of its types (`sound Rw 54 C -1 Lnw 71 by "…"`), without any `check` notes that these rules are not judged.
+
+| Limit, class C | Article | How bimowl measures |
+| --- | --- | --- |
+| between homes, or a home and what several share: DnT,w + C 52 dB; from shops, restaurants, plant 58 | Ek-3, table 3.4 | `bimowl sound`: what lies between and round it; the smaller room listens |
+| between the rooms of one home, to bedrooms and living rooms: 44 | table 3.4 | rooms called living, bedroom, bed, master, child, guest; a kitchen open to its living room is not told |
+| schools, to class rooms and libraries: 52; from music, sports, workshops, plant 58 | table 3.4 | uses `classroom`, `class`, `library` |
+| offices: 49 to open ones, 52 to meeting rooms; from plant 55 and 58 | table 3.4 | an `office` counts as an open one; between private ones write 52 |
+| 14 dB less with a door between | article 11(3), changed in 2018 | wall and door together |
+| steps: 54 dB from another home, class rooms, offices; 48 from shops, sports, plant; 62 within a home | table 3.5 of 2018 | L'nT,w in the room below, by the use of the one above |
+| no loud room by a bedroom, class room, library, meeting room | Ek-2, table 2.1 | the plan alone, W0614; lifts, risers and baths of others are our own addition |
+
+Work on standing buildings needs class D, which is 4 dB less strict: write those lines (`rule room sound min DnT 48 with C door 34 between home and others`).
+
+**Not judged:** facades against noise from outside (table 3.1: one must know that noise), noise of machines and pipes (annex 4), echo in rooms (annex 6), hotels, dormitories, hospitals, special class rooms, steps heard beside and aslant, and who has to draw
+up the acoustic report or project (article 5). The dB are a first estimate (docs/SOUND.md); the regulation wants a measurement or a calculation by an expert. **No word of this proves that a design meets the law** (D-009).
 
 ## Net and gross area of a home
 `bimowl homes` measures by the definitions of PAİY 4(1)ğ, whether `rules tr` is in the model or not:
@@ -115,6 +136,7 @@ house/main.bimowl:48:3 warning W0547 L00/stair/stair misses its rules: riser 171
   hint: change it, or write a line of your own: rule stair riser max … (PAİY 31(2)a, rules tr)
 ok with 2 warnings: 3 levels, 17 walls, 3 slabs, 1 opening, 6 doors, 11 windows, 7 spaces, 1 stair, 9 railings, 5 footings
 note: rules of fire not judged, no type says how long it holds: `type column … fire R 60 by "…"`
+note: rules of sound not judged, no type says its dB: `type wall … sound Rw 55 C -2 by "…"`
 ```
 
 The stair is one inside a home, where 1000 is enough; its steps are too high for a house without a lift, and the doors too narrow by this text.
