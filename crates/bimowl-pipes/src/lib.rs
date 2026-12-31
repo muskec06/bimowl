@@ -9,6 +9,7 @@
 
 mod crossing;
 mod parts;
+pub mod press;
 mod stack;
 mod stood;
 mod waste;

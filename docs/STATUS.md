@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-37/01-pressure-of-heating
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-37/02a-pressure-of-water
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-31-phase-36-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36
 
@@ -55,8 +55,9 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-pressure-of-heating](steps/phase-37/01-pressure-of-heating.md) | pending | |
-| [02-pressure-of-water-and-air](steps/phase-37/02-pressure-of-water-and-air.md) | pending | |
+| [01-pressure-of-heating](steps/phase-37/01-pressure-of-heating.md) | done | HASH105 |
+| [02a-pressure-of-water](steps/phase-37/02a-pressure-of-water.md) | pending | |
+| [02b-pressure-of-air](steps/phase-37/02b-pressure-of-air.md) | pending | |
 | [03-what-a-room-needs-cooled](steps/phase-37/03-what-a-room-needs-cooled.md) | pending | |
 | [04-tanks-boiler-vessel](steps/phase-37/04-tanks-boiler-vessel.md) | pending | |
 | [05-a-warm-floor](steps/phase-37/05-a-warm-floor.md) | pending | |
@@ -64,6 +65,13 @@ Rules: CLAUDE.md → "Session routine".
 | [07-phase-end](steps/phase-37/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-37/01-pressure-of-heating — done (HASH105)
+- What exists: `crates/bimowl-pipes/src/press.rs` (`friction`, `flow`, `ways(net)` → Pa to each radiator there and back), `pump:` line and JSON of `heat --pipes`, docs/PIPES.md
+- Next step will use: `press::friction(inside m, kg/s, (density, viscosity))`, `Net{levels, risers, source}`, `Branch{legs, up}`
+- Run: `bimowl heat examples/villa --pipes`
+- Decision: D-292 (no rule for it)
+- Open: not held against a maker's table; valve 5 kPa and boiler 10 kPa are assumed
 
 ### phase-36/06-phase-end — done (HASH104)
 - What exists: live task `house-warm` (start evals/start/house-cold), four runs; `bimowl_geom::joins::{moved, spans}`: what ends on the axis of a wall moved by `offset` follows it, no W0502 there; `forms heat` says how a wall grows inside only
@@ -79,13 +87,6 @@ Rules: CLAUDE.md → "Session routine".
 - Decision: D-290
 - Open: the handbook of BEP-TR could not be opened; no certifier has tried the table
 - Open: a room counts its whole outline times the whole storey as air in `heat --rooms` and `--year`, about a quarter too much
-
-### phase-36/04-gbxml — done (HASH102)
-- What exists: `bimowl_energy::gbxml::write` (6.01), `heat --gbxml`; a face between two rooms once, with both
-- Tried: all examples hold against the schemas 6.01 and 8.01; outer walls add up to `bimowl heat` within 1 to 5 % (middle lines against outer faces)
-- Next step will use: `bimowl_energy::Model` or `bimowl_heat::envelope` with `Line::each` (element, room, m2) for areas by direction
-- Run: `bimowl heat examples/villa --gbxml /tmp/villa.xml`
-- Open: no program of others has read the file yet, only the schema
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

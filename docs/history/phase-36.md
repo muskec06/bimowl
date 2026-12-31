@@ -22,6 +22,13 @@
 - Decision: D-289
 - Open: sun on opaque walls and roofs in `heat --year`; skylights, balconies as shade and neighbours in the file
 
+### phase-36/04-gbxml — done (HASH102)
+- What exists: `bimowl_energy::gbxml::write` (6.01), `heat --gbxml`; a face between two rooms once, with both
+- Tried: all examples hold against the schemas 6.01 and 8.01; outer walls add up to `bimowl heat` within 1 to 5 % (middle lines against outer faces)
+- Next step will use: `bimowl_energy::Model` or `bimowl_heat::envelope` with `Line::each` (element, room, m2) for areas by direction
+- Run: `bimowl heat examples/villa --gbxml /tmp/villa.xml`
+- Open: no program of others has read the file yet, only the schema
+
 ## Phase 36 steps
 
 | Step | Status | Commit |

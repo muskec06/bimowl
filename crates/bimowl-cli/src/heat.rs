@@ -439,8 +439,17 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
                 }
                 _ => ("from", format!("\"l/s\":{:.2}", n.watts), "taps"),
             };
+            let pump = bimowl_pipes::press::ways(n).first().map(|w| {
+                let flow = bimowl_pipes::press::cubic(n.watts);
+                let (kpa, pipes) = (w.all() / 1000.0, w.pipes / 1000.0);
+                format!(
+                    ",\"pump\":{{\"m3/h\":{flow:.3},\"kPa\":{kpa:.2},\"pipes_kPa\":{pipes:.2},\"to\":\"{}\"}}",
+                    id(w.to)
+                )
+            });
+            let pump = pump.unwrap_or_default();
             format!(
-                "{{\"medium\":\"{}\",\"{from}\":\"{}\",{load},\"m\":{{{}}},\"levels\":[{}],\"{to}\":{{{}}},\"lost\":[{}]}}",
+                "{{\"medium\":\"{}\",\"{from}\":\"{}\",{load}{pump},\"m\":{{{}}},\"levels\":[{}],\"{to}\":{{{}}},\"lost\":[{}]}}",
                 n.medium.word(),
                 n.source.label(p),
                 list(sizes(n, None)),
@@ -545,6 +554,15 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
             });
             let next: String = next.collect();
             println!("  farthest: {}, {:.1} m{of}{next}", id(*i), long / 1000.0);
+        }
+        if let Some(w) = bimowl_pipes::press::ways(n).first() {
+            println!(
+                "  pump: {:.2} m3/h at {:.0} kPa; {:.1} kPa of them in the pipes to {} and back, the way that takes most",
+                bimowl_pipes::press::cubic(n.watts),
+                w.all() / 1000.0,
+                w.pipes / 1000.0,
+                id(w.to)
+            );
         }
         for x in bimowl_pipes::steep(p, &g, n) {
             println!(

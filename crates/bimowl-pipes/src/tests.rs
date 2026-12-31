@@ -603,3 +603,46 @@ fn pipes_go_under_each_other() {
         "{told:?}"
     );
 }
+
+/// 12 mm inside, 0.5 m/s: by hand 0.0316 of the pressure of speed for each 12 mm. Quiet water by 64/Re.
+#[test]
+fn friction_by_hand() {
+    use press::{DENSITY, VISCOSITY, friction};
+    let kg = DENSITY * 0.5 * std::f64::consts::PI / 4.0 * 0.012 * 0.012;
+    let re: f64 = 0.5 * 0.012 / VISCOSITY;
+    let by_hand = 0.3164 / re.sqrt().sqrt() / 0.012 * DENSITY / 2.0 * 0.25;
+    let pa = friction(0.012, kg, (DENSITY, VISCOSITY));
+    assert!(
+        (pa - by_hand).abs() < 1e-6 && (300.0..340.0).contains(&pa),
+        "{pa}"
+    );
+    // Hagen and Poiseuille: 32 v eta / d2
+    let slow = friction(0.012, kg / 10.0, (DENSITY, VISCOSITY));
+    let quiet = 32.0 * 0.05 * VISCOSITY * DENSITY / (0.012 * 0.012);
+    assert!((slow - quiet).abs() < 1e-6, "{slow} {quiet}");
+}
+
+/// The pump works for the way that takes most: the pieces of it one after the other, there and back.
+#[test]
+fn the_farthest_radiator_asks_for_the_pump() {
+    use press::{BENDS, DENSITY, VALVE, VISCOSITY, flow, friction, ways};
+    let (p, _, n) = of(&format!("{HOUSE}{BOILER}"));
+    let all = ways(&n[0]);
+    assert_eq!(all.len(), 2);
+    assert_eq!(p.elements[all[0].to].level, "L01");
+    let pa = |size: usize, watts: f64, mm: f64| {
+        let (o, w) = SIZES[size];
+        friction((o - 2.0 * w) / 1000.0, flow(watts), (DENSITY, VISCOSITY)) * mm / 1000.0
+    };
+    let there: f64 = (n[0].levels[1].branches.iter().flat_map(|b| &b.legs))
+        .map(|l| pa(l.size(Medium::Heating), l.watts, l.length()))
+        .sum();
+    let up = pa(n[0].risers[0].size(Medium::Heating), 1500.0, 3000.0);
+    let whole = (there + up) * 2.0 * (1.0 + BENDS);
+    assert!(
+        (all[0].pipes - whole).abs() < 1e-6,
+        "{} {whole}",
+        all[0].pipes
+    );
+    assert!((all[0].all() - whole - VALVE - press::BOILER).abs() < 1e-9);
+}
