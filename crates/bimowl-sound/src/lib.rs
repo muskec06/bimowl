@@ -6,8 +6,10 @@
 //! building sound goes round it too, and less is kept out.
 
 mod rooms;
+mod round;
 
 pub use rooms::{Pair, Part, level, pairs, through};
+pub use round::{Edge, Meet, round};
 
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{Kind, Project, Quiet};

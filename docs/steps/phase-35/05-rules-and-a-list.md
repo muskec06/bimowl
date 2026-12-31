@@ -3,6 +3,7 @@
 **Goal:** The regulation as rules, a sheet and a list for a program of acoustics.
 
 **To do**
+- `rule room sound min DnT 52 with C between home and others`, W0614, judged by `bimowl_sound::pairs`; a value "at most" that is too low is told, one that is high enough is not said to pass.
 - Class C of tables 3.4 and 3.5 in `rules tr`, once table 3.5 of 2018 is read (numbers.md); class D for `works`; 14 dB less with a door.
 - `draw --sound`: walls in the colour of their decibels, weak ones red, as with fire.
 - CSV of pairs: rooms, areas, volumes, types, values.

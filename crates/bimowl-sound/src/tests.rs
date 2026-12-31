@@ -114,11 +114,11 @@ fn a_wall_with_its_door_from_room_to_room() {
     let ten = |x: f64| 10f64.powf(x);
     let r = -10.0 * ((wall * ten(-5.4) + door * ten(-3.2)) / (wall + door)).log10();
     let d = r - 10.0 * (3.1 * (wall + door) / all[0].volume).log10();
-    assert!((all[0].dnt(None).unwrap() - d).abs() < 1e-6, "{d}");
+    assert!((all[0].direct(None).unwrap() - d).abs() < 1e-6, "{d}");
     let (part, share) = all[0].weakest().unwrap();
     assert!(part.type_name == "D90" && share > 0.9 && share < 1.0);
     // the door says C, and so does the wall
-    assert!(all[0].dnt(Some("C")).unwrap() < d - 1.5);
+    assert!(all[0].direct(Some("C")).unwrap() < d - 1.5);
     // without a door the wall alone
     assert!((all[1].r(None).unwrap() - 54.0).abs() < 1e-9);
 }
@@ -140,4 +140,171 @@ fn open_rooms_and_silent_types_are_not_reckoned() {
     assert!(
         silent[0].open.is_none() && silent[0].dnt(None).is_none() && silent[0].weakest().is_none()
     );
+}
+
+const BLOCK: (f64, f64) = (49.0, 238.0);
+const FLOOR: (f64, f64) = (53.0, 345.0);
+
+/// Examples 2.4.1 and 2.4.2 of RR-331 (2nd edition, 2016): 47 and 51 dB.
+#[test]
+fn ways_round_as_the_guide_has_them() {
+    let edge = |length, meet, x| Edge {
+        length,
+        meet,
+        sides: [Some(x), Some(x)],
+    };
+    let r = |own: (f64, f64), area: f64, edges: &[Edge]| {
+        let all: f64 = edges.iter().map(|e| round(own, e)).sum();
+        (
+            level_of(all / area),
+            level_of(all / area + crate::rooms::share(own.0)),
+        )
+    };
+    // beside each other: floor and ceiling run through, block walls on both ends
+    let (over, end) = (edge(5.0, Meet::Cross, FLOOR), edge(2.5, Meet::Tee, BLOCK));
+    let (round, all) = r(BLOCK, 12.5, &[over, end, over, end]);
+    assert!(
+        (round - 52.0).abs() < 0.6 && (all - 47.0).abs() < 0.6,
+        "{round} {all}"
+    );
+    // over each other
+    let long = edge(5.0, Meet::Cross, BLOCK);
+    let (tee, short) = (edge(4.0, Meet::Tee, BLOCK), edge(4.0, Meet::Cross, BLOCK));
+    let (round, all) = r(FLOOR, 20.0, &[long, tee, long, short]);
+    assert!(
+        (round - 55.0).abs() < 0.6 && (all - 51.0).abs() < 0.6,
+        "{round} {all}"
+    );
+}
+
+fn level_of(share: f64) -> f64 {
+    -10.0 * bimowl_core::math::Exact::decades(share)
+}
+
+/// Path by path, as the same two examples print them (whole dB).
+#[test]
+fn single_ways_as_the_guide_has_them() {
+    let one = |own: (f64, f64), x: (f64, f64), meet, length: f64, area: f64| {
+        let of = |sides| {
+            round(
+                own,
+                &Edge {
+                    length,
+                    meet,
+                    sides,
+                },
+            )
+        };
+        let (all, bent) = (of([Some(x), Some(x)]), of([Some(x), None]));
+        [all - 2.0 * bent, bent].map(|v| level_of(v / area).round())
+    };
+    assert_eq!(one(BLOCK, FLOOR, Meet::Cross, 5.0, 12.5), [63.0, 64.0]);
+    assert_eq!(one(BLOCK, BLOCK, Meet::Tee, 2.5, 12.5), [62.0, 62.0]);
+    assert_eq!(one(FLOOR, BLOCK, Meet::Cross, 5.0, 20.0), [67.0, 66.0]);
+    assert_eq!(one(FLOOR, BLOCK, Meet::Tee, 4.0, 20.0), [64.0, 64.0]);
+    assert_eq!(one(FLOOR, BLOCK, Meet::Cross, 4.0, 20.0), [68.0, 67.0]);
+}
+
+const STACK: &str = r#"
+building "Guide"
+grid x A B C D E at 0 5190 10380 15570 20760
+grid y 1 2 3 at 0 4190 8380
+level L00 at 0 use low
+level L01 at 2650 use mid
+level L02 at 5300 use mid
+level RF at 7950 use roof
+type wall W thickness 190 material masonry density 1252.6 sound Rw 49
+type slab S thickness 150 material concrete density 2300 sound Rw 53
+template low
+  slab S within A/1 .. E/3
+  wall W along A, B, C, D, E
+  wall W along 1, 2, 3
+  space office within B/1 .. C/2 as one
+  space office within C/1 .. D/2 as two
+template mid
+  slab S within A/1 .. E/3
+  wall W along A, B, C, D, E
+  wall W along 1, 2, 3
+  space office within B/1 .. C/2 as one
+  space office within C/1 .. D/2 as two
+template roof
+  slab S within A/1 .. E/3
+"#;
+
+/// The rooms of the guide as a model: 5 x 4 x 2.5 m, block walls and floors that run through.
+#[test]
+fn a_model_gives_what_its_edges_give() {
+    let p = model(STACK);
+    let g = bimowl_geom::build(&p);
+    let all = pairs(&p, &g, &bimowl_qto::takeoff(&p, &g));
+    let find = |a: &str, b: &str| {
+        let ids = |x: &Pair| x.rooms.map(|r| p.elements[r].id().to_string());
+        let hit = |x: &&Pair| ids(x).contains(&a.to_string()) && ids(x).contains(&b.to_string());
+        all.iter().find(hit).unwrap()
+    };
+    // 4 m of wall under and over which floors cross; a facade at one end, a wall that goes on at the other
+    let x = find("L01/space/one", "L01/space/two");
+    let side = |length, meet, x| Edge {
+        length,
+        meet,
+        sides: [Some(x), Some(x)],
+    };
+    let edges = [
+        side(4.0, Meet::Cross, FLOOR),
+        side(4.0, Meet::Cross, FLOOR),
+        side(2.5, Meet::Tee, BLOCK),
+        side(2.5, Meet::Cross, BLOCK),
+    ];
+    let want: f64 = edges.iter().map(|e| round(BLOCK, e)).sum();
+    assert!(
+        (x.round[0] / want - 1.0).abs() < 0.07 && x.left.is_empty(),
+        "{x:?} {want}"
+    );
+    // the floor between two: a facade along 5 m
+    let x = find("L01/space/one", "L02/space/one");
+    let edges = [
+        side(5.0, Meet::Tee, BLOCK),
+        side(5.0, Meet::Cross, BLOCK),
+        side(4.0, Meet::Cross, BLOCK),
+        side(4.0, Meet::Cross, BLOCK),
+    ];
+    let want: f64 = edges.iter().map(|e| round(FLOOR, e)).sum();
+    assert!(
+        (x.round[0] / want - 1.0).abs() < 0.07 && x.left.is_empty(),
+        "{x:?} {want}"
+    );
+    // ways by light walls are named, not reckoned
+    let p = model(&STACK.replace("material masonry density 1252.6", "material gypsum"));
+    let g = bimowl_geom::build(&p);
+    let all = pairs(&p, &g, &bimowl_qto::takeoff(&p, &g));
+    assert!(
+        all.iter()
+            .all(|x| x.left == ["wall W"] && x.round[0] == 0.0)
+    );
+}
+
+/// What the corner keeps back, as the guide prints it to a tenth of a dB.
+#[test]
+fn corners_as_the_guide_has_them() {
+    let k = |own: f64, x: f64, meet| {
+        let of = |sides| {
+            round(
+                (0.0, own),
+                &Edge {
+                    length: 1.0,
+                    meet,
+                    sides,
+                },
+            )
+        };
+        let (all, bent) = (of([Some((0.0, x)); 2]), of([Some((0.0, x)), None]));
+        [all - 2.0 * bent, bent].map(level_of)
+    };
+    let near = |a: [f64; 2], b: [f64; 2]| a.iter().zip(b).all(|(a, b)| (a - b).abs() < 0.06);
+    let (block, floor) = (238.0, 345.0);
+    assert!(near(k(block, floor, Meet::Cross), [6.1, 8.8]));
+    assert!(near(k(floor, block, Meet::Cross), [11.6, 8.8]));
+    assert!(near(k(block, block, Meet::Tee), [5.7, 5.7]));
+    assert!(near(k(floor, block, Meet::Tee), [8.1, 5.8]));
+    assert!(near(k(block, floor, Meet::Tee), [3.6, 5.8]));
 }

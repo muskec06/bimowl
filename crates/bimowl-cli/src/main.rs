@@ -212,9 +212,9 @@ Commands:
                      --fds: walls, floors and doors as input for FDS (docs/FIRE.md)
   sound <file|dir> [--all] [--json]
                      How much quieter it is from room to room (DnT,w) through what
-                     lies between, by dB of types (`sound Rw 52`), areas and volume,
-                     the worst first, with what lets most through; a first estimate
-                     without ways round (docs/SOUND.md). --all: within homes too
+                     lies between and round it, by dB of types (`sound Rw 52`), areas
+                     and volume, the worst first, with what lets most through; a
+                     first estimate (docs/SOUND.md). --all: within homes too
   ways <file|dir> [--rooms | --people | --jupedsim <folder>] [--json]
                      How far it is from the farthest point of each room to a stair or
                      outside, walked round walls; the longest of each level, --rooms:

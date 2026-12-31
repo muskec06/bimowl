@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Mustafa Keceli
 //! From room to room: all that lies between two rooms added up by area, and what it makes in the room
-//! that listens. A first estimate from numbers for all tones together; what goes round is not in it.
+//! that listens, with what goes round it. A first estimate from numbers for all tones together.
 
+use crate::round::Shell;
 use bimowl_core::math::Exact;
 use bimowl_core::model::{Kind, Mm, Project, Sound};
 use bimowl_fire::Why;
 use bimowl_geom::Geometry;
 use bimowl_qto::{Measure, Takeoff};
 use bimowl_sides::{Piece, Side};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// A wall, floor, door or window between two rooms.
 #[derive(Debug, Clone, PartialEq)]
@@ -30,6 +31,10 @@ pub struct Pair {
     pub parts: Vec<Part>,
     /// Why nothing closes them off from each other somewhere.
     pub open: Option<Why>,
+    /// What goes round, as m² that let all through, by Rw and by Rw + C.
+    pub round: [f64; 2],
+    /// Types by which sound goes round that are light or say no dB: these ways are not in it.
+    pub left: Vec<String>,
     /// m³ of the smaller of the two, which listens: the worse case.
     pub volume: f64,
 }
@@ -45,7 +50,7 @@ pub fn through(parts: impl Iterator<Item = (f64, f64)>) -> f64 {
 }
 
 /// The part of the sound that passes: 0.001 at 30 dB.
-fn share(db: f64) -> f64 {
+pub(crate) fn share(db: f64) -> f64 {
     (-db / 10.0 * std::f64::consts::LN_10).exponential()
 }
 
@@ -72,8 +77,23 @@ impl Pair {
         Some(through(all?.into_iter()))
     }
 
-    /// DnT,w through what lies between; `None` too where they are open to each other.
+    /// DnT,w with ways round; `None` where a part says no dB or the rooms are open to each other. With
+    /// types in `left` it is this at most.
     pub fn dnt(&self, with: Option<&str>) -> Option<f64> {
+        let r = self.r(with).filter(|_| self.open.is_none())?;
+        let round = self.round[usize::from(with.is_some())];
+        let all = share(r) + round / self.area();
+        Some(level(-10.0 * all.decades(), self.area(), self.volume))
+    }
+
+    /// The part of what arrives that went round.
+    pub fn by_round(&self) -> Option<f64> {
+        let direct = share(self.r(None)?) * self.area();
+        Some(self.round[0] / (self.round[0] + direct))
+    }
+
+    /// DnT,w through what lies between alone.
+    pub fn direct(&self, with: Option<&str>) -> Option<f64> {
         let r = self.r(with).filter(|_| self.open.is_none())?;
         Some(level(r, self.area(), self.volume))
     }
@@ -127,18 +147,33 @@ fn volumes(p: &Project, g: &Geometry, t: &Takeoff, pieces: &[Piece]) -> BTreeMap
 /// Every two rooms with a wall or floor between them, in the order of the model.
 pub fn pairs(p: &Project, g: &Geometry, t: &Takeoff) -> Vec<Pair> {
     let pieces = bimowl_sides::pieces(p, g, t);
+    let shell = Shell::of(p, g);
     let volumes = volumes(p, g, t, &pieces);
     let mut open: BTreeMap<[usize; 2], Why> = BTreeMap::new();
     for j in bimowl_fire::open_between(p, g) {
         open.entry(sorted(j.rooms)).or_insert(j.why);
     }
     let mut by: BTreeMap<[usize; 2], Vec<Part>> = BTreeMap::new();
+    let mut round: BTreeMap<[usize; 2], ([f64; 2], BTreeSet<String>)> = BTreeMap::new();
     for x in &pieces {
         let [Side::Room(a), Side::Room(b)] = x.sides else {
             continue;
         };
         if a == b {
             continue;
+        }
+        let own = round.entry(sorted([a, b])).or_default();
+        // where nothing says dB there is nothing to add up
+        let ask = if p.types.sound.is_empty() {
+            &[][..]
+        } else {
+            &[None, Some("C")][..]
+        };
+        for (k, with) in ask.iter().copied().enumerate() {
+            // what says Rw and no C is not left out of Rw
+            let mut none = BTreeSet::new();
+            let left = if k == 0 { &mut own.1 } else { &mut none };
+            own.0[k] += shell.ways(x.element, x.sides, with, left);
         }
         let e = &p.elements[x.element];
         let type_name = e.type_name().unwrap_or("-").to_string();
@@ -157,6 +192,8 @@ pub fn pairs(p: &Project, g: &Geometry, t: &Takeoff) -> Vec<Pair> {
         let rooms = if volume(a) < volume(b) { [b, a] } else { rooms };
         Pair {
             open: open.get(&[a, b]).cloned(),
+            round: round[&[a, b]].0,
+            left: round[&[a, b]].1.iter().cloned().collect(),
             volume: volume(rooms[1]),
             rooms,
             parts,

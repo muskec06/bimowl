@@ -32,9 +32,10 @@ pub fn run(path: &str, all: bool, json: bool) -> ExitCode {
                     q.sound.as_ref().map_or("null".into(), |s| s.rw.to_string())
                 )
             };
+            let left: Vec<String> = x.left.iter().map(|t| format!("\"{t}\"")).collect();
             let parts: Vec<String> = x.parts.iter().map(part).collect();
             format!(
-                "{{\"from\":\"{}\",\"to\":\"{}\",\"open\":{},\"area\":{:.3},\"volume\":{:.3},\"through\":{},\"through_with_C\":{},\"parts\":[{}]}}",
+                "{{\"from\":\"{}\",\"to\":\"{}\",\"open\":{},\"area\":{:.3},\"volume\":{:.3},\"DnTw\":{},\"DnTw_with_C\":{},\"through_alone\":{},\"goes_round\":{},\"not_reckoned\":[{}],\"parts\":[{}]}}",
                 id(x.rooms[0]),
                 id(x.rooms[1]),
                 x.open.is_some(),
@@ -42,11 +43,14 @@ pub fn run(path: &str, all: bool, json: bool) -> ExitCode {
                 x.volume,
                 db(x.dnt(None)),
                 db(x.dnt(Some("C"))),
+                db(x.direct(None)),
+                x.by_round().map_or("null".into(), |v| format!("{v:.3}")),
+                left.join(","),
                 parts.join(",")
             )
         };
         let rows: Vec<String> = pairs.iter().map(one).collect();
-        println!("{{\"ways_round\":false,\"pairs\":[{}]}}", rows.join(","));
+        println!("{{\"pairs\":[{}]}}", rows.join(","));
         return ExitCode::SUCCESS;
     }
     let names = Names::of(p, &g, &bimowl_homes::homes(p, &g));
@@ -55,7 +59,7 @@ pub fn run(path: &str, all: bool, json: bool) -> ExitCode {
     let (told, within): (Vec<&Pair>, Vec<&Pair>) =
         (pairs.iter()).partition(|x| all || !homes || tie(x) != Tie::One);
     println!(
-        "{}: {} pairs of rooms{}, DnT,w through what lies between them; nothing that goes round is in it",
+        "{}: {} pairs of rooms{}, DnT,w as a first estimate, through what lies between and round it",
         p.name,
         told.len(),
         if homes && !all {
@@ -89,9 +93,27 @@ pub fn run(path: &str, all: bool, json: bool) -> ExitCode {
         }
     }
     for (why, n, x) in open {
+        let pairs = if n == 1 { "pair" } else { "pairs" };
         println!(
-            "open: {why}, {n} pairs, first {}",
+            "open: {why}, {n} {pairs}, first {}",
             x.rooms.map(id).join(" | ")
+        );
+    }
+    let mut left: Vec<&str> = Vec::new();
+    for t in told
+        .iter()
+        .filter(|x| x.dnt(None).is_some())
+        .flat_map(|x| &x.left)
+    {
+        if !left.contains(&t.as_str()) {
+            left.push(t);
+        }
+    }
+    if !left.is_empty() {
+        left.sort_unstable();
+        println!(
+            "at most: ways round by {} are not in it, being light or without dB",
+            left.join(", ")
         );
     }
     if let Some(line) = silent(&told) {
@@ -112,6 +134,11 @@ fn alike(p: &Project, names: &Names, of: &[&Pair]) -> Vec<String> {
         };
         let with = x.dnt(Some("C"));
         let with = with.map_or(String::new(), |c| format!(", with C {c:.0}"));
+        let limit = if x.left.is_empty() { "" } else { " at most" };
+        let round = match x.by_round() {
+            Some(v) if v >= 0.005 => format!(", {:.0} % goes round", v * 100.0),
+            _ => String::new(),
+        };
         let sides = x.rooms.map(Side::Room);
         let tie = names.tie(sides);
         let mut uses = sides.map(|s| names.say(p, s, tie));
@@ -122,12 +149,15 @@ fn alike(p: &Project, names: &Names, of: &[&Pair]) -> Vec<String> {
                 part.kind,
                 part.type_name,
                 s.rw,
-                share * 100.0
+                share * (1.0 - x.by_round().unwrap_or(0.0)) * 100.0
             ),
             Some(s) => format!("{} {} Rw {}", part.kind, part.type_name, s.rw),
             None => String::new(),
         };
-        let key = format!("{db:.0} dB{with}: {}, {most}", uses.join(" | "));
+        let key = format!(
+            "{db:.0} dB{limit}{with}: {}, {most}{round}",
+            uses.join(" | ")
+        );
         let first = x.rooms.map(|r| p.elements[r].id().to_string()).join(" | ");
         let first = format!("{first}, {:.1} m2, {:.0} m3", x.area(), x.volume);
         match out.iter_mut().find(|o| o.1 == key) {

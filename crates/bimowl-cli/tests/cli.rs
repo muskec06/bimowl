@@ -3047,7 +3047,7 @@ fn decibels_of_types_by_pair_of_rooms() {
         "{rooms}"
     );
     let each = run(&["sound", model, "--json"]);
-    assert!(each.matches("\"through\":").count() > 150, "{each}");
+    assert!(each.matches("\"DnTw\":").count() > 150, "{each}");
     let told = run(&["check", model]);
     let mine: Vec<&str> = told.lines().filter(|l| l.contains("W0613")).collect();
     run(&["build", model, "-o", ifc.to_str().unwrap()]);

@@ -75,6 +75,12 @@
 - Decision: D-280
 - Open: a sample price book asks as much for a hatch as for a door (each map counts by itself); the sheet of fire takes 1:200 where the plan alone has 1:100
 
+### phase-34/07c-phase-end — done (2cf1cb7)
+- What exists: phase 34 closed; docs/reports/2026-12-31-phase-34-phase-end.md; steps and numbers of phase 35 (sound)
+- Next step will use: `bimowl_sides::pieces`, `Names`, `bimowl_fire::{lies, fits}` (private: move them where sound reaches them too), `fire_class` in lang/parser.rs, `FireRating` in crates/bimowl-ifc and bimowl-ifcin
+- Run: `cargo run -q -p bimowl-cli -- qto examples/residential-6 --by between`
+- Open: table 3.5 (steps) of the regulation on noise as changed on 31.5.2018, EN ISO 12354-1 and -2 are not read
+
 ## Phase 34 steps
 
 | Step | Status | Commit |
