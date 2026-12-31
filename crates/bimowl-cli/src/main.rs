@@ -174,10 +174,11 @@ Commands:
                      storeys, the sides they look to; the mix, and their share of the floor.
                      --sun: hours of sun in the living room on 21 December, 21 March and
                      21 June. --prices: a price for each from the `price home` lines.
-  heat <file|dir> [--rooms | --pipes] [--json]
+  heat <file|dir> [--rooms | --pipes | --damp] [--json]
                      U-values of outer walls, roofs, floors, windows and doors with their
                      areas, the mean, what loses most. A first estimate, no certificate.
-                     --rooms: what each needs on the coldest day; --pipes: from the boiler to the radiators.
+                     --rooms: what each needs on the coldest day; --pipes: from the boiler to the radiators;
+                     --damp: whether water gathers inside walls and roofs in winter and dries again.
   circuits <file|dir> [--json]
                      Per home which lights, sockets and machines hang on which
                      circuit of its board, and metres of cable. Found, not written; no design.
@@ -820,6 +821,7 @@ fn main() -> ExitCode {
                 let has = |f: &str| args.iter().any(|a| a == f);
                 match has("--pipes") {
                     true => heat::pipes(path, has("--json")),
+                    false if has("--damp") => heat::damp(path, has("--json")),
                     false => heat::run(path, has("--rooms"), has("--json")),
                 }
             }
@@ -1437,11 +1439,12 @@ fn no_works(command: &str) -> ExitCode {
 }
 
 /// Flags that stand alone; every other one is followed by its value.
-const SWITCHES: [&str; 39] = [
+const SWITCHES: [&str; 40] = [
     "--ways",
     "--people",
     "--fire",
     "--sound",
+    "--damp",
     "--shaft",
     "--ceilings",
     "--points",

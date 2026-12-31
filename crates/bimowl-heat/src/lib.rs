@@ -8,6 +8,7 @@
 //! those of rooms: walls as `qto` measures them without their openings, roofs and floors as large as
 //! the rooms under and over them, to the axes.
 
+mod damp;
 pub mod limits;
 pub mod matter;
 mod rooms;
@@ -15,6 +16,7 @@ mod sizes;
 #[cfg(test)]
 mod tests;
 
+pub use damp::{DAYS, Damp, MOULD, Wet, damp, holds, usual as vapour, wet};
 pub use limits::{limit, missing, warnings};
 pub use matter::{Stuff, counted, stuff};
 pub use rooms::{AIR, GROUND, Heat, Need, need};

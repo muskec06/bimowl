@@ -109,9 +109,9 @@ the brief, has no clashes and stayed within the calls allowed. Recorded sessions
 
 <!-- evals:start -->
 - claude haiku (subagent): 13/40 runs pass, median 15.5 tool calls, median 101,868 tokens per task.
-- claude opus (subagent): 5/36 runs pass, median 39 tool calls, median 99,643 tokens per task.
-- claude sonnet (subagent): 26/74 runs pass, median 24.5 tool calls, median 83,694 tokens per task.
-- reference (hand-written): 33/33 runs pass, median 4 tool calls, median 4,412 tokens per task.
+- claude opus (subagent): 5/37 runs pass, median 39 tool calls, median 99,947 tokens per task.
+- claude sonnet (subagent): 26/75 runs pass, median 25 tool calls, median 84,492 tokens per task.
+- reference (hand-written): 32/33 runs pass, median 4 tool calls, median 4,414 tokens per task.
 <!-- evals:end -->
 
 Small samples, one to three runs of a task: they show where it breaks, not a rate to rely on.
@@ -196,7 +196,7 @@ bimowl preview examples/tower-30 --week 30 --prices examples/sample.prices      
 ```
 
 Guides: [language](docs/LANGUAGE.md) · [all messages](docs/CODES.md) · [briefs](docs/BRIEF.md) ·
-[prices](docs/PRICEBOOK.md) · [light](docs/LIGHT.md) · [fire](docs/FIRE.md) · [sound](docs/SOUND.md) · [AutoCAD](docs/AUTOCAD.md) · [Revit](docs/REVIT.md) · [renderers](docs/RENDERERS.md) ·
+[prices](docs/PRICEBOOK.md) · [light](docs/LIGHT.md) · [fire](docs/FIRE.md) · [sound](docs/SOUND.md) · [heat](docs/HEAT.md) · [AutoCAD](docs/AUTOCAD.md) · [Revit](docs/REVIT.md) · [renderers](docs/RENDERERS.md) ·
 [the web page](docs/WEB.md)
 
 ## Development

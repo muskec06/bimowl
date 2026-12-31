@@ -56,6 +56,8 @@ The first version.
   `bimowl sound` adds up what lies between two rooms and what goes round it, and tells steps from above
   by `Lnw` of a slab and `dLw` of its layers or of a `finish … floor` (docs/SOUND.md). `check` tells W0614 where a lift, a riser, plant or a bath of another home lies by a bedroom; `rule quiet` names other rooms;
   W0615 holds rooms against `rule room sound min DnT 52` and `rule room steps max 54`, with the limits of the Turkish regulation in `rules tr`; `draw --sound` shows it, `sound --csv` lists it.
+- Damp: `bimowl heat --damp` tells whether water gathers inside a wall or roof in winter and dries again, `check` warns with W0616;
+  `vapour brick 8` and `vapour foil sd 100` say how well a layer holds vapour back (docs/HEAT.md).
 - Light: lamps from the IES and LDT files you have, lux from place to place, evenness, glare, a lamp chosen from a folder (docs/LIGHT.md).
 - `bimowl ways`: how far one walks from each room to a stair or outside, and `rule room way max`; a stair without a door is told.
 - A wing at an angle with axes of its own: `grid x P..R every 6000 turned 30 at D/3`.

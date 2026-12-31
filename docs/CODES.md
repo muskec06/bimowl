@@ -145,6 +145,7 @@ stops nothing.
 | W0613 | the type of a wall, slab, door or window says to keep out fewer dB of sound than a `rule … sound min` asks where it stands, or does not say it |
 | W0614 | a loud room, a lift or a riser lies beside, over or under a room that wants quiet, with no dB said of what is between; without `rule quiet`: rooms to sleep in |
 | W0615 | from room to room it is louder than `rule room sound` or `rule room steps` lets it, the rooms stand open to each other, or a type does not say the dB to tell |
+| W0616 | water gathers inside an outer wall, a roof or a floor over open air in winter, more than it may or than dries in summer (`heat --damp`) |
 
 ## Warnings about a file (W00 to W03)
 | Code | When |

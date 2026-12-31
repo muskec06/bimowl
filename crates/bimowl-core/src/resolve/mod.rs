@@ -654,6 +654,7 @@ impl<'a> Ctx<'a> {
                 | StmtKind::Home { .. }
                 | StmtKind::People { .. }
                 | StmtKind::Conducts { .. }
+                | StmtKind::Vapour { .. }
                 | StmtKind::Lamp { .. }
                 | StmtKind::Demand { .. }
                 | StmtKind::RoomShaft { .. }
@@ -2116,11 +2117,21 @@ impl<'a> Ctx<'a> {
         (fires, sounds, calms)
     }
 
-    /// What materials let through; of two lines for one the second is an error.
+    /// What materials let through, of warmth and of vapour; of two lines for one the second is an error.
     fn conducts(&mut self, stmts: &[FileStmt]) {
         for s in stmts {
-            let StmtKind::Conducts { material, value } = &s.kind else {
-                continue;
+            let (material, twice) = match &s.kind {
+                StmtKind::Conducts { material, value } => {
+                    let m = material.text.clone();
+                    let old = self.types.conducts.insert(m, *value).is_some();
+                    (material, old.then_some("conducts"))
+                }
+                StmtKind::Vapour { material, value } => {
+                    let m = material.text.clone();
+                    let old = self.types.vapour.insert(m, *value).is_some();
+                    (material, old.then_some("lets through of vapour"))
+                }
+                _ => continue,
             };
             let loc = Loc {
                 file: s.file,
@@ -2138,8 +2149,8 @@ impl<'a> Ctx<'a> {
                 let msg = format!("no wall or slab has a layer of {m}");
                 self.warning(loc, "W0005", msg, None);
             }
-            if self.types.conducts.insert(m.to_string(), *value).is_some() {
-                let msg = format!("what {m} conducts is given twice");
+            if let Some(what) = twice {
+                let msg = format!("what {m} {what} is given twice");
                 self.error(loc, "E0102", msg, Some("write one line".into()));
             }
         }

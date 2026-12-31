@@ -28,6 +28,13 @@
 - Decision: D-283
 - Open: a limit for steps is a rule of 05; steps heard beside or aslant and the `dLw` of a finish in IFC are left out; table 3.5 of 2018 has not been read
 
+### phase-35/04-noisy-beside-quiet — done (82d3012)
+- What exists: crates/bimowl-sound/src/beside.rs: `beside(p, g, origins)` gives W0614 (lift, riser, loud uses, wet rooms of other homes by rooms to sleep in); `rule quiet <uses> from <lift, riser, wet, uses>` / `rule quiet none` → `Services::quiet`
+- Next step will use: `bimowl_sound::rooms` for `rule room sound min DnT` and `rule room steps max` (W0615 is free), numbers.md for `rules tr` (class I rooms as `rule quiet`)
+- Run: `cargo test -q -p bimowl-sound loud`
+- Decision: D-284
+- Open: examples gave one find, a kitchen by a bedroom in `bend`, let be by its own rule; shops under homes are not told without a rule; table 3.5 of 2018 has not been read
+
 ## Phase 35 steps
 
 | Step | Status | Commit |

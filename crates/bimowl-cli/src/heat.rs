@@ -317,6 +317,93 @@ pub fn run(path: &str, rooms: bool, as_json: bool) -> ExitCode {
     ExitCode::SUCCESS
 }
 
+/// `bimowl heat --damp`: whether water gathers inside outer walls and roofs.
+pub fn damp(path: &str, as_json: bool) -> ExitCode {
+    let mut loaded = load::model(path);
+    let Some(p) = &loaded.project.take() else {
+        return loaded.fail();
+    };
+    let g = loaded.geometry(p);
+    let all = bimowl_heat::damp(p, &envelope(p, &g));
+    if as_json {
+        let one = |d: &bimowl_heat::Damp| {
+            let wet = match &d.wet {
+                Err(w) => format!("\"unknown\":\"{w}\""),
+                Ok(None) => "\"gathers\":0".into(),
+                Ok(Some(w)) => format!(
+                    "\"gathers\":{:.3},\"days\":{:.1},\"most\":{},\"between\":[\"{}\",\"{}\"]",
+                    w.gathers,
+                    w.days.min(9999.0),
+                    w.most,
+                    w.between[0],
+                    w.between[1]
+                ),
+            };
+            format!(
+                "{{\"part\":\"{}\",\"type\":\"{}\",\"face\":{},{wet}}}",
+                d.part.name(),
+                d.type_name,
+                d.face.map_or("null".into(), |t| format!("{t:.1}"))
+            )
+        };
+        let rows: Vec<String> = all.iter().map(one).collect();
+        println!("[{}]", rows.join(","));
+        return ExitCode::SUCCESS;
+    }
+    if all.is_empty() {
+        eprintln!(
+            "bimowl heat: no wall or roof between a room and outside\n  hint: write the rooms: space living within A/1 .. B/2"
+        );
+        return ExitCode::FAILURE;
+    }
+    println!(
+        "{}: water that gathers inside in 90 cold days, kg/m2, and whether 90 warm ones dry it, a first look (Glaser)",
+        p.name
+    );
+    for d in &all {
+        let said = match &d.wet {
+            Err(w) => format!("nobody knows how vapour gets through {w}"),
+            Ok(None) => "stays dry inside it".into(),
+            Ok(Some(w)) => {
+                let at = match w.between[0] == w.between[1] {
+                    true => format!("in the {}", w.between[0]),
+                    false => format!("between {} and {}", w.between[0], w.between[1]),
+                };
+                let fine = match (w.gathers <= w.most, w.days <= bimowl_heat::DAYS) {
+                    (true, true) => "",
+                    (_, false) => "  too long",
+                    (false, _) => "  too much",
+                };
+                let dry = match w.days {
+                    d if d <= 365.0 => format!("dry again after {d:.0} days"),
+                    _ => "never dry again".into(),
+                };
+                format!(
+                    "{:.2} gathers {at} (max {:.1}), {dry}{fine}",
+                    w.gathers, w.most
+                )
+            }
+        };
+        let cold = match d.face {
+            Some(t) if d.cold() => {
+                format!(
+                    "; its inner face has {t:.0} C on a day of -5: mould from {} down",
+                    bimowl_heat::MOULD
+                )
+            }
+            _ => String::new(),
+        };
+        println!("  {:<19}{:<12}{said}{cold}", d.part.name(), d.type_name);
+    }
+    if let Some(Err(w)) = all.iter().map(|d| &d.wet).find(|w| w.is_err()) {
+        println!("  hint: vapour {w} 10 (mu), or vapour {w} sd 100 (metres of air)");
+    }
+    println!(
+        "note: rooms of 20 C and half full of vapour; baths, pools, rain and gaps in a foil are not in it"
+    );
+    ExitCode::SUCCESS
+}
+
 /// `bimowl heat --pipes`
 pub fn pipes(path: &str, json: bool) -> ExitCode {
     use bimowl_pipes::{COOLS, FALL, Medium, RUNS, SPEED, nets, water};

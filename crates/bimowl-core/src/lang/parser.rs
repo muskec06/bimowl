@@ -40,7 +40,7 @@ impl Err {
     }
 }
 
-const STATEMENTS: &str = "building, import, let, grid, level, levels, type, look, style, finish, load, conducts, rule, rules, site, shot, path, template, override, section, region, shaft, needs, home, people, demand, massing, works, option, language, label, office, title, board, sheets, points";
+const STATEMENTS: &str = "building, import, let, grid, level, levels, type, look, style, finish, load, conducts, vapour, rule, rules, site, shot, path, template, override, section, region, shaft, needs, home, people, demand, massing, works, option, language, label, office, title, board, sheets, points";
 const BODY: &str = "column, wall, slab, beam, door, window, opening, void, space, stair, ramp, parking, railing, balcony, drain, rooms, furnish, remove, replace";
 
 /// Parses one file that stands alone: its names are its own `let` lines.
@@ -888,6 +888,24 @@ fn stmt(c: &mut Cursor) -> R<StmtKind> {
             StmtKind::Conducts {
                 material: material.map_err(|e| e.hint(form))?,
                 value: between(c, "conducts", 0.001, 500.0).map_err(|e| e.hint(form))?,
+            }
+        }
+        "vapour" => {
+            let form = "vapour wool 1 (mu: how many times harder than air it is to get through), vapour foil sd 100 (metres of air, whatever its thickness)";
+            let material = c.name("a material such as wool");
+            let material = material.map_err(|e| e.hint(form))?;
+            let sd = c.eat_word("sd");
+            let v = match sd {
+                true => between(c, "sd", 0.0, 1_000_000.0),
+                false => between(c, "vapour", 1.0, 10_000_000.0),
+            };
+            let v = v.map_err(|e| e.hint(form))?;
+            StmtKind::Vapour {
+                material,
+                value: match sd {
+                    true => crate::model::Vapour::Sd(v),
+                    false => crate::model::Vapour::Mu(v),
+                },
             }
         }
         "people" => {
@@ -3458,7 +3476,8 @@ fn body_stmt(c: &mut Cursor, block: Option<&StmtKind>) -> R<BodyStmt> {
         "building" | "language" | "office" | "title" | "board" | "sheets" | "points" | "label"
         | "import" | "let" | "grid" | "level" | "levels" | "type" | "template" | "load"
         | "rule" | "rules" | "finish" | "style" | "override" | "section" | "region" | "shaft"
-        | "needs" | "home" | "people" | "conducts" | "demand" | "massing" | "works" | "option" => {
+        | "needs" | "home" | "people" | "conducts" | "vapour" | "demand" | "massing" | "works"
+        | "option" => {
             let hint = match kw.as_str() {
                 "finish" => "not indented, with its levels: finish hall levels L00 ceiling board",
                 "points" => "not indented; the room of one level: points L01/office: light x6",

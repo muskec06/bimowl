@@ -23,6 +23,24 @@ impl Layer {
     }
 }
 
+/// How hard it is for vapour to get through.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Vapour {
+    /// So many times harder than through air as thick.
+    Mu(f64),
+    /// As through so many metres of air, whatever its thickness.
+    Sd(f64),
+}
+
+impl std::fmt::Display for Vapour {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Vapour::Mu(v) => write!(f, "{v}"),
+            Vapour::Sd(v) => write!(f, "sd {v}"),
+        }
+    }
+}
+
 /// Materials that can carry; the thickest layer of one of them is the core.
 const BEARING: [&str; 7] = [
     "concrete", "masonry", "brick", "steel", "timber", "wood", "stud",
@@ -935,6 +953,8 @@ pub struct Types {
     pub sound: BTreeMap<(Kind, String), Sound>,
     /// `conducts` lines: heat conductivity of a material word, in W/mK.
     pub conducts: BTreeMap<String, f64>,
+    /// `vapour` lines: how hard it is for vapour to get through a material word.
+    pub vapour: BTreeMap<String, Vapour>,
     /// `type lamp` lines. [`LIGHT`] is every light without a type, [`COVE`] a metre of the lit border.
     pub lamps: BTreeMap<String, Lamp>,
     /// Where their light goes, of those with a `file`.

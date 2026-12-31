@@ -198,6 +198,10 @@ Usual conductivities by material word: concrete 2.3, masonry and brick 0.81 (sol
 and the like need a `conducts` line), gypsum 0.25, plaster 0.51, render 1.0, screed 1.4, wood 0.13, board 0.18, stone 2.8, tile 1.3, clay 1.0,
 glass 1.0, steel 50, aluminium 160, wool and eps 0.040, xps 0.035, membrane 0.23,
 carpet 0.06, grass, soil, gravel and sand 2.0; air and studs resist 0.18 m2K/W, or what fills the studs.
+`bimowl heat <model> --damp [--json]` tells whether water gathers inside outer walls, roofs and floors over open air in 90 cold days, where,
+how much, and whether 90 warm days dry it (docs/HEAT.md); `check` warns with W0616. How well each layer holds back vapour goes by its word; a line says it better:
+`vapour brick 8` (mu, times as much as air) or `vapour foil sd 100` (metres of air). Usual mu: concrete 80 to 130, masonry, brick and clay 10 to 16, gypsum 4 to 10,
+plaster, render and screed 10 to 20, wood 20 to 50, board 30 to 50, stone 200, wool 1, eps 60, xps 150, membrane 100 000; a foil or tile needs its line.
 A word of your own needs a line. Without `u` a window or a glass door counts 1.8, a glass wall 1.9, another door 3.0, and the answer says so.
 ```
 site climate 3                        # the zone of the place, as the rules of the country number them

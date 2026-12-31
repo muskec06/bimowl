@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-36/01-damp-in-a-wall
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-36/02-what-a-year-needs
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-31-phase-35-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35
 
@@ -54,7 +54,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-damp-in-a-wall](steps/phase-36/01-damp-in-a-wall.md) | pending | |
+| [01-damp-in-a-wall](steps/phase-36/01-damp-in-a-wall.md) | done | HASH99 |
 | [02-what-a-year-needs](steps/phase-36/02-what-a-year-needs.md) | pending | |
 | [03-a-file-for-energyplus](steps/phase-36/03-a-file-for-energyplus.md) | pending | |
 | [04-gbxml](steps/phase-36/04-gbxml.md) | pending | |
@@ -62,6 +62,13 @@ Rules: CLAUDE.md → "Session routine".
 | [06-phase-end](steps/phase-36/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-36/01-damp-in-a-wall — done (HASH99)
+- What exists: `crates/bimowl-heat/src/damp.rs` (`damp`, `wet`, `Wet`, `Damp`, W0616), `vapour <material> 8 | sd 100` (`Types::vapour`), `bimowl heat --damp`, docs/HEAT.md
+- Next step will use: `bimowl_heat::need(p, g, e, at, net)` at the mean degrees of a month, `site cold` in lang/parser.rs as a pattern for `site months`
+- Run: `cargo run -q -p bimowl-cli -- heat examples/residential-6 --damp`
+- Decision: D-287
+- Open: DIN 4108-3 read only as ubakus.de retells it; a planted roof or one with its water above the insulation is told, but asks for a simulation
 
 ### phase-35/06-phase-end — done (HASH98)
 - What exists: live task `residential-quiet` (start evals/start/residential-6-quiet), `forms sound`, `bimowl_sound::nowhere` (a note of `check`), the home listens (`Pair::rooms[1]`); docs/reports/2026-12-31-phase-35-phase-end.md; steps of phase 36
@@ -76,13 +83,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- draw tests/fixtures/sound --level L00 --sound`
 - Decision: D-285
 - Open: steps beside and aslant, class D for works by itself, the new annex 4 and hotels, dormitories, hospitals are left out; a way round by a wall that says no C now counts with its Rw
-
-### phase-35/04-noisy-beside-quiet — done (82d3012)
-- What exists: crates/bimowl-sound/src/beside.rs: `beside(p, g, origins)` gives W0614 (lift, riser, loud uses, wet rooms of other homes by rooms to sleep in); `rule quiet <uses> from <lift, riser, wet, uses>` / `rule quiet none` → `Services::quiet`
-- Next step will use: `bimowl_sound::rooms` for `rule room sound min DnT` and `rule room steps max` (W0615 is free), numbers.md for `rules tr` (class I rooms as `rule quiet`)
-- Run: `cargo test -q -p bimowl-sound loud`
-- Decision: D-284
-- Open: examples gave one find, a kitchen by a bedroom in `bend`, let be by its own rule; shops under homes are not told without a rule; table 3.5 of 2018 has not been read
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

@@ -313,6 +313,11 @@ pub enum StmtKind {
         material: Name,
         value: f64,
     },
+    /// `vapour foil sd 100`, `vapour wool 1`
+    Vapour {
+        material: Name,
+        value: crate::model::Vapour,
+    },
     /// `demand office air 36 per person`
     Demand {
         uses: Vec<Name>,
@@ -1559,6 +1564,7 @@ impl Display for StmtKind {
                 lamp.size.map_or(Ok(()), |v| write!(f, " size {v}"))
             }
             StmtKind::Conducts { material, value } => write!(f, "conducts {material} {value}"),
+            StmtKind::Vapour { material, value } => write!(f, "vapour {material} {value}"),
             StmtKind::People {
                 each,
                 by_area,

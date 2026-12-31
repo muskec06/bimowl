@@ -414,3 +414,71 @@ fn radiators_that_fit() {
     let (_, would) = of(&half, "R5 on north as a, R5 on west as b");
     assert_eq!(would, None);
 }
+
+/// The three examples of annex B of DIN 4108-3, layers and results as ubakus.de has them: 0.269 kg/m² dry in
+/// 36.7 days, 0.032 in 80, 0.872 in 24.5. From outside to inside.
+#[test]
+fn water_in_walls_as_the_examples_have_it() {
+    let one = |vapour: &str, layers: &str, roof: bool| {
+        let (p, _) = house(&format!("{vapour}\ntype wall W layers {layers}"));
+        let layers = p.types.wall["W"].layers.clone();
+        crate::wet(&p, &layers, roof).unwrap().unwrap()
+    };
+    let near = |w: crate::Wet, gathers: f64, days: f64, by: [f64; 2]| {
+        assert!((w.gathers / gathers - 1.0).abs() < by[0], "{w:?}");
+        assert!((w.days / days - 1.0).abs() < by[1], "{w:?}");
+        assert!(w.fine());
+    };
+    let light = "conducts sheet 0.13\nvapour sheet 100\nconducts foil 500\nvapour foil sd 2\nvapour wood 50";
+    let w = one(light, "sheet 19, wool 160, foil 1, wood 19", false);
+    assert_eq!(w.between, ["sheet", "wool"]);
+    near(w, 0.269, 36.7, [0.005, 0.01]);
+    let flat = "conducts seal 0.17\nvapour seal 100000\nconducts foam 0.04\nvapour foam 30\nconducts foil 500\nvapour foil sd 20\nconducts slab 2.1\nvapour slab 70";
+    near(
+        one(flat, "seal 6, foam 140, foil 1, slab 180", true),
+        0.032,
+        80.0,
+        [0.03, 0.03],
+    );
+    let old = "vapour render 150\nconducts eps 0.035\nvapour eps 25\nconducts masonry 0.79\nvapour masonry 10\nvapour wool 2\nconducts gypsum 0.21\nvapour gypsum 8";
+    let w = one(
+        old,
+        "render 8, eps 60, masonry 300, wool 80, gypsum 12.5",
+        false,
+    );
+    assert_eq!(w.between, ["masonry", "wool"]);
+    near(w, 0.872, 24.5, [0.005, 0.07]);
+}
+
+/// Wool inside a concrete wall gets wet, a foil before it helps; a bare wall is dry inside and cold to the hand.
+#[test]
+fn a_foil_keeps_a_wall_dry() {
+    let of = |more: &str, layers: &str| {
+        let (p, e) = house(&format!(
+            "{more}\ntype wall X layers {layers}\noverride L0\n  replace wall * with X"
+        ));
+        let at = vec![("h.bimowl".to_string(), 1, 1); p.elements.len()];
+        let g = bimowl_geom::build(&p);
+        let said = warnings(&p, &g, &at);
+        let wall = damp(&p, &e).into_iter().find(|d| d.type_name == "X");
+        (
+            said.into_iter().map(|d| d.message).collect::<Vec<_>>(),
+            wall.unwrap(),
+        )
+    };
+    let (said, _) = of("", "concrete 200, wool 100, gypsum 12.5");
+    assert!(
+        said.len() == 1
+            && said[0].starts_with("wall X gathers ")
+            && said[0].contains("between concrete and wool (max 1.0), "),
+        "{said:?}"
+    );
+    let foil = "conducts foil 0.3\nvapour foil sd 100";
+    let (said, wall) = of(foil, "concrete 200, wool 100, foil 1, gypsum 12.5");
+    assert!(said.is_empty() && wall.fine(), "{said:?} {wall:?}");
+    let (said, wall) = of("", "render 15, concrete 200");
+    assert!(
+        said.is_empty() && wall.wet == Ok(None) && wall.cold(),
+        "{wall:?}"
+    );
+}
