@@ -59,13 +59,13 @@ Numbers of the regulation on noise: [steps/phase-35/numbers.md](steps/phase-35/n
 | [02a-from-room-to-room](steps/phase-35/02a-from-room-to-room.md) | done | a4cf196 |
 | [02b-ways-round](steps/phase-35/02b-ways-round.md) | done | f1348c7 |
 | [03-steps-and-floors](steps/phase-35/03-steps-and-floors.md) | done | 13efbc9 |
-| [04-noisy-beside-quiet](steps/phase-35/04-noisy-beside-quiet.md) | done | HASH96 |
+| [04-noisy-beside-quiet](steps/phase-35/04-noisy-beside-quiet.md) | done | 82d3012 |
 | [05-rules-and-a-list](steps/phase-35/05-rules-and-a-list.md) | pending | |
 | [06-phase-end](steps/phase-35/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-35/04-noisy-beside-quiet — done (HASH96)
+### phase-35/04-noisy-beside-quiet — done (82d3012)
 - What exists: crates/bimowl-sound/src/beside.rs: `beside(p, g, origins)` gives W0614 (lift, riser, loud uses, wet rooms of other homes by rooms to sleep in); `rule quiet <uses> from <lift, riser, wet, uses>` / `rule quiet none` → `Services::quiet`
 - Next step will use: `bimowl_sound::rooms` for `rule room sound min DnT` and `rule room steps max` (W0615 is free), numbers.md for `rules tr` (class I rooms as `rule quiet`)
 - Run: `cargo test -q -p bimowl-sound loud`
