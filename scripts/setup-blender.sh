@@ -13,9 +13,17 @@ fi
 mkdir -p "$dir"
 tmp=$(mktemp -d "$dir/tmp.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
-curl -fsSL --retry 3 -o "$tmp/blender.tar.xz" \
-  "https://download.blender.org/release/Blender${version%.*}/blender-$version-linux-x64.tar.xz"
-echo "$sha256  $tmp/blender.tar.xz" | sha256sum -c --quiet
+# the project's own server turns builders away at times; its mirrors have the same file, and the checksum says so
+got=
+for from in https://download.blender.org https://mirror.clarkson.edu/blender https://ftp.nluug.nl/pub/graphics/blender; do
+  if curl -fsSL --retry 3 -o "$tmp/blender.tar.xz" \
+      "$from/release/Blender${version%.*}/blender-$version-linux-x64.tar.xz" \
+    && echo "$sha256  $tmp/blender.tar.xz" | sha256sum -c --quiet; then
+    got=1; break
+  fi
+  echo "blender: not from $from" >&2
+done
+[ -n "$got" ] || exit 1
 mkdir "$tmp/blender"
 tar -xJf "$tmp/blender.tar.xz" -C "$tmp/blender" --strip-components=1
 echo "$version" >"$tmp/blender/.bimowl-version"

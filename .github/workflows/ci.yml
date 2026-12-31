@@ -99,7 +99,8 @@ jobs:
           path: |
             ~/.cache/bimowl/blender
             ~/.cache/bimowl/assets
-          key: studio-${{ hashFiles('scripts/setup-blender.sh', 'assets/*.txt') }}
+          key: studio-${{ hashFiles('scripts/setup-blender.sh', 'assets/looks.txt', 'assets/skies.txt') }}
+          restore-keys: studio-
       - if: steps.studio.outputs.cache-hit != 'true'
         run: |
           rustup toolchain install stable --profile minimal
@@ -128,7 +129,7 @@ jobs:
           path: |
             ~/.cache/bimowl/blender
             ~/.cache/bimowl/assets
-          key: studio-${{ hashFiles('scripts/setup-blender.sh', 'assets/*.txt') }}
+          key: studio-${{ hashFiles('scripts/setup-blender.sh', 'assets/looks.txt', 'assets/skies.txt') }}
           fail-on-cache-miss: true
       - uses: actions/cache/restore@v4
         with:

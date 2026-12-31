@@ -79,13 +79,13 @@ Written by `scripts/readme-numbers.py` from `bimowl stats` and checked on every 
 | --- | ---: | ---: | ---: | --- |
 | [house](examples/house) | 3 | 60 | 86 (1) | 17 walls, 11 windows, 9 railings |
 | [office](examples/office) | 3 | 156 | 113 (1) | 51 beams, 24 columns, 19 walls |
-| [residential-6](examples/residential-6) | 7 | 788 | 196 (4) | 163 walls, 116 beams, 107 doors |
+| [residential-6](examples/residential-6) | 7 | 788 | 199 (4) | 163 walls, 116 beams, 107 doors |
 | [courtyard](examples/courtyard) | 6 | 1,780 | 288 (1) | 570 beams, 340 columns, 266 windows |
-| [podium-tower](examples/podium-tower) | 16 | 1,562 | 201 (1) | 560 beams, 357 columns, 254 walls |
+| [podium-tower](examples/podium-tower) | 16 | 1,562 | 203 (1) | 560 beams, 357 columns, 254 walls |
 | [round-tower](examples/round-tower) | 21 | 998 | 135 (1) | 280 columns, 220 walls, 162 doors |
-| [school](examples/school) | 4 | 690 | 192 (1) | 174 beams, 118 windows, 105 columns |
+| [school](examples/school) | 4 | 690 | 198 (1) | 174 beams, 118 windows, 105 columns |
 | [bend](examples/bend) | 5 | 1,117 | 346 (3) | 361 pieces, 183 walls, 124 spaces |
-| [villa](examples/villa) | 3 | 175 | 217 (2) | 75 pieces, 27 walls, 15 doors |
+| [villa](examples/villa) | 3 | 175 | 218 (2) | 75 pieces, 27 walls, 15 doors |
 | [tower-30](examples/tower-30) | 32 | 6,152 | 149 (1) | 2,542 beams, 1,488 columns, 1,073 walls |
 <!-- numbers:end -->
 
@@ -109,9 +109,9 @@ the brief, has no clashes and stayed within the calls allowed. Recorded sessions
 
 <!-- evals:start -->
 - claude haiku (subagent): 13/40 runs pass, median 15.5 tool calls, median 101,868 tokens per task.
-- claude opus (subagent): 5/40 runs pass, median 39 tool calls, median 99,643 tokens per task.
-- claude sonnet (subagent): 27/78 runs pass, median 25 tool calls, median 84,530 tokens per task.
-- reference (hand-written): 35/35 runs pass, median 4 tool calls, median 4,377 tokens per task.
+- claude opus (subagent): 6/41 runs pass, median 39 tool calls, median 99,339 tokens per task.
+- claude sonnet (subagent): 27/79 runs pass, median 25 tool calls, median 84,567 tokens per task.
+- reference (hand-written): 36/36 runs pass, median 4 tool calls, median 4,368 tokens per task.
 <!-- evals:end -->
 
 Small samples, one to three runs of a task: they show where it breaks, not a rate to rely on.

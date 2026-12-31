@@ -13,7 +13,7 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | attic-new | claude opus (subagent) | 4 | 0/4 | 42.5 | 28 | 124,314 |
 | attic-new | claude sonnet (subagent) | 4 | 0/4 | 49.5 | 40 | 112,774 |
-| attic-new | reference (hand-written) | 1 | 1/1 | 3 | 1 | 4,696 (est.) |
+| attic-new | reference (hand-written) | 1 | 1/1 | 3 | 1 | 4,719 (est.) |
 | core-stair | claude haiku (subagent) | 1 | 0/1 | 41 | – | 105,425 |
 | core-stair | claude sonnet (subagent) | 1 | 0/1 | 17 | – | 73,787 |
 | core-stair | reference (hand-written) | 1 | 1/1 | 5 | 2 | 3,696 (est.) |
@@ -35,25 +35,25 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | homes-new | reference (hand-written) | 1 | 1/1 | 4 | 1 | 4,010 (est.) |
 | house-air | claude opus (subagent) | 2 | 1/2 | 32 | 24.5 | 107,322 |
 | house-air | claude sonnet (subagent) | 2 | 0/2 | 43.5 | 43 | 115,634 |
-| house-air | reference (hand-written) | 1 | 1/1 | 6 | 1 | 5,056 (est.) |
+| house-air | reference (hand-written) | 1 | 1/1 | 6 | 1 | 5,101 (est.) |
 | house-ceilings | claude opus (subagent) | 3 | 0/3 | 81 | 64.5 | 133,671 |
 | house-ceilings | claude sonnet (subagent) | 3 | 0/3 | 293 | 2018 | 142,817 (est.) |
-| house-ceilings | reference (hand-written) | 1 | 1/1 | 6 | 1 | 4,774 (est.) |
+| house-ceilings | reference (hand-written) | 1 | 1/1 | 6 | 1 | 4,819 (est.) |
 | house-clash | claude haiku (subagent) | 1 | 1/1 | 7 | 4 | 67,823 |
 | house-clash | claude sonnet (subagent) | 1 | 1/1 | 5 | 3 | 65,771 |
 | house-clash | reference (hand-written) | 1 | 1/1 | 5 | 3 | 3,041 (est.) |
 | house-light | claude opus (subagent) | 1 | 0/1 | 101 | 45 | 120,884 |
 | house-light | claude sonnet (subagent) | 1 | 0/1 | 61 | 40 | 120,600 |
-| house-light | reference (hand-written) | 1 | 1/1 | 6 | 1 | 5,483 (est.) |
+| house-light | reference (hand-written) | 1 | 1/1 | 6 | 1 | 5,528 (est.) |
 | house-new | claude haiku (subagent) | 1 | 1/1 | 5 | 2 | 68,084 |
 | house-new | claude sonnet (subagent) | 1 | 1/1 | 5 | 2 | 64,581 |
 | house-new | reference (hand-written) | 1 | 1/1 | 4 | 1 | 2,795 (est.) |
 | house-pipes | claude opus (subagent) | 4 | 0/4 | 33.5 | 27.5 | 95,376 |
 | house-pipes | claude sonnet (subagent) | 4 | 1/4 | 33.5 | 34 | 92,556 |
-| house-pipes | reference (hand-written) | 1 | 1/1 | 3 | 1 | 5,031 (est.) |
+| house-pipes | reference (hand-written) | 1 | 1/1 | 3 | 1 | 5,054 (est.) |
 | house-power | claude opus (subagent) | 1 | 0/1 | 40 | 32 | 96,340 |
 | house-power | claude sonnet (subagent) | 1 | 0/1 | 39 | – | 98,278 |
-| house-power | reference (hand-written) | 1 | 1/1 | 6 | 1 | 4,861 (est.) |
+| house-power | reference (hand-written) | 1 | 1/1 | 6 | 1 | 4,906 (est.) |
 | house-warm | claude opus (subagent) | 2 | 0/2 | 71 | 55.5 | 111,458 |
 | house-warm | claude sonnet (subagent) | 2 | 0/2 | 41 | 36 | 94,790 |
 | house-warm | reference (hand-written) | 1 | 1/1 | 4 | 1 | 4,296 (est.) |
@@ -82,16 +82,19 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | podium-new | claude haiku (subagent) | 3 | 0/3 | 48 | – | 158,526 |
 | podium-new | claude sonnet (subagent) | 3 | 0/3 | 21 | – | 91,502 |
 | podium-new | reference (hand-written) | 1 | 1/1 | 4 | 2 | 4,418 (est.) |
+| ratio-new | claude opus (subagent) | 1 | 1/1 | 27 | 21 | 95,364 |
+| ratio-new | claude sonnet (subagent) | 1 | 0/1 | 50 | 45 | 100,494 |
+| ratio-new | reference (hand-written) | 1 | 1/1 | 4 | 1 | 4,359 (est.) |
 | refit-pipes | claude opus (subagent) | 5 | 1/5 | 29 | 24.5 | 94,827 |
 | refit-pipes | claude sonnet (subagent) | 5 | 0/5 | 54 | 21 | 109,139 |
-| refit-pipes | reference (hand-written) | 1 | 1/1 | 3 | 1 | 5,177 (est.) |
+| refit-pipes | reference (hand-written) | 1 | 1/1 | 3 | 1 | 5,200 (est.) |
 | residential-budget | claude haiku (subagent) | 1 | 1/1 | 9 | 5 | 66,822 |
 | residential-budget | claude sonnet (subagent) | 1 | 1/1 | 8 | 5 | 65,588 |
 | residential-budget | reference (hand-written) | 1 | 1/1 | 6 | 4 | 3,718 (est.) |
 | residential-quiet | claude opus (subagent) | 1 | 0/1 | 73 | 58 | 125,530 |
 | residential-quiet | claude sonnet (subagent) | 1 | 0/1 | 39 | 33 | 105,733 |
 | residential-safe | claude opus (subagent) | 1 | 1/1 | 30 | 28 | 116,764 |
-| residential-safe | claude sonnet (subagent) | 1 | 0/1 | 34 | 32 | 121,675 |
+| residential-safe | claude sonnet (subagent) | 1 | 0/1 | 34 | 22 | 121,675 |
 | residential-sales | claude haiku (subagent) | 2 | 0/2 | 13 | – | 80,253 |
 | residential-sales | claude sonnet (subagent) | 2 | 1/2 | 19.5 | 12 | 75,722 |
 | residential-sales | reference (hand-written) | 1 | 1/1 | 7 | 3 | 4,377 (est.) |
@@ -118,15 +121,15 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | villa-new | reference (hand-written) | 1 | 1/1 | 4 | 1 | 4,100 (est.) |
 | warm-new | claude opus (subagent) | 4 | 0/4 | 41.5 | 21.5 | 100,996 |
 | warm-new | claude sonnet (subagent) | 4 | 1/4 | 36.5 | 27.5 | 100,040 |
-| warm-new | reference (hand-written) | 1 | 1/1 | 3 | 1 | 4,141 (est.) |
+| warm-new | reference (hand-written) | 1 | 1/1 | 3 | 1 | 4,163 (est.) |
 | wing-new | claude haiku (subagent) | 4 | 1/4 | 14 | 19.5 | 102,864 |
 | wing-new | claude sonnet (subagent) | 4 | 4/4 | 9 | 9 | 72,317 |
 | wing-new | reference (hand-written) | 1 | 1/1 | 4 | 1 | 3,394 (est.) |
 
 - claude haiku (subagent): 13/40 runs pass, median 15.5 tool calls, median 101,868 tokens per task.
-- claude opus (subagent): 5/40 runs pass, median 39 tool calls, median 99,643 tokens per task.
-- claude sonnet (subagent): 27/78 runs pass, median 25 tool calls, median 84,530 tokens per task.
-- reference (hand-written): 35/35 runs pass, median 4 tool calls, median 4,377 tokens per task.
+- claude opus (subagent): 6/41 runs pass, median 39 tool calls, median 99,339 tokens per task.
+- claude sonnet (subagent): 27/79 runs pass, median 25 tool calls, median 84,567 tokens per task.
+- reference (hand-written): 36/36 runs pass, median 4 tool calls, median 4,368 tokens per task.
 
 … until right: the call after which the design met its brief, without clashes and warnings, for good (median of the runs that got there, by the checks of today); what follows is looking. Runs are replayed with the commands of today: where these write other lines, later edits of a run miss.
 
