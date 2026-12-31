@@ -101,7 +101,7 @@ fn parts_add_up_by_what_they_let_through() {
 fn a_wall_with_its_door_from_room_to_room() {
     let p = model(FLATS);
     let g = bimowl_geom::build(&p);
-    let all = pairs(&p, &g, &bimowl_qto::takeoff(&p, &g));
+    let all = rooms(&p, &g, &bimowl_qto::takeoff(&p, &g)).0;
     assert_eq!(all.len(), 2, "{all:?}");
     let ids = |x: &Pair| x.rooms.map(|r| p.elements[r].id().to_string());
     // the stair is the smaller one, 5.77 x 2.8 m of floor between the walls and 2.8 m high
@@ -129,7 +129,7 @@ fn open_rooms_and_silent_types_are_not_reckoned() {
     let of = |src: &str| {
         let p = model(src);
         let g = bimowl_geom::build(&p);
-        pairs(&p, &g, &bimowl_qto::takeoff(&p, &g))
+        rooms(&p, &g, &bimowl_qto::takeoff(&p, &g)).0
     };
     let open = of(&FLATS.replace(
         "door D90 on B between 1 and 2 as d1",
@@ -236,7 +236,7 @@ template roof
 fn a_model_gives_what_its_edges_give() {
     let p = model(STACK);
     let g = bimowl_geom::build(&p);
-    let all = pairs(&p, &g, &bimowl_qto::takeoff(&p, &g));
+    let all = rooms(&p, &g, &bimowl_qto::takeoff(&p, &g)).0;
     let find = |a: &str, b: &str| {
         let ids = |x: &Pair| x.rooms.map(|r| p.elements[r].id().to_string());
         let hit = |x: &&Pair| ids(x).contains(&a.to_string()) && ids(x).contains(&b.to_string());
@@ -276,7 +276,7 @@ fn a_model_gives_what_its_edges_give() {
     // ways by light walls are named, not reckoned
     let p = model(&STACK.replace("material masonry density 1252.6", "material gypsum"));
     let g = bimowl_geom::build(&p);
-    let all = pairs(&p, &g, &bimowl_qto::takeoff(&p, &g));
+    let all = rooms(&p, &g, &bimowl_qto::takeoff(&p, &g)).0;
     assert!(
         all.iter()
             .all(|x| x.left == ["wall W"] && x.round[0] == 0.0)
@@ -307,4 +307,54 @@ fn corners_as_the_guide_has_them() {
     assert!(near(k(block, block, Meet::Tee), [5.7, 5.7]));
     assert!(near(k(floor, block, Meet::Tee), [8.1, 5.8]));
     assert!(near(k(block, floor, Meet::Tee), [3.6, 5.8]));
+}
+
+/// The floor of 7.2.3 in the book of the brick makers: 70 dB bare, 29 dB for the screed, walls of
+/// 203 kg/m2 on the mean, 43 dB below.
+#[test]
+fn steps_as_the_book_has_them() {
+    assert!((by_walls(480.0, 203.0) - 2.0).abs() < 0.7);
+    assert!((70.2 - 29.0 + by_walls(480.0, 203.0) - 43.2).abs() < 0.7);
+    // corners of its table 4.1
+    let of = |a, b| by_walls(a, b).round();
+    assert_eq!(
+        [
+            of(500.0, 100.0),
+            of(300.0, 100.0),
+            of(150.0, 150.0),
+            of(100.0, 150.0)
+        ],
+        [4.0, 3.0, 1.0, 0.0]
+    );
+    // a room of 31 m3 hears what the floor says
+    assert!((heard(50.0, 31.25) - 50.0).abs() < 1e-9);
+}
+
+/// What lies on a floor is asked of the room above; of two only the better counts.
+#[test]
+fn a_covering_takes_steps_away() {
+    let src = STACK.replace("sound Rw 53", "sound Rw 53 Lnw 75");
+    let one = |src: &str| {
+        let p = model(src);
+        let g = bimowl_geom::build(&p);
+        let (_, all) = rooms(&p, &g, &bimowl_qto::takeoff(&p, &g));
+        let id = |i: usize| p.elements[i].id().to_string();
+        let find = |s: &&Step| s.rooms.map(id) == ["L02/space/one", "L01/space/one"];
+        all.iter().find(find).unwrap().clone()
+    };
+    let bare = one(&src);
+    // block walls under the floor, 50 m3 of air
+    let want = 75.0 + by_walls(345.0, 238.0) - 10.0 * bimowl_core::math::Exact::decades(1.6);
+    assert!(
+        (bare.level().unwrap() - want).abs() < 0.1 && bare.takes.is_none(),
+        "{bare:?} {want}"
+    );
+    let less = |src: &str| (bare.level().unwrap() - one(src).level().unwrap()).round();
+    let carpet = format!("{src}finish office floor carpet dLw 20\n");
+    assert!(less(&carpet) == 20.0);
+    let both = |n| carpet.replace("Lnw 75", &format!("Lnw 75 dLw {n}"));
+    assert_eq!([less(&both(25)), less(&both(15))], [25.0, 20.0]);
+    // only on one storey
+    let there = format!("{carpet}finish office levels L02 floor tile\n");
+    assert!(less(&there) == 0.0);
 }

@@ -412,6 +412,28 @@ impl<'a> Shell<'a> {
         }
     }
 
+    /// What walls under a floor add to steps on it, by their mean mass along the edge, light ones left
+    /// out; `None` for a light floor.
+    pub(crate) fn under(&self, slab: usize, rooms: [usize; 2]) -> Option<f64> {
+        let mass = |i: usize| {
+            let e = &self.p.elements[i];
+            mass(self.p, e.kind(), e.type_name().unwrap_or("-"))
+        };
+        let floor = mass(slab)?;
+        let mut found = Found::new();
+        self.over(slab, rooms, &mut found);
+        let (mut long, mut all) = (0.0, 0.0);
+        for ((below, _, _), l) in found {
+            if let Some(m) = below.and_then(mass) {
+                (long, all) = (long + l, all + l * m);
+            }
+        }
+        Some(crate::steps::by_walls(
+            floor,
+            if long > 0.0 { all / long } else { 0.0 },
+        ))
+    }
+
     /// What goes round a wall or floor between two rooms, as m² that let all through, and what of the
     /// ways cannot be reckoned: light types and those that say no dB.
     pub(crate) fn ways(

@@ -1,9 +1,11 @@
 6:1 type slab F thickness 200 sound Rw 55 C -1 Lnw 78 by "a test" material concrete
 11:1 rule wall sound min Rw 52 with Ctr for A between home, lobby and others from 2 storeys by "x"
+12:1 finish bedroom floor carpet dLw 24 walls paint
+15:1 type slab G thickness 200 sound Rw 55 Lnw 78 dLw 22
 --- diagnostics
 err-sound.bimowl:1:33 error E0011 expected `Rw`, found number 52
   hint: dB of a test: sound Rw 52 C -2 Ctr -6 by "…" (what C and Ctr add to Rw, if it says so)
-err-sound.bimowl:2:46 error E0011 `C` has its place: Rw, C, Ctr, Lnw, once each
+err-sound.bimowl:2:46 error E0011 `C` has its place: Rw, C, Ctr, Lnw, dLw, once each
   hint: dB of a test: sound Rw 52 C -2 Ctr -6 by "…" (what C and Ctr add to Rw, if it says so)
 err-sound.bimowl:3:39 error E0011 Lnw is of slabs, not of a wall
   hint: dB of a test: sound Rw 52 C -2 Ctr -6 by "…" (what C and Ctr add to Rw, if it says so)
@@ -18,3 +20,7 @@ err-sound.bimowl:9:32 error E0011 expected `C` or `Ctr`, found "D"
   hint: rule wall sound min Rw 52 with C between home and others; rule door sound min Rw 32 between home and corridor (dB of the part alone, as its test says; `with C`, `with Ctr` or neither)
 err-sound.bimowl:10:13 error E0011 expected `stress` or `push`, found "sound"
   hint: rule beam span/depth max 14, rule slab span/thickness max 30, rule column stress max 10 [min 1] [for C40], rule ramp slope max 15, rule room light min 100 for living, rule light watts max 500
+err-sound.bimowl:13:28 error E0032 dLw 99: it goes from 0 to 60
+  hint: what a floor takes away of steps, as its test says: finish bedroom floor carpet dLw 24
+err-sound.bimowl:14:39 error E0011 dLw is of slabs, not of a wall
+  hint: dB of a test: sound Rw 52 C -2 Ctr -6 by "…" (what C and Ctr add to Rw, if it says so)

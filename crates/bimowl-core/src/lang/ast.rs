@@ -1331,6 +1331,9 @@ impl Display for StmtKind {
                     if let Some(w) = w {
                         write!(f, " {on} {w}")?;
                     }
+                    if let (Some(db), "floor") = (x.takes, on) {
+                        write!(f, " dLw {db}")?;
+                    }
                 }
                 if x.drop > 0.0 {
                     write!(f, " drop {}", x.drop)?;

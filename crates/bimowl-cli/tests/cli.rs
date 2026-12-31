@@ -3046,7 +3046,22 @@ fn decibels_of_types_by_pair_of_rooms() {
         rooms.contains("open: a wall that ends 350 mm under the ceiling, 20 pairs"),
         "{rooms}"
     );
+    // 77 dB of the bare slab, nothing on it; a carpet of 20 dB in all rooms of the homes
+    assert!(
+        rooms.contains("home over home, slab S25 Lnw 77, no dLw; "),
+        "{rooms}"
+    );
+    let plain = std::fs::read_to_string(&main).unwrap();
+    let soft = plain.clone() + "\nfinish flat, bath, hall, bedroom, living floor carpet dLw 20\n";
+    std::fs::write(&main, soft).unwrap();
+    let soft = run(&["sound", model]);
+    assert!(
+        soft.contains("slab S25 Lnw 77, dLw 20 of carpet; ") && !soft.contains("no dLw"),
+        "{soft}"
+    );
+    std::fs::write(&main, plain).unwrap();
     let each = run(&["sound", model, "--json"]);
+    assert!(each.matches("\"LnTw\":").count() >= 52, "{each}");
     assert!(each.matches("\"DnTw\":").count() > 150, "{each}");
     let told = run(&["check", model]);
     let mine: Vec<&str> = told.lines().filter(|l| l.contains("W0613")).collect();

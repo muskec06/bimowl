@@ -7,9 +7,11 @@
 
 mod rooms;
 mod round;
+mod steps;
 
-pub use rooms::{Pair, Part, level, pairs, through};
+pub use rooms::{Pair, Part, level, rooms, through};
 pub use round::{Edge, Meet, round};
+pub use steps::{Step, by_walls, heard};
 
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{Kind, Project, Quiet};

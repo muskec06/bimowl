@@ -1654,6 +1654,9 @@ impl<'a> Ctx<'a> {
                 if x.ceiling.is_some() {
                     (f.drop, f.border) = (x.drop, x.border);
                 }
+                if x.floor.is_some() {
+                    f.takes = x.takes;
+                }
                 for (to, from) in [
                     (&mut f.floor, &x.floor),
                     (&mut f.walls, &x.walls),

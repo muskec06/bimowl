@@ -369,14 +369,15 @@ rule exit protected min 1 [from 5 storeys] # stairs of a level in a compartment 
 ## Sound
 ```
 type wall W20 thickness 200 material masonry sound Rw 54 C -1 Ctr -5 by "report 311"   # dB, as a laboratory test of its maker says; also door, window
-type slab S20 thickness 200 material concrete sound Rw 55 C -1 Lnw 78                  # Lnw: steps on the bare floor, heard below; less is better
+type slab S20 thickness 200 material concrete sound Rw 55 C -1 Lnw 78 dLw 22           # Lnw: steps on the bare floor, heard below, less is better; dLw: what a floating screed in it takes away
+finish bedroom floor carpet dLw 24                           # what a covering takes away of steps; of the two only the better counts
 rule wall sound min Rw 52 with C between home and others     # Rw + C (talk, music); `with Ctr` (traffic, bass) or neither. `for`, `between`, `from` as for fire
 rule door sound min Rw 34 between home and corridor
 ```
 Nothing is worked out from thickness or weight: a type without `sound` says nothing. `check` tells W0613 where a type keeps out less than asked or does not say it, once for each rule and
 type, with the two rooms of the first. **These are dB of the part alone.** In a building sound also goes round it, through floors, side walls and gaps, so what one measures from room to room
 (`DnT,w`, `R'w`, the values of most regulations) is lower: a wall that meets its number here has not met such a rule. A door in a wall is judged by itself, not the wall with the door in it.
-`bimowl sound <model>` tells how much quieter it is from room to room through wall, door and floor together ([Sound](SOUND.md)).
+`bimowl sound <model>` tells how much quieter it is from room to room through wall, door and floor together, and how loud steps from above are ([Sound](SOUND.md)). `dLw` of a `finish` stays in the text and is not in the IFC.
 IFC has the values as `AcousticRating` of walls, slabs, doors and windows (`Rw 54 C -1 Ctr -5`); `Rw 54 (-1;-5) dB` of other programs is read, a number without `Rw` is not. `qto` and the lists of doors and windows show them.
 
 ## Services

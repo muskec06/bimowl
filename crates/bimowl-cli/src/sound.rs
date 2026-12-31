@@ -6,7 +6,7 @@ use crate::load;
 use bimowl_core::model::Project;
 use bimowl_fire::Why;
 use bimowl_sides::{Names, Side, Tie};
-use bimowl_sound::Pair;
+use bimowl_sound::{Pair, Step};
 use std::process::ExitCode;
 
 const LINES: usize = 12;
@@ -18,7 +18,7 @@ pub fn run(path: &str, all: bool, json: bool) -> ExitCode {
     };
     let g = loaded.geometry(p);
     let t = bimowl_qto::takeoff(p, &g);
-    let pairs = bimowl_sound::pairs(p, &g, &t);
+    let (pairs, steps) = bimowl_sound::rooms(p, &g, &t);
     let id = |i: usize| p.elements[i].id().to_string();
     if json {
         let db = |v: Option<f64>| v.map_or("null".into(), |v| format!("{v:.1}"));
@@ -50,7 +50,26 @@ pub fn run(path: &str, all: bool, json: bool) -> ExitCode {
             )
         };
         let rows: Vec<String> = pairs.iter().map(one).collect();
-        println!("{{\"pairs\":[{}]}}", rows.join(","));
+        let one = |x: &Step| {
+            format!(
+                "{{\"above\":\"{}\",\"below\":\"{}\",\"slab\":\"{}\",\"type\":\"{}\",\"Lnw\":{},\"dLw\":{},\"by_walls\":{},\"volume\":{:.3},\"LnTw\":{}}}",
+                id(x.rooms[0]),
+                id(x.rooms[1]),
+                id(x.element),
+                x.type_name,
+                x.lnw.map_or("null".into(), |v| v.to_string()),
+                x.takes.as_ref().map_or("null".into(), |v| v.0.to_string()),
+                db(x.walls),
+                x.volume,
+                db(x.level())
+            )
+        };
+        let steps: Vec<String> = steps.iter().map(one).collect();
+        println!(
+            "{{\"pairs\":[{}],\"steps\":[{}]}}",
+            rows.join(","),
+            steps.join(",")
+        );
         return ExitCode::SUCCESS;
     }
     let names = Names::of(p, &g, &bimowl_homes::homes(p, &g));
@@ -119,6 +138,15 @@ pub fn run(path: &str, all: bool, json: bool) -> ExitCode {
     if let Some(line) = silent(&told) {
         println!("{line}");
     }
+    // steps matter where someone lives below
+    let heard = |x: &&Step| {
+        let below = names.home(x.rooms[1]).is_some();
+        all || !homes || (below && names.tie(x.rooms.map(Side::Room)) != Tie::One)
+    };
+    let steps: Vec<&Step> = steps.iter().filter(heard).collect();
+    for line in feet(p, &names, &steps, all) {
+        println!("{line}");
+    }
     if !within.is_empty() {
         println!("{} more pairs within homes: --all", within.len());
     }
@@ -176,6 +204,78 @@ fn alike(p: &Project, names: &Names, of: &[&Pair]) -> Vec<String> {
         n => format!("{key}; {n} pairs, worst {first}"),
     };
     out.into_iter().map(line).collect()
+}
+
+/// Steps from above: the loudest first, those alike in one line.
+fn feet(p: &Project, names: &Names, of: &[&Step], all: bool) -> Vec<String> {
+    if of.is_empty() {
+        return Vec::new();
+    }
+    let mut out: Vec<(f64, String, usize, String)> = Vec::new();
+    let mut none: Vec<String> = Vec::new();
+    let mut bare = 0;
+    for x in of {
+        let Some(db) = x.level() else {
+            let name = format!("slab {}", x.type_name);
+            if !none.contains(&name) {
+                none.push(name);
+            }
+            continue;
+        };
+        bare += usize::from(x.takes.is_none());
+        let sides = x.rooms.map(Side::Room);
+        let tie = names.tie(sides);
+        let uses = sides.map(|s| names.say(p, s, tie)).join(" over ");
+        let least = if x.walls.is_none() { " at least" } else { "" };
+        let on = match &x.takes {
+            Some((db, what)) => format!("dLw {db} of {what}"),
+            None => "no dLw".into(),
+        };
+        let lnw = x.lnw.unwrap_or(0);
+        let key = format!(
+            "{db:.0} dB{least}: {uses}, slab {} Lnw {lnw}, {on}",
+            x.type_name
+        );
+        let first = x
+            .rooms
+            .map(|r| p.elements[r].id().to_string())
+            .join(" over ");
+        let first = format!("{first}, {:.0} m3", x.volume);
+        match out.iter_mut().find(|o| o.1 == key) {
+            Some(o) => {
+                o.2 += 1;
+                if db > o.0 {
+                    (o.0, o.3) = (db, first);
+                }
+            }
+            None => out.push((db, key, 1, first)),
+        }
+    }
+    out.sort_by(|a, b| b.0.total_cmp(&a.0));
+    let lines = out.len();
+    let mut told = vec![format!(
+        "steps from above: {} floors between rooms, L'nT,w as a first estimate, less is better",
+        of.len()
+    )];
+    let line = |(_, key, n, first): (f64, String, usize, String)| match n {
+        1 => format!("{key}; {first}"),
+        n => format!("{key}; {n} times, worst {first}"),
+    };
+    let most = if all { usize::MAX } else { LINES / 2 };
+    told.extend(out.into_iter().take(most).map(line));
+    if lines > most {
+        told.push(format!("… {} more lines, --all", lines - most));
+    }
+    if bare > 0 {
+        told.push(format!(
+            "no dLw: nothing is said to soften steps on {bare} of them: `finish bedroom floor carpet dLw 24`, or `dLw` of a slab with a floating screed"
+        ));
+    }
+    if !none.is_empty() {
+        none.sort();
+        told.push(format!("not told: no Lnw of {}", none.join(", ")));
+    }
+    told
 }
 
 /// Types that say nothing, with how many pairs are not told for it.

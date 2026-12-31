@@ -130,17 +130,20 @@ pub struct Sound {
     pub ctr: Option<i32>,
     /// Ln,w of a bare floor: how loud steps on it are below; less is better.
     pub lnw: Option<i32>,
+    /// ΔLw: what its layers take away of steps, as a floating screed does.
+    pub dlw: Option<i32>,
     /// The test or paper it is from.
     pub by: Option<String>,
 }
 
 impl Sound {
     /// The words a type and the property of an IFC say, with what they may be.
-    pub const WORDS: [(&'static str, i32, i32); 4] = [
+    pub const WORDS: [(&'static str, i32, i32); 5] = [
         ("Rw", 5, 90),
         ("C", -20, 5),
         ("Ctr", -30, 5),
         ("Lnw", 20, 120),
+        ("dLw", 0, 60),
     ];
 
     /// Sets one of [`Sound::WORDS`].
@@ -149,7 +152,8 @@ impl Sound {
             "Rw" => self.rw = v,
             "C" => self.c = Some(v),
             "Ctr" => self.ctr = Some(v),
-            _ => self.lnw = Some(v),
+            "Lnw" => self.lnw = Some(v),
+            _ => self.dlw = Some(v),
         }
     }
 
@@ -160,6 +164,7 @@ impl Sound {
             c: None,
             ctr: None,
             lnw: None,
+            dlw: None,
             by: None,
         }
     }
@@ -206,7 +211,12 @@ impl Sound {
 impl std::fmt::Display for Sound {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "Rw {}", self.rw)?;
-        for (word, v) in [("C", self.c), ("Ctr", self.ctr), ("Lnw", self.lnw)] {
+        for (word, v) in [
+            ("C", self.c),
+            ("Ctr", self.ctr),
+            ("Lnw", self.lnw),
+            ("dLw", self.dlw),
+        ] {
             if let Some(v) = v {
                 write!(f, " {word} {v}")?;
             }
@@ -324,6 +334,8 @@ impl SlabType {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct RoomFinish {
     pub floor: Option<String>,
+    /// What the floor takes away of steps: ΔLw of its test, in dB.
+    pub takes: Option<i32>,
     pub walls: Option<String>,
     pub ceiling: Option<String>,
     /// At the foot of the walls.

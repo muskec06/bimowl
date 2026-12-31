@@ -4,6 +4,7 @@
 //! that listens, with what goes round it. A first estimate from numbers for all tones together.
 
 use crate::round::Shell;
+use crate::steps::{Step, steps};
 use bimowl_core::math::Exact;
 use bimowl_core::model::{Kind, Mm, Project, Sound};
 use bimowl_fire::Why;
@@ -144,18 +145,40 @@ fn volumes(p: &Project, g: &Geometry, t: &Takeoff, pieces: &[Piece]) -> BTreeMap
     out
 }
 
-/// Every two rooms with a wall or floor between them, in the order of the model.
-pub fn pairs(p: &Project, g: &Geometry, t: &Takeoff) -> Vec<Pair> {
+/// What lies between the rooms of a building.
+pub(crate) struct Rooms<'a> {
+    pub(crate) pieces: Vec<Piece>,
+    pub(crate) shell: Shell<'a>,
+    pub(crate) volumes: BTreeMap<usize, f64>,
+}
+
+/// Every two rooms with a wall or floor between them, in the order of the model, and the floors between
+/// those over each other.
+pub fn rooms(p: &Project, g: &Geometry, t: &Takeoff) -> (Vec<Pair>, Vec<Step>) {
     let pieces = bimowl_sides::pieces(p, g, t);
-    let shell = Shell::of(p, g);
     let volumes = volumes(p, g, t, &pieces);
+    let shell = Shell::of(p, g);
+    let of = Rooms {
+        pieces,
+        shell,
+        volumes,
+    };
+    (pairs(p, g, &of), steps(p, &of))
+}
+
+fn pairs(p: &Project, g: &Geometry, of: &Rooms) -> Vec<Pair> {
+    let Rooms {
+        pieces,
+        shell,
+        volumes,
+    } = of;
     let mut open: BTreeMap<[usize; 2], Why> = BTreeMap::new();
     for j in bimowl_fire::open_between(p, g) {
         open.entry(sorted(j.rooms)).or_insert(j.why);
     }
     let mut by: BTreeMap<[usize; 2], Vec<Part>> = BTreeMap::new();
     let mut round: BTreeMap<[usize; 2], ([f64; 2], BTreeSet<String>)> = BTreeMap::new();
-    for x in &pieces {
+    for x in pieces {
         let [Side::Room(a), Side::Room(b)] = x.sides else {
             continue;
         };

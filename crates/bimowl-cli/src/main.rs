@@ -214,7 +214,8 @@ Commands:
                      How much quieter it is from room to room (DnT,w) through what
                      lies between and round it, by dB of types (`sound Rw 52`), areas
                      and volume, the worst first, with what lets most through; a
-                     first estimate (docs/SOUND.md). --all: within homes too
+                     first estimate (docs/SOUND.md). Then steps from above (L'nT,w)
+                     by `Lnw` and `dLw`, the loudest first. --all: within homes too
   ways <file|dir> [--rooms | --people | --jupedsim <folder>] [--json]
                      How far it is from the farthest point of each room to a stair or
                      outside, walked round walls; the longest of each level, --rooms:

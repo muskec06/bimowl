@@ -1283,7 +1283,7 @@ fn style(c: &mut Cursor) -> R<StmtKind> {
     Ok(StmtKind::Style { name, sets })
 }
 
-/// `finish <use or room>[, …] [levels <range>] [floor <material>] [walls <material>] [skirting <material>]
+/// `finish <use or room>[, …] [levels <range>] [floor <material> [dLw <dB>]] [walls <material>] [skirting <material>]
 /// [ceiling <material> [drop <mm>] [border [<side>] <width> drop <mm> [cove]]]`
 fn finish(c: &mut Cursor) -> R<StmtKind> {
     let shape = "e.g. finish bath, kitchen floor tile walls tile ceiling board drop 400";
@@ -1359,6 +1359,10 @@ fn finish(c: &mut Cursor) -> R<StmtKind> {
             return Err(err(at, "E0018", format!("`{key}` given twice")));
         }
         *on = Some(c.ident("a material")?.0);
+        if key == "floor" && c.eat_word("dLw") {
+            let shape = "what a floor takes away of steps, as its test says: finish bedroom floor carpet dLw 24";
+            finish.takes = Some(whole(c, "dLw", 0, 60).map_err(|e| e.hint(shape))? as i32);
+        }
     }
     Ok(StmtKind::Finish {
         uses,
@@ -2136,12 +2140,12 @@ fn fire(c: &mut Cursor, kind: Kind) -> R<StmtKind> {
     asks(c, kind, least, form)
 }
 
-/// `Rw 52 C -2 Ctr -6 [Lnw 75]`: what a test of the part alone found, in dB.
+/// `Rw 52 C -2 Ctr -6 [Lnw 75 [dLw 22]]`: what a test of the part alone found, in dB.
 fn sound(c: &mut Cursor, kind: Kind) -> R<crate::model::Sound> {
     use crate::model::Sound;
     let hint = match kind {
         Kind::Slab => {
-            "dB of a test: sound Rw 55 C -1 Ctr -5 Lnw 76 by \"…\" (Lnw: steps on it, heard below)"
+            "dB of a test: sound Rw 55 C -1 Ctr -5 Lnw 76 dLw 22 by \"…\" (Lnw: steps on the bare floor, heard below; dLw: what its layers take away)"
         }
         _ => {
             "dB of a test: sound Rw 52 C -2 Ctr -6 by \"…\" (what C and Ctr add to Rw, if it says so)"
@@ -2150,7 +2154,7 @@ fn sound(c: &mut Cursor, kind: Kind) -> R<crate::model::Sound> {
     let mut out = Sound::none();
     let mut said: Vec<&str> = Vec::new();
     for (word, lo, hi) in Sound::WORDS {
-        if word == "Lnw" && kind != Kind::Slab {
+        if ["Lnw", "dLw"].contains(&word) && kind != Kind::Slab {
             continue;
         }
         if word == "Rw" {
@@ -2170,8 +2174,8 @@ fn sound(c: &mut Cursor, kind: Kind) -> R<crate::model::Sound> {
     let known = Sound::WORDS.iter().map(|k| k.0);
     if let Some(w) = known.into_iter().find(|w| c.is_word(w)) {
         let msg = match said.contains(&w) {
-            false if w == "Lnw" => format!("Lnw is of slabs, not of a {kind}"),
-            _ => format!("`{w}` has its place: Rw, C, Ctr, Lnw, once each"),
+            false if ["Lnw", "dLw"].contains(&w) => format!("{w} is of slabs, not of a {kind}"),
+            _ => format!("`{w}` has its place: Rw, C, Ctr, Lnw, dLw, once each"),
         };
         return Err(err(c.span(), "E0011", msg).hint(hint));
     }
