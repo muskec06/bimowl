@@ -56,21 +56,21 @@ No phase is open: the step table of phase 38 is in docs/history/phase-38.md.
 
 ## Handoff notes (last 3)
 
-### phase-38/08-phase-end — done (HASH123)
+### phase-38/08-phase-end — done (50b3801)
 - What exists: `evals/tasks/ratio-new` (reference and two runs), topic `areas` of `forms`, `clash::across` (a wall under a beam that crosses it), bays in `tell::site`, several rows of `site trees` on a side (`APART`); report docs/reports/2026-12-31-phase-38-phase-end.md
 - Next step will use: the owner's choice of phase 39 (the report lists three)
 - Run: `BIMOWL=target/debug/bimowl python3 scripts/eval.py ratio-new`
 - Decision: D-307 (a wall that crosses under a beam is no clash)
 - Open: a landing called `stairs` leaves the ratio unnoticed; no way for cars from the street to bays on the plot
 
-### phase-38/07-earth-cars-trees — done (HASH122)
+### phase-38/07-earth-cars-trees — done (bbb5cd9)
 - What exists: `bimowl_areas::sums` (`dug`, `cars`, `trees`, `warnings`), `Project::quotas` (`Quota`, `QuotaOf`), `site.pit` (`Pit`), statements `site pit`, `rule cars`, `rule trees`; `areas` and `draw --areas` end with them; bays may lie on the plot (`parking::Yard`)
 - Next step will use: the phase's reports and the list of what is open
 - Run: `bimowl areas examples/podium-tower`
 - Decision: D-306 (`rules tr` has the trees and no cars)
 - Open: OY annex 1 not read; the pit of a lift, tanks and pools are not dug; trees count by coverage, not by the ground floor
 
-### phase-38/06-where-parts-meet — done (HASH121)
+### phase-38/06-where-parts-meet — done (d9ba599)
 - What exists: `detail/joint.rs` (`sheet` = strip through the first pane with the frame parts of `Item`, up to the floor above; `jamb` = the plan, turned and cut to a box), `detail::windows`, `draw --detail <window type>`; `all` draws both kinds
 - Next step will use: nothing of it; 38/07 is earth, cars and trees: `section.rs`, `outside.rs`
 - Run: `bimowl draw examples/villa --detail W18 --png`

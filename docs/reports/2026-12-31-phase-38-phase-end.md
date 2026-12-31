@@ -9,9 +9,9 @@ Two models designed six flats within a ratio. **Both reached a right model; one 
 | Step | Commit | One sentence |
 | --- | --- | --- |
 | 05 walls and roofs at 1:20 | 7f9caf2 | `draw --detail <type>`: an outer wall from footing to roof with the layers of all it cuts |
-| 06 where parts meet | HASH121 | sill, head and jamb of a window type at 1:10 |
-| 07 earth, cars and trees | HASH122 | `site pit`, `rule cars`, `rule trees`; bays of cars on the plot beside a building |
-| 08 phase end | HASH123 | live task `ratio-new`; what it met is mended |
+| 06 where parts meet | d9ba599 | sill, head and jamb of a window type at 1:10 |
+| 07 earth, cars and trees | bbb5cd9 | `site pit`, `rule cars`, `rule trees`; bays of cars on the plot beside a building |
+| 08 phase end | 50b3801 | live task `ratio-new`; what it met is mended |
 
 ## The live task
 | Run | Calls (30 allowed) | Right after |
