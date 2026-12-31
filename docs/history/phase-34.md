@@ -54,3 +54,27 @@
 - Run: `cargo run -q -p bimowl-cli -- ways examples/school --jupedsim /tmp/out`
 - Decision: D-278
 - Open: stairs are not walked down; people from above are not added on the ground floor; furniture is not in the way
+
+### phase-34/06b-a-file-for-fires — done (809bad9)
+- What exists: `fire <model> --fds <file> [--level L00] [--cell 200]` (crate bimowl-fds: `file(p, g, level, cell, name)`), docs/FIRE.md; a lamp on another drive of Windows is found (`choose::way`, `files::join`; `binaries` had failed there)
+- Next step will use: docs/steps/phase-34/07a-flats-made-safe.md, scripts/eval-live.py, D-261 for phase 35 (sound)
+- Run: `cargo run -q -p bimowl-cli -- fire examples/school --fds /tmp/school.fds --level L00`
+- Decision: D-279
+- Open: no file was run in FDS (not to be had here: not on PyPI, conda-forge or apt)
+
+## Phase 34 steps
+
+| Step | Status | Commit |
+| --- | --- | --- |
+| [01-what-lies-between](../steps/phase-34/01-what-lies-between.md) | done | 8142cbf |
+| [02-minutes-of-a-type](../steps/phase-34/02-minutes-of-a-type.md) | done | 2f8c00f |
+| [03a-compartments](../steps/phase-34/03a-compartments.md) | done | c992e83 |
+| [03b-compartments-sheet](../steps/phase-34/03b-compartments-sheet.md) | done | 8f18aac |
+| [04a-people-and-exits](../steps/phase-34/04a-people-and-exits.md) | done | 71f9d4e |
+| [04b-ways-out](../steps/phase-34/04b-ways-out.md) | done | fdf6575 |
+| [05-rules-of-the-regulation](../steps/phase-34/05-rules-of-the-regulation.md) | done | da9444c |
+| [06a-people-one-by-one](../steps/phase-34/06a-people-one-by-one.md) | done | 9dff778 |
+| [06b-a-file-for-fires](../steps/phase-34/06b-a-file-for-fires.md) | done | 809bad9 |
+| [07a-flats-made-safe](../steps/phase-34/07a-flats-made-safe.md) | done | 0c28081 |
+| [07b-hatches-that-hold](../steps/phase-34/07b-hatches-that-hold.md) | done | 2401b3d |
+| [07c-phase-end](../steps/phase-34/07c-phase-end.md) | done | HASH91 |

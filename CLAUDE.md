@@ -113,4 +113,4 @@ Before stopping because the context is nearly full or a problem cannot be solved
   `// Copyright (C) 2026 Mustafa Keceli` (`#` comments in scripts). See NOTICE.md (D-004).
 
 ## Current phase
-Phase 34 — Fire one can plan for (what lies between rooms, minutes of types, compartments, ways out, the regulation; D-261).
+Phase 35 — Quiet one can plan for (decibels of types, from room to room, steps, noisy beside quiet, the regulation; D-261).
