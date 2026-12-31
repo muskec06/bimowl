@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Mustafa Keceli
 //! The shell of a model for the [Fire Dynamics Simulator](https://pages.nist.gov/fds-smv/) (FDS, public
 //! domain): walls, floors, columns, beams and stairs as `OBST`, doors and openings as `HOLE`, one
-//! `MESH` over all with open sides. Windows are shut. No fire, no material and no time is chosen: who
+//! `MESH` over all with open sides. Windows and hatches are shut. No fire, no material and no time is chosen: who
 //! knows them adds them.
 
 use bimowl_core::math::Exact;
@@ -139,6 +139,7 @@ pub fn file(
     let mut all = [Mm::MAX, Mm::MIN, Mm::MAX, Mm::MIN, Mm::MAX, Mm::MIN];
     for (e, it) in p.elements.iter().zip(&g.items) {
         let cut = match &e.data {
+            ElementData::Door(_) if p.hatch(e) => continue,
             ElementData::Door(_) => true,
             // a hole in a floor is in the outline of the floor
             ElementData::Opening(o) => match o.host {
@@ -203,7 +204,7 @@ pub fn file(
         .collect();
     let mut out = format!(
         "&HEAD CHID='{id}', TITLE='{}' /\n\n\
-The shell only, from a bimowl model: no fire, no material, no sprinkler. Doors are open, windows shut.\n\
+The shell only, from a bimowl model: no fire, no material, no sprinkler. Doors are open, windows and hatches shut.\n\
 Cells of {:.2} m: a study of a fire needs its own, by the size of the fire.\n\n\
 &MESH IJK={},{},{}, XB={} /\n&TIME T_END=0.0 /  only sets up, to look at in Smokeview\n",
         p.name.replace('\'', " "),

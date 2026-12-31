@@ -365,7 +365,13 @@ impl Ctx<'_> {
         let (name, at, size, sill, frame) = match &e.data {
             ElementData::Door(d) => {
                 let ty = t.door.get(&d.door_type)?;
-                (&d.wall, d.at, (ty.width, ty.height), 0.0, Some(&ty.frame))
+                (
+                    &d.wall,
+                    d.at,
+                    (ty.width, ty.height),
+                    ty.sill,
+                    Some(&ty.frame),
+                )
             }
             ElementData::Window(w) => {
                 let ty = t.window.get(&w.window_type)?;
@@ -936,8 +942,8 @@ pub fn build(p: &Project) -> Geometry {
             }
             ElementData::Door(d) => {
                 let dt = t.door.get(&d.door_type);
-                let (w, h) = dt.map_or((0.0, 0.0), |x| (x.width, x.height));
-                if let Some((wall, v, round)) = cx.wall_hole(&e.level, &d.wall, d.at, w, 0.0, h) {
+                let (w, h, s) = dt.map_or((0.0, 0.0, 0.0), |x| (x.width, x.height, x.sill));
+                if let Some((wall, v, round)) = cx.wall_hole(&e.level, &d.wall, d.at, w, s, h) {
                     let place = (&*e.level, &*d.wall, d.at);
                     parts = cx.in_hole(place, (w, h, v.z0), dt.map(|x| &x.frame), false);
                     arcs.extend(round);

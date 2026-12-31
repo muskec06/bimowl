@@ -2125,7 +2125,7 @@ fn fire_class(c: &mut Cursor) -> R<crate::model::Fire> {
 
 /// `rule wall fire min EI 60 [for W20] [between home and others] [from 5 storeys]`, after `fire`
 fn fire(c: &mut Cursor, kind: Kind) -> R<StmtKind> {
-    let form = "rule wall fire min EI 60 between home and others; rule door fire min EI 30 between home and corridor; rule column fire min R 90 [for C40] [from 5 storeys, from 21500 high]";
+    let form = "rule wall fire min EI 60 between home, lobby and others; rule door fire min EI 30 between home and corridor; rule column fire min R 90 [for C40] [from 5 storeys, from 21500 high]";
     c.word("min").map_err(|e| e.hint(form))?;
     let least = fire_class(c)?;
     let (mut types, mut between, mut when) = (Vec::new(), None, When::default());
@@ -2138,12 +2138,19 @@ fn fire(c: &mut Cursor, kind: Kind) -> R<StmtKind> {
                 return Err(err(c.span(), "E0011", msg).hint(form));
             }
             let what = "a use of rooms, `home`, `others` or `outside`";
-            let side = |c: &mut Cursor| -> R<Name> {
+            let one = |c: &mut Cursor| -> R<Name> {
                 let mut n = c.name(what).map_err(|e| e.hint(form))?;
                 if !["home", "others", "outside"].contains(&n.text.as_str()) {
                     n.text = crate::model::usual("room", &n.text).to_string();
                 }
                 Ok(n)
+            };
+            let side = |c: &mut Cursor| -> R<Vec<Name>> {
+                let mut all = vec![one(c)?];
+                while c.eat(&Tok::Comma) {
+                    all.push(one(c)?);
+                }
+                Ok(all)
             };
             let a = side(c)?;
             c.word("and").map_err(|e| e.hint(form))?;
@@ -2689,6 +2696,7 @@ fn type_props(kind: Kind) -> &'static [(&'static str, bool)] {
         ],
         Kind::Door => &[
             ("size", true),
+            ("sill", false),
             ("frame", false),
             ("panes", true),
             ("infill", false),
@@ -3527,6 +3535,10 @@ fn elem_stmt(c: &mut Cursor) -> R<ElemStmt> {
         if kind == ElemKind::Dormer && w == "between" {
             let hint = "half a bay beside one: `at B offset 1500`, or name an axis there";
             return Err(err(wspan, "E0019", "a dormer stands at an axis").hint(hint));
+        }
+        if kind == ElemKind::Door && w == "sill" {
+            let hint = "a hatch is a type of its own: `type door H50 size 500x900 sill 900`";
+            return Err(err(wspan, "E0019", "`sill` is said of the type of a door").hint(hint));
         }
         if !allowed.contains(&w.as_str()) {
             return Err(err(wspan, "E0019", format!("`{w}` is not allowed on {kw}"))

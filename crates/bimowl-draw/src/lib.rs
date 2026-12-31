@@ -1602,6 +1602,7 @@ fn drawn(
         power::draw(p, g, level, n, &mut d);
     }
     let mut over = BTreeMap::new();
+    let mut burns = None;
     if matches!(of, For::Ceilings | For::Lux | For::Fire | For::Ways) {
         // what stands on the floor is not seen in it
         let floor = ["A-FURN", "P-FIXT", "A-PRKG", "P-STRM", "A-HRAL"];
@@ -1623,8 +1624,8 @@ fn drawn(
             }
         } else if of == For::Fire {
             if let Some(s) = fire::sheet(p, g) {
-                fire::draw(p, &s, level, n, &mut d);
-                over = fire::tags(p, &s);
+                over = fire::tags(p, g, &s);
+                burns = Some((fire::draw(p, &s, level, &mut d), s));
             }
         } else {
             ceilings::draw(p, g, level, n, &mut d);
@@ -1651,6 +1652,9 @@ fn drawn(
         n,
         &mut d,
     );
+    if let Some((marks, s)) = burns {
+        fire::words(p, &s, level, marks, n, &mut d);
+    }
     if !services {
         // the shaft a pipe goes down has its name on every plan
         let down =

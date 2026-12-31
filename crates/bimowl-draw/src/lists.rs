@@ -145,6 +145,14 @@ fn types<'a>(p: &'a Project, t: &Takeoff, kind: Kind) -> Vec<Type<'a>> {
                 None => sills.push((sill, 1)),
             }
         }
+        if let Some(d) = p
+            .types
+            .door
+            .get(name)
+            .filter(|d| kind == Kind::Door && d.hatch())
+        {
+            sills.push((d.sill, 1));
+        }
         sills.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.total_cmp(&b.0)));
         let worn = p.types.worn.get(&(kind, name.clone()));
         out.push(Type {
@@ -314,7 +322,11 @@ fn cells(p: &Project, t: &Type, wide: Mm) -> Vec<Vec<String>> {
             sills.join(", ")
         });
     } else {
-        out.push(t.leaves().to_string());
+        let leaves = t.leaves().to_string();
+        out.push(match t.sills.first() {
+            Some(s) => format!("{leaves}, {} {}", say::word(&p.language, "sill"), mm(*s)),
+            None => leaves,
+        });
     }
     out.push(panes);
     out.push(match t.opens {

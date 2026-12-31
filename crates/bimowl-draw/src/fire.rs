@@ -48,16 +48,25 @@ pub(crate) fn sheet(p: &Project, g: &Geometry) -> Option<Sheet> {
     })
 }
 
-/// What stands under the name of a room: `C2 64.8 m2`, the area of its compartment.
-pub(crate) fn tags(p: &Project, s: &Sheet) -> BTreeMap<usize, String> {
+/// What stands under the name of a room: `C2 64.8 m2`, the area of its compartment; `C2` alone in its
+/// smaller rooms on a level.
+pub(crate) fn tags(p: &Project, g: &Geometry, s: &Sheet) -> BTreeMap<usize, String> {
+    let size = |r: usize| g.items[r].solids.first().map_or(0.0, |x| x.profile.area());
     let one = |(k, c): (usize, &Compartment)| {
         let m2 = say::decimal(&p.language, format!("{:.1}", c.area));
         let m2 = say::say(&p.language, "{0} m2", &[&m2]);
-        let word = format!("C{} {m2}", k + 1);
-        c.rooms
-            .iter()
-            .map(move |r| (*r, word.clone()))
-            .collect::<Vec<_>>()
+        let mut most: BTreeMap<&str, usize> = BTreeMap::new();
+        for r in &c.rooms {
+            let first = most.entry(&p.elements[*r].level).or_insert(*r);
+            if size(*r) > size(*first) {
+                *first = *r;
+            }
+        }
+        let word = |r: &usize| match most.values().any(|x| x == r) {
+            true => (*r, format!("C{} {m2}", k + 1)),
+            false => (*r, format!("C{}", k + 1)),
+        };
+        c.rooms.iter().map(word).collect::<Vec<_>>()
     };
     s.all.iter().enumerate().flat_map(one).collect()
 }
@@ -72,16 +81,22 @@ fn strip(line: &Track, from: Mm, to: Mm) -> Vec<Point2> {
     (0..=n).map(at).collect()
 }
 
-pub(crate) fn draw(p: &Project, s: &Sheet, level: &str, n: f64, d: &mut Drawing) {
+/// A part of a wall, a door or a window with what it holds.
+pub(crate) struct Mark {
+    layer: &'static str,
+    id: String,
+    word: String,
+    /// The wall, and from where to where on it.
+    line: Track,
+    along: (Mm, Mm),
+    half: Mm,
+    door: bool,
+}
+
+/// The lines; their words come when the rooms have their names ([`words`]).
+pub(crate) fn draw(p: &Project, s: &Sheet, level: &str, d: &mut Drawing) -> Vec<Mark> {
     let said = |kind: Kind, ty: &str| p.types.fire.get(&(kind, ty.to_string()));
-    let edge = |x: &crate::Prim| match &x.shape {
-        Shape::Polygon(v) if x.layer == "S-COLS" => v
-            .iter()
-            .map(|q| Rect(q.x, q.y, q.x, q.y))
-            .reduce(|a, b| Rect(a.0.min(b.0), a.1.min(b.1), a.2.max(b.2), a.3.max(b.3))),
-        _ => None,
-    };
-    let mut taken: Vec<Rect> = d.prims.iter().filter_map(edge).collect();
+    let mut marks = Vec::new();
     for (i, e) in p.numbered_on(level) {
         let ElementData::Wall(w) = &e.data else {
             continue;
@@ -124,34 +139,66 @@ pub(crate) fn draw(p: &Project, s: &Sheet, level: &str, n: f64, d: &mut Drawing)
             for x in way.windows(2) {
                 d.push(on, Some(&id), Shape::Line(x[0], x[1]));
             }
-            // the class beside it, clear of the wall and of columns
-            let word = fire.map_or("—".to_string(), Fire::to_string);
-            let size = labels::text_box(Point2::default(), 0.7 * TEXT, &word, n);
-            let (wide, high) = (size.2 - size.0, size.3 - size.1);
-            let door = of != i;
-            if !door && len(sub(way[way.len() - 1], way[0])) < wide {
-                continue;
-            }
-            let half = p.types.wall.get(&w.wall_type).map_or(0.0, |t| t.thickness) / 2.0;
-            let place = |(part, by): (f64, f64)| {
-                let (mid, d) = line.at(from + (to - from) * part, 0.0);
-                let off = half + 0.8 * n + (d.y.abs() * wide + d.x.abs() * high) / 2.0;
-                let at = Point2::new(mid.x - d.y * off * by, mid.y + d.x * off * by);
-                (at, labels::text_box(at, 0.7 * TEXT, &word, n).grow(0.2 * n))
-            };
-            let parts: &[f64] = if door {
-                &[0.5]
-            } else {
-                &[0.5, 0.35, 0.65, 0.2, 0.8]
-            };
-            let mut places = parts
-                .iter()
-                .flat_map(|x| [(*x, 1.0), (*x, -1.0)])
-                .map(place);
-            if let Some((at, b)) = places.find(|(_, b)| !taken.iter().any(|t| t.meets(b))) {
-                taken.push(b);
-                d.push(on, Some(&id), Shape::Text(at, 0.7 * TEXT, word));
-            }
+            marks.push(Mark {
+                layer: on,
+                id,
+                word: fire.map_or("—".to_string(), Fire::to_string),
+                line,
+                along: (from, to),
+                half: p.types.wall.get(&w.wall_type).map_or(0.0, |t| t.thickness) / 2.0,
+                door: of != i,
+            });
+        }
+    }
+    marks
+}
+
+/// The class of each part beside it, clear of the wall, of columns and of other words; and the rows
+/// under the plan.
+pub(crate) fn words(
+    p: &Project,
+    s: &Sheet,
+    level: &str,
+    marks: Vec<Mark>,
+    n: f64,
+    d: &mut Drawing,
+) {
+    let edge = |x: &crate::Prim| match &x.shape {
+        Shape::Polygon(v) if x.layer == "S-COLS" => v
+            .iter()
+            .map(|q| Rect(q.x, q.y, q.x, q.y))
+            .reduce(|a, b| Rect(a.0.min(b.0), a.1.min(b.1), a.2.max(b.2), a.3.max(b.3))),
+        Shape::Text(at, h, t) => Some(labels::text_box(*at, *h, t, n)),
+        _ => None,
+    };
+    let mut taken: Vec<Rect> = d.prims.iter().filter_map(edge).collect();
+    for m in marks {
+        let (from, to) = m.along;
+        let size = labels::text_box(Point2::default(), 0.7 * TEXT, &m.word, n);
+        let (wide, high) = (size.2 - size.0, size.3 - size.1);
+        let ends = [from, to].map(|u| m.line.at(u, 0.0).0);
+        if !m.door && len(sub(ends[1], ends[0])) < wide {
+            continue;
+        }
+        let place = |(part, by): (f64, f64)| {
+            let (mid, d) = m.line.at(from + (to - from) * part, 0.0);
+            let off = m.half + 0.8 * n + (d.y.abs() * wide + d.x.abs() * high) / 2.0;
+            let at = Point2::new(mid.x - d.y * off * by, mid.y + d.x * off * by);
+            (
+                at,
+                labels::text_box(at, 0.7 * TEXT, &m.word, n).grow(0.2 * n),
+            )
+        };
+        let parts: &[f64] = match m.door {
+            true => &[0.5],
+            false => &[0.5, 0.35, 0.65, 0.2, 0.8],
+        };
+        let mut places = (parts.iter())
+            .flat_map(|x| [(*x, 1.0), (*x, -1.0)])
+            .map(place);
+        if let Some((at, b)) = places.find(|(_, b)| !taken.iter().any(|t| t.meets(b))) {
+            taken.push(b);
+            d.push(m.layer, Some(&m.id), Shape::Text(at, 0.7 * TEXT, m.word));
         }
     }
     let (left, y) = crate::foot(d);

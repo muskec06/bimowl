@@ -332,7 +332,7 @@ pub enum StmtKind {
         kind: Kind,
         least: crate::model::Fire,
         types: Vec<Name>,
-        between: Option<[Name; 2]>,
+        between: Option<[Vec<Name>; 2]>,
         when: When,
     },
     /// `rule compartment area max 2000 [for office] [from 5 storeys]`, `rule compartment fire min EI 60`
@@ -1458,7 +1458,10 @@ impl Display for StmtKind {
                     list(f, types, ", ")?;
                 }
                 if let Some([a, b]) = between {
-                    write!(f, " between {a} and {b}")?;
+                    f.write_str(" between ")?;
+                    list(f, a, ", ")?;
+                    f.write_str(" and ")?;
+                    list(f, b, ", ")?;
                 }
                 when.from(f)
             }

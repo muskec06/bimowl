@@ -1,0 +1,79 @@
+# Six-storey apartment block: ground-floor shops, five typical apartment floors.
+building "Residential 6"
+import "types.bimowl"
+import "floors/typical.bimowl"
+import "floors/roof.bimowl"
+
+rules tr                                              # what the Turkish planning and parking rules ask for: docs/RULES.md
+
+grid x A..E every 6000
+grid y 1 2 3 at 0 6000 13800                          # the corridor lies north of axis 2, clear of its columns
+
+site latitude 41.012 longitude 28.976 zone 3 north -20
+site ground 5000 south 7000 at -150
+site street south width 12000
+site street east width 9000
+site neighbour west gap 3000 size 14000x22000 height 15000
+site neighbour north gap 6000 size 26000x12000 height 18000
+
+level L00 at 0 use typical
+levels L01..L05 from 4000 step 3000 use typical
+level RF at 19000 use roof
+home flat-1, flat-3 type A            # the same rooms, one the mirror of the other
+home flat.2, flat.4 type B
+home flat.5 type C
+people 3 for flat                    # an assumption of this project
+shaft stairwell within flight levels L00..RF
+shaft lift within lift levels L00..L05 cars P8 doors south
+shaft riser-1 within riser-1 levels L00..RF for water, drain, air   # a fan in each inner bath, its duct goes up here
+shaft riser-3 within riser-3 levels L00..RF for water, drain, air
+# The baths; flats 2, 4 and 5 have no rooms yet. The distance is this project's own choice.
+needs bath water, drain
+rule room shaft max 1000
+rule wet over not bedroom, living
+rule room extract min 60 for bath                     # m3/h, this project's own choice: `bimowl air` finds the ducts
+
+# Ground floor: shops instead of flats, a taller storey, glass shopfronts.
+rule footing pressure max 150                         # kN/m2, an example value: take yours from the soil report
+override L00
+  footing R6 within A/1 .. E/3 margin 600 as raft
+  remove beam *                                       # the raft carries the walls
+  remove wall party, corr-s, corr-n, flat-1, flat-3
+  remove door *
+  remove balcony *
+  remove space flat, flat-1, flat-3
+  remove space corridor
+  remove window *
+  replace column at */* with C50
+  door D200 on 1 between A and B as shop-1
+  door D200 on 1 between D and E as shop-2
+  door D100 on 3 between C and D as lobby
+  door D100 in core.4 at 4850 as core
+  window SF on 1 between B and D each bay
+  window SF on 3 between A and C each bay
+  space shop within A/1 .. B/3 as shop-1
+  space shop within D/1 .. E/3 as shop-2
+  space lobby within B/1 .. D/3 as lobby
+  # the risers stand in shop 1, with their panels on its side
+  remove opening panel-1, panel-3, flat
+  wall W10 from riser-1.nw to riser-1.ne as r1.n
+  wall W10 from riser-3.sw to riser-3.se as r3.s
+  opening in r1.n at 100 size 400x900 sill 900 as hatch-1
+  opening in r3.s at 100 size 400x900 sill 900 as hatch-3
+
+# No beam across the stair and lift core: the core walls carry the slab there.
+override L01..RF
+  remove beam 2.C-D
+
+# kN/m2, example values: take yours from your code (bimowl structure examples/residential-6 --loads)
+load * live 2.0 dead 1.5
+load corridor live 3.0 dead 1.5
+load shop live 5.0 dead 1.5
+load * live 1.0 dead 2.0 on RF
+
+# pictures: bimowl shots examples/residential-6
+shot street from sw sun 06-21 17:00
+shot balconies from s distance 14000 lens 24 sun 09-21 13:00 size 1200x1600
+shot living in L03/space/flat-1.living look sw sun 06-21 17:00
+path tour through street, balconies, living seconds 20
+site trees south every 7500 height 6000 gap 1800

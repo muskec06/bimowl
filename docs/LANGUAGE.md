@@ -38,6 +38,7 @@ type door   D90 size 900x2100                     # [infill glass] [frame 50] [p
 type window F15 size 1500x1800 sill 900           # sill: default height above the level; [opens tilt-turn]: turn, tilt, tilt-turn, slide, fixed
 type window F24 size 2400x1500 sill 900 frame 70 panes 3x2 material wood   # panes across x up
 type window RB height 1100 every 1500 sill 900      # ribbon: as wide as its stretch of wall
+type door   H50 size 500x900 sill 900             # a hatch to a riser: over 300 mm from the floor it is no way for people
 type door   L90 size 1000x2150 opens slide           # two leaves that slide apart; `turn` (default) swings
 type lift   P13 size 1600x1400 door L90 persons 13 speed 1.6   # car: along the doors x deep; [height 2200]; speed in m/s
 type footing P18 size 1800x1800 thickness 500   # a pad; a strip has `width 900`, a raft neither; [material] [density]
@@ -333,6 +334,7 @@ shot (`street.jpg`, `bend-street.png`); without one the shot is drawn. E0148 som
 ## Fire
 ```
 type wall W20 thickness 200 material masonry fire REI 90 by "report 2024-118"   # as a test of its maker says; also slab, column, beam, door, window
+rule door fire min EI 60 between home, lobby and others             # one of these on the one side; also after `and`
 rule wall fire min EI 60 between home and others                    # another home, a stair, a shop: any room not of the same home
 rule door fire min EI 30 between home and corridor by "BYY 47"      # uses of rooms; also `outside`
 rule slab fire min REI 60 between home and home

@@ -874,7 +874,7 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
         }
         let on = p.numbered_on(&e.level).map(|(j, x)| (x, &g.items[j]));
         let mut doors = on
-            .filter(|(x, _)| x.kind() == Kind::Door)
+            .filter(|(x, _)| x.kind() == Kind::Door && !p.hatch(x))
             .filter_map(|(_, it)| middle(it.solids.first()?));
         // the slab starts on the axis of the wall the door is in
         let near = |q: Point2| {

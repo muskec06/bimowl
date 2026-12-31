@@ -79,5 +79,5 @@ template typical
   wall W10 from riser-3.sw to riser-3.nw as r3.w
   wall W10 from riser-3.nw to riser-3.ne as r3.n
   wall W10 from riser-3.ne to riser-3.se as r3.e
-  opening in corr-s at 5250 size 500x900 sill 900 as panel-1
-  opening in corr-n at 5250 size 500x900 sill 900 as panel-3
+  door H50 in corr-s at 5250 as panel-1
+  door H50 in corr-n at 5250 as panel-3

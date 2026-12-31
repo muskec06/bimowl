@@ -306,7 +306,7 @@ fn walk(p: &Project, g: &Geometry, home: &Home) -> (Vec<usize>, Entrance) {
         let mut ways: Vec<(usize, usize, Point2)> = Vec::new();
         let mut doors: Vec<(i64, usize, usize, Point2, Point2)> = Vec::new();
         for (i, e) in p.elements.iter().enumerate() {
-            if e.level != *level || e.kind() != Kind::Door {
+            if e.level != *level || e.kind() != Kind::Door || p.hatch(e) {
                 continue;
             }
             let Some((c, [a, b], wide)) = sides(g, i) else {

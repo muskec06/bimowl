@@ -19,9 +19,12 @@ use bimowl_qto::Takeoff;
 use bimowl_sides::{Names, Piece, Side};
 
 /// Whether a piece lies between the two things a rule names.
-fn lies(p: &Project, names: &Names, sides: [Side; 2], between: &[String; 2]) -> bool {
+fn lies(p: &Project, names: &Names, sides: [Side; 2], between: &[Vec<String>; 2]) -> bool {
     let [a, b] = between;
-    fits(p, names, sides, a, b) || fits(p, names, [sides[1], sides[0]], a, b)
+    let turned = [sides[1], sides[0]];
+    a.iter()
+        .flat_map(|a| b.iter().map(move |b| (a, b)))
+        .any(|(a, b)| fits(p, names, sides, a, b) || fits(p, names, turned, a, b))
 }
 
 fn fits(p: &Project, names: &Names, [x, y]: [Side; 2], a: &str, b: &str) -> bool {
@@ -158,7 +161,7 @@ pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Ve
             None => "says no fire".into(),
         };
         let place = match &f.rule.between {
-            Some([a, b]) => format!(" between {a} and {b}"),
+            Some([a, b]) => format!(" between {} and {}", a.join(", "), b.join(", ")),
             None => String::new(),
         };
         let n = match f.elements.len() {

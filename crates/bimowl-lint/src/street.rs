@@ -113,7 +113,7 @@ fn doors(p: &Project, g: &Geometry) -> Vec<Outer> {
         let ElementData::Door(d) = &e.data else {
             continue;
         };
-        if !low.contains(&e.level.as_str()) {
+        if !low.contains(&e.level.as_str()) || p.hatch(e) {
             continue;
         }
         let wall = p.numbered_on(&e.level).find_map(|(k, w)| match &w.data {

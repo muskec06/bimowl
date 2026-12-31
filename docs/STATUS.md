@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-34/07b-hatches-that-hold
-**Report counter:** 5 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-34/07c-phase-end
+**Report counter:** 6 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-31-phase-34-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33
 
@@ -62,10 +62,17 @@ Rules: CLAUDE.md → "Session routine".
 | [06a-people-one-by-one](steps/phase-34/06a-people-one-by-one.md) | done | 9dff778 |
 | [06b-a-file-for-fires](steps/phase-34/06b-a-file-for-fires.md) | done | 809bad9 |
 | [07a-flats-made-safe](steps/phase-34/07a-flats-made-safe.md) | done | 0c28081 |
-| [07b-hatches-that-hold](steps/phase-34/07b-hatches-that-hold.md) | pending | |
+| [07b-hatches-that-hold](steps/phase-34/07b-hatches-that-hold.md) | done | HASH90 |
 | [07c-phase-end](steps/phase-34/07c-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-34/07b-hatches-that-hold — done (HASH90)
+- What exists: `type door H50 size 500x900 sill 900 [fire EI 60 by "…"]` is a hatch: over 300 mm from the floor no way for people (`Project::hatch`), at its sill in plan, 3D, IFC both ways and the list of doors, shut in the file for FDS; `between home, lobby and others` (`FireRule.between: Option<[Vec<String>; 2]>`); the sheet of fire seats its minutes after the names of rooms (`fire::draw` lines, `fire::words`)
+- Next step will use: docs/steps/phase-34/07c-phase-end.md, docs/reports/TEMPLATE.md; steps of phase 35 are written
+- Run: `cargo run -q -p bimowl-cli -- draw examples/residential-6 --lists -o /tmp/lists`
+- Decision: D-280
+- Open: a sample price book asks as much for a hatch as for a door (each map counts by itself); the sheet of fire takes 1:200 where the plan alone has 1:100
 
 ### phase-34/07a-flats-made-safe — done (0c28081)
 - What exists: live task `residential-safe` (opus clean in 30 calls; sonnet met the brief too, but in 34 calls where 30 are allowed: a fail); `Why::Low`: a wall that leaves more than 60 mm under the slab with no beam on it joins rooms (our own office had one of 220 mm); a room drawn round the rooms of one home is of it (`Names::of(p, g, homes)`), so inner walls are not `home and others`; steps of phase 35 with numbers of the regulation on noise
@@ -79,13 +86,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- fire examples/school --fds /tmp/school.fds --level L00`
 - Decision: D-279
 - Open: no file was run in FDS (not to be had here: not on PyPI, conda-forge or apt)
-
-### phase-34/06a-people-one-by-one — done (9dff778)
-- What exists: `ways <model> --jupedsim <folder>` (crate bimowl-escape: `levels(p, g) -> (json, n)`, `SCRIPT` = assets/escape.py), `flow::plan(p, g, &floor)` (rectangles one can walk on, outlines of exits), docs/FIRE.md with five floors beside JuPedSim 1.4.3; ways no longer lead over railings
-- Next step will use: `g.items[i].solids` (prisms), holes of slabs, doors and windows for OBST and HOLE
-- Run: `cargo run -q -p bimowl-cli -- ways examples/school --jupedsim /tmp/out`
-- Decision: D-278
-- Open: stairs are not walked down; people from above are not added on the ground floor; furniture is not in the way
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

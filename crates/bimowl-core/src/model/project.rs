@@ -779,7 +779,7 @@ pub const FIRE_KINDS: [Kind; 6] = [
     Kind::Window,
 ];
 
-/// `rule wall fire min EI 60 between home and others`.
+/// `rule wall fire min EI 60 between home, lobby and others`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct FireRule {
     pub kind: Kind,
@@ -787,7 +787,7 @@ pub struct FireRule {
     /// Empty: all.
     pub types: Vec<String>,
     /// Uses of rooms, `home`, `others` (any room that is not of the same home) or `outside`.
-    pub between: Option<[String; 2]>,
+    pub between: Option<[Vec<String>; 2]>,
 }
 
 /// `rule compartment area max 2000 for office`, `rule compartment fire min EI 60`.
@@ -825,11 +825,26 @@ impl ExitRule {
     }
 }
 
+impl Project {
+    /// Whether it is a door no one walks through, as of a riser ([`super::DoorType::hatch`]).
+    pub fn hatch(&self, e: &Element) -> bool {
+        matches!(&e.data, ElementData::Door(d)
+            if self.types.door.get(&d.door_type).is_some_and(super::DoorType::hatch))
+    }
+}
+
 impl FireRule {
     /// What `by` calls it.
     pub fn measure(&self) -> String {
         match &self.between {
-            Some([a, b]) => format!("{} fire between {a} and {b}", self.kind),
+            Some([a, b]) => {
+                format!(
+                    "{} fire between {} and {}",
+                    self.kind,
+                    a.join(", "),
+                    b.join(", ")
+                )
+            }
             None => format!("{} fire", self.kind),
         }
     }

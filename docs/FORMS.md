@@ -686,9 +686,10 @@ type wall W20 thickness 200 material concrete fire REI 120 by "table of the stan
 type slab S26 thickness 260 material concrete fire REI 60 by "table of the standard"
 type door D100 size 1000x2200 fire EI 30 by "test of the maker"
 type door E100 size 1000x2200
+type door H50 size 500x900 sill 900 fire EI 60 by "test of the maker"   # a hatch in the wall of a riser
 type railing R11 height 1100 material steel
 people 10 m2 for office
-rule wall fire min EI 60 between stairwell and others        # uses of rooms, `home`, `others`, `outside`
+rule wall fire min EI 60 between stairwell and others        # uses of rooms (`home, lobby and others`), `home`, `others`, `outside`
 rule door fire min EI 30 between stairwell and others        # without `between`: every element of the kind
 rule slab fire min REI 60 from 2 storeys                     # or `from 21500 high`; also of column, beam, window
 rule compartment fire min EI 30                              # what parts one from the next

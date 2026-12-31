@@ -1053,10 +1053,17 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                             )
                         },
                         slides: s.slides,
+                        // a threshold is none
+                        sill: if z0 - elevation > 300.0 {
+                            z0 - elevation
+                        } else {
+                            0.0
+                        },
                     },
                     |a, b| {
                         close(a.width, b.width)
                             && close(a.height, b.height)
+                            && close(a.sill, b.sill)
                             && (a.slides, a.frame.panes) == (b.slides, b.frame.panes)
                     },
                 ),

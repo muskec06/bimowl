@@ -1117,6 +1117,7 @@ impl<'a> Ctx<'a> {
                             slides: props.iter().any(|p| {
                                 p.key == "opens" && p.value == PropValue::Word("slide".into())
                             }),
+                            sill: num("sill").unwrap_or_default(),
                         },
                     )
                     .is_some()
@@ -1799,7 +1800,15 @@ impl<'a> Ctx<'a> {
                     between,
                     ..
                 } => match between {
-                    Some([a, b]) => (format!("{kind} fire between {a} and {b}"), types),
+                    Some(b) => {
+                        let side = |s: &[Name]| {
+                            let all: Vec<&str> = s.iter().map(|n| n.text.as_str()).collect();
+                            all.join(", ")
+                        };
+                        let what =
+                            format!("{kind} fire between {} and {}", side(&b[0]), side(&b[1]));
+                        (what, types)
+                    }
                     None => (format!("{kind} fire"), types),
                 },
                 StmtKind::Exit { of, from, uses, .. } => match *from > 0.0 {
@@ -2028,7 +2037,7 @@ impl<'a> Ctx<'a> {
                 let hint = format!("{kind} types: {}", known.join(", "));
                 self.error(at(n.span), "E0104", msg, Some(hint));
             }
-            for n in between.iter().flatten() {
+            for n in between.iter().flatten().flatten() {
                 let word = n.text.as_str();
                 if !["home", "others", "outside"].contains(&word) && !uses.contains(word) {
                     let all: Vec<&str> = uses.iter().copied().collect();
@@ -2050,7 +2059,8 @@ impl<'a> Ctx<'a> {
                 kind: *kind,
                 least: least.clone(),
                 types: types.iter().map(text).collect(),
-                between: between.as_ref().map(|[a, b]| [text(a), text(b)]),
+                between: (between.as_ref())
+                    .map(|b| b.each_ref().map(|s| s.iter().map(text).collect())),
             }),
             _ => None,
         };

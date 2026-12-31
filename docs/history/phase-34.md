@@ -47,3 +47,10 @@
 - Run: `cargo run -q -p bimowl-cli -- rules tr`
 - Decision: D-277
 - Open: hotels, schools, shops under 5 m need 60 (told in words only); the way of 15 m where there is one way only is not a rule; basements and car parks by annex 3/C are not told apart
+
+### phase-34/06a-people-one-by-one — done (9dff778)
+- What exists: `ways <model> --jupedsim <folder>` (crate bimowl-escape: `levels(p, g) -> (json, n)`, `SCRIPT` = assets/escape.py), `flow::plan(p, g, &floor)` (rectangles one can walk on, outlines of exits), docs/FIRE.md with five floors beside JuPedSim 1.4.3; ways no longer lead over railings
+- Next step will use: `g.items[i].solids` (prisms), holes of slabs, doors and windows for OBST and HOLE
+- Run: `cargo run -q -p bimowl-cli -- ways examples/school --jupedsim /tmp/out`
+- Decision: D-278
+- Open: stairs are not walked down; people from above are not added on the ground floor; furniture is not in the way

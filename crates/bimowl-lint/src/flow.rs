@@ -88,6 +88,9 @@ fn doors(p: &Project, level: &str, r: &Raster) -> Vec<(usize, Mm, Exit)> {
         let ElementData::Door(d) = &e.data else {
             continue;
         };
+        if p.hatch(e) {
+            continue;
+        }
         let host = p.numbered_on(level).find(|(_, w)| w.name == d.wall);
         let Some((ElementData::Wall(w), t)) = host
             .map(|(_, w)| &w.data)

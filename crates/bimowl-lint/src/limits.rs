@@ -416,7 +416,7 @@ fn members(p: &Project, g: &Geometry, warn: &mut Warn) {
                 look("width", x.bay.0, "width of a bay");
                 look("depth", x.bay.1, "depth of a bay");
             }
-            ElementData::Door(d) if !to_pipes(i) => {
+            ElementData::Door(d) if !p.hatch(e) && !to_pipes(i) => {
                 types.entry((Kind::Door, &d.door_type)).or_insert((i, 0)).1 += 1;
             }
             ElementData::Railing(r) => {

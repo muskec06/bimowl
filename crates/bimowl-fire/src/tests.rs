@@ -333,3 +333,35 @@ fn a_room_round_the_rooms_of_a_home_is_of_the_home() {
     assert_ne!(home("L00/space/flat.1"), home("L00/space/flat.2"));
     assert_eq!(home("L00/space/stair"), None);
 }
+
+/// A hatch in the wall of a stair holds what its type says, and nobody leaves by it.
+#[test]
+fn a_hatch_holds_and_is_no_way() {
+    let src = FLATS.replace(
+        "template low\n",
+        "type door H50 size 500x900 sill 900 fire EI 30\ntemplate low\n  door H50 on C between 1 and 2 at 500 as h\n  door H50 on 1 between A and B at 500 as out\n",
+    ) + "rule door fire min EI 60 between living, bedroom and others\nrule door fire min EI 30 for H50\n";
+    let (p, d) = load(
+        "m.bimowl",
+        &MemLoader([("m.bimowl".to_string(), src)].into()),
+    );
+    let p = p.unwrap_or_else(|| panic!("{d:?}"));
+    let g = bimowl_geom::build(&p);
+    let at = |id: &str| {
+        p.elements
+            .iter()
+            .position(|e| e.id().to_string() == id)
+            .unwrap()
+    };
+    let h = &g.items[at("L00/door/h")].solids[0];
+    assert_eq!((h.z0, h.z1), (900.0, 1800.0));
+    assert!(p.hatch(&p.elements[at("L00/door/h")]) && !p.hatch(&p.elements[at("L00/door/d1")]));
+    let told = warnings(&p, &g, &vec![("m.bimowl".into(), 1, 1); p.elements.len()]);
+    let told: Vec<&str> = told.iter().map(|d| d.message.as_str()).collect();
+    let word =
+        "door H50 between living, bedroom and others holds EI 30 (min EI 60): 2, first L00/door/h";
+    assert!(told.contains(&word), "{told:?}");
+    // the way out of the ground floor is no hatch
+    let f = bimowl_lint::flow::floor(&p, &g, "L00");
+    assert!(f.is_none_or(|f| f.outs.is_empty()));
+}

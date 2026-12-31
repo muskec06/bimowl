@@ -352,7 +352,7 @@ pub fn site(p: &Project, g: &Geometry) -> Vec<String> {
         let f = Floor::of(p, g, &l.name);
         for (i, e) in p
             .numbered_on(&l.name)
-            .filter(|(_, e)| e.kind() == Kind::Door)
+            .filter(|(_, e)| e.kind() == Kind::Door && !p.hatch(e))
         {
             let Some(([x, y], ..)) = f.joins(i, &outer) else {
                 continue;

@@ -351,6 +351,15 @@ pub struct DoorType {
     pub frame: Frame,
     /// Two leaves that slide apart instead of one or two that turn.
     pub slides: bool,
+    /// Its foot over the floor.
+    pub sill: Mm,
+}
+
+impl DoorType {
+    /// One that begins more than a high step over the floor is a hatch: no way for people.
+    pub fn hatch(&self) -> bool {
+        self.sill > 300.0
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]

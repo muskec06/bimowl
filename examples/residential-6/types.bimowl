@@ -18,6 +18,8 @@ type door   L90 size 1000x2150 opens slide material steel   # to the lifts: 900 
 type lift   P8  size 1200x1500 door L90 persons 8 speed 1.0
 type door   D180 size 1800x2200 infill glass look anthracite          # balcony doors
 type door   D200 size 2000x2400
+type door   H50 size 500x900 sill 900 material steel   # a panel to the pipes, not at the floor: no way for people
+type door   H40 size 400x900 sill 900 material steel
 type window F15 size 1500x1500 sill 900 look anthracite
 type window SF size 4000x2600 sill 200 look anthracite
 type wall   W10 thickness 100 material gypsum
