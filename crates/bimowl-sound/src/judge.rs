@@ -73,6 +73,35 @@ pub fn note(p: &Project) -> Option<String> {
     })
 }
 
+/// Homes with a door to a place inside that is no room: nobody can say how loud it is there, and `check` would
+/// be silent as if all were well.
+pub fn nowhere(p: &Project, g: &Geometry) -> Option<String> {
+    if p.calms.is_empty() || p.types.sound.is_empty() {
+        return None;
+    }
+    let names = Names::of(p, g, &bimowl_homes::homes(p, g));
+    let mut all: Vec<[usize; 2]> = Vec::new();
+    for x in bimowl_sides::pieces(p, g, &bimowl_qto::takeoff(p, g)) {
+        let room = match x.sides {
+            [Side::Room(r), Side::None] | [Side::None, Side::Room(r)] => r,
+            _ => continue,
+        };
+        // a hatch in the wall of a riser leads to no place where one hears anything
+        let door = p.elements[x.element].kind() == Kind::Door && !p.hatch(&p.elements[x.element]);
+        if door && names.home(room).is_some() {
+            all.push([x.element, room]);
+        }
+    }
+    let [door, room] = (*all.first()?).map(|i| p.elements[i].id().to_string());
+    let more = match all.len() {
+        1 => String::new(),
+        n => format!(" (and {} more)", n - 1),
+    };
+    Some(format!(
+        "note: rules of sound cannot judge {room} beyond {door}{more}: what lies there is no room; `space stairwell within …` makes it one"
+    ))
+}
+
 /// What a rule finds, each with how far off it is; the worst comes first.
 #[derive(Default)]
 struct Found {
@@ -245,7 +274,7 @@ pub fn judged(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<
             say(*first, f.weak.len(), said.clone(), hint);
         }
         if let Some(first) = f.open.first() {
-            let hint = "take the wall up to the slab, or close the opening";
+            let hint = "take the wall up to the slab (a short piece of its own under a beam that crosses), or close the opening";
             say(
                 *first,
                 f.open.len(),

@@ -715,3 +715,52 @@ template top
 ```
 `check` tells W0609 (minutes), W0610 (compartments), W0611 (exits), W0612 (protected stairs). `bimowl fire <model>` lists compartments and what joins their rooms,
 `bimowl ways <model> --people` who leaves by which exit, `draw --level L00 --fire` and `--ways` the sheets. `rules tr` has the limits of the Turkish regulation.
+
+## sound
+How loud neighbours and steps are. bimowl never works out dB of a type: it says what its maker had tested. Rw of a part in a laboratory is not what one hears from room to room.
+```bimowl
+building "Quiet flats"
+grid x A..D at 0 5000 8000 13000
+grid y 1..3 at 0 4000 8000
+level L00 at 0 use low
+level L01 at 3100 use low
+level RF at 6200 use roof
+type wall W20 thickness 200 material concrete sound Rw 58 C -2 Ctr -6 by "test 12/2024"
+type wall W10 thickness 100 material masonry sound Rw 47 C -1
+type wall EW layers render 15, insulation 120, masonry 200 sound Rw 53 C -2 Ctr -7
+type slab S30 layers screed 60, insulation 30, concrete 200 sound Rw 62 C -2 Lnw 71 dLw 25
+type door D110 size 1100x2200 sound Rw 42 C -2
+type door D90 size 900x2100
+type railing R11 height 1100 material steel
+finish bedroom floor carpet dLw 24
+rule wall sound min Rw 55 with C between home and others
+rule room sound min DnT 52 with C door 38 between home and others
+rule room steps max 54 of home, others over home
+rule quiet bedroom, living from lift, riser, wet
+region flight within B/1+(300,3600) .. C/3+(-300,-200)
+template low
+  slab S30 within A/1 .. D/3
+  wall EW along 1, 3, A, D
+  wall W20 along B, C
+  wall W10 along 2 from A to B
+  wall W10 along 2 from C to D
+  space living within A/1 .. B/2 as flat-1.living
+  space bedroom within A/2 .. B/3 as flat-1.bedroom
+  space living within C/1 .. D/2 as flat-2.living
+  space bedroom within C/2 .. D/3 as flat-2.bedroom
+  space corridor within B/1 .. C/3 as hall
+  door D90 on 2 between A and B at 2000 into flat-1.bedroom as d-1
+  door D90 on 2 between C and D at 2000 into flat-2.bedroom as d-2
+  door D110 on B between 1 and 2 at 600 into flat-1.living as e-1
+  door D110 on C between 1 and 2 at 600 into flat-2.living as e-2
+override L00
+  stair within flight from south turn right riser 172 tread 290 railing R11 both as st
+  door D110 on 1 between B and C at 1000 into outside as out
+override L01
+  void within flight
+  railing R11 from flight.sw to flight.s as guard
+template roof
+  slab S30 within A/1 .. D/3
+```
+`check` tells W0613 (a type), W0614 (loud by quiet, from the plan alone), W0615 (room to room, steps). `bimowl sound <model>` lists the worst pairs, what lets most through and how much goes round;
+`draw --level L00 --sound` the plan. What helps: a better door or a lobby before it; walls up to the slab; for steps a floating screed (`dLw` of the slab); for ways round heavy side walls. `rules tr` has the Turkish limits, a model line wins.

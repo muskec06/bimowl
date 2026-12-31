@@ -15,10 +15,10 @@ bimowl finds early where a plan is loud. It is no proof for a permit and takes t
 | Where? | `bimowl draw <model> --level L00 --sound` | walls and doors in the colour of their dB, red where less than asked; under each room the least DnT,w and the loudest steps |
 | How loud are steps from above? | `bimowl sound <model>`, "steps from above" | `Lnw` of the bare slab, `dLw` of its layers or of the covering above, masses, the air of the room below |
 
-`bimowl sound` adds up all that lies between two rooms: 8 m2 of wall with 50 dB and a door of 2 m2 with 30 dB are 36.8 dB together. It takes the smaller room as the one that listens, and
+`bimowl sound` adds up all that lies between two rooms: 8 m2 of wall with 50 dB and a door of 2 m2 with 30 dB are 36.8 dB together. A room of a home listens to one that is none (a stair, a shop), else the smaller of the two, and
 tells the worst pairs first, with what lets most through:
 ```
-40 dB, with C 39: home | stairwell, door D90 Rw 32 lets 90 % of it through, 6 % goes round; L00/space/flat-1.living | L00/space/stair, 17.3 m2, 45 m3
+43 dB, with C 41: home | stairwell, door D90 Rw 32 lets 90 % of it through, 6 % goes round; L00/space/stair | L00/space/flat-1.living, 17.3 m2, 79 m3
 ```
 
 ## How
@@ -48,7 +48,7 @@ The book adds 3 dB before it holds this against a limit; `bimowl sound` does not
 ## What is left out
 **Ways by light parts.** Gypsum walls, timber and glass follow other rules. Where such a wall or floor meets the one between two rooms, or says no dB, it is named and the value is told as
 "at most". A type's dB count with its screed and lining on every way, though a floating screed helps less on some. Where the masses differ a lot (a thin wall under a thick floor) the formulas are weakest.
-Also left out: joints, pipes and sockets, holes round ducts; elastic layers in corners; steps heard beside or aslant, on stairs and from below; the bass of steps (CI); noise from outside and of plant; echo in a room.
+Also left out: a second wall behind a gap that belongs to no room (both walls count side by side, not one behind the other), joints, pipes and sockets, holes round ducts; elastic layers in corners; steps heard beside or aslant, on stairs and from below; the bass of steps (CI); noise from outside and of plant; echo in a room.
 Rooms with a gap between them, such as a wall that ends under the ceiling, are listed as open and get no number. None of this is a proof against the limit of a regulation.
 
 **No Lnw at hand?** For bare concrete of 100 to 600 kg/m2 the same book gives `164 - 35 lg m`: 70 dB for 200 mm. bimowl does not fill it in; write it with `by "164 - 35 lg 480"`, so that one sees it is no test.

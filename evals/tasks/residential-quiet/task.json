@@ -1,0 +1,9 @@
+{
+  "start": "evals/start/residential-6-quiet", "model": ".", "max_calls": 32,
+  "expect": [
+    ["check", "^ok(?![\\s\\S]*warning)(?![\\s\\S]*rules of sound not judged)"],
+    ["sound", "^Residential 6: (?:1[0-9]{2}|[3-9][0-9]) pairs of rooms(?![\\s\\S]*\\nopen: )"],
+    ["sound", "steps from above: [1-9]"],
+    ["qto", "sound Rw 5[57]"]
+  ]
+}

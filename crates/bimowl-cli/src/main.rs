@@ -1012,6 +1012,7 @@ fn check(path: &str, lint: bool) -> ExitCode {
         shown.extend(over::seen(p, &bimowl_ceilings::over(p, &g)));
         shown.extend(bimowl_fire::note(p));
         shown.extend(bimowl_sound::note(p));
+        shown.extend(bimowl_sound::nowhere(p, &g));
         shown.extend(bimowl_lint::bare_stacks(p));
         shown.extend(too_warm(p, &g));
         shown.extend(unheated(p, &g));
@@ -2856,6 +2857,7 @@ impl Finish {
         lines.extend(over::seen(p, &bimowl_ceilings::over(p, g)));
         lines.extend(bimowl_fire::note(p));
         lines.extend(bimowl_sound::note(p));
+        lines.extend(bimowl_sound::nowhere(p, g));
         lines.extend(bimowl_lint::bare_stacks(p));
         lines.extend(too_warm(p, g));
         lines.extend(unheated(p, g));
@@ -3161,7 +3163,9 @@ fn clash_warning(
     );
     let d = Diagnostic::warning(f, *l, *col, "C0001", msg);
     match c.under {
-        Some(h) => d.with_hint(format!("height {h} on the wall ends it under the beam")),
+        Some(h) => d.with_hint(format!(
+            "height {h} on the wall ends it under the beam; where only a short part lies under it, a piece of its own for that part"
+        )),
         None if run(a) && run(b) => d.with_hint(apart(p, g, a, b)),
         None if run(a) => d.with_hint("hang it `under beams`, give it a `gap`, or lead it round"),
         None => d,

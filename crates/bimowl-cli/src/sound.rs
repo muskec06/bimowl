@@ -140,12 +140,19 @@ pub fn run(path: &str, all: bool, json: bool, to: Option<&str>) -> ExitCode {
             left.push(t);
         }
     }
-    if !left.is_empty() {
-        left.sort_unstable();
-        println!(
-            "at most: ways round by {} are not in it, being light or without dB",
-            left.join(", ")
-        );
+    left.sort_unstable();
+    let says = |t: &&str| {
+        let mut said = p.types.sound.keys();
+        said.any(|(kind, name)| format!("{kind} {name}") == **t)
+    };
+    let (light, mute): (Vec<&str>, Vec<&str>) = left.into_iter().partition(says);
+    for (of, why) in [(light, "are light"), (mute, "say no dB")] {
+        if !of.is_empty() {
+            println!(
+                "at most: ways round by {} are not in it, for they {why}",
+                of.join(", ")
+            );
+        }
     }
     if let Some(line) = silent(&told) {
         println!("{line}");
@@ -252,8 +259,13 @@ fn alike(p: &Project, names: &Names, of: &[&Pair]) -> Vec<String> {
             Some(s) => format!("{} {} Rw {}", part.kind, part.type_name, s.rw),
             None => String::new(),
         };
+        let asked = bimowl_sound::asked(p, names, x);
+        let asked = asked.map_or(String::new(), |(r, min)| match bimowl_sound::word(r) {
+            Some(w) => format!(" (min {min} with {w})"),
+            None => format!(" (min {min})"),
+        });
         let key = format!(
-            "{db:.0} dB{limit}{with}: {}, {most}{round}",
+            "{db:.0} dB{limit}{with}{asked}: {}, {most}{round}",
             uses.join(" | ")
         );
         let first = x.rooms.map(|r| p.elements[r].id().to_string()).join(" | ");
@@ -302,8 +314,10 @@ fn feet(p: &Project, names: &Names, of: &[&Step], all: bool) -> Vec<String> {
             None => "no dLw".into(),
         };
         let lnw = x.lnw.unwrap_or(0);
+        let asked = bimowl_sound::asked_below(p, names, x);
+        let asked = asked.map_or(String::new(), |a| format!(" (max {})", a.1));
         let key = format!(
-            "{db:.0} dB{least}: {uses}, slab {} Lnw {lnw}, {on}",
+            "{db:.0} dB{least}{asked}: {uses}, slab {} Lnw {lnw}, {on}",
             x.type_name
         );
         let first = x

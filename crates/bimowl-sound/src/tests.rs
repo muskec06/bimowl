@@ -104,13 +104,13 @@ fn a_wall_with_its_door_from_room_to_room() {
     let all = rooms(&p, &g, &bimowl_qto::takeoff(&p, &g)).0;
     assert_eq!(all.len(), 2, "{all:?}");
     let ids = |x: &Pair| x.rooms.map(|r| p.elements[r].id().to_string());
-    // the stair is the smaller one, 5.77 x 2.8 m of floor between the walls and 2.8 m high
-    assert_eq!(ids(&all[0]), ["L00/space/flat-1.living", "L00/space/stair"]);
+    // the home listens, not the smaller stair: 5.77 x 4.9 m of floor between the walls and 2.8 m high
+    assert_eq!(ids(&all[0]), ["L00/space/stair", "L00/space/flat-1.living"]);
     let door = 0.9 * 2.1;
     let wall = all[0].area() - door;
     let volume = all[0].volume;
     assert!((all[0].area() - 5.77 * 3.0).abs() < 0.01, "{wall}");
-    assert!((volume - 5.77 * 2.8 * 2.8).abs() < 0.02, "{volume}");
+    assert!((volume - 5.77 * 4.9 * 2.8).abs() < 0.02, "{volume}");
     let ten = |x: f64| 10f64.powf(x);
     let r = -10.0 * ((wall * ten(-5.4) + door * ten(-3.2)) / (wall + door)).log10();
     let d = r - 10.0 * (3.1 * (wall + door) / all[0].volume).log10();
@@ -452,29 +452,29 @@ fn heard_in(src: &str) -> Vec<String> {
     all.into_iter().map(|d| d.message).collect()
 }
 
-/// Two flats by a stair: 49 dB with C through the wall, 39 where the door is.
+/// Two flats by a stair: 52 dB with C through the wall, 41 where the door is.
 #[test]
 fn rooms_are_held_against_what_is_asked_between_them() {
     let with = |rule: &str| heard_in(&format!("{FLATS}{rule}\n"));
     let said =
-        with("rule room sound min DnT 52 with C door 38 between home and others by \"a book\"");
+        with("rule room sound min DnT 55 with C door 40 between home and others by \"a book\"");
     assert_eq!(said.len(), 1, "{said:?}");
     assert!(
         said[0]
-            .starts_with("sound between home and others (a book): 49 dB (min 52), wall W20 lets ")
-            && said[0].ends_with("L00/space/flat-2.living | L00/space/stair"),
+            .starts_with("sound between home and others (a book): 52 dB (min 55), wall W20 lets ")
+            && said[0].ends_with("L00/space/stair | L00/space/flat-2.living"),
         "{said:?}"
     );
     // without a word for doors the door is asked as much, and it is the worst
     let said = with("rule room sound min DnT 49 with C between home and others");
     assert!(
-        said[0].contains("39 dB (min 49 with a door), door D90 lets "),
+        said[0].contains("41 dB (min 49 with a door), door D90 lets "),
         "{said:?}"
     );
     assert!(with("rule room sound min DnT 49 with C door 39 between home and others").is_empty());
     // of two lines the one that asks more
-    let both = "rule room sound min DnT 40 door 30\nrule room sound min DnT 51 door 30 between living and stairwell";
-    assert!(with(both)[0].contains("(min 51)"), "{:?}", with(both));
+    let both = "rule room sound min DnT 40 door 30\nrule room sound min DnT 54 door 30 between living and stairwell";
+    assert!(with(both)[0].contains("(min 54)"), "{:?}", with(both));
     // a type without dB, and a wall that ends under the slab
     let silent = FLATS.replace(
         "type door D90 size 900x2100 sound Rw 32 C -2",

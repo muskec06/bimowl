@@ -90,7 +90,7 @@ Persons for each use by annex 5/A, for lines of your own: `people 10 m2 for offi
 
 | Limit, class C | Article | How bimowl measures |
 | --- | --- | --- |
-| between homes, or a home and what several share: DnT,w + C 52 dB; from shops, restaurants, plant 58 | Ek-3, table 3.4 | `bimowl sound`: what lies between and round it; the smaller room listens |
+| between homes, or a home and what several share: DnT,w + C 52 dB; from shops, restaurants, plant 58 | Ek-3, table 3.4 | `bimowl sound`: what lies between and round it; the home listens, of two homes the smaller room |
 | between the rooms of one home, to bedrooms and living rooms: 44 | table 3.4 | rooms called living, bedroom, bed, master, child, guest; a kitchen open to its living room is not told |
 | schools, to class rooms and libraries: 52; from music, sports, workshops, plant 58 | table 3.4 | uses `classroom`, `class`, `library` |
 | offices: 49 to open ones, 52 to meeting rooms; from plant 55 and 58 | table 3.4 | an `office` counts as an open one; between private ones write 52 |

@@ -3,10 +3,10 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-35/06-phase-end
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-31-phase-35-interim.md
-**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34
+**Next step:** phase-36/01-damp-in-a-wall
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-31-phase-35-phase-end.md
+**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35
 
 ## Phases
 
@@ -47,25 +47,30 @@ Rules: CLAUDE.md → "Session routine".
 | 32 | Shafts one need not search (waste judged along its way, casings, a place for a shaft, lamps left over) | done |
 | 33 | Light one can measure (files of lamps, lux from place to place, curves and colours, a lamp from a folder) | done |
 | 34 | Fire one can plan for (what lies between rooms, minutes of types, compartments, ways out, the regulation) | done |
-| 35 | Quiet one can plan for (decibels of types, from room to room, steps, noisy beside quiet, the regulation) | in progress |
+| 35 | Quiet one can plan for (decibels of types, from room to room, steps, noisy beside quiet, the regulation) | done |
+| 36 | Warmth one can count (damp inside a wall, what a year needs, files for EnergyPlus and gbXML, what a certificate asks) | in progress |
 
-## Phase 35
-
-Numbers of the regulation on noise: [steps/phase-35/numbers.md](steps/phase-35/numbers.md)
+## Phase 36
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-decibels-of-a-type](steps/phase-35/01-decibels-of-a-type.md) | done | 10049d5 |
-| [02a-from-room-to-room](steps/phase-35/02a-from-room-to-room.md) | done | a4cf196 |
-| [02b-ways-round](steps/phase-35/02b-ways-round.md) | done | f1348c7 |
-| [03-steps-and-floors](steps/phase-35/03-steps-and-floors.md) | done | 13efbc9 |
-| [04-noisy-beside-quiet](steps/phase-35/04-noisy-beside-quiet.md) | done | 82d3012 |
-| [05-rules-and-a-list](steps/phase-35/05-rules-and-a-list.md) | done | 93d47cf |
-| [06-phase-end](steps/phase-35/06-phase-end.md) | pending | |
+| [01-damp-in-a-wall](steps/phase-36/01-damp-in-a-wall.md) | pending | |
+| [02-what-a-year-needs](steps/phase-36/02-what-a-year-needs.md) | pending | |
+| [03-a-file-for-energyplus](steps/phase-36/03-a-file-for-energyplus.md) | pending | |
+| [04-gbxml](steps/phase-36/04-gbxml.md) | pending | |
+| [05-what-a-certificate-asks](steps/phase-36/05-what-a-certificate-asks.md) | pending | |
+| [06-phase-end](steps/phase-36/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-35/05-rules-and-a-list — done (93d47cf)
+### phase-35/06-phase-end — done (HASH98)
+- What exists: live task `residential-quiet` (start evals/start/residential-6-quiet), `forms sound`, `bimowl_sound::nowhere` (a note of `check`), the home listens (`Pair::rooms[1]`); docs/reports/2026-12-31-phase-35-phase-end.md; steps of phase 36
+- Next step will use: `bimowl_heat::{envelope, stuff}`, layers from outside to inside, `conducts` in lang/parser.rs
+- Run: `cargo run -q -p bimowl-cli -- forms sound`
+- Decision: D-286
+- Open: no live run within its 32 calls; two walls one behind the other count side by side; a wall that crosses under beams has to be cut into pieces by hand (C0001 against W0615)
+
+### phase-35/05-rules-and-a-list — done (HASH97)
 - What exists: crates/bimowl-sound/src/judge.rs: `judged` (W0615), `asked`, `by_room`, `note`; `Project::calms: Vec<PartRule<Calm>>` from `rule room sound min DnT … [door …]` and `rule room steps max … of … over …`; sheet crates/bimowl-draw/src/sound.rs (`draw --sound`, `fire::{marks, place}` shared); `sound --csv`
 - Next step will use: `rules tr` with types that say dB, for the live task; docs/RULES.md "Sound" for what is not judged
 - Run: `cargo run -q -p bimowl-cli -- draw tests/fixtures/sound --level L00 --sound`
@@ -78,13 +83,6 @@ Numbers of the regulation on noise: [steps/phase-35/numbers.md](steps/phase-35/n
 - Run: `cargo test -q -p bimowl-sound loud`
 - Decision: D-284
 - Open: examples gave one find, a kitchen by a bedroom in `bend`, let be by its own rule; shops under homes are not told without a rule; table 3.5 of 2018 has not been read
-
-### phase-35/03-steps-and-floors — done (13efbc9)
-- What exists: crates/bimowl-sound/src/steps.rs: `Step::level` (L'nT,w), `by_walls` (K), `heard`; `bimowl_sound::rooms(p, g, t) -> (Vec<Pair>, Vec<Step>)` in place of `pairs`; `Sound::dlw`, `RoomFinish::takes` (`finish … floor carpet dLw 24`)
-- Next step will use: `rooms()` for who lies beside and over whom, `bimowl_sides::Names::{home, tie, say}`, annex 2 of the regulation (docs/steps/phase-35/numbers.md)
-- Run: `cargo test -q -p bimowl-sound`
-- Decision: D-283
-- Open: a limit for steps is a rule of 05; steps heard beside or aslant and the `dLw` of a finish in IFC are left out; table 3.5 of 2018 has not been read
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

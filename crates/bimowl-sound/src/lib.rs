@@ -12,7 +12,7 @@ mod round;
 mod steps;
 
 pub use beside::beside;
-pub use judge::{Heard, asked, asked_below, by_room, judged, note, word};
+pub use judge::{Heard, asked, asked_below, by_room, judged, note, nowhere, word};
 pub use rooms::{Pair, Part, level, rooms, through};
 pub use round::{Edge, Meet, round};
 pub use steps::{Step, by_walls, heard};

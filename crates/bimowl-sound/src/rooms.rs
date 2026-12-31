@@ -10,7 +10,7 @@ use bimowl_core::model::{Kind, Mm, Project, Sound};
 use bimowl_fire::Why;
 use bimowl_geom::Geometry;
 use bimowl_qto::{Measure, Takeoff};
-use bimowl_sides::{Piece, Side};
+use bimowl_sides::{Names, Piece, Side};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// A wall, floor, door or window between two rooms.
@@ -36,7 +36,8 @@ pub struct Pair {
     pub round: [f64; 2],
     /// Types by which sound goes round that are light or say no dB: these ways are not in it.
     pub left: Vec<String>,
-    /// m³ of the smaller of the two, which listens: the worse case.
+    /// m³ of the one that listens: a room of a home beside one that is none, else the smaller of the two, the
+    /// worse case.
     pub volume: f64,
 }
 
@@ -210,9 +211,15 @@ fn pairs(p: &Project, g: &Geometry, of: &Rooms) -> Vec<Pair> {
         });
     }
     let volume = |r: usize| volumes.get(&r).copied().unwrap_or(0.0);
+    let names = Names::of(p, g, &bimowl_homes::homes(p, g));
     let one = |(rooms, parts): ([usize; 2], Vec<Part>)| {
         let [a, b] = rooms;
-        let rooms = if volume(a) < volume(b) { [b, a] } else { rooms };
+        let first = match rooms.map(|r| names.home(r).is_some()) {
+            [true, false] => true,
+            [false, true] => false,
+            _ => volume(a) < volume(b),
+        };
+        let rooms = if first { [b, a] } else { rooms };
         Pair {
             open: open.get(&[a, b]).cloned(),
             round: round[&[a, b]].0,

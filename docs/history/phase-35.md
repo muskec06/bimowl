@@ -20,3 +20,22 @@
 - Run: `cargo run -q -p bimowl-cli -- sound tests/fixtures/sound`
 - Decision: D-282
 - Open: ways by light walls are only named ("at most"); the rule on DnT,w is in 05; `corr-n` of residential-6 ends 350 mm under the slab; no measured building was compared
+
+### phase-35/03-steps-and-floors — done (13efbc9)
+- What exists: crates/bimowl-sound/src/steps.rs: `Step::level` (L'nT,w), `by_walls` (K), `heard`; `bimowl_sound::rooms(p, g, t) -> (Vec<Pair>, Vec<Step>)` in place of `pairs`; `Sound::dlw`, `RoomFinish::takes` (`finish … floor carpet dLw 24`)
+- Next step will use: `rooms()` for who lies beside and over whom, `bimowl_sides::Names::{home, tie, say}`, annex 2 of the regulation (docs/steps/phase-35/numbers.md)
+- Run: `cargo test -q -p bimowl-sound`
+- Decision: D-283
+- Open: a limit for steps is a rule of 05; steps heard beside or aslant and the `dLw` of a finish in IFC are left out; table 3.5 of 2018 has not been read
+
+## Phase 35 steps
+
+| Step | Status | Commit |
+| --- | --- | --- |
+| [01-decibels-of-a-type](../steps/phase-35/01-decibels-of-a-type.md) | done | 10049d5 |
+| [02a-from-room-to-room](../steps/phase-35/02a-from-room-to-room.md) | done | a4cf196 |
+| [02b-ways-round](../steps/phase-35/02b-ways-round.md) | done | f1348c7 |
+| [03-steps-and-floors](../steps/phase-35/03-steps-and-floors.md) | done | 13efbc9 |
+| [04-noisy-beside-quiet](../steps/phase-35/04-noisy-beside-quiet.md) | done | 82d3012 |
+| [05-rules-and-a-list](../steps/phase-35/05-rules-and-a-list.md) | done | HASH97 |
+| [06-phase-end](../steps/phase-35/06-phase-end.md) | done | HASH98 |
