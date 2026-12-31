@@ -29,6 +29,7 @@ bimowl-sound = { path = "../bimowl-sound" }
 bimowl-heat = { path = "../bimowl-heat" }
 bimowl-pipes = { path = "../bimowl-pipes" }
 bimowl-points = { path = "../bimowl-points" }
+bimowl-areas = { path = "../bimowl-areas" }
 bimowl-epanet = { path = "../bimowl-epanet" }
 bimowl-fds = { path = "../bimowl-fds" }
 bimowl-escape = { path = "../bimowl-escape" }

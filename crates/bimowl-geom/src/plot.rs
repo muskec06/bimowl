@@ -5,10 +5,10 @@
 //! [`UNDER`] below the ground. Stair wells and shafts do, holes larger than [`COURT`] do not.
 //! Which of it a town counts, and how much it allows, is for the brief to say (D-172).
 
-use crate::poly::covers;
+use crate::poly::{covers, inside};
 use crate::{Geometry, Prism, Profile};
 use bimowl_core::math::Exact;
-use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project};
+use bimowl_core::model::{ElementData, Kind, Level, Mm, Point2, Project, room_group};
 
 /// A hole in a floor is a court or a hall from this area on, in mm2.
 pub const COURT: f64 = 12e6;
@@ -47,14 +47,14 @@ impl Built {
 }
 
 /// An outline and the holes that count.
-#[derive(Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 struct Shape {
     outer: Vec<Point2>,
     holes: Vec<Vec<Point2>>,
 }
 
 /// What a storey takes: `floor` where something is `over` it, and all of `solid`.
-#[derive(Clone, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq, Default)]
 struct Storey {
     floor: Vec<Shape>,
     over: Vec<Shape>,
@@ -95,10 +95,38 @@ fn add<T: PartialEq>(to: &mut Vec<T>, x: T) {
     }
 }
 
-/// `None` without `site ground`, or without anything built above it.
-pub fn built(p: &Project, g: &Geometry) -> Option<Built> {
-    let (a, b) = p.plot()?;
+/// A level, what it takes without its columns, and the columns.
+type Taken = (String, Storey, Vec<Shape>);
+
+/// The storeys of the levels that `up` takes.
+fn storeys(p: &Project, g: &Geometry, up: impl Fn(&Level) -> bool) -> Vec<Taken> {
     let height = |l: &str| p.level(l).map_or(Mm::MIN, |l| l.elevation);
+    // the hole of a stair, a ramp or a shaft is no court, however large
+    let wells: Vec<Vec<Point2>> = (p.shafts.iter().map(|s| s.outline(p)))
+        .filter(|v| v.len() > 2)
+        .collect();
+    let flights: Vec<Point2> = (p.elements.iter())
+        .filter_map(|e| {
+            let (a, b) = match &e.data {
+                ElementData::Stair(s) => (&s.start, &s.end),
+                ElementData::Ramp(s) => (&s.start, &s.end),
+                _ => return None,
+            };
+            let (a, b) = (p.grid.resolve(a)?, p.grid.resolve(b)?);
+            Some(Point2::new((a.x + b.x) / 2.0, (a.y + b.y) / 2.0))
+        })
+        .collect();
+    let court = |h: &Vec<Point2>| {
+        let n = h.len() as f64;
+        let sum = h.iter().fold((0.0, 0.0), |s, q| (s.0 + q.x, s.1 + q.y));
+        let q = Point2::new(sum.0 / n, sum.1 / n);
+        !wells.iter().any(|w| inside(q, w)) && !flights.iter().any(|f| inside(*f, h))
+    };
+    let shape = |q: &Profile| {
+        let mut s = shape(q);
+        s.holes.retain(court);
+        s
+    };
     // floors and roofs with the height of their level
     let mut plates: Vec<(Mm, Shape)> = Vec::new();
     for (e, it) in p.elements.iter().zip(&g.items) {
@@ -110,12 +138,8 @@ pub fn built(p: &Project, g: &Geometry) -> Option<Built> {
             }
         }
     }
-    let mut storeys: Vec<(String, Storey, Vec<Shape>)> = Vec::new();
-    // on ground that falls a cellar open to one side is a storey
-    let up = |l: &&bimowl_core::model::Level| {
-        l.elevation >= crate::site::earth_on(p, g, &l.name).0 - UNDER
-    };
-    for l in p.levels.iter().filter(up) {
+    let mut storeys: Vec<Taken> = Vec::new();
+    for l in p.levels.iter().filter(|l| up(l)) {
         let mut s = Storey::default();
         for (z, x) in &plates {
             if *z > l.elevation {
@@ -152,6 +176,85 @@ pub fn built(p: &Project, g: &Geometry) -> Option<Built> {
         s.solid.extend(walls);
         storeys.push((l.name.clone(), s, columns));
     }
+    storeys
+}
+
+/// What is built on a level, in m2.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Floor {
+    pub level: String,
+    /// Where a floor or roof lies over it, to the outside of its walls.
+    pub roofed: f64,
+    /// Balconies, and terraces one named as rooms.
+    pub open: f64,
+    taken: Storey,
+}
+
+impl Floor {
+    /// Whether a place counts as roofed; the hole of a stair or a shaft does.
+    pub fn under_roof(&self, q: Point2) -> bool {
+        let on = |v: &[Shape]| {
+            v.iter()
+                .any(|s| inside(q, &s.outer) && !s.holes.iter().any(|h| inside(q, h)))
+        };
+        on(&self.taken.floor) && on(&self.taken.over) || on(&self.taken.solid)
+    }
+}
+
+/// Every level with something built on it, cellars too, from below. No plot is asked for.
+pub fn levels(p: &Project, g: &Geometry) -> Vec<Floor> {
+    let mut known: Vec<(Storey, f64)> = Vec::new();
+    let mut size = |s: Storey| match known.iter().find(|(k, _)| *k == s) {
+        Some(x) => x.1,
+        None => {
+            let a = sweep(std::slice::from_ref(&s)).0 / 1e6;
+            known.push((s, a));
+            a
+        }
+    };
+    let mut out = Vec::new();
+    for (level, mut s, columns) in storeys(p, g, |_| true) {
+        let mut open: Vec<Shape> = Vec::new();
+        for (i, e) in p.numbered_on(&level) {
+            let airy = match &e.data {
+                ElementData::Slab(x) => x.balcony,
+                ElementData::Space(x) => room_group(&x.usage) == Some("out"),
+                _ => false,
+            };
+            if airy {
+                open.extend(g.items[i].solids.iter().map(|x| shape(&x.profile)));
+            }
+        }
+        // a terrace on a roof lies on its floor, but nothing is over it
+        let mut roofed = size(s.clone());
+        if roofed > 0.01 {
+            s.solid.extend(columns);
+            roofed = size(s.clone());
+        } else {
+            (roofed, s) = (0.0, Storey::default());
+        }
+        let taken = s.clone();
+        s.solid.extend(open);
+        let open = size(s) - roofed;
+        if roofed + open > 0.01 {
+            out.push(Floor {
+                level,
+                roofed,
+                open,
+                taken,
+            });
+        }
+    }
+    out
+}
+
+/// `None` without `site ground`, or without anything built above it.
+pub fn built(p: &Project, g: &Geometry) -> Option<Built> {
+    let (a, b) = p.plot()?;
+    // on ground that falls a cellar open to one side is a storey
+    let storeys = storeys(p, g, |l| {
+        l.elevation >= crate::site::earth_on(p, g, &l.name).0 - UNDER
+    });
     let mut each: Vec<(String, f64)> = Vec::new();
     let mut kinds: Vec<(Storey, f64)> = Vec::new();
     for (name, mut s, columns) in storeys {

@@ -576,6 +576,83 @@ fn level(
     looks(p, g, name, (&f, &parts), glass);
 }
 
+/// An outline and its owner, a number from 0.
+pub type Owned = (usize, Vec<Point2>);
+
+/// Gross area of owners on a level, in m2, as in the size of a home: walls between two of them are
+/// halved, those to the open air counted whole. What lies in the outline of a larger one, such as a core
+/// in a car park or a shaft in a room, is taken off that. The levels before are kept: storeys are often alike.
+#[derive(Default)]
+pub struct Shared {
+    known: Vec<(Drawn, Vec<usize>, Vec<f64>)>,
+}
+
+impl Shared {
+    pub fn on(&mut self, p: &Project, g: &Geometry, level: &str, all: Vec<Owned>) -> Vec<f64> {
+        let whose: Vec<usize> = all.iter().map(|x| x.0).collect();
+        let mut drawn = Drawn::new(p, g, level, all.into_iter().map(|x| x.1).collect());
+        // a hole that is somebody's comes off as theirs
+        let rooms = &drawn.rooms;
+        let own = |h: &Ring| rooms.iter().any(|r| shared(r, h) > 0.5 * shared(r, r));
+        drawn.holes.retain(|h| !own(h));
+        if let Some(x) = self.known.iter().find(|x| x.1 == whose && x.0 == drawn) {
+            return x.2.clone();
+        }
+        let f = Floor::new(&drawn);
+        let sizes: Vec<f64> = drawn.rooms.iter().map(|r| shared(r, r)).collect();
+        // the larger outlines that each lies in, the smallest first, and how much of it
+        let mut order: Vec<usize> = (0..sizes.len()).collect();
+        order.sort_by(|a, b| sizes[*b].total_cmp(&sizes[*a]).then(a.cmp(b)));
+        let mut round: Vec<Vec<(usize, f64)>> = vec![Vec::new(); sizes.len()];
+        let mut deep = vec![0usize; sizes.len()];
+        for (n, &i) in order.iter().enumerate() {
+            let (r, mut left) = (&drawn.rooms[i], 1.0f64);
+            let e = extent(r);
+            for &k in order[..n].iter().rev().filter(|k| whose[**k] != whose[i]) {
+                let other = &drawn.rooms[k];
+                if apart(&extent(other), &e, 0.0) {
+                    continue;
+                }
+                let part = (shared(r, other) / sizes[i].max(1.0)).min(left);
+                if part > 0.02 {
+                    round[i].push((k, part));
+                    left -= part;
+                    deep[i] = deep[i].max(deep[k] + 1);
+                }
+            }
+        }
+        let mut each = vec![0.0; sizes.len()];
+        for n in 0..=deep.iter().copied().max().unwrap_or(0) {
+            let here: Vec<usize> = (0..sizes.len()).filter(|i| deep[*i] == n).collect();
+            let part = |i: &usize| {
+                let clear = f.clear(&drawn.rooms[*i]);
+                Part {
+                    home: Some(whose[*i]),
+                    space: *i,
+                    extent: extent(&clear),
+                    clear,
+                }
+            };
+            let parts: Vec<Part> = here.iter().map(part).collect();
+            for i in &here {
+                each[*i] = net(&drawn.rooms[*i], &f.built, &f.holes);
+            }
+            for (k, area) in walls(&f, &parts) {
+                each[parts[k].space] += area;
+            }
+        }
+        let mut out = vec![0.0; whose.iter().map(|x| x + 1).max().unwrap_or(0)];
+        for (i, a) in each.iter().enumerate() {
+            out[whose[i]] += a;
+            for (k, part) in &round[i] {
+                out[whose[*k]] -= a * part;
+            }
+        }
+        self.known.push((drawn, whose, out.clone()));
+        out
+    }
+}
+
 /// Whether a counter-clockwise ring turns left at every corner.
 fn convex(v: &[Point2]) -> bool {
     let n = v.len();

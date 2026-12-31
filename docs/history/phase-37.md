@@ -56,6 +56,13 @@
 - Decision: D-299 (a word of the finish; the water is told, not asked for)
 - Open: `warm` is not in the IFC yet, `heat --pipes` does not feed floors; formula by heart, no maker's table read
 
+### phase-37/06-a-file-for-epanet — done (3efac95)
+- What exists: crate `bimowl-epanet` (`file(p, nets, medium)` -> text, taps), `heat <file> --epanet water.inp` (hot in `water-hot.inp`), section in docs/PIPES.md
+- Next step will use: (05b) `Need.floor`, `Warm::pipe()`, `bimowl_pipes::nets`, plan `draw --level L00 --services`
+- Run: `bimowl heat examples/villa --epanet /tmp/w.inp`
+- Decision: D-300 (one file each for cold and hot, run by hand)
+- Open: held against EPANET 2.2 by hand (friction 1.01 in all); heating, pumps and valves not written
+
 ## Phase 37 steps
 
 | Step | Status | Commit |

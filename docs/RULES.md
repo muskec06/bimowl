@@ -123,6 +123,17 @@ Not taken off, though the text does: plaster (up to 25 mm a face), what lies und
 By hand, flat-1 of examples/residential-6: 6.125 x 6.125 m from the outside of two facades to the middle of two walls, 0.125 m2 of columns
 outside, less a shaft of 0.500 x 0.390 m: 37.45 m2 gross, as printed.
 
+## What is built
+`bimowl areas` adds up every level: under a floor or a roof to the outside of its walls, cellars too, and balconies and terraces (PAİY 4(1)oooo,
+yapı inşaat alanı: "bütün katlarının alanını"). Holes over 12 m2 are courts and light wells and do not count; those of stairs, ramps, lifts
+and shafts do. Each level is told apart in homes, rooms of no home, stairs, ramps, lifts and shafts. They take the walls as homes do above: all of a wall to the open air,
+half of one between two of them. A core in a car park, a shaft in a room is taken off what it lies in, so that the parts add up to the level.
+- `no name`: what no `space` and no `shaft` names, such as a corridor nobody wrote. Name it (`space corridor within …`): a permit asks what it is.
+- An open gallery under a roof counts as roofed. What is laid on the ground (`site` terraces) is not in it, and a floor under a roof too low to
+  stand in counts in full.
+- How homes are told apart: docs/LANGUAGE.md, Homes. A gallery over a hall is in no home's area.
+- Whether a town counts all of it for the floor ratio is another question: this is only what is built.
+
 ## Examples
 examples/residential-6 has `rules tr` in its model, and `check` finds nothing against it: flats of 6 m by 6 m with a living room of 12.2 m2,
 doors of 1000 mm (900 in the clear), a stair with a landing, a lift. Before that step it had 5.1 m deep flats and a stair of one steep flight.

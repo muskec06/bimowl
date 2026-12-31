@@ -1,0 +1,18 @@
+[package]
+name = "bimowl-areas"
+description = "What is built of a bimowl model, level by level and by use, as a permit asks for it."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+bimowl-core = { path = "../bimowl-core" }
+bimowl-geom = { path = "../bimowl-geom" }
+bimowl-homes = { path = "../bimowl-homes" }
+
+[lints]
+workspace = true

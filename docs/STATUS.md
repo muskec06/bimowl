@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** none planned: the owner chooses phase 38 (docs/reports/2026-12-31-phase-37-phase-end.md, Next)
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-38/02 (docs/steps/phase-38/02-what-counts.md)
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-31-phase-37-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37
 
@@ -50,8 +50,29 @@ Rules: CLAUDE.md → "Session routine".
 | 35 | Quiet one can plan for (decibels of types, from room to room, steps, noisy beside quiet, the regulation) | done |
 | 36 | Warmth one can count (damp inside a wall, what a year needs, files for EnergyPlus and gbXML, what a certificate asks) | done |
 | 37 | Pipes one can run (pressure and pumps, cooling, tanks and boiler, warm floors, a file for EPANET) | done |
+| 38 | Drawings a permit asks (areas, the floor ratio, shares, a sheet, walls at 1:20, earth, cars and trees) | in progress |
+
+## Phase 38 steps
+
+| Step | File | Status |
+| --- | --- | --- |
+| 01 What is built | 01-what-is-built.md | done |
+| 02 What counts | 02-what-counts.md | pending |
+| 03 Shares of homes | 03-shares-of-homes.md | pending |
+| 04 The sheet of areas | 04-the-sheet-of-areas.md | pending |
+| 05 Walls and roofs at 1:20 | 05-walls-and-roofs-1-20.md | pending |
+| 06 Where parts meet | 06-where-parts-meet.md | pending |
+| 07 Earth, cars and trees | 07-earth-cars-trees.md | pending |
+| 08 Phase end | 08-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-38/01-what-is-built — done (HASH116)
+- What exists: crate `bimowl-areas` (`areas(p, g, homes)` -> `Level{roofed, open, parts}`, `Part{what, name, usage, gross, home}`, `nameless`), `bimowl areas [--json] [--csv]`, `plot::levels`, `bimowl_homes::Shared::on` (outlines and owners -> gross m2, nested ones taken off)
+- Next step will use: `Level`/`Part`, `plot::built` (the ratio), `Subject::FloorRatio` in bimowl-brief, `site` sheet in bimowl-draw/outside.rs
+- Run: `bimowl areas examples/podium-tower`
+- Decision: D-302 (parts add up to the level; the hole of a stair, ramp or shaft is no court)
+- Open: residential-6 L01..L05: flat.2 stops at axis C, C..D/1..2 has no `space`; galleries and corridors of bend, courtyard and tower-30 have no name either
 
 ### phase-37/07-phase-end — done (41c9b0e)
 - What exists: live task `office-climate` (start evals/start/office-bare), two runs; `floors::floors` shortens loops far from their manifold, `bimowl_heat::as_laid`, a boiler heats rooms that are in no home, `bare` looks past tiles
@@ -65,13 +86,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl draw examples/villa --level L00 --services --png -o /tmp/s.png`
 - Decision: D-301 (loops by a rule from a manifold, the pipe once round a tree of squares)
 - Open: loops in works, valve settings; 50 W/m2 assumed. What only the owner can bring: docs/NEEDED.md
-
-### phase-37/06-a-file-for-epanet — done (3efac95)
-- What exists: crate `bimowl-epanet` (`file(p, nets, medium)` -> text, taps), `heat <file> --epanet water.inp` (hot in `water-hot.inp`), section in docs/PIPES.md
-- Next step will use: (05b) `Need.floor`, `Warm::pipe()`, `bimowl_pipes::nets`, plan `draw --level L00 --services`
-- Run: `bimowl heat examples/villa --epanet /tmp/w.inp`
-- Decision: D-300 (one file each for cold and hot, run by hand)
-- Open: held against EPANET 2.2 by hand (friction 1.01 in all); heating, pumps and valves not written
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

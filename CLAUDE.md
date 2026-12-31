@@ -113,4 +113,4 @@ Before stopping because the context is nearly full or a problem cannot be solved
   `// Copyright (C) 2026 Mustafa Keceli` (`#` comments in scripts). See NOTICE.md (D-004).
 
 ## Current phase
-Phase 37 is done; the owner chooses phase 38 (docs/reports/2026-12-31-phase-37-phase-end.md).
+Phase 38, drawings a permit asks: docs/STATUS.md.

@@ -66,6 +66,7 @@ The first version.
 - `finish … floor <material> warm 150`: pipes in the floor; `heat --rooms` tells W/m2, the water it takes, metres and loops, W0583 counts it.
 - `bimowl heat <file> --epanet water.inp` writes cold and hot water for EPANET (docs/PIPES.md).
 - Warm floors (`finish living floor oak warm 150`, `manifold`), boilers, tanks, units that cool, pumps and water pressure in `heat`, a file for EPANET.
+- `bimowl areas`: what is built, level by level and by use. The hole of a stair, ramp or shaft no longer comes off the floor ratio.
 - Walls moved by `offset` join their neighbours at corners and tees; no W0502 for them any more.
 - `bimowl heat --areas`: heated area, volume and the envelope by where it looks, as a certificate asks.
 - `bimowl heat --idf` for EnergyPlus and `--gbxml`: rooms, faces with layers, windows (docs/HEAT.md, with both results side by side).

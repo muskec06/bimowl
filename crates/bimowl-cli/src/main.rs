@@ -7,6 +7,7 @@ mod air;
 mod areas;
 mod between;
 mod board;
+mod built;
 mod changes;
 mod choose;
 mod circuits;
@@ -177,6 +178,9 @@ Commands:
                      storeys, the sides they look to; the mix, and their share of the floor.
                      --sun: hours of sun in the living room on 21 December, 21 March and
                      21 June. --prices: a price for each from the `price home` lines.
+  areas <file|dir> [--json] [--csv out.csv]
+                     What is built, level by level: cellars, homes, rooms, stairs, lifts and shafts
+                     to the outside of their walls, balconies and terraces; by use.
   heat <file|dir> [--rooms | --cool | --pipes | --damp | --year | --areas [--csv <file>]] [--json]
        [--idf <file>] [--gbxml <file>] [--epanet <file>]
                      U-values of outer walls, roofs, floors, windows and doors with their
@@ -794,6 +798,18 @@ fn main() -> ExitCode {
             None => {
                 eprintln!(
                     "bimowl catalogue: missing <file|dir>\n  hint: bimowl catalogue examples/residential-6 -o flats.pdf"
+                );
+                ExitCode::from(2)
+            }
+        },
+        Some("areas") => match positional(&args) {
+            Some(path) => {
+                let json = args.iter().any(|a| a == "--json");
+                built::run(path, json, flag(&args, "--csv"))
+            }
+            None => {
+                eprintln!(
+                    "bimowl areas: missing <file|dir>\n  hint: bimowl areas examples/residential-6"
                 );
                 ExitCode::from(2)
             }
