@@ -58,14 +58,14 @@ Numbers of the regulation on noise: [steps/phase-35/numbers.md](steps/phase-35/n
 | [01-decibels-of-a-type](steps/phase-35/01-decibels-of-a-type.md) | done | 10049d5 |
 | [02a-from-room-to-room](steps/phase-35/02a-from-room-to-room.md) | done | a4cf196 |
 | [02b-ways-round](steps/phase-35/02b-ways-round.md) | done | f1348c7 |
-| [03-steps-and-floors](steps/phase-35/03-steps-and-floors.md) | done | HASH95 |
+| [03-steps-and-floors](steps/phase-35/03-steps-and-floors.md) | done | 13efbc9 |
 | [04-noisy-beside-quiet](steps/phase-35/04-noisy-beside-quiet.md) | pending | |
 | [05-rules-and-a-list](steps/phase-35/05-rules-and-a-list.md) | pending | |
 | [06-phase-end](steps/phase-35/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-35/03-steps-and-floors — done (HASH95)
+### phase-35/03-steps-and-floors — done (13efbc9)
 - What exists: crates/bimowl-sound/src/steps.rs: `Step::level` (L'nT,w), `by_walls` (K), `heard`; `bimowl_sound::rooms(p, g, t) -> (Vec<Pair>, Vec<Step>)` in place of `pairs`; `Sound::dlw`, `RoomFinish::takes` (`finish … floor carpet dLw 24`)
 - Next step will use: `rooms()` for who lies beside and over whom, `bimowl_sides::Names::{home, tie, say}`, annex 2 of the regulation (docs/steps/phase-35/numbers.md)
 - Run: `cargo test -q -p bimowl-sound`
