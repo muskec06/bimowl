@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-34/03a-compartments.md
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-34/03b-compartments-sheet.md
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-31-phase-33-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33
 
@@ -54,7 +54,7 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-what-lies-between](steps/phase-34/01-what-lies-between.md) | done | HASH80 |
 | [02-minutes-of-a-type](steps/phase-34/02-minutes-of-a-type.md) | done | HASH81 |
-| [03a-compartments](steps/phase-34/03a-compartments.md) | pending | |
+| [03a-compartments](steps/phase-34/03a-compartments.md) | done | HASH82 |
 | [03b-compartments-sheet](steps/phase-34/03b-compartments-sheet.md) | pending | |
 | [04-ways-out](steps/phase-34/04-ways-out.md) | pending | |
 | [05-rules-of-the-regulation](steps/phase-34/05-rules-of-the-regulation.md) | pending | |
@@ -62,6 +62,13 @@ Rules: CLAUDE.md → "Session routine".
 | [07-phase-end](steps/phase-34/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-34/03a-compartments — done (HASH82)
+- What exists: `bimowl_fire::compartments(p, g, t, &asked(p)) -> Vec<Compartment>` (`rooms`, `area`, `levels`, `joins`, `uses()`, `why()`), `asked_of(kind, wall)` (doors 30 less from 90 on), `rule compartment area|levels max`, `rule compartment fire min` (`Project::compartments`), W0610, command `bimowl fire [--minutes] [--all] [--json]` (crates/bimowl-cli/src/fire.rs)
+- Next step will use: `Compartment::rooms`, `By` in crates/bimowl-draw/src/colour.rs, `bimowl_sides::pieces` for borders
+- Run: `cargo run -q -p bimowl-cli -- fire examples/office`
+- Decision: D-274
+- Open: a shaft that is no `space` is taken as closed and not named; the edge of a compartment on the outside is not looked at; flats-40 takes 8 s in a debug build
 
 ### phase-34/02-minutes-of-a-type — done (HASH81)
 - What exists: `type … fire REI 90 by "…"` (`Types::fire`, `Fire::meets/read/letters`), `rule wall fire min EI 60 [for] [between home and others] [from n storeys]` (`Project::fires`, `FireRule`), crate `bimowl-fire` (`warnings`, W0609), `FireRating` out and in, `holds` in `qto`, minutes in lists of doors and windows
@@ -76,12 +83,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl qto tests/fixtures/flats-40 --by between`
 - Decision: `heat` keeps its own search, a test holds both together (D-272)
 - Open: shafts that are no `space` read `no room`; a wall under a roof counts as `qto` measures it
-
-### phase-33/07b-phase-end — done (HASH79)
-- What exists: docs/reports/2026-12-31-phase-33-phase-end.md, steps of phase 34, docs/steps/phase-34/numbers.md: what the regulation of 27.11.2026 says, with articles, read in the gazette
-- Next step will use: `rooms`, `walls`, `plates` of crates/bimowl-heat/src/lib.rs as a pattern, `bimowl_homes::homes`
-- Run: `python3 scripts/progress.py`
-- Open: files of lamps of makers from the owner; glare against another program; the regulation of 2007 is read only in annex 5/B and article 41
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

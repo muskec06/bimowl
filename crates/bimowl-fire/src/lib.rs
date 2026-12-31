@@ -5,6 +5,10 @@
 //! its maker had tested (`fire EI 60 by "…"`), never worked out here; that a design meets the law is
 //! for those who sign it (D-009).
 
+mod parts;
+
+pub use parts::{Compartment, Join, Why, asked, asked_of, compartments};
+
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{ElementData, FireRule, Project};
 use bimowl_geom::Geometry;
@@ -96,7 +100,7 @@ fn faults<'a>(p: &'a Project, g: &Geometry, t: &Takeoff) -> Vec<Fault<'a>> {
 /// W0609: a type says to hold less than a `rule … fire` asks where it stands, or nothing; once for each
 /// rule and type.
 pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
-    if p.fires.is_empty() {
+    if p.fires.is_empty() && p.compartments.iter().all(|r| r.of == "fire") {
         return Vec::new();
     }
     let t = bimowl_qto::takeoff(p, g);
@@ -123,7 +127,63 @@ pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Ve
         );
         Some(Diagnostic::warning(file, *line, *col, "W0609", msg).with_hint(&hint))
     };
-    faults(p, g, &t).into_iter().filter_map(one).collect()
+    let mut out: Vec<Diagnostic> = faults(p, g, &t).into_iter().filter_map(one).collect();
+    out.extend(large(p, g, &t, origins));
+    out
+}
+
+/// W0610: a compartment larger or over more levels than a `rule compartment` lets it be.
+fn large(
+    p: &Project,
+    g: &Geometry,
+    t: &Takeoff,
+    origins: &[(String, u32, u32)],
+) -> Vec<Diagnostic> {
+    let rules = || p.compartments.iter().filter(|r| r.of != "fire");
+    if rules().next().is_none() {
+        return Vec::new();
+    }
+    let asked = asked(p);
+    let mut out = Vec::new();
+    for c in compartments(p, g, t, &asked) {
+        let uses = c.uses(p, t);
+        for r in rules() {
+            let own = uses.iter().find(|u| r.uses.contains(u));
+            if !r.uses.is_empty() && own.is_none() {
+                continue;
+            }
+            let has = match r.of {
+                "area" => c.area,
+                _ => c.levels.len() as f64,
+            };
+            if has <= r.max + 1e-6 {
+                continue;
+            }
+            let Some((file, line, col)) = c.rooms.first().and_then(|i| origins.get(*i)) else {
+                continue;
+            };
+            let by = p.by(&format!("compartment {}", r.of), own.map_or("", |u| u));
+            let what = match r.of {
+                "area" => format!("is {has:.0} m2 (max {}{by})", r.max),
+                _ => format!("runs over {has} levels (max {}{by})", r.max),
+            };
+            let first = p.elements[c.rooms[0]].id();
+            let msg = format!(
+                "the compartment of {first} with {} rooms {what}",
+                c.rooms.len()
+            );
+            let why = c.why(p);
+            let hint = match why.is_empty() {
+                true => "part the room".into(),
+                false => format!(
+                    "no {asked} between its rooms: {}; `bimowl fire` tells all",
+                    why[..why.len().min(2)].join("; ")
+                ),
+            };
+            out.push(Diagnostic::warning(file, *line, *col, "W0610", msg).with_hint(&hint));
+        }
+    }
+    out
 }
 
 #[cfg(test)]

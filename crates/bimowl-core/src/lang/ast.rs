@@ -322,6 +322,14 @@ pub enum StmtKind {
         between: Option<[Name; 2]>,
         when: When,
     },
+    /// `rule compartment area max 2000 [for office] [from 5 storeys]`, `rule compartment fire min EI 60`
+    Compartment {
+        of: &'static str,
+        max: f64,
+        least: Option<crate::model::Fire>,
+        uses: Vec<Name>,
+        when: When,
+    },
     /// Any `rule` with `by "…"`: where it comes from.
     By {
         rule: Box<StmtKind>,
@@ -1430,6 +1438,26 @@ impl Display for StmtKind {
                 }
                 if let Some([a, b]) = between {
                     write!(f, " between {a} and {b}")?;
+                }
+                match when.storeys {
+                    Some(n) => write!(f, " from {n} storeys"),
+                    None => Ok(()),
+                }
+            }
+            StmtKind::Compartment {
+                of,
+                max,
+                least,
+                uses,
+                when,
+            } => {
+                match least {
+                    Some(x) => write!(f, "rule compartment fire min {x}")?,
+                    None => write!(f, "rule compartment {of} max {max}")?,
+                }
+                if !uses.is_empty() {
+                    f.write_str(" for ")?;
+                    list(f, uses, ", ")?;
                 }
                 match when.storeys {
                     Some(n) => write!(f, " from {n} storeys"),

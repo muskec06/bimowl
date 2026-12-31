@@ -10,6 +10,7 @@ mod changes;
 mod choose;
 mod circuits;
 mod compare;
+mod fire;
 mod furnish;
 mod heat;
 mod homes;
@@ -199,6 +200,10 @@ Commands:
                      -o draws its light by angle.
   people <file|dir> [--json]
                      Persons per level, waits for the lifts, how far they walk.
+  fire <file|dir> [--minutes 60] [--all] [--json]
+                     Which rooms burn together: compartments with m2 and levels, and
+                     what in them is open or says too few minutes (`fire EI 60` of
+                     types; a border holds EI 30 or what `rule compartment` says)
   ways <file|dir> [--rooms] [--json]
                      How far it is from the farthest point of each room to a stair or
                      outside, walked round walls; the longest of each level, --rooms:
@@ -879,6 +884,16 @@ fn main() -> ExitCode {
                 eprintln!(
                     "bimowl circuits: missing <file|dir>\n  hint: bimowl circuits examples/villa"
                 );
+                ExitCode::from(2)
+            }
+        },
+        Some("fire") => match positional(&args) {
+            Some(path) => {
+                let has = |w: &str| args.iter().any(|a| a == w);
+                fire::run(path, flag(&args, "--minutes"), has("--all"), has("--json"))
+            }
+            None => {
+                eprintln!("bimowl fire: missing <file|dir>\n  hint: bimowl fire examples/office");
                 ExitCode::from(2)
             }
         },

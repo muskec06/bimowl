@@ -1921,6 +1921,9 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
     {
         return fire(c, kind);
     }
+    if w == "compartment" {
+        return compartment(c);
+    }
     if w == "heat" {
         return heat(c).map_err(|e| {
             e.hint("rule heat wall max 0.4 [for EW] [in climate 2 to 3], in W/m2K; also roof, floor, window, door")
@@ -2157,6 +2160,39 @@ fn fire(c: &mut Cursor, kind: Kind) -> R<StmtKind> {
         least,
         types,
         between,
+        when,
+    })
+}
+
+/// `rule compartment area max 2000 [for office] [from 5 storeys]`, after `compartment`
+fn compartment(c: &mut Cursor) -> R<StmtKind> {
+    let form = "rule compartment area max 2000 [for office] [from 5 storeys] (m2), rule compartment levels max 3, rule compartment fire min EI 60";
+    let known = ["area", "levels", "fire"];
+    let Some(of) = known.into_iter().find(|w| c.eat_word(w)) else {
+        return Err(c.expected("`area`, `levels` or `fire`").hint(form));
+    };
+    let (mut max, mut least) = (0.0, None);
+    if of == "fire" {
+        c.word("min").map_err(|e| e.hint(form))?;
+        least = Some(fire_class(c)?);
+    } else {
+        c.word("max").map_err(|e| e.hint(form))?;
+        max = between(c, "max", 1.0, 1e6).map_err(|e| e.hint(form))?;
+    }
+    let mut uses = Vec::new();
+    if of != "fire" && c.eat_word("for") {
+        uses = c.uses("a use such as office")?;
+    }
+    let mut when = When::default();
+    if c.eat_word("from") {
+        when.storeys = Some(whole(c, "from", 1, 200).map_err(|e| e.hint(form))? as usize);
+        c.word("storeys").map_err(|e| e.hint(form))?;
+    }
+    Ok(StmtKind::Compartment {
+        of,
+        max,
+        least,
+        uses,
         when,
     })
 }

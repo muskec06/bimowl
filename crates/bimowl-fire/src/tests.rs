@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Mustafa Keceli
 use super::*;
+use bimowl_core::model::Kind;
 use bimowl_core::resolve::{MemLoader, load};
 
 /// Two flats with a stair between them, on two storeys.
@@ -74,4 +75,96 @@ fn what_a_type_says_is_enough_or_not() {
     assert!(!fire("E", 120).meets(&fire("EI", 30)));
     assert!(fire("REI", 90).meets(&fire("EI", 90)));
     assert!(bimowl_core::model::Fire::letters("IE").is_none());
+}
+
+/// The office of the examples, changed.
+fn office(change: impl Fn(String) -> String) -> (Project, Vec<Compartment>, Vec<Diagnostic>) {
+    let src = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../examples/office/main.bimowl"
+    ))
+    .unwrap();
+    let (p, d) = load(
+        "m.bimowl",
+        &MemLoader([("m.bimowl".to_string(), change(src))].into()),
+    );
+    let p = p.unwrap_or_else(|| panic!("{d:?}"));
+    let g = bimowl_geom::build(&p);
+    let t = bimowl_qto::takeoff(&p, &g);
+    let c = compartments(&p, &g, &t, &asked(&p));
+    let w = warnings(&p, &g, &vec![("m.bimowl".into(), 1, 1); p.elements.len()]);
+    (p, c, w)
+}
+
+/// Every type of wall, slab and door with minutes.
+fn told_all(src: String) -> String {
+    let line = |l: &str| match l.starts_with("type ") {
+        true if l.contains("type wall") || l.contains("type slab") => format!("{l} fire REI 60\n"),
+        true if l.contains("type door") => format!("{l} fire EI 30\n"),
+        _ => format!("{l}\n"),
+    };
+    src.lines().map(line).collect()
+}
+
+#[test]
+fn an_open_stair_joins_two_storeys() {
+    let (p, all, _) = office(|s| s);
+    assert_eq!(all.len(), 1, "no type says a word");
+    let why = all[0].why(&p);
+    assert!(
+        why[0].starts_with("open round a stair L00/stair/stair from "),
+        "{why:?}"
+    );
+    assert!(
+        why.iter()
+            .any(|w| w.starts_with("door D90 says no fire: x7")),
+        "{why:?}"
+    );
+
+    let (p, all, w) = office(|s| {
+        told_all(s) + "\nrule compartment area max 120 for lobby\nrule compartment levels max 1\n"
+    });
+    // the lobbies of 10.8 by 6 m over each other, by the stair; upstairs the office and the meeting room
+    // have no wall between them; five rooms stand alone
+    assert_eq!(all.len(), 7, "{all:?}");
+    assert!(
+        (all[0].area - 2.0 * 64.8).abs() < 0.01 && all[0].levels.len() == 2,
+        "{:?}",
+        all[0]
+    );
+    assert_eq!(all[0].why(&p).len(), 1);
+    assert_eq!(
+        all[1].why(&p),
+        ["no wall between L01/space/office and L01/space/meeting"]
+    );
+    let said: Vec<&str> = w.iter().map(|d| d.message.as_str()).collect();
+    assert_eq!(
+        said,
+        [
+            "the compartment of L00/space/lobby with 2 rooms is 130 m2 (max 120)",
+            "the compartment of L00/space/lobby with 2 rooms runs over 2 levels (max 1)"
+        ]
+    );
+}
+
+#[test]
+fn more_minutes_need_better_doors() {
+    let more = |line: &str| {
+        let line = line.to_string();
+        office(move |s| told_all(s) + "\n" + &line + "\n").1.len()
+    };
+    // walls of 60, doors of 30 are not enough for 60; the plant has one, the risers are no rooms
+    let sixty = more("rule compartment fire min EI 60");
+    assert!(sixty < more("rule compartment fire min EI 30"), "{sixty}");
+    let ninety = asked_of(
+        Kind::Door,
+        &bimowl_core::model::Fire {
+            r: true,
+            e: true,
+            i: true,
+            minutes: 90,
+            by: None,
+        },
+    );
+    assert_eq!(ninety.to_string(), "EI 60");
 }

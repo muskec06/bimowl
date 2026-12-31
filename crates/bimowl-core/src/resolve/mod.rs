@@ -139,6 +139,26 @@ pub fn load_with(entry: &str, loader: &dyn Loader, v: &Variant) -> Loaded {
     l
 }
 
+/// `rule compartment` lines.
+fn compartments(stmts: &[FileStmt]) -> Vec<crate::model::CompartmentRule> {
+    let one = |s: &FileStmt| match &s.kind {
+        StmtKind::Compartment {
+            of,
+            max,
+            least,
+            uses,
+            ..
+        } => Some(crate::model::CompartmentRule {
+            of,
+            max: *max,
+            least: least.clone(),
+            uses: uses.iter().map(|n| n.text.clone()).collect(),
+        }),
+        _ => None,
+    };
+    stmts.iter().filter_map(one).collect()
+}
+
 /// File and line of each statement before the `works` line.
 type Stands = BTreeSet<(String, u32)>;
 
@@ -619,6 +639,7 @@ impl<'a> Ctx<'a> {
                 | StmtKind::Rule { .. }
                 | StmtKind::Heat { .. }
                 | StmtKind::Fire { .. }
+                | StmtKind::Compartment { .. }
                 | StmtKind::By { .. }
                 | StmtKind::Rules(_)
                 | StmtKind::Option { .. }
@@ -1712,6 +1733,7 @@ impl<'a> Ctx<'a> {
             by,
             heat,
             fires,
+            compartments: compartments(&limits),
             shafts,
             services,
             works: None,
@@ -1758,6 +1780,7 @@ impl<'a> Ctx<'a> {
                     Some([a, b]) => (format!("{kind} fire between {a} and {b}"), types),
                     None => (format!("{kind} fire"), types),
                 },
+                StmtKind::Compartment { of, uses, .. } => (format!("compartment {of}"), uses),
                 _ => return None,
             })
         }
@@ -1775,7 +1798,8 @@ impl<'a> Ctx<'a> {
                 StmtKind::By { rule, .. } => when(rule),
                 StmtKind::Rule { when, .. }
                 | StmtKind::Heat { when, .. }
-                | StmtKind::Fire { when, .. } => Some(*when),
+                | StmtKind::Fire { when, .. }
+                | StmtKind::Compartment { when, .. } => Some(*when),
                 _ => None,
             }
         }

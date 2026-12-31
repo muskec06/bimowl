@@ -139,6 +139,7 @@ stops nothing.
 | W0607 | a room is lit less evenly (its darkest place by the mean) than `rule room light even` asks |
 | W0608 | the lamps of a room, all with files of their makers, dazzle more than `rule room light glare max` allows |
 | W0609 | the type of a wall, slab, door, window, column or beam says to hold less in a fire than a `rule … fire min` asks where it stands, or says nothing |
+| W0610 | a compartment, that is rooms nothing holds a fire between, is larger or over more levels than a `rule compartment` lets it be |
 
 ## Warnings about a file (W00 to W03)
 | Code | When |

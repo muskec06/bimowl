@@ -69,6 +69,12 @@
 - Decision: D-270 (light by places), D-271 (all rooms in one go; tenths of glare count)
 - Open: both second runs right, but 38 and 35 calls where 25 are allowed; a row that leaves a place out at a stair is not told; the least watts win even by 4 W with 21 lamps more (the next lamp is told); `for … lux` still counts by lumens; `help lamp`
 
+### phase-33/07b-phase-end — done (HASH79)
+- What exists: docs/reports/2026-12-31-phase-33-phase-end.md, steps of phase 34, docs/steps/phase-34/numbers.md: what the regulation of 27.11.2026 says, with articles, read in the gazette
+- Next step will use: `rooms`, `walls`, `plates` of crates/bimowl-heat/src/lib.rs as a pattern, `bimowl_homes::homes`
+- Run: `python3 scripts/progress.py`
+- Open: files of lamps of makers from the owner; glare against another program; the regulation of 2007 is read only in annex 5/B and article 41
+
 ## Phase 33 steps
 
 | Step | Status | Commit |

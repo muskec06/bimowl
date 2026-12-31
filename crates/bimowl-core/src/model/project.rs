@@ -122,6 +122,8 @@ pub struct Project {
     pub heat: Vec<HeatRule>,
     /// `rule … fire` lines, in source order.
     pub fires: Vec<FireRule>,
+    /// `rule compartment` lines, in source order.
+    pub compartments: Vec<CompartmentRule>,
     /// `shaft` lines, in source order.
     pub shafts: Vec<Shaft>,
     pub services: Services,
@@ -762,6 +764,17 @@ pub struct FireRule {
     pub types: Vec<String>,
     /// Uses of rooms, `home`, `others` (any room that is not of the same home) or `outside`.
     pub between: Option<[String; 2]>,
+}
+
+/// `rule compartment area max 2000 for office`, `rule compartment fire min EI 60`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CompartmentRule {
+    /// `area` in m², `levels`, or `fire` for what its borders must hold.
+    pub of: &'static str,
+    pub max: f64,
+    pub least: Option<super::Fire>,
+    /// Compartments with a room of one of these; empty: all.
+    pub uses: Vec<String>,
 }
 
 impl FireRule {
