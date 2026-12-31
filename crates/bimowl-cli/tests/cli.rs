@@ -3019,3 +3019,32 @@ fn what_lies_between_is_told() {
         "{said}"
     );
 }
+
+/// Floors and people for JuPedSim, the shell for FDS: files of our own, without either program.
+#[test]
+fn other_programs_go_on_with_fire() {
+    let dir = std::env::temp_dir().join(format!("bimowl-others-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let at = |name: &str| dir.join(name).to_str().unwrap().to_string();
+    let run = |args: &[&str]| String::from_utf8(bimowl(args).stdout).unwrap();
+    let school = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/school");
+    let said = run(&["ways", school, "--jupedsim", &at("walk")]);
+    assert!(said.contains("3 levels, and escape.py"), "{said}");
+    let json = std::fs::read_to_string(at("walk/escape.json")).unwrap();
+    assert!(json.contains("\"id\":\"L00/door/entrance\",\"width\":2400,"));
+    assert!(std::path::Path::new(&at("walk/escape.py")).is_file());
+    let said = run(&["fire", school, "--fds", &at("s.fds"), "--level", "L01"]);
+    assert!(
+        said.contains(" boxes, ") && said.contains("cells of 200 mm"),
+        "{said}"
+    );
+    let fds = std::fs::read_to_string(at("s.fds")).unwrap();
+    assert!(fds.contains("&HOLE ID='L01/door/") && !fds.contains("L02/wall"));
+    assert_eq!(
+        bimowl(&["fire", school, "--fds", "x", "--level", "L9"])
+            .status
+            .code(),
+        Some(1)
+    );
+    std::fs::remove_dir_all(&dir).unwrap();
+}

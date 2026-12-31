@@ -61,6 +61,7 @@ dependencies = [
  "bimowl-dwg",
  "bimowl-dxf",
  "bimowl-escape",
+ "bimowl-fds",
  "bimowl-finish",
  "bimowl-fire",
  "bimowl-geom",
@@ -145,6 +146,14 @@ dependencies = [
  "bimowl-core",
  "bimowl-geom",
  "bimowl-lint",
+]
+
+[[package]]
+name = "bimowl-fds"
+version = "0.1.0"
+dependencies = [
+ "bimowl-core",
+ "bimowl-geom",
 ]
 
 [[package]]

@@ -147,12 +147,16 @@ fn name(stem: &str, taken: &[String]) -> String {
         .unwrap_or(plain)
 }
 
-/// The way from a folder to a file, with `/`.
+/// The way from a folder to a file, with `/`; from another drive of Windows the whole path.
 fn way(from: &Path, to: &Path) -> Option<String> {
     let (from, to) = (from.canonicalize().ok()?, to.canonicalize().ok()?);
     let (a, b): (Vec<Component>, Vec<Component>) =
         (from.components().collect(), to.components().collect());
     let same = a.iter().zip(&b).take_while(|(x, y)| x == y).count();
+    if same == 0 {
+        let whole = to.to_string_lossy().replace('\\', "/");
+        return Some(whole.trim_start_matches("//?/").to_string());
+    }
     let up = a[same..].iter().map(|_| "..".to_string());
     let down = b[same..]
         .iter()

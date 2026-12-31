@@ -33,3 +33,10 @@
 - Run: `cargo run -q -p bimowl-cli -- ways examples/school --people`
 - Decision: D-275
 - Open: a stair within a flat counts as the exit of its upper floor; what comes from above is not added at the doors of the ground floor; widths of doors are those of the opening
+
+### phase-34/04b-ways-out — done (HASH85)
+- What exists: `rule exit dead max`, `rule exit swing max`, `rule exit protected min 1 from 5 storeys` (W0612, `bimowl_fire::stairs`), `door … into outside`, `flow::floor(p, g, level)` with `dead`, `paths`, `Exit::against`, `draw --level L01 --ways` (`View::Ways`, crates/bimowl-draw/src/flow.rs, layers `A-EGRS-WAYS/EXIT`)
+- Next step will use: assets/rules/tr.bimowl, docs/RULES.md, docs/steps/phase-34/numbers.md; every `rule` of fire takes `from n storeys` and `by`
+- Run: `cargo run -q -p bimowl-cli -- draw examples/school --level L01 --ways -o ways.png`
+- Decision: D-276
+- Open: lobbies, smoke and pressed air of stairs are not looked at; doors to stairs that open against the way are not; not in `draw --all`

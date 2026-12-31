@@ -13,6 +13,7 @@ bimowl finds early what a plan lacks. It is no proof for a permit, and nobody's 
 | Who leaves by which exit, and is it wide enough? | `bimowl ways <model> --people`, `draw --level L01 --ways`, W0611 | the `people` lines, each to the nearest exit |
 | Are the stairs protected? | `rule exit protected`, W0612 | a compartment with nothing but stairs in it |
 | How long does it take? | `bimowl ways <model> --jupedsim <folder>` | another program, see below |
+| How does smoke spread? | `bimowl fire <model> --fds <file>` | another program, see below |
 
 `rules tr` has the limits of the Turkish regulation with their articles ([Rules of a country](RULES.md)).
 
@@ -20,6 +21,16 @@ bimowl finds early what a plan lacks. It is no proof for a permit, and nobody's 
 Smoke, heat and how a fire grows; sprinklers and alarms; what is pressed into stairwells, and lobbies before them; how long a type holds (a test of its maker
 says so, never bimowl); joints, seals and pipes through walls; persons from the storeys above at the doors of the ground floor; people who cannot walk stairs;
 furniture in the way; the time until somebody starts.
+
+## Smoke and heat: FDS
+The [Fire Dynamics Simulator](https://pages.nist.gov/fds-smv/) (public domain, NIST) reckons fires. bimowl writes the shell for it and nothing more:
+```
+bimowl fire examples/school --fds school.fds --level L00 --cell 200
+```
+Walls, floors, columns, beams, stairs and ramps are `OBST`, each with the name of its element; doors and openings are `HOLE` (open), windows stay shut; one `MESH` over all
+with open sides, its cells a number FDS likes. Slanted walls come as rows of boxes, one cell high. There is no fire, no material, no sprinkler and no time in the file:
+`T_END=0.0` only sets up, to be looked at in Smokeview. Tests here read the file back: the boxes of each wall, floor and column hold its volume within 3 %, doors go
+through their walls, all lies in the mesh. **FDS itself was not at hand, so no file has been run in it yet.**
 
 ## People one by one: JuPedSim
 [JuPedSim](https://www.jupedsim.org) (LGPL, Forschungszentrum Jülich) walks each person by itself. bimowl hands over where one can walk, exits, rooms and

@@ -204,10 +204,11 @@ Commands:
                      -o draws its light by angle.
   people <file|dir> [--json]
                      Persons per level, waits for the lifts, how far they walk.
-  fire <file|dir> [--minutes 60] [--all] [--json]
+  fire <file|dir> [--minutes 60] [--all] [--json] [--fds <file> [--level L00] [--cell 200]]
                      Which rooms burn together: compartments with m2 and levels, and
                      what in them is open or says too few minutes (`fire EI 60` of
-                     types; a border holds EI 30 or what `rule compartment` says)
+                     types; a border holds EI 30 or what `rule compartment` says);
+                     --fds: walls, floors and doors as input for FDS (docs/FIRE.md)
   ways <file|dir> [--rooms | --people | --jupedsim <folder>] [--json]
                      How far it is from the farthest point of each room to a stair or
                      outside, walked round walls; the longest of each level, --rooms:
@@ -899,6 +900,10 @@ fn main() -> ExitCode {
         Some("fire") => match positional(&args) {
             Some(path) => {
                 let has = |w: &str| args.iter().any(|a| a == w);
+                if let Some(to) = flag(&args, "--fds") {
+                    let (level, cell) = (flag(&args, "--level"), flag(&args, "--cell"));
+                    return fire::hand_over(path, to, level, cell);
+                }
                 fire::run(path, flag(&args, "--minutes"), has("--all"), has("--json"))
             }
             None => {

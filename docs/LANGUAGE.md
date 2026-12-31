@@ -361,7 +361,7 @@ rule exit protected min 1 [from 5 storeys] # stairs of a level in a compartment 
 ```
 `bimowl ways <model> --people` tells for each level how many take which exit and what that carries, and how many the busiest other one takes when it is lost; W0611 where a level lacks width, exits or distance. People stand evenly in their rooms and walk to the nearest exit; each level counts for itself, as codes have it.
 `bimowl draw <model> --level L01 --ways` draws the way from the farthest place of each room with its length, and at each exit its width, its people and how many another takes when it is lost (layers `A-EGRS-WAYS`, `A-EGRS-EXIT`).
-`bimowl ways <model> --jupedsim <folder>` hands the same floors and people to JuPedSim, which walks each person by itself (docs/FIRE.md).
+`bimowl ways <model> --jupedsim <folder>` hands the same floors and people to JuPedSim, which walks each person by itself, `bimowl fire <model> --fds <file>` the shell to FDS, which reckons smoke (docs/FIRE.md).
 `rules tr` takes the limits of the Turkish regulation (docs/RULES.md, Fire). Whether a building meets a law is for those who sign for it (D-009).
 
 ## Services

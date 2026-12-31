@@ -9,6 +9,45 @@ use std::process::ExitCode;
 
 const LINES: usize = 12;
 
+/// Writes the shell as input for FDS.
+pub fn hand_over(path: &str, to: &str, level: Option<&str>, cell: Option<&str>) -> ExitCode {
+    let cell: f64 = match cell.map_or(Ok(200.0), str::parse) {
+        Ok(c) if (20.0..=1000.0).contains(&c) => c,
+        _ => {
+            eprintln!("bimowl fire: cells go from 20 to 1000 mm\n  hint: --cell 200");
+            return ExitCode::from(2);
+        }
+    };
+    let mut loaded = load::model(path);
+    let Some(p) = &loaded.project.take() else {
+        return loaded.fail();
+    };
+    if let Some(l) = level.filter(|l| p.level(l).is_none()) {
+        let all: Vec<&str> = p.levels.iter().map(|l| l.name.as_str()).collect();
+        eprintln!("bimowl fire: no level {l}\n  hint: {}", all.join(", "));
+        return ExitCode::from(1);
+    }
+    let g = loaded.geometry(p);
+    let name = std::path::Path::new(to).file_stem();
+    let name = name.map_or("model".into(), |n| n.to_string_lossy());
+    let Some((text, n)) = bimowl_fds::file(p, &g, level, cell, &name) else {
+        eprintln!("bimowl fire: no wall, floor or column to write");
+        return ExitCode::from(1);
+    };
+    if let Err(e) = std::fs::write(to, text) {
+        eprintln!("bimowl fire: cannot write {to}: {e}");
+        return ExitCode::from(1);
+    }
+    println!(
+        "wrote {to}: {} boxes, {} holes, {} cells of {cell} mm; the shell only, no fire (docs/FIRE.md)",
+        n.boxes, n.holes, n.cells
+    );
+    if level.is_none() && n.cells > 5_000_000 {
+        println!("  hint: --level L00 for one storey, or larger cells: --cell 400");
+    }
+    ExitCode::SUCCESS
+}
+
 pub fn run(path: &str, minutes: Option<&str>, all: bool, json: bool) -> ExitCode {
     let mut loaded = load::model(path);
     let Some(p) = &loaded.project.take() else {

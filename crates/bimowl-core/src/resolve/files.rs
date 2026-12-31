@@ -64,6 +64,10 @@ pub fn join(from: &str, rel: &str) -> String {
         parts.clear();
         parts.push("");
     }
+    // `C:/lamps/spot.ies`
+    if matches!(rel.as_bytes(), [d, b':', b'/', ..] if d.is_ascii_alphabetic()) {
+        parts.clear();
+    }
     for p in rel.split('/') {
         match p {
             "" | "." => {}
@@ -355,5 +359,7 @@ mod tests {
         assert_eq!(join("main.bimowl", "a/b.bimowl"), "a/b.bimowl");
         assert_eq!(join("p/q/main.bimowl", "../../x.bimowl"), "x.bimowl");
         assert_eq!(join("main.bimowl", "../x.bimowl"), "../x.bimowl");
+        assert_eq!(join("p/main.bimowl", "/a/x.ies"), "/a/x.ies");
+        assert_eq!(join("p/main.bimowl", "C:/a/x.ies"), "C:/a/x.ies");
     }
 }

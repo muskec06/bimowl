@@ -27,6 +27,7 @@ bimowl-fire = { path = "../bimowl-fire" }
 bimowl-heat = { path = "../bimowl-heat" }
 bimowl-pipes = { path = "../bimowl-pipes" }
 bimowl-points = { path = "../bimowl-points" }
+bimowl-fds = { path = "../bimowl-fds" }
 bimowl-escape = { path = "../bimowl-escape" }
 bimowl-air = { path = "../bimowl-air" }
 bimowl-light = { path = "../bimowl-light" }

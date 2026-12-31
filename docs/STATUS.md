@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-34/06b-a-file-for-fires
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-34/07-phase-end
+**Report counter:** 4 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-31-phase-34-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33
 
@@ -60,10 +60,17 @@ Rules: CLAUDE.md → "Session routine".
 | [04b-ways-out](steps/phase-34/04b-ways-out.md) | done | HASH85 |
 | [05-rules-of-the-regulation](steps/phase-34/05-rules-of-the-regulation.md) | done | HASH86 |
 | [06a-people-one-by-one](steps/phase-34/06a-people-one-by-one.md) | done | HASH87 |
-| [06b-a-file-for-fires](steps/phase-34/06b-a-file-for-fires.md) | pending | |
+| [06b-a-file-for-fires](steps/phase-34/06b-a-file-for-fires.md) | done | HASH88 |
 | [07-phase-end](steps/phase-34/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-34/06b-a-file-for-fires — done (HASH88)
+- What exists: `fire <model> --fds <file> [--level L00] [--cell 200]` (crate bimowl-fds: `file(p, g, level, cell, name)`), docs/FIRE.md; a lamp on another drive of Windows is found (`choose::way`, `files::join`; `binaries` had failed there)
+- Next step will use: docs/steps/phase-34/07-phase-end.md, scripts/eval-live.py, D-261 for phase 35 (sound)
+- Run: `cargo run -q -p bimowl-cli -- fire examples/school --fds /tmp/school.fds --level L00`
+- Decision: D-279
+- Open: no file was run in FDS (not to be had here: not on PyPI, conda-forge or apt)
 
 ### phase-34/06a-people-one-by-one — done (HASH87)
 - What exists: `ways <model> --jupedsim <folder>` (crate bimowl-escape: `levels(p, g) -> (json, n)`, `SCRIPT` = assets/escape.py), `flow::plan(p, g, &floor)` (rectangles one can walk on, outlines of exits), docs/FIRE.md with five floors beside JuPedSim 1.4.3; ways no longer lead over railings
@@ -78,13 +85,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- rules tr`
 - Decision: D-277
 - Open: hotels, schools, shops under 5 m need 60 (told in words only); the way of 15 m where there is one way only is not a rule; basements and car parks by annex 3/C are not told apart
-
-### phase-34/04b-ways-out — done (fdf6575)
-- What exists: `rule exit dead max`, `rule exit swing max`, `rule exit protected min 1 from 5 storeys` (W0612, `bimowl_fire::stairs`), `door … into outside`, `flow::floor(p, g, level)` with `dead`, `paths`, `Exit::against`, `draw --level L01 --ways` (`View::Ways`, crates/bimowl-draw/src/flow.rs, layers `A-EGRS-WAYS/EXIT`)
-- Next step will use: assets/rules/tr.bimowl, docs/RULES.md, docs/steps/phase-34/numbers.md; every `rule` of fire takes `from n storeys` and `by`
-- Run: `cargo run -q -p bimowl-cli -- draw examples/school --level L01 --ways -o ways.png`
-- Decision: D-276
-- Open: lobbies, smoke and pressed air of stairs are not looked at; doors to stairs that open against the way are not; not in `draw --all`
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).
