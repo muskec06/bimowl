@@ -16,7 +16,7 @@ use bimowl_geom::poly::inside;
 use bimowl_geom::{Geometry, Profile, outward};
 use bimowl_homes::Home;
 use bimowl_qto::{Measure, Takeoff};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Places along a wall are asked at this distance.
 const STEP: Mm = 50.0;
@@ -405,11 +405,28 @@ pub enum Tie {
 }
 
 impl Names {
-    pub fn of(homes: &[Home]) -> Names {
+    pub fn of(p: &Project, g: &Geometry, homes: &[Home]) -> Names {
         let each = homes.iter().enumerate();
         let each = each.flat_map(|(k, h)| h.rooms.iter().chain(&h.open).map(move |r| (*r, k)));
+        let mut own: BTreeMap<usize, usize> = each.collect();
+        // `space flat within flat-1` drawn round the rooms of one home is of that home
+        let all = rooms(p, g);
+        let mut round: Vec<(usize, usize)> = Vec::new();
+        for a in all.iter().filter(|a| !own.contains_key(&a.at)) {
+            let level = &p.elements[a.at].level;
+            let there = all.iter().filter(|b| {
+                p.elements[b.at].level == *level
+                    && b.size < a.size
+                    && inside(centre(b.ring), a.ring)
+            });
+            let of: BTreeSet<Option<usize>> = there.map(|b| own.get(&b.at).copied()).collect();
+            if let (1, Some(Some(home))) = (of.len(), of.first()) {
+                round.push((a.at, *home));
+            }
+        }
+        own.extend(round);
         Names {
-            homes: each.collect(),
+            homes: own,
             many: homes.len() > 1,
         }
     }
@@ -461,9 +478,9 @@ pub struct Sum {
 }
 
 /// All pieces added up by what they lie between, the largest first within each pair.
-pub fn sums(p: &Project, t: &Takeoff, pieces: &[Piece], homes: &[Home]) -> Vec<Sum> {
+pub fn sums(p: &Project, g: &Geometry, t: &Takeoff, pieces: &[Piece], homes: &[Home]) -> Vec<Sum> {
     let types: BTreeMap<_, _> = (t.rows.iter().map(|r| (r.id.clone(), &r.type_name))).collect();
-    let names = Names::of(homes);
+    let names = Names::of(p, g, homes);
     let mut all: BTreeMap<Key, (f64, Vec<usize>)> = BTreeMap::new();
     for x in pieces {
         let e = &p.elements[x.element];

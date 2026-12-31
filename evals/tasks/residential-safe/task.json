@@ -1,0 +1,9 @@
+{
+  "start": "examples/residential-6", "model": ".", "max_calls": 30,
+  "expect": [
+    ["check", "^ok(?![\\s\\S]*warning)(?![\\s\\S]*rules of fire not judged)"],
+    ["fire --minutes 60", "^Residential 6: (?:2[89]|[3-9]\\d) compartments"],
+    ["fire --minutes 60 --all", "(?m)^[\\d.]+ m2, \\d+ rooms?: stairwell, L00"],
+    ["fire --minutes 60 --all", "^(?![\\s\\S]*: [^\\n]*(?:shop|lobby|corridor|stairwell), (?:living|flat|bath|bedroom|hall))(?![\\s\\S]*: [^\\n]*(?:living|flat|bath|bedroom|hall), (?:shop|lobby|corridor|stairwell))"]
+  ]
+}

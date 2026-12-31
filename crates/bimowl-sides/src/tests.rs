@@ -7,7 +7,7 @@ fn all(p: &Project) -> (Vec<Piece>, Vec<Sum>) {
     let g = bimowl_geom::build(p);
     let t = bimowl_qto::takeoff(p, &g);
     let pieces = pieces(p, &g, &t);
-    let sums = sums(p, &t, &pieces, &bimowl_homes::homes(p, &g));
+    let sums = sums(p, &g, &t, &pieces, &bimowl_homes::homes(p, &g));
     (pieces, sums)
 }
 

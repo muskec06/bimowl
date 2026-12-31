@@ -82,6 +82,8 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | residential-budget | claude haiku (subagent) | 1 | 1/1 | 9 | 5 | 66,822 |
 | residential-budget | claude sonnet (subagent) | 1 | 1/1 | 8 | 5 | 65,588 |
 | residential-budget | reference (hand-written) | 1 | 1/1 | 6 | 4 | 3,719 (est.) |
+| residential-safe | claude opus (subagent) | 1 | 1/1 | 30 | 28 | 116,764 |
+| residential-safe | claude sonnet (subagent) | 1 | 0/1 | 34 | 32 | 121,675 |
 | residential-sales | claude haiku (subagent) | 2 | 0/2 | 13 | – | 80,253 |
 | residential-sales | claude sonnet (subagent) | 2 | 1/2 | 19.5 | 12 | 75,722 |
 | residential-sales | reference (hand-written) | 1 | 1/1 | 7 | 3 | 4,377 (est.) |
@@ -114,8 +116,8 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | wing-new | reference (hand-written) | 1 | 1/1 | 4 | 1 | 3,395 (est.) |
 
 - claude haiku (subagent): 13/40 runs pass, median 15.5 tool calls, median 101,868 tokens per task.
-- claude opus (subagent): 4/35 runs pass, median 39 tool calls, median 99,339 tokens per task.
-- claude sonnet (subagent): 26/73 runs pass, median 24 tool calls, median 82,897 tokens per task.
+- claude opus (subagent): 5/36 runs pass, median 39 tool calls, median 99,643 tokens per task.
+- claude sonnet (subagent): 26/74 runs pass, median 24.5 tool calls, median 83,694 tokens per task.
 - reference (hand-written): 33/33 runs pass, median 4 tool calls, median 4,412 tokens per task.
 
 … until right: the call after which the design met its brief, without clashes and warnings, for good (median of the runs that got there, by the checks of today); what follows is looking. Runs are replayed with the commands of today: where these write other lines, later edits of a run miss.

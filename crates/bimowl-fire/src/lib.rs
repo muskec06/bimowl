@@ -63,7 +63,7 @@ fn faults<'a>(p: &'a Project, g: &Geometry, t: &Takeoff) -> Vec<Fault<'a>> {
         true => bimowl_sides::pieces(p, g, t),
         false => Vec::new(),
     };
-    let names = Names::of(&bimowl_homes::homes(p, g));
+    let names = Names::of(p, g, &bimowl_homes::homes(p, g));
     let mut out: Vec<Fault> = Vec::new();
     for rule in &p.fires {
         let own = out.len();

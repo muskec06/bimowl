@@ -125,8 +125,8 @@ fn an_open_stair_joins_two_storeys() {
         told_all(s) + "\nrule compartment area max 120 for lobby\nrule compartment levels max 1\n"
     });
     // the lobbies of 10.8 by 6 m over each other, by the stair; upstairs the office and the meeting room
-    // have no wall between them; five rooms stand alone
-    assert_eq!(all.len(), 7, "{all:?}");
+    // have no wall between them; the wall of the corridor below ends 220 mm under the slab; two rooms stand alone
+    assert_eq!(all.len(), 5, "{all:?}");
     assert!(
         (all[0].area - 2.0 * 64.8).abs() < 0.01 && all[0].levels.len() == 2,
         "{:?}",
@@ -136,6 +136,12 @@ fn an_open_stair_joins_two_storeys() {
     assert_eq!(
         all[1].why(&p),
         ["no wall between L01/space/office and L01/space/meeting"]
+    );
+    assert_eq!(
+        all[3].why(&p),
+        [
+            "a wall that ends 220 mm under the ceiling L00/wall/corridor-wall between L00/space/corridor and L00/space/meeting"
+        ]
     );
     let said: Vec<&str> = w.iter().map(|d| d.message.as_str()).collect();
     assert_eq!(
@@ -259,4 +265,71 @@ type slab S20 thickness 200 material concrete\ntemplate t\n  slab S20 within A/1
     assert_eq!(block(7), ([60, 60], 60, [None, None], None));
     assert_eq!(block(8), ([90, 90], 90, [Some(2), Some(1)], None));
     assert_eq!(block(11), ([120, 120], 90, [Some(2), Some(2)], Some(3)));
+}
+
+#[test]
+fn a_wall_that_leaves_the_ceiling_free_holds_no_fire() {
+    let all = |change: &dyn Fn(String) -> String| {
+        let src = change(FLATS.to_string()).replace("masonry\n", "masonry fire REI 60\n");
+        let src = src.replace("size 900x2100", "size 900x2100 fire EI 60");
+        let (p, d) = load(
+            "m.bimowl",
+            &MemLoader([("m.bimowl".to_string(), src)].into()),
+        );
+        let p = p.unwrap_or_else(|| panic!("{d:?}"));
+        let g = bimowl_geom::build(&p);
+        let c = compartments(&p, &g, &bimowl_qto::takeoff(&p, &g), &asked(&p));
+        c.iter().map(|c| c.why(&p)).collect::<Vec<_>>()
+    };
+    // two flats and a stair on two storeys; the wall within a flat says nothing
+    let whole = all(&|s| s);
+    assert_eq!(whole.len(), 6, "{whole:?}");
+    // 2400 under a slab at 2800
+    let low = |s: String| {
+        s.replace(
+            "wall W20 along A, B, C, D",
+            "wall W20 along A, B, D\n  wall W20 along C height 2400",
+        )
+    };
+    let why = all(&low).concat();
+    let word = "a wall that ends 400 mm under the ceiling L00/wall/C.1-3 between L00/space/stair and L00/space/flat-2.living";
+    assert!(why.iter().any(|w| w == word), "{why:?}");
+    // a beam of 600, slab included, on it closes it; the one over L01 is of the roof
+    let beam = |s: String| {
+        let s = low(s).replace("template low\n", "type beam B40 section 200x600 material concrete\ntemplate low\n  column R at C/1, C/3\n  beam B40 along C\n");
+        let s = s.replace("template roof\n", "template roof\n  beam B40 along C\n");
+        s.replace(
+            "type slab",
+            "type column R section 200x200 material concrete\ntype slab",
+        )
+    };
+    let why = all(&beam).concat();
+    assert!(
+        !why.iter().any(|w| w.contains("under the ceiling")),
+        "{why:?}"
+    );
+}
+
+/// A flat drawn as one room with its rooms in it is one home, its inner walls between nobody else.
+#[test]
+fn a_room_round_the_rooms_of_a_home_is_of_the_home() {
+    let src = FLATS.replace(
+        "template roof",
+        "  space flat within A/1 .. B/3 as flat.1\n  space flat within C/1 .. D/3 as flat.2\ntemplate roof",
+    );
+    let (p, _) = load(
+        "m.bimowl",
+        &MemLoader([("m.bimowl".to_string(), src)].into()),
+    );
+    let p = p.unwrap();
+    let g = bimowl_geom::build(&p);
+    let names = Names::of(&p, &g, &bimowl_homes::homes(&p, &g));
+    let home = |id: &str| {
+        let at = p.elements.iter().position(|e| e.id().to_string() == id);
+        names.home(at.unwrap())
+    };
+    assert!(home("L00/space/flat.1").is_some());
+    assert_eq!(home("L00/space/flat.1"), home("L00/space/flat-1.living"));
+    assert_ne!(home("L00/space/flat.1"), home("L00/space/flat.2"));
+    assert_eq!(home("L00/space/stair"), None);
 }

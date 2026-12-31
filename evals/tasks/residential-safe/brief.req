@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+# The block of flats made safe in a fire: what it was designed for stays.
+brief "Residential 6"
+prices "sample.prices"
+require levels = 7
+require height <= 21 m
+require space type flat area >= 900 m2
+require elements space type flat >= 24
+require level L01..L05 count space type flat >= 5
+require home 1+1 count >= 10
+require home type A net >= 30 m2       # between the walls; `bimowl homes` lists them
+require elements stair >= 6
+require grid x spacing = 6 m
+require grid y spacing <= 8 m          # 6.0 and 7.8: the corridor is clear of columns
+require column volume >= 50 m3
+require structure warnings = 0        # load path and pre-sizing
+require cost <= 10600000              # with walls round the stair and better doors
+require elements space type stairwell >= 6

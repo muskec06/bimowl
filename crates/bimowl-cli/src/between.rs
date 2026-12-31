@@ -10,7 +10,7 @@ use bimowl_sides::{Piece, Side, Sum};
 /// `home | stairwell: wall W20 63.4 m2 (2), door D90 3.8 m2 (2)`.
 pub fn lines(p: &Project, g: &Geometry, t: &bimowl_qto::Takeoff, json: bool) -> Vec<String> {
     let pieces = bimowl_sides::pieces(p, g, t);
-    let sums = bimowl_sides::sums(p, t, &pieces, &bimowl_homes::homes(p, g));
+    let sums = bimowl_sides::sums(p, g, t, &pieces, &bimowl_homes::homes(p, g));
     if json {
         let one = |s: &Sum| {
             let [a, b] = &s.between;

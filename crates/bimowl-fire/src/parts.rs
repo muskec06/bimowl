@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Mustafa Keceli
 //! Which rooms burn together: rooms belong to one compartment where nothing between them holds a fire,
-//! that is where they lie open to each other, a floor has a hole, or the type of a wall, floor, door or
+//! that is where they lie open to each other, a wall ends under the ceiling, a floor has a hole, or the type of a wall, floor, door or
 //! window between them says fewer minutes than asked, or none. Smoke, sprinklers and what is put round
 //! pipes and ducts where they pass are not looked at.
 
@@ -22,12 +22,16 @@ const NEAR: Mm = 1000.0;
 /// Rooms with less than this open between them (mm, m²) only touch, or a pipe goes through.
 const GAP: Mm = 400.0;
 const HOLE: f64 = 0.25;
+/// A joint under the ceiling is left for a slab that bends; more is open.
+const JOINT: Mm = 60.0;
 
 /// Why two rooms burn together.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Why {
     /// No wall between them.
     Open,
+    /// A wall that ends so many mm under the ceiling, no beam on it.
+    Low(u32),
     /// No floor between them; the stair that goes through, if one does.
     Hole(Option<String>),
     /// A hole in a wall.
@@ -86,6 +90,8 @@ struct Room<'a> {
     size: f64,
     /// xmin, ymin, xmax, ymax
     extent: [Mm; 4],
+    /// The ceiling is level: not under a roof.
+    level: bool,
 }
 
 impl Room<'_> {
@@ -136,6 +142,7 @@ fn rooms<'a>(p: &Project, g: &'a Geometry) -> Vec<Room<'a>> {
             z1: it.top(),
             size: signed(ring).abs(),
             extent: extent(ring),
+            level: it.pitched.is_none() && it.solids.len() == 1,
         })
     })
     .collect()
@@ -143,6 +150,7 @@ fn rooms<'a>(p: &Project, g: &'a Geometry) -> Vec<Room<'a>> {
 
 /// A wall as a line with what it covers.
 struct Line {
+    at: usize,
     track: Track,
     length: Mm,
     half: Mm,
@@ -151,13 +159,14 @@ struct Line {
 }
 
 fn lines(p: &Project, g: &Geometry) -> Vec<Line> {
-    let all = p.elements.iter().zip(&g.items);
-    all.filter_map(|(e, it)| {
+    let all = p.elements.iter().zip(&g.items).enumerate();
+    all.filter_map(|(at, (e, it))| {
         let ElementData::Wall(w) = &e.data else {
             return None;
         };
         let track = p.wall_track(&w.path)?;
         Some(Line {
+            at,
             length: track.length(),
             track,
             half: p.types.wall.get(&w.wall_type)?.thickness / 2.0,
@@ -168,8 +177,25 @@ fn lines(p: &Project, g: &Geometry) -> Vec<Line> {
     .collect()
 }
 
-/// Rooms that share an edge with no wall on it.
-fn open(rooms: &[Room], lines: &[Line], out: &mut Vec<Join>) {
+/// Rooms that share an edge with no wall on it, or one that leaves the ceiling free.
+fn open(p: &Project, g: &Geometry, rooms: &[Room], lines: &[Line], out: &mut Vec<Join>) {
+    // beams and columns close what a wall under them leaves
+    let bars: Vec<(&[Point2], [Mm; 4], Mm, Mm)> = p
+        .elements
+        .iter()
+        .zip(&g.items)
+        .filter(|(e, _)| matches!(e.kind(), Kind::Beam | Kind::Column))
+        .flat_map(|(_, it)| &it.solids)
+        .filter_map(|s| outer(&s.profile).map(|(q, _)| (q, extent(q), s.z0, s.z1)))
+        .collect();
+    let decks: Vec<(&[Point2], [Mm; 4], Mm)> = (p.elements.iter().zip(&g.items))
+        .filter(|(e, it)| e.kind() == Kind::Slab && it.pitched.is_none())
+        .flat_map(|(_, it)| &it.solids)
+        .filter_map(|s| outer(&s.profile).map(|(q, _)| (q, extent(q), s.z0)))
+        .collect();
+    let over = |q: Point2, e: &[Mm; 4], ring: &[Point2]| {
+        q.x >= e[0] && q.x <= e[2] && q.y >= e[1] && q.y <= e[3] && inside(q, ring)
+    };
     for (i, a) in rooms.iter().enumerate() {
         let next: Vec<&Room> = (rooms.iter().enumerate())
             .filter(|(k, b)| *k != i && a.high(b) > NEAR && a.meets(b, OVER))
@@ -180,6 +206,7 @@ fn open(rooms: &[Room], lines: &[Line], out: &mut Vec<Join>) {
         }
         let side = signed(a.ring).signum();
         let mut free: BTreeMap<usize, Mm> = BTreeMap::new();
+        let mut low: BTreeMap<(usize, usize), (Mm, Mm)> = BTreeMap::new();
         for (q, r) in a.ring.iter().zip(a.ring.iter().cycle().skip(1)) {
             let l = (r.x - q.x).hypotenuse(r.y - q.y);
             if l < 1.0 {
@@ -198,16 +225,47 @@ fn open(rooms: &[Room], lines: &[Line], out: &mut Vec<Join>) {
                 };
                 // a wall as high as a person closes, a rail does not
                 let z = a.z0.max(b.z0) + 1500.0;
-                let shut = lines.iter().any(|w| {
+                let here = lines.iter().filter(|w| {
                     if w.z0 > z || w.z1 < z {
                         return false;
                     }
                     let (along, off) = w.track.local(on);
                     off.abs() <= w.half + OVER && along > -OVER && along < w.length + OVER
                 });
-                if !shut {
+                let Some(w) = here.max_by(|x, y| x.z1.total_cmp(&y.z1)) else {
                     *free.entry(b.at).or_default() += l / n;
+                    continue;
+                };
+                if a.at > b.at || !a.level || !b.level || w.z1 >= a.z1.min(b.z1) - JOINT {
+                    continue;
                 }
+                let deck = decks
+                    .iter()
+                    .filter(|(r, e, low)| *low > z && over(on, e, r));
+                let top = deck.map(|d| d.2).fold(Mm::MAX, Mm::min);
+                // where no floor is over it nothing is said
+                if top - w.z1 <= JOINT || top > a.z1.min(b.z1) {
+                    continue;
+                }
+                let back = Point2::new(2.0 * on.x - to.x, 2.0 * on.y - to.y);
+                let under = bars.iter().any(|(ring, e, z0, z1)| {
+                    *z0 - w.z1 <= JOINT
+                        && top - *z1 <= JOINT
+                        && [on, to, back].into_iter().any(|q| over(q, e, ring))
+                });
+                if !under {
+                    let x = low.entry((w.at, b.at)).or_default();
+                    *x = (x.0 + l / n, x.1.max(top - w.z1));
+                }
+            }
+        }
+        for ((wall, b), (l, under)) in low {
+            if l >= GAP {
+                out.push(Join {
+                    why: Why::Low(under.round() as u32),
+                    rooms: [a.at, b],
+                    element: Some(wall),
+                });
             }
         }
         for (b, l) in free {
@@ -374,7 +432,7 @@ fn gaps(p: &Project, g: &Geometry, rooms: &[Room], out: &mut Vec<Join>) {
 pub fn compartments(p: &Project, g: &Geometry, t: &Takeoff, asked: &Fire) -> Vec<Compartment> {
     let all = rooms(p, g);
     let mut joins: Vec<Join> = Vec::new();
-    open(&all, &lines(p, g), &mut joins);
+    open(p, g, &all, &lines(p, g), &mut joins);
     holes(p, g, &all, &mut joins);
     gaps(p, g, &all, &mut joins);
     for x in bimowl_sides::pieces(p, g, t) {
@@ -502,8 +560,9 @@ impl Compartment {
             Why::Hole(Some(_)) => 0,
             Why::Hole(None) => 1,
             Why::Open => 2,
-            Why::Gap => 3,
-            Why::Weak(..) => 4,
+            Why::Low(_) => 3,
+            Why::Gap => 4,
+            Why::Weak(..) => 5,
         };
         let mut all: Vec<(Why, Vec<&Join>)> = all.into_iter().collect();
         all.sort_by_key(|x| order(&x.0));
@@ -528,6 +587,12 @@ impl Compartment {
                 }
                 Why::Hole(None) => format!("a hole in the floor{times} between {a} and {b}"),
                 Why::Open => format!("no wall{times} between {a} and {b}"),
+                Why::Low(mm) => {
+                    let first = elements.first().map_or(String::new(), |i| id(*i));
+                    format!(
+                        "a wall that ends {mm} mm under the ceiling{times} {first} between {a} and {b}"
+                    )
+                }
                 Why::Gap => {
                     let first = elements.first().map_or(String::new(), |i| id(*i));
                     format!("an opening{times} {first} between {a} and {b}")

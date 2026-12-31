@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-34/07-phase-end
-**Report counter:** 4 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-34/07b-hatches-that-hold
+**Report counter:** 5 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-31-phase-34-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33
 
@@ -52,22 +52,30 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-what-lies-between](steps/phase-34/01-what-lies-between.md) | done | 8142cbf |
-| [02-minutes-of-a-type](steps/phase-34/02-minutes-of-a-type.md) | done | 2f8c00f |
-| [03a-compartments](steps/phase-34/03a-compartments.md) | done | c992e83 |
-| [03b-compartments-sheet](steps/phase-34/03b-compartments-sheet.md) | done | 8f18aac |
-| [04a-people-and-exits](steps/phase-34/04a-people-and-exits.md) | done | 71f9d4e |
-| [04b-ways-out](steps/phase-34/04b-ways-out.md) | done | fdf6575 |
-| [05-rules-of-the-regulation](steps/phase-34/05-rules-of-the-regulation.md) | done | da9444c |
-| [06a-people-one-by-one](steps/phase-34/06a-people-one-by-one.md) | done | 9dff778 |
-| [06b-a-file-for-fires](steps/phase-34/06b-a-file-for-fires.md) | done | 809bad9 |
-| [07-phase-end](steps/phase-34/07-phase-end.md) | pending | |
+| [01-what-lies-between](steps/phase-34/01-what-lies-between.md) | done | HASH80 |
+| [02-minutes-of-a-type](steps/phase-34/02-minutes-of-a-type.md) | done | HASH81 |
+| [03a-compartments](steps/phase-34/03a-compartments.md) | done | HASH82 |
+| [03b-compartments-sheet](steps/phase-34/03b-compartments-sheet.md) | done | HASH83 |
+| [04a-people-and-exits](steps/phase-34/04a-people-and-exits.md) | done | HASH84 |
+| [04b-ways-out](steps/phase-34/04b-ways-out.md) | done | HASH85 |
+| [05-rules-of-the-regulation](steps/phase-34/05-rules-of-the-regulation.md) | done | HASH86 |
+| [06a-people-one-by-one](steps/phase-34/06a-people-one-by-one.md) | done | HASH87 |
+| [06b-a-file-for-fires](steps/phase-34/06b-a-file-for-fires.md) | done | HASH88 |
+| [07a-flats-made-safe](steps/phase-34/07a-flats-made-safe.md) | done | HASH89 |
+| [07b-hatches-that-hold](steps/phase-34/07b-hatches-that-hold.md) | pending | |
+| [07c-phase-end](steps/phase-34/07c-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-34/06b-a-file-for-fires — done (809bad9)
+### phase-34/07a-flats-made-safe — done (HASH89)
+- What exists: live task `residential-safe` (opus clean in 30 calls; sonnet met the brief too, but in 34 calls where 30 are allowed: a fail); `Why::Low`: a wall that leaves more than 60 mm under the slab with no beam on it joins rooms (our own office had one of 220 mm); a room drawn round the rooms of one home is of it (`Names::of(p, g, homes)`), so inner walls are not `home and others`; steps of phase 35 with numbers of the regulation on noise
+- Next step will use: docs/steps/phase-34/07b-hatches-that-hold.md, `type door`, `flow.rs`, W0543
+- Run: `python3 scripts/eval.py residential-safe`
+- Open: hatches that hold (07b); table 3.5 of the regulation on noise as changed in 2018 is not read; the hint of C0001 still offers `height` without saying that fire needs the rest closed
+
+### phase-34/06b-a-file-for-fires — done (HASH88)
 - What exists: `fire <model> --fds <file> [--level L00] [--cell 200]` (crate bimowl-fds: `file(p, g, level, cell, name)`), docs/FIRE.md; a lamp on another drive of Windows is found (`choose::way`, `files::join`; `binaries` had failed there)
-- Next step will use: docs/steps/phase-34/07-phase-end.md, scripts/eval-live.py, D-261 for phase 35 (sound)
+- Next step will use: docs/steps/phase-34/07a-flats-made-safe.md, scripts/eval-live.py, D-261 for phase 35 (sound)
 - Run: `cargo run -q -p bimowl-cli -- fire examples/school --fds /tmp/school.fds --level L00`
 - Decision: D-279
 - Open: no file was run in FDS (not to be had here: not on PyPI, conda-forge or apt)
@@ -78,13 +86,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- ways examples/school --jupedsim /tmp/out`
 - Decision: D-278
 - Open: stairs are not walked down; people from above are not added on the ground floor; furniture is not in the way
-
-### phase-34/05-rules-of-the-regulation — done (da9444c)
-- What exists: `rules tr` takes the limits of fire of the regulation in force (minutes by height, walls between uses, compartments, exits, protected stairs, ways); `from 21500 high` beside `from 5 storeys` (`When::high`, `model::height`); docs/RULES.md "Fire" with articles and what the text of 2028 changes; `bimowl forms fire`; `bimowl_fire::note` where no type says minutes
-- Next step will use: `flow::floors`, `geom` plans of walls and doors; JuPedSim 1.4.3 installs here by pip
-- Run: `cargo run -q -p bimowl-cli -- rules tr`
-- Decision: D-277
-- Open: hotels, schools, shops under 5 m need 60 (told in words only); the way of 15 m where there is one way only is not a rule; basements and car parks by annex 3/C are not told apart
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

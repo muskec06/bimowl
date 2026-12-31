@@ -341,7 +341,7 @@ rule column fire min R 90 [for C40] [from 5 storeys]                # or `from 2
 Letters are those of EN 13501-2 (R carries, E closed to flames, I cool behind), minutes 15 to 360. bimowl never works out minutes from layers: what no type says is not known. W0609 names each type that says less than asked where it stands, or nothing:
 once for each rule and type, with how many. Between `plant` and `others` lies any room of another use. IFC has it as `FireRating` of walls, slabs, columns, beams, doors and windows and brings it back; lists of doors and windows and `qto` show it.
 
-A compartment is found, not drawn (D-274): rooms are one where they lie open to each other, a floor has a hole between them (as round a stair), or the wall, floor, door or window between them says less than asked.
+A compartment is found, not drawn (D-274): rooms are one where they lie open to each other, a wall ends more than 60 mm under the slab with no beam on it, a floor has a hole between them (as round a stair), or the wall, floor, door or window between them says less than asked.
 ```
 rule compartment fire min EI 60                 # what its borders hold; EI 30 without it. Doors 30 less where 90 or more are asked
 rule compartment area max 2000 for office       # m2, of those with such a room; W0610 says which is larger and what joins its rooms

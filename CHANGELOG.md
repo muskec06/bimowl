@@ -50,6 +50,9 @@ The first version.
 - IFC of other programs read in, without editing them.
 - One page for a phone to choose a home on, without a server.
 - Pictures through Blender, if you have it.
+- Fire: types say minutes (`fire REI 60 by "…"`), rules ask for them by what lies between; `bimowl fire` finds which rooms burn together and why,
+  `draw --fire` and `--ways` show it; exits, dead ends, protected stairs; files for JuPedSim and FDS (docs/FIRE.md).
+- Light: lamps from the IES and LDT files you have, lux from place to place, evenness, glare, a lamp chosen from a folder (docs/LIGHT.md).
 - `bimowl ways`: how far one walks from each room to a stair or outside, and `rule room way max`; a stair without a door is told.
 - A wing at an angle with axes of its own: `grid x P..R every 6000 turned 30 at D/3`.
 - Lifts: `shaft lift within lift levels L00..L05 cars P8 doors south` puts the cars and a door on every level
