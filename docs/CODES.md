@@ -147,7 +147,7 @@ stops nothing.
 | W0615 | from room to room it is louder than `rule room sound` or `rule room steps` lets it, the rooms stand open to each other, or a type does not say the dB to tell |
 | W0616 | water gathers inside an outer wall, a roof or a floor over open air in winter, more than it may or than dries in summer (`heat --damp`) |
 | W0617 | units that cool (`cools`) less than their room needs on the hottest day (`site hot`), a first estimate |
-| W0618 | a boiler whose `watts` are less than its homes need on the coldest day, or than hot water asks for, a first estimate |
+| W0618 | a boiler whose `watts` are less than its rooms need on the coldest day, or than hot water asks for, a first estimate |
 | W0619 | a boiler that keeps fewer `litres` of hot water than its persons take in a day, a first estimate |
 | W0620 | the tanks of the building keep less cold water than `rule piece litres min … for tank` asks for its persons |
 | W0621 | a room with a warm floor and no `manifold` in its home on its level, where another floor has one: no loop is laid |

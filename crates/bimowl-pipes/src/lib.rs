@@ -492,7 +492,7 @@ pub fn warnings(
             };
             let (file, line, col) = origins.get(i).cloned().unwrap_or_default();
             let msg = format!(
-                "{}: slab {slab} has no layer of {mm:.0} mm on top for the pipes of {}",
+                "{}: slab {slab} has no single layer of {mm:.0} mm on top for the pipes of {}",
                 p.elements[i].id(),
                 n.source.label(p)
             );

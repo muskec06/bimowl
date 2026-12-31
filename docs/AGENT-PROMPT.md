@@ -126,7 +126,7 @@ clear above it: give it a void and keep beams away), `parking along 2 from B to 
 A column may start on a beam where a floor is set back: give that beam a deeper type.
 Lifts: `type lift P8 size 1200x1500 door L90 persons 8 speed 1.6`, `shaft lift within lift levels L00..L05 cars P8 doors east`.
 Topics of `forms <topic> …` (one call): `services` (shafts, needs, ducts,
-pipes, clear heights), `interiors` (rooms, styles), `light`, `ceilings`, `furniture`, `site` (plot, sun, `shot`), `split` (half storeys), `wing` (turned), `foundations`, `homes` (boards), `works` (rebuilding), `fire`, `sound`.
+clear heights), `heat` (pipes), `interiors` (rooms), `light`, `ceilings`, `furniture`, `site` (plot, sun, `shot`), `split` (half storeys), `wing` (turned), `foundations`, `homes`, `works` (rebuilding), `fire`, `sound`.
 
 ## Brief and price book
 

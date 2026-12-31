@@ -198,7 +198,7 @@ pub fn peak(hours: &[f64; 24]) -> (usize, f64) {
 }
 
 /// Rooms nobody cools: people pass through, or wash.
-const NOT: [&str; 15] = [
+const NOT: [&str; 17] = [
     "bath",
     "shower",
     "ensuite",
@@ -214,6 +214,8 @@ const NOT: [&str; 15] = [
     "dressing",
     "laundry",
     "technical",
+    "plant",
+    "parking",
 ];
 
 /// W/m² of people, lamps and machines in the day, the evening and the night (the usual ones of the method).

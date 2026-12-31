@@ -106,7 +106,8 @@ fn by_room(p: &Project, g: &Geometry, e: &Envelope, as_json: bool) -> ExitCode {
         return ExitCode::FAILURE;
     };
     let nets = bimowl_homes::nets(p, g, None);
-    let h = need(p, g, e, at, |i| nets.get(&i).copied().unwrap_or(0.0));
+    let mut h = need(p, g, e, at, |i| nets.get(&i).copied().unwrap_or(0.0));
+    bimowl_heat::as_laid(&mut h, p, g);
     let homes = by_home(p, g, &h);
     if as_json {
         println!("{}", rooms_json(p, &homes, &h));
@@ -442,8 +443,8 @@ fn behind(p: &Project, x: &bimowl_plant::Plant) {
     use bimowl_plant::HOURS;
     let kw = |w: f64| format!("{:.1} kW", w / 1000.0);
     let cold = match (x.coldest, p.site.cold) {
-        (Some(w), Some(at)) => format!("{} for its homes at {at} C outside", kw(w)),
-        _ => "what its homes need nobody knows (`site cold -12`)".into(),
+        (Some(w), Some(at)) => format!("{} for its rooms at {at} C outside", kw(w)),
+        _ => "what its rooms need nobody knows (`site cold -12`)".into(),
     };
     let hot = match x.persons {
         0 => String::new(),
@@ -923,7 +924,7 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
     }
     if all.iter().any(|n| n.medium == Medium::Heating) {
         println!(
-            "note: metres of flow and return together, on the floor and in risers; sized for water that cools {COOLS} degrees and runs {SPEED} m/s at most, a first estimate"
+            "note: metres of flow and return together, on the floor and in risers; sized for water that cools {COOLS} degrees and runs {SPEED} m/s at most, a first estimate; what supply air needs to be warmed is not in it"
         );
     }
     if all.iter().any(|n| n.medium == Medium::Waste) {

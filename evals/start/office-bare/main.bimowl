@@ -1,0 +1,119 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+# Small two-storey office that says what its walls, floors and rooms are made of.
+building "Office"
+
+grid x A..D every 6000
+grid y 1..3 every 5400
+
+level L00 at 0 use ground
+level L01 at 3600 use upper
+level RF at 7200 use roof
+
+site latitude 38.42 longitude 27.14 north 0     # Izmir
+site cold -3        # degrees outside heating is sized for, an example value
+site hot 37         # the same for cooling, at three in the afternoon
+
+# walls from outside to inside, floors from the top down
+type wall EXT layers render 15, wool 120, masonry 200, plaster 15 outside render inside paint
+type wall P15 layers board 12.5 x2, stud 100 wool, board 12.5 x2 outside paint inside paint
+type wall P10 layers board 12.5, stud 75 wool, board 12.5 outside paint inside paint
+type wall CW thickness 150 material glass mullion 50 every 1500 spandrel 500
+type slab FL layers tile 10, screed 50, concrete 220
+type slab RT layers membrane 5, xps 120, screed 50, concrete 200, plaster 10
+type column C35 section 350x350 material concrete
+type footing P20 size 2000x2000 thickness 500 material concrete
+type beam B30 section 300x500 material concrete
+type door D90 size 900x2100
+type door E18 size 1800x2300 infill glass
+type window F18 size 1800x1500 sill 900
+type railing R11 height 1100 infill glass material steel
+type duct SUP section 400x150 medium air material steel
+type duct EXT section 300x150 medium air material steel
+type tray T20 section 200x60 medium power material steel
+
+rule footing pressure max 200         # kN/m2, an example value: take yours from the soil report
+load * live 3.0 dead 0.5            # kN/m2, example values
+
+finish office, meeting, corridor walls paint ceiling board drop 600   # room for the ducts
+finish lobby floor stone ceiling board drop 400
+finish wc walls tile ceiling board drop 700
+
+region stairs within A/2+(200,300) .. A/2+(4200,2700)      # two flights and a landing
+shaft riser within D/2+(-1000,200) .. D/2+(-200,1300) levels L00..RF for air, power, water, drain
+# what rooms take, and so need from a shaft: example values, take yours from the engineer
+people 10 m2 for office
+people 3 m2 for meeting
+demand office, meeting air 36 per person           # m3/h
+demand wc air 100 per room
+demand wc water 0.4 per room                       # l/s
+demand wc drain 5 per room
+demand office, meeting power 25 per m2             # W
+demand office, meeting socket 0.3 per m2           # counted, not drawn
+rule duct speed max 6                              # m/s
+rule room height min 2500
+
+template ground
+  footing P20 under column *
+  slab FL within A/1 .. D/3
+  wall CW along 1 from A to B
+  wall EXT along 1 from B to D
+  wall EXT along 3, A, D
+  column C35 at */*
+  beam B30 along *
+  wall P15 along 2 from B to D
+  wall P10 along 2 from B to D offset 1500 height 3100 as corridor-wall
+  wall P15 along B from 1 to 3
+  wall P10 from C/2+(0,1500) to C/3 as wc-wall
+  wall P10 from D/2+(-1100,0) to D/2+(-1100,1500) as riser-wall
+  door E18 on 1 between A and B as entrance
+  door D90 on B between 1 and 2 as to-office
+  door D90 on 2 between B and C as to-corridor
+  door D90 between lobby and corridor as from-lobby
+  door D90 between corridor and meeting as to-meeting
+  door D90 between corridor and wc as to-wc
+  door D90 in riser-wall as riser-door
+  window F18 on 1 between B and D each bay
+  window F18 on 3 between B and C as meeting-window
+  stair within stairs from east turn right railing R11 both as stair
+  space lobby within A/1 .. B/3 as lobby
+  space office within B/1 .. D/2 as office
+  space corridor within B/2 .. D/2+(-1100,1500) as corridor
+  space meeting within B/2+(0,1500) .. C/3 as meeting
+  space wc within C/2+(0,1500) .. D/3 as wc
+  # over the ceilings, from the riser along the corridor
+  tray T20 from shaft riser through corridor above ceiling as power
+  duct SUP from shaft riser through corridor to office, meeting under beams gap 20 as supply
+  duct EXT from shaft riser through corridor to wc, meeting under beams gap 190 as extract
+
+template upper
+  slab FL within A/1 .. D/3
+  void within stairs as stair-well
+  wall EXT along 1, 3, A, D
+  column C35 at */*
+  beam B30 along *
+  wall P15 along B from 1 to 3
+  wall P10 along C from 2 to 3
+  wall P10 from D/2+(-1100,0) to D/2+(-1100,1500) to D/2+(0,1500) as riser-wall
+  door D90 on B between 1 and 2 as to-office
+  door D90 in riser-wall.1 as riser-door
+  railing R11 from stairs.se to stairs.sw as stair-s
+  railing R11 from stairs.nw to stairs.ne as stair-n
+  railing R11 from stairs.se to stairs.e as stair-e       # one comes up beside it
+  window F18 on 1 between A and D each bay
+  window F18 on 3 between A and D each bay
+  space lobby within A/1 .. B/3
+  space office within B/1 .. D/2 as office
+  space meeting within B/2 .. C/3 as meeting
+  space plant within C/2 .. D/3 as plant          # the air handling unit, beside the riser
+  wall P10 along 2 from C to D
+  door D90 on 2 between C and D at 1000 as to-plant
+  duct SUP from shaft riser through plant, meeting to office under beams gap 20 as supply
+  duct EXT from shaft riser through plant, meeting to office under beams gap 190 as extract
+
+template roof
+  slab RT within A/1 .. D/3
+  beam B30 along *
+
+section S1 along B offset 1500 from 1 to 3 look east
+board floor: plan L01, section S1, view south, view east, figures

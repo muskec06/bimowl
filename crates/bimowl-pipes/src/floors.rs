@@ -37,6 +37,9 @@ pub const COVERS: [&str; 10] = [
 const OFF: Mm = 50.0;
 /// Points of a square on each side that are looked at.
 const LOOKS: i32 = 6;
+/// Metres of a loop under its room at least, and how often shorter ones are tried.
+const SHORTEST: f64 = 30.0;
+const TRIES: usize = 5;
 /// Fewer squares than this are no loop.
 const FEW: usize = 4;
 
@@ -61,10 +64,14 @@ impl Loop {
 }
 
 impl Loop {
+    /// m² it lies under.
+    pub fn area(&self) -> f64 {
+        long(&self.line) / 1000.0 * self.every / 1000.0
+    }
+
     /// kg/s that bring [`GIVES`] to the floor over it and come back [`FALLS`] cooler.
     pub fn flow(&self) -> f64 {
-        let area = long(&self.line) / 1000.0 * self.every / 1000.0;
-        press::flow(area * GIVES) * COOLS / FALLS
+        press::flow(self.area() * GIVES) * COOLS / FALLS
     }
 
     /// Pa it takes with its way, bends and valve.
@@ -429,6 +436,46 @@ fn from(line: &[Point2], at: usize) -> Vec<Point2> {
     out
 }
 
+fn beside(a: Point2, b: Point2) -> Mm {
+    (a.x - b.x).abs() + (a.y - b.y).abs()
+}
+
+/// The loops of one manifold under its rooms, and the ways to them.
+fn lay(
+    p: &Project,
+    g: &Geometry,
+    (manifold, root): (usize, Point2),
+    under: &[(usize, Mm, Squares, f64)],
+) -> (OnLevel, Vec<Loop>) {
+    let mut own: Vec<Loop> = Vec::new();
+    for (room, every, s, leaves) in under {
+        let most = (leaves * 1000.0 / (4.0 * every)) as usize;
+        for cells in share(&s.all, most) {
+            let half = |v: i32| f64::from(v) / 2.0 + 0.25;
+            let line = round(&cells).into_iter();
+            let line: Vec<Point2> = line.map(|c| s.point(half(c.0), half(c.1))).collect();
+            let far = |k: &usize| beside(root, line[*k]);
+            let start = (0..line.len()).min_by(|a, b| far(a).total_cmp(&far(b)));
+            own.push(Loop {
+                room: *room,
+                manifold,
+                every: *every,
+                line: from(&line, start.unwrap_or(0)),
+                lead: None,
+            });
+        }
+    }
+    let to = own.iter().enumerate();
+    let to: Vec<_> = to.map(|(k, l)| (k, l.line[0], 1.0)).collect();
+    let level = &p.elements[manifold].level;
+    let mut floor = Floor::of(p, g, level, root, &to, Medium::Heating, &[]);
+    let (on, fed, _) = floor.lay(root, &to);
+    for (k, far) in fed {
+        own[k].lead = Some(far);
+    }
+    (on, own)
+}
+
 /// Every loop that has a manifold, with the ways to them.
 pub fn floors(p: &Project, g: &Geometry) -> Floors {
     let (of, without) = hangs(p, g);
@@ -446,45 +493,34 @@ pub fn floors(p: &Project, g: &Geometry) -> Floors {
         .collect();
     for (manifold, rooms) in of {
         let root = frames[&manifold];
-        let level = p.elements[manifold].level.clone();
-        let mut own: Vec<Loop> = Vec::new();
+        // each room with its squares, and metres of a loop under it: what the way there and back leaves
+        let mut under: Vec<(usize, Mm, Squares, f64)> = Vec::new();
         for room in rooms {
             let every = p.worn(&p.elements[room]).and_then(|f| f.warm);
             let Some((every, s)) = every.and_then(|e| Some((e, squares(p, g, room, e)?))) else {
                 continue;
             };
-            let near = |q: Point2| (q.x - root.x).abs() + (q.y - root.y).abs();
-            let way = s
-                .all
-                .iter()
-                .map(|c| near(s.point(f64::from(c.0) + 0.5, f64::from(c.1) + 0.5)) / 1000.0);
-            // what the way there and back leaves of the longest
-            let leaves = LONGEST - 2.0 * way.fold(f64::MAX, f64::min).min(30.0) - 4.0;
-            let most = (leaves * 1000.0 / (4.0 * every)) as usize;
-            for cells in share(&s.all, most) {
-                let quarter =
-                    |c: Cell| s.point(f64::from(c.0) / 2.0 + 0.25, f64::from(c.1) / 2.0 + 0.25);
-                let line: Vec<Point2> = round(&cells).into_iter().map(quarter).collect();
-                let start =
-                    (0..line.len()).min_by(|a, b| near(line[*a]).total_cmp(&near(line[*b])));
-                own.push(Loop {
-                    room,
-                    manifold,
-                    every,
-                    line: from(&line, start.unwrap_or(0)),
-                    lead: None,
-                });
-            }
+            let middle = |c: &Cell| s.point(f64::from(c.0) + 0.5, f64::from(c.1) + 0.5);
+            let way = s.all.iter().map(|c| beside(root, middle(c)) / 1000.0);
+            let leaves = LONGEST - 2.0 * way.fold(f64::MAX, f64::min) - 4.0;
+            under.push((room, every, s, leaves.max(SHORTEST)));
         }
-        let to: Vec<_> = own
-            .iter()
-            .enumerate()
-            .map(|(k, l)| (k, l.line[0], 1.0))
-            .collect();
-        let mut floor = Floor::of(p, g, &level, root, &to, Medium::Heating, &[]);
-        let (on, fed, _) = floor.lay(root, &to);
-        for (k, far) in fed {
-            own[k].lead = Some(far);
+        let (mut on, mut own) = lay(p, g, (manifold, root), &under);
+        for _ in 0..TRIES {
+            // the way through the doors is longer than it looked
+            let mut again = false;
+            for (room, _, _, leaves) in &mut under {
+                let its = own.iter().filter(|l| l.room == *room);
+                let over = its.map(Loop::metres).fold(0.0, f64::max) - LONGEST;
+                if over > 0.0 && *leaves > SHORTEST {
+                    *leaves = (*leaves - over - 1.0).max(SHORTEST);
+                    again = true;
+                }
+            }
+            if !again {
+                break;
+            }
+            (on, own) = lay(p, g, (manifold, root), &under);
         }
         out.ways.push((manifold, on));
         out.loops.extend(own);

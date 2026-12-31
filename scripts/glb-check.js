@@ -83,7 +83,7 @@ function readBack(bytes, model) {
     if (["space", "opening", "parking", "cable"].includes(id.split("/")[1])) continue;
     // pipes and ducts that nobody wrote lie in the floor or under the slab: they are in the IFC and the plan (D-225);
     // cables have metres and no body (D-245)
-    if (/^(heating|cold|hot|waste|extract)-/.test(type ?? "")) continue;
+    if (/^(heating|cold|hot|waste|extract|floor)-\d|^(extract)-/.test(type ?? "")) continue;
     // the lamp of a pendant or a floor lamp is that piece; one without a type has no body
     if (id.split("/")[1] === "lamp" && !have.has(id)) {
       const piece = id.replace("/lamp/", "/piece/").replace(/\.light$/, "");

@@ -23,10 +23,10 @@ A first estimate for choosing and comparing, no design of a heating (D-009). Way
 ## Boiler, hot water and vessel
 Under the pump `heat --pipes` says what has to stand there:
 ```
-  boiler: 8.9 kW for its homes at 0 C outside; hot water for 5 persons: 21.9 kW as it runs, or a tank of 200 l (40 l each a day) with 3.9 kW in 3 hours
+  boiler: 8.9 kW for its rooms at 0 C outside; hot water for 5 persons: 21.9 kW as it runs, or a tank of 200 l (40 l each a day) with 3.9 kW in 3 hours
   vessel: 12 l with 0.7 bar before filling, for 78 l of water up to 4.1 m over it
 ```
-- **Boiler:** W the rooms of its homes need on the coldest day (`heat --rooms`, `site cold`). Hot water goes before the radiators, so it needs the larger of both, not the sum.
+- **Boiler:** W the rooms of its homes need on the coldest day, in a building without homes all rooms (`heat --rooms`, `site cold`). Hot water goes before the radiators, so it needs the larger of both, not the sum.
 - **Persons:** one for each bedroom or study of a home and one more. **Assumed:** 40 l of 60 C a person a day; a tank is warm again in 3 hours, from 10 to 60 C.
 - **As it runs:** a shower of 0.15 l/s in each home, from 10 to 45 C, as many as run at once by the curve below: 22 kW for one home.
 - **Vessel:** water in pipes by their size, 3.5 l for each kW of radiators, 3 l in the boiler. It grows by 2.27 % up to 70 C, 0.5 % or 3 l are kept for losses; before filling it has the height over it and 0.3 bar,
@@ -57,7 +57,7 @@ L00/piece/villa.pass.manifold: 4 loops of a warm floor in villa.living, 379 m of
   pump of its own, behind a valve that mixes: 0.41 m3/h at 20 kPa
 ```
 - **Which:** each warm floor hangs on the nearest manifold of its home on its level; `check` names one that has none while others have (W0621). Without any manifold nothing is laid and `heat --rooms` counts the metres by area.
-- **How they lie:** the free floor is cut into squares of twice the space between pipes, the squares into loops of 100 m at most with the way there and back, and the pipe runs once round a tree that joins the squares of a loop. So it covers all of them, never crosses itself and comes back beside where it began.
+- **How they lie:** the free floor is cut into squares of twice the space between pipes, the squares into loops of 100 m at most with the way there and back (shorter ones far from the manifold), and the pipe runs once round a tree that joins the squares of a loop. So it covers all of them, never crosses itself and comes back beside where it began.
   Kitchens, wardrobes, baths, showers, washers, boilers and tanks have none under them; walls and columns 50 mm more.
 - **The way to them:** as other pipes, along the walls and through the doors. It is drawn once for all loops of a manifold and counted for each of them.
 - **Where one sees them:** `draw --services` (the first half of a loop as flow, the second as return, its metres and space beside it), `qto` (`pipe floor-16x2`, one row a room), `preview --services`.

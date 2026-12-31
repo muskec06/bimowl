@@ -218,6 +218,9 @@ fn of(p: &Project, n: &Net) -> Vec<Part> {
     out
 }
 
+/// Thinner layers on a floor are what one walks on, not what takes pipes.
+const THICK: Mm = 30.0;
+
 /// Floors with pipes in them and no layer over their core thick enough to cover them: level, type of
 /// the slab and what would do, in mm.
 pub fn bare(p: &Project, g: &Geometry, n: &Net) -> Vec<(String, String, Mm)> {
@@ -244,8 +247,9 @@ pub fn bare(p: &Project, g: &Geometry, n: &Net) -> Vec<(String, String, Mm)> {
                 continue;
             };
             let first = p.types.slab.get(&s.slab_type).and_then(|t| {
-                let top = t.layers.first()?;
-                (t.core() < t.thickness).then_some(top.thickness * f64::from(top.count))
+                let over = &t.layers[..bimowl_core::model::core(&t.layers)?];
+                let one = |l: &bimowl_core::model::Layer| l.thickness * f64::from(l.count);
+                over.iter().map(one).find(|mm| *mm >= THICK)
             });
             // tiles over it are thin: the first thick layer counts
             let needs = ((most + COVER) / 10.0).ceil() * 10.0;

@@ -127,3 +127,28 @@ fn cold_water_kept_by_a_rule() {
     let (k, all) = with(&usual, tank);
     assert_eq!((k.unwrap().litres(), all.len()), (400.0, 0));
 }
+
+/// An office has no home: its boiler heats every room that is in none.
+#[test]
+fn a_boiler_of_an_office_knows_its_rooms() {
+    let src = TWO.replace("BOILER", "").replace("living", "office");
+    let src = src
+        .replace("home office joins L00..L01\n", "")
+        .replace("laundry", "plant");
+    let of = MemLoader([("m.bimowl".to_string(), src)].into());
+    let p = load_sources("m.bimowl", &of).project.expect("resolves");
+    let g = bimowl_geom::build(&p);
+    assert!(homes(&p, &g).is_empty());
+    let all = plants(&p, &g, &bimowl_pipes::nets(&p, &g), &[]);
+    let need: f64 = need(&p, &g, &envelope(&p, &g), -12.0, |_| 0.0)
+        .rooms
+        .iter()
+        .map(|r| r.watts())
+        .sum();
+    assert!(need > 1000.0);
+    assert!(
+        (all[0].coldest.unwrap() - need).abs() < 1e-6,
+        "{:?} {need}",
+        all[0].coldest
+    );
+}

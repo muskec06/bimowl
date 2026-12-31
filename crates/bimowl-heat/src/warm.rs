@@ -4,7 +4,7 @@
 //! lies on it, how warm its water has to be, and metres of pipe in loops. After the usual formula for pipes of
 //! 16 mm in 45 mm of screed (EN 1264, by heart, text not read). A first estimate (D-009).
 
-use crate::rooms::BATHS;
+use crate::rooms::{BATHS, Heat};
 use bimowl_core::math::Exact;
 use bimowl_core::model::{ElementData, Project};
 use bimowl_geom::Geometry;
@@ -33,6 +33,8 @@ pub struct Warm {
     pub over: f64,
     /// °C of the room.
     pub inside: f64,
+    /// Metres and loops as they are laid from a manifold.
+    pub laid: Option<(f64, usize)>,
 }
 
 /// m²K/W of a floor by its word: carpet, wood, or what lets heat through.
@@ -92,6 +94,9 @@ impl Warm {
 
     /// Metres of pipe under the room and in how many loops, none longer than [`LOOP`].
     pub fn pipe(&self) -> (f64, usize) {
+        if let Some(laid) = self.laid {
+            return laid;
+        }
         let m = self.area * 1000.0 / self.every;
         let loops = (m / (LOOP - WAY)).ceil().max(1.0);
         (m + loops * WAY, loops as usize)
@@ -123,5 +128,24 @@ pub(crate) fn of(p: &Project, g: &Geometry, room: usize, area: f64, inside: f64)
         area: (area - covered).max(0.0),
         over: f.floor.as_deref().map_or(bare, over),
         inside,
+        laid: None,
     })
+}
+
+/// Floors as they are laid, where a manifold feeds them: the m² with loops under them, their metres and number.
+pub fn as_laid(h: &mut Heat, p: &Project, g: &Geometry) {
+    if h.rooms.iter().all(|n| n.floor.is_none()) {
+        return;
+    }
+    let all = bimowl_pipes::floors::floors(p, g).loops;
+    for n in &mut h.rooms {
+        let its = || all.iter().filter(|l| l.room == n.room);
+        if let (Some(f), true) = (&mut n.floor, its().next().is_some()) {
+            f.area = its().map(bimowl_pipes::floors::Loop::area).sum();
+            f.laid = Some((
+                its().map(bimowl_pipes::floors::Loop::metres).sum(),
+                its().count(),
+            ));
+        }
+    }
 }

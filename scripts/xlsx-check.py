@@ -49,7 +49,7 @@ def check(prices, d, tmp):
     # pipes to radiators and taps, ducts, cables and lamps are no elements of the model (D-225)
     pipes = json.loads(subprocess.run([BIMOWL, "qto", d, "--by", "element", "--json"], check=True,
                                       capture_output=True, text=True).stdout)["rows"]
-    pipes = sum(r.get("type", "").startswith(("heating-", "cold-", "hot-", "waste-", "extract-")) or r["id"].split("/")[1] in ("cable", "lamp") for r in pipes)
+    pipes = sum(r.get("type", "").startswith(("heating-", "cold-", "hot-", "waste-", "floor-16", "extract-")) or r["id"].split("/")[1] in ("cable", "lamp") for r in pipes)
     # layers and finishes come after the elements, then what is on the plot
     rows = sum(not k.startswith(("layer on ", "terrace ")) for k in kinds)
     taken = json.loads(subprocess.run([BIMOWL, "qto", d, "--by", "element", "--json"], check=True,

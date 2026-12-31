@@ -196,7 +196,7 @@ pub fn plants(p: &Project, g: &Geometry, heating: &[Net], water: &[Net]) -> Vec<
         return Vec::new();
     }
     let all = homes(p, g);
-    let home = |piece: usize| {
+    let stands = |piece: usize| {
         let ElementData::Piece(x) = &p.elements[piece].data else {
             return None;
         };
@@ -204,8 +204,16 @@ pub fn plants(p: &Project, g: &Geometry, heating: &[Net], water: &[Net]) -> Vec<
         let mut here = p.numbered_on(level);
         let room =
             here.find(|(_, e)| e.name == x.room && matches!(e.data, ElementData::Space(_)))?;
-        all.iter().position(|h| h.rooms.contains(&room.0))
+        Some(room.0)
     };
+    let in_home = |room: usize| all.iter().position(|h| h.rooms.contains(&room));
+    let home = |piece: usize| in_home(stands(piece)?);
+    // an office has rooms and no home: one boiler heats all of them, several what each has pieces in
+    let aside = |n: &Net| -> BTreeSet<usize> {
+        let rooms = n.fed.iter().filter_map(|f| stands(f.0));
+        rooms.filter(|r| in_home(*r).is_none()).collect()
+    };
+    let alone = heating.iter().filter(|n| !aside(n).is_empty()).count() == 1;
     let cold = p.site.cold;
     let cold = cold.map(|at| need(p, g, &envelope(p, g), at, |_| 0.0).rooms);
     let floor = |i: usize| p.level(&p.elements[i].level).map_or(0.0, |l| l.elevation);
@@ -218,7 +226,11 @@ pub fn plants(p: &Project, g: &Geometry, heating: &[Net], water: &[Net]) -> Vec<
             continue;
         }
         let own: BTreeSet<usize> = n.fed.iter().filter_map(|f| home(f.0)).collect();
-        let rooms = |i: usize| own.iter().any(|h| all[*h].rooms.contains(&i));
+        let more = aside(n);
+        let rooms = |i: usize| match in_home(i) {
+            Some(h) => own.contains(&h),
+            None => more.contains(&i) || (alone && !more.is_empty()),
+        };
         let hot = water
             .iter()
             .filter(|w| w.medium == Medium::Hot && w.source == n.source);

@@ -633,6 +633,7 @@ fn a_warm_floor_by_hand() {
         area: 20.0,
         over,
         inside: 20.0,
+        laid: None,
     };
     let tile = f(150.0, 0.0);
     // 50 W/m2: 9 K over the room, and half of the 5 the water loses

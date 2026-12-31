@@ -109,7 +109,8 @@ pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Ve
         // a floor gives by its area
         let nets = floors.then(|| bimowl_homes::nets(p, g, None));
         let net = |i: usize| nets.as_ref().and_then(|n| n.get(&i).copied());
-        let needs = need(p, g, &e, at, |i| net(i).unwrap_or(0.0));
+        let mut needs = need(p, g, &e, at, |i| net(i).unwrap_or(0.0));
+        crate::warm::as_laid(&mut needs, p, g);
         out.extend(too_cold(p, g, &needs, origins));
     }
     out

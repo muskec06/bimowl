@@ -126,7 +126,7 @@ fn no_way_is_told() {
     // nor is there a screed over them where they lie
     let floor = found[0].to_string();
     assert!(
-        floor.contains("W0590") && floor.contains("slab S20 has no layer of 50 mm"),
+        floor.contains("W0590") && floor.contains("slab S20 has no single layer of 50 mm"),
         "{floor}"
     );
     let msg = found[1].to_string();
@@ -172,6 +172,10 @@ fn a_floor_without_a_screed_is_told() {
         "thickness 200 material concrete",
         "layers screed 60, concrete 200",
     );
+    let (p, g, all) = built(format!("{src}{BOILER}\n"));
+    assert!(bare(&p, &g, &all[0]).is_empty());
+    // tiles over it are not what takes the pipes
+    let src = src.replace("layers screed 60", "layers tile 10, screed 60");
     let (p, g, all) = built(format!("{src}{BOILER}\n"));
     assert!(bare(&p, &g, &all[0]).is_empty());
 }
@@ -739,4 +743,18 @@ fn loops_cover_the_floor_and_never_cross() {
     let told: Vec<_> = codes.iter().filter(|d| d.code == "W0621").collect();
     // a warm room on the level above has no manifold there
     assert_eq!(told.len(), f.without.len());
+}
+
+/// A manifold two rooms away: loops become shorter, so that none is longer than 100 m with its way.
+#[test]
+fn far_loops_are_shorter() {
+    let long = "finish living floor oak warm 150\nhome living joins L00..L01\noverride L00\n  furnish laundry: boiler on east, manifold on east from south 100";
+    let src = format!("{TWO}{long}\n").replace("0 4000 8000", "0 9000 24000");
+    let (p, g, _) = built(src);
+    let f = floors::floors(&p, &g);
+    let lead = f.loops.iter().filter_map(|l| l.lead).fold(0.0, f64::max);
+    assert!(lead > 15_000.0, "{lead}");
+    for l in &f.loops {
+        assert!(l.metres() <= floors::LONGEST, "{}", l.metres());
+    }
 }

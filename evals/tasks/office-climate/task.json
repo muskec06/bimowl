@@ -1,0 +1,27 @@
+{
+  "start": "evals/start/office-bare",
+  "model": ".",
+  "max_calls": 25,
+  "expect": [
+    [
+      "check",
+      "^ok(?![\\s\\S]*(?:warning|note:))"
+    ],
+    [
+      "heat --pipes",
+      "pump: [\\d.]+ m3/h at (?:[12]?\\d|3[0-5]) kPa"
+    ],
+    [
+      "heat --pipes",
+      "loops? of a warm floor in [^\\n]*lobby(?![\\s\\S]*(?:longer than|no way to|has no layer))"
+    ],
+    [
+      "heat --rooms --json",
+      "^(?![\\s\\S]*\"radiators\":null(?!,\"floor\"))"
+    ],
+    [
+      "heat --cool",
+      "(?m)^(?![\\s\\S]*:00 +- )[\\s\\S]*together"
+    ]
+  ]
+}

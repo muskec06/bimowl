@@ -3,10 +3,10 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-37/07-phase-end.md
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-31-phase-36-phase-end.md
-**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36
+**Next step:** none planned: the owner chooses phase 38 (docs/reports/2026-12-31-phase-37-phase-end.md, Next)
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-31-phase-37-phase-end.md
+**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37
 
 ## Phases
 
@@ -49,25 +49,15 @@ Rules: CLAUDE.md → "Session routine".
 | 34 | Fire one can plan for (what lies between rooms, minutes of types, compartments, ways out, the regulation) | done |
 | 35 | Quiet one can plan for (decibels of types, from room to room, steps, noisy beside quiet, the regulation) | done |
 | 36 | Warmth one can count (damp inside a wall, what a year needs, files for EnergyPlus and gbXML, what a certificate asks) | done |
-| 37 | Pipes one can run (pressure and pumps, cooling, tanks and boiler, warm floors, a file for EPANET) | in progress |
-
-## Phase 37
-
-| Step | Status | Commit |
-| --- | --- | --- |
-| [01-pressure-of-heating](steps/phase-37/01-pressure-of-heating.md) | done | 85c88bf |
-| [02a-pressure-of-water](steps/phase-37/02a-pressure-of-water.md) | done | 17c54bd |
-| [02b-pressure-of-air](steps/phase-37/02b-pressure-of-air.md) | done | cc4c9ec |
-| [03a-what-a-room-needs-cooled](steps/phase-37/03a-what-a-room-needs-cooled.md) | done | 5fffdf7 |
-| [03b-units-that-cool](steps/phase-37/03b-units-that-cool.md) | done | dca51c6 |
-| [04a-boiler-vessel-hot-water](steps/phase-37/04a-boiler-vessel-hot-water.md) | done | 0cfd3b6 |
-| [04b-cold-water-kept](steps/phase-37/04b-cold-water-kept.md) | done | d62b2c1 |
-| [05a-a-warm-floor](steps/phase-37/05a-a-warm-floor.md) | done | 7b460f8 |
-| [05b-loops-on-the-plan](steps/phase-37/05b-loops-on-the-plan.md) | done | HASH114 |
-| [06-a-file-for-epanet](steps/phase-37/06-a-file-for-epanet.md) | done | 3efac95 |
-| [07-phase-end](steps/phase-37/07-phase-end.md) | pending | |
+| 37 | Pipes one can run (pressure and pumps, cooling, tanks and boiler, warm floors, a file for EPANET) | done |
 
 ## Handoff notes (last 3)
+
+### phase-37/07-phase-end — done (HASH115)
+- What exists: live task `office-climate` (start evals/start/office-bare), two runs; `floors::floors` shortens loops far from their manifold, `bimowl_heat::as_laid`, a boiler heats rooms that are in no home, `bare` looks past tiles
+- Next step will use: the owner's choice of phase 38 (docs/reports/2026-12-31-phase-37-phase-end.md, Next); then docs/PROJECT.md §5 gets its row and docs/steps/phase-38/ its files
+- Run: `python3 scripts/eval.py office-climate`
+- Open: `draw --services --tell` is refused; supply air is in no load; after a heavier floor W0550 speaks of the footing only
 
 ### phase-37/05b-loops-on-the-plan — done (HASH114)
 - What exists: `shape manifold`, `bimowl_pipes::floors` (`floors(p, g)` -> `Floors{loops, ways, without}`, `Loop::metres/flow/asks`, `parts`), W0621, loops in `draw --services`, `qto`, `heat --pipes` and the IFC (`warm` there and back)
@@ -82,13 +72,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl heat examples/villa --epanet /tmp/w.inp`
 - Decision: D-300 (one file each for cold and hot, run by hand)
 - Open: held against EPANET 2.2 by hand (friction 1.01 in all); heating, pumps and valves not written
-
-### phase-37/05a-a-warm-floor — done (7b460f8)
-- What exists: `RoomFinish.warm`, `bimowl_heat::Warm{room, every, area, over, inside}` (`most`, `watts`, `water(W)`, `pipe()` -> metres, loops), `Need::gives()`, lines in `heat --rooms` and JSON `floor`
-- Next step will use: `Need.floor`, `bimowl_pipes::nets`, plan of heating `draw --level L00 --services`
-- Run: `bimowl heat <file> --rooms`
-- Decision: D-299 (a word of the finish; the water is told, not asked for)
-- Open: `warm` is not in the IFC yet, `heat --pipes` does not feed floors; formula by heart, no maker's table read
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).
