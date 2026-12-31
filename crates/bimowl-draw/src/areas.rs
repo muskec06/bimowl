@@ -3,7 +3,7 @@
 //! The sheet of areas: each storey once with its parts numbered, what is built level by level and by use,
 //! what counts for the floor ratio, and what one can own. The numbers are those of `areas`.
 
-use crate::lists::{GAP, List, PAPER, ROW, Sheet, TALL, height, long};
+use crate::lists::{GAP, List, PAPER, ROW, Sheet, height, long, wide};
 use crate::{Drawing, Paper, Shape, say, svg};
 use bimowl_areas::ratio::{Counted, counted};
 use bimowl_areas::units::{Unit, Units, units};
@@ -75,7 +75,7 @@ pub fn list(p: &Project, g: &Geometry) -> Option<List> {
         "m2 to the outside of outer walls and to the middle of walls between two.",
     ));
     Some(List {
-        name: "areas",
+        name: "areas".into(),
         sheets: f.end(),
         csv: String::new(),
     })
@@ -131,7 +131,7 @@ fn called(p: &Project, usage: &str) -> String {
 
 /// How far to the right the middle of a text stands that begins at the edge.
 fn half(t: &str) -> Mm {
-    0.23 * TALL * t.chars().count() as f64 + 1.0
+    wide(t) / 2.0
 }
 
 /// Rows of a table, the first one its head.
@@ -583,6 +583,7 @@ impl Flow<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::lists::TALL;
     use bimowl_core::resolve::{FsLoader, load_sources};
 
     /// What the sheets say, and where.

@@ -50,7 +50,7 @@ fn numbers_are_those_of_the_takeoff() {
         let (p, g) = read(path);
         let t = bimowl_qto::takeoff(&p, &g);
         for l in lists(&p, &g) {
-            let kind = match l.name {
+            let kind = match l.name.as_str() {
                 "doors" => Kind::Door,
                 "windows" => Kind::Window,
                 _ => Kind::Space,

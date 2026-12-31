@@ -132,6 +132,7 @@ dependencies = [
  "bimowl-core",
  "bimowl-fire",
  "bimowl-geom",
+ "bimowl-heat",
  "bimowl-homes",
  "bimowl-lint",
  "bimowl-lux",

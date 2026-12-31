@@ -22,7 +22,7 @@ pub(crate) const GAP: Mm = 8.0;
 
 /// One list: its sheets, and its rows as CSV.
 pub struct List {
-    pub name: &'static str,
+    pub name: String,
     pub sheets: Vec<Drawing>,
     pub csv: String,
 }
@@ -35,7 +35,7 @@ pub fn lists(p: &Project, g: &Geometry) -> Vec<List> {
         let all = types(p, &t, kind);
         if !all.is_empty() {
             out.push(List {
-                name,
+                name: name.into(),
                 sheets: pictures(p, &all, name),
                 csv: types_csv(p, &all, kind),
             });
@@ -44,7 +44,7 @@ pub fn lists(p: &Project, g: &Geometry) -> Vec<List> {
     let all = rooms(p, g, &t);
     if !all.is_empty() {
         out.push(List {
-            name: "rooms",
+            name: "rooms".into(),
             sheets: tables(p, &all),
             csv: rooms_csv(&all),
         });
@@ -224,6 +224,18 @@ fn wrap(t: &str, letters: usize) -> Vec<String> {
 /// How wide a text stands on paper.
 pub(crate) fn long(t: &str) -> Mm {
     0.6 * TALL * t.chars().count() as f64
+}
+
+/// About as wide as it comes out in the letters of the sheets.
+pub(crate) fn wide(t: &str) -> Mm {
+    let one = |c: char| match c {
+        'i' | 'j' | 'l' | 'ı' | '.' | ',' | ':' | '\'' | '|' | ' ' => 0.27,
+        'f' | 'r' | 't' | '-' | '1' | '/' | '(' | ')' => 0.38,
+        'm' | 'w' | 'M' | 'W' | '%' => 0.86,
+        c if c.is_uppercase() => 0.7,
+        _ => 0.57,
+    };
+    TALL * t.chars().map(one).sum::<f64>()
 }
 
 /// Paper with its own millimetres: `n` of the model for each.

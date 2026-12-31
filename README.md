@@ -79,7 +79,7 @@ Written by `scripts/readme-numbers.py` from `bimowl stats` and checked on every 
 | --- | ---: | ---: | ---: | --- |
 | [house](examples/house) | 3 | 60 | 86 (1) | 17 walls, 11 windows, 9 railings |
 | [office](examples/office) | 3 | 156 | 113 (1) | 51 beams, 24 columns, 19 walls |
-| [residential-6](examples/residential-6) | 7 | 788 | 194 (4) | 163 walls, 116 beams, 107 doors |
+| [residential-6](examples/residential-6) | 7 | 788 | 196 (4) | 163 walls, 116 beams, 107 doors |
 | [courtyard](examples/courtyard) | 6 | 1,780 | 288 (1) | 570 beams, 340 columns, 266 windows |
 | [podium-tower](examples/podium-tower) | 16 | 1,562 | 201 (1) | 560 beams, 357 columns, 254 walls |
 | [round-tower](examples/round-tower) | 21 | 998 | 135 (1) | 280 columns, 220 walls, 162 doors |
@@ -146,6 +146,7 @@ bimowl assets fetch                              # CC0 textures and skies for re
 bimowl draw examples/tower-30 --all -o plans   # dimensioned floor plans as SVG on A3 sheets
 bimowl draw examples/villa --site        # the plot: garden, streets, neighbours, distances to its edges
 bimowl draw examples/residential-6 --areas   # storeys with their parts numbered, what is built, floor ratio, units
+bimowl draw examples/villa --detail EW       # an outer wall from footing to roof at 1:20, with its layers and U-values
 bimowl draw examples/villa --lists       # doors and windows by type, with pictures and numbers, and the rooms; --csv
 bimowl draw examples/tower-30 --level B01 --foundations  # pads, strips and rafts with their sizes
 bimowl draw examples/office --level L00 --services  # ducts, pipes and trays over the plan in grey

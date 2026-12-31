@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-38/05 (docs/steps/phase-38/05-walls-and-roofs-1-20.md)
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-38/06 (docs/steps/phase-38/06-where-parts-meet.md)
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-31-phase-37-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37
 
@@ -60,12 +60,19 @@ Rules: CLAUDE.md → "Session routine".
 | 02 What counts | 02-what-counts.md | done |
 | 03 Shares of homes | 03-shares-of-homes.md | done |
 | 04 The sheet of areas | 04-the-sheet-of-areas.md | done |
-| 05 Walls and roofs at 1:20 | 05-walls-and-roofs-1-20.md | pending |
+| 05 Walls and roofs at 1:20 | 05-walls-and-roofs-1-20.md | done |
 | 06 Where parts meet | 06-where-parts-meet.md | pending |
 | 07 Earth, cars and trees | 07-earth-cars-trees.md | pending |
 | 08 Phase end | 08-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-38/05-walls-and-roofs-1-20 — done (HASH120)
+- What exists: `bimowl_draw::detail` (`lists(p, g, only)`, `types`, `Pieces` = heights kept and moved down, `named` = words beside), `section::strip` (what a plane cuts, without levels and axes), `draw --detail <type|all>`
+- Next step will use: `Pieces`, `strip`, `middle`; `Item::parts` of windows (frame, panes) for sill, head and jamb
+- Run: `bimowl draw examples/villa --detail EW --png`
+- Decision: D-305 (a cut of the section; in no set by itself)
+- Open: a wall is cut once, where its lowest storey has a window; windows are outlines only; earth looks like other stuff
 
 ### phase-38/04-the-sheet-of-areas — done (HASH119)
 - What exists: `bimowl_draw::areas` (`list(p, g)` -> `List`, `asked(p)`, `Flow` lays blocks in columns, `place` finds room for a text), `Part::outlines`, `bimowl_areas::uses`, `draw --areas`, in `--all` by `asked`
@@ -80,13 +87,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl areas examples/residential-6 --units`
 - Decision: D-304 (common area by gross with balconies and stores; shares are a proposal)
 - Open: a store inside a home counts with it; shares by the prices of a book are not there
-
-### phase-38/02-what-counts — done (6c7cc10)
-- What exists: `rule ratio not …` (`Project::ratio`: `Uncounted{what, below, apart, most, by}`), `bimowl_areas::ratio` (`counted(p, levels, homes)` -> `Counted{left, held, most, counts}`, `plot(p, g)` -> `Built` with `counts`), lines in assets/rules/tr.bimowl
-- Next step will use: `areas`, `Part.home`, `bimowl_homes::measure` (net, open), `homes --csv`
-- Run: `bimowl areas examples/residential-6`
-- Decision: D-303 (one number everywhere; the share for all is of what counts)
-- Open: core hall and the strip north of it in residential-6 have no name; the limit of a plan is not used for the 30 percent
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

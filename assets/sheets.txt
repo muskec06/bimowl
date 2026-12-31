@@ -183,6 +183,18 @@ ceiling | tavan | Decke
 skirting | süpürgelik | Sockelleiste
 {0} m2, {1} m high | {0} m2, yükseklik {1} m | {0} m2, {1} m hoch
 the same | aynısı | ebenso
+# walls at 1:20
+{0} wall {1} | {0} {1} sistem kesiti | {0} Fassadenschnitt {1}
+Outside is on the left. Storeys that are alike are drawn once; what is left out is broken. | Dış taraf soldadır. Aynı olan katlar bir kez çizilmiştir; atlanan yerler kırılmıştır. | Außen ist links. Gleiche Geschosse sind einmal gezeichnet; Ausgelassenes ist unterbrochen.
+Joints, sheets, fixings and flashings are not in the model and not drawn. | Derz, örtü, bağlantı ve sac bitişler modelde yoktur, çizilmemiştir. | Fugen, Bahnen, Befestigungen und Bleche sind nicht im Modell und nicht gezeichnet.
+wall | duvar | Wand
+footing | temel | Fundament
+beam | kiriş | Träger
+column | kolon | Stütze
+window | pencere | Fenster
+door | kapı | Tür
+railing | korkuluk | Geländer
+usual | tahmini | üblich
 # the sheet of areas
 Built, by level | Katlara göre inşaat alanı | Gebaute Fläche nach Geschossen
 Built, by use | Kullanıma göre inşaat alanı | Gebaute Fläche nach Nutzung

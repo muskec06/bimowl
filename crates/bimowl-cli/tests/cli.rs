@@ -1914,6 +1914,10 @@ fn lists_are_sheets_and_rows() {
     assert!(run(&["--areas", "-o", &pdf]).contains("areas.pdf: 1 page"));
     assert!(run(&["--areas", "--csv"]).contains("bimowl areas "));
     assert!(!run(&["--all", "-o", to]).contains("areas"));
+    // walls at 1:20
+    let said = run(&["--detail", "EW", "-o", &format!("{to}/w.svg")]);
+    assert!(said.contains("w.svg: ") && said.contains("1:20"), "{said}");
+    assert!(run(&["--detail", "X"]).contains("outer walls: EW, or all"));
     let flats = golden("../../examples/residential-6");
     let out = bimowl(&["draw", &flats, "--all", "-o", to]);
     let out = String::from_utf8_lossy(&out.stdout).to_string();

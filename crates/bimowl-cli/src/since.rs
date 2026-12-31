@@ -146,7 +146,7 @@ impl Since {
             6 => {
                 // rooms, rooms-2, …
                 let of = |l: &&List| {
-                    let more = name.strip_prefix(l.name);
+                    let more = name.strip_prefix(l.name.as_str());
                     more.is_some_and(|m| m.is_empty() || m.starts_with('-'))
                 };
                 let old = self.lists.iter().find(of);

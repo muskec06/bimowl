@@ -479,6 +479,39 @@ impl Reach {
     }
 }
 
+/// What a plane through `at` with `look` before the viewer cuts between two places on it, without the levels,
+/// axes and runs round it.
+pub(crate) fn strip(
+    p: &Project,
+    g: &Geometry,
+    (at, look): (Point2, Point2),
+    range: (f64, f64),
+) -> Vec<super::Prim> {
+    let c = SectionCut {
+        name: String::new(),
+        axis: String::new(),
+        from: String::new(),
+        to: String::new(),
+        look: Look::North,
+        offset: 0.0,
+        line: (at, at),
+    };
+    let reach = Reach {
+        range,
+        look,
+        depth: 0.0,
+        heights: (f64::MAX, f64::MIN),
+    };
+    let own = ["A-WALL", "A-GLAZ", "A-DOOR", "A-HRAL", "A-CLNG", "A-STAIR"];
+    let all = cut_on(p, g, &c, &reach, &Paper::default()).0.prims;
+    let keep = |x: &super::Prim| {
+        let earth = x.id.is_none() && x.layer.starts_with("S-SLAB");
+        let built = x.layer.starts_with("S-") || own.iter().any(|l| x.layer.starts_with(l));
+        earth || x.id.is_some() && built
+    };
+    all.into_iter().filter(keep).collect()
+}
+
 /// The section `c`, which may be that of another state of the building, and the heights it reaches.
 pub(crate) fn cut_on(
     p: &Project,

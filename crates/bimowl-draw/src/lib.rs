@@ -28,6 +28,7 @@ pub mod board;
 pub mod catalogue;
 pub mod ceilings;
 pub mod colour;
+pub mod detail;
 mod dormers;
 mod fire;
 pub mod fitters;

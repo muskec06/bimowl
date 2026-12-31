@@ -506,6 +506,12 @@ const TOOLS: &[Tool] = &[
                 "Each storey with its parts numbered, tables of what is built, of the floor ratio and of what one can own",
             ),
             opt(
+                "detail",
+                "--detail",
+                "A type of outer wall (or all): a strip from footing to roof at 1:20 with the layers of all it cuts",
+                false,
+            ),
+            opt(
                 "room",
                 "--room",
                 "A room by name or use, e.g. L00/kitchen: its walls from inside, with sizes",

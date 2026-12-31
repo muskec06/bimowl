@@ -68,7 +68,7 @@ Commands:
                      (check, test, clash, qto, cost, show, where, draw,
                      preview, stats) also take the .ifc in place of a model.
   draw <file|dir> (--level L01 [--services | --power | --ceilings | --lux | --fire | --sound | --ways | --foundations | --works [--services]] | --section S1 [--works] | --elevation north [--works] | --site [-o file]
-                  | --room kitchen | --risers | --boards | --areas | --lists [--csv] [-o dir] | --all [--cover picture.jpg] [-o dir]) [--tell] [--since <old>] [--paper A1] [--pdf | --png [--width 1568] | --dxf | --lisp | --dwg [--converter program]]
+                  | --room kitchen | --risers | --boards | --areas | --detail <wall type> | --lists [--csv] [-o dir] | --all [--cover picture.jpg] [-o dir]) [--tell] [--since <old>] [--paper A1] [--pdf | --png [--width 1568] | --dxf | --lisp | --dwg [--converter program]]
                      Floor plans cut 1.2 m above the level, a declared section or
                      an elevation (the facade seen from north/south/east/west),
                      dimensioned, on an A3 sheet at the smallest standard scale
@@ -79,7 +79,8 @@ Commands:
                      replaces it on the next run. --site: the
                      ground floor in its plot, with `site` lines. --risers: heating, water
                      and waste from source to last tap, extract air by shaft, storey by storey, with sizes. --areas: each
-                     storey with its parts numbered, and the tables of `areas`. --lists:
+                     storey with its parts numbered, and the tables of `areas`. --detail: an outer wall from footing to roof at
+                     1:20 with the layers of all it cuts (all: each type). --lists:
                      each type of door and window once, from outside with its
                      sizes, opening and number per level, and the rooms with
                      area, height and finishes (--csv: the rows). --room:
@@ -498,6 +499,9 @@ fn main() -> ExitCode {
                 }
                 (None, None, None, false) if args.iter().any(|a| a == "--areas") => {
                     Some(View::Areas)
+                }
+                (None, None, None, false) if flag(&args, "--detail").is_some() => {
+                    flag(&args, "--detail").map(|t| View::Detail(t.to_string()))
                 }
                 _ => None,
             };
@@ -4959,6 +4963,8 @@ enum View {
     /// Doors, windows and rooms.
     Lists,
     Areas,
+    /// A strip through an outer wall of that type, or one for each.
+    Detail(String),
     /// A room by its walls.
     Room(String),
     /// Every level plan, the site plan, every declared section, the four elevations, the lists and the rooms
@@ -5397,6 +5403,21 @@ fn draw(
     if matches!(view, View::Areas) || matches!(view, View::All) && bimowl_draw::areas::asked(&p) {
         lists.extend(bimowl_draw::areas::list(&p, &g));
     }
+    if let View::Detail(w) = &view {
+        let only = (w != "all").then_some(w.as_str());
+        lists = bimowl_draw::detail::lists(&p, &g, only);
+        if lists.is_empty() {
+            let known = bimowl_draw::detail::types(&p, &bimowl_heat::envelope(&p, &g));
+            println!(
+                "bimowl draw: no outer wall of type \"{w}\"\n  hint: {}",
+                match known.is_empty() {
+                    true => "a wall is outer where a room is on one side only".to_string(),
+                    false => format!("outer walls: {}, or all", known.join(", ")),
+                }
+            );
+            return ExitCode::from(1);
+        }
+    }
     if matches!(view, View::Areas) && lists.is_empty() {
         println!("bimowl draw: nothing is built");
         return ExitCode::from(1);
@@ -5415,7 +5436,7 @@ fn draw(
         let stem = default_out(path, "csv");
         let stem = stem.trim_end_matches(".csv");
         for l in &lists {
-            let file = beside(out, stem, l.name, "csv");
+            let file = beside(out, stem, &l.name, "csv");
             if !write_out(&file, l.csv.as_bytes()) {
                 return ExitCode::from(1);
             }
@@ -5547,7 +5568,9 @@ fn draw(
         View::Section(s) => vec![(s, 1)],
         View::Elevation(e) => vec![(e, 2)],
         View::Site => vec![("site".into(), 5)],
-        View::Lists | View::Areas => sheets.iter().map(|s| (s.0.clone(), 6)).collect(),
+        View::Lists | View::Areas | View::Detail(_) => {
+            sheets.iter().map(|s| (s.0.clone(), 6)).collect()
+        }
         View::Risers => risers.iter().map(|s| (s.0.clone(), 11)).collect(),
         View::Room(_) => rooms.iter().map(|s| (s.0.clone(), 8)).collect(),
         View::All => (p.site.ground.iter().map(|_| ("site".into(), 5)))
