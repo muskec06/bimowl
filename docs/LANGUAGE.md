@@ -347,7 +347,7 @@ rule compartment fire min EI 60                 # what its borders hold; EI 30 w
 rule compartment area max 2000 for office       # m2, of those with such a room; W0610 says which is larger and what joins its rooms
 rule compartment levels max 3 [from 8 storeys]
 ```
-`bimowl fire <model>` lists them, the largest first, with their uses, levels and what in them is open or too weak; `--minutes 60` asks for other minutes. Shafts that are no `space` are taken as closed; smoke, sprinklers and seals round pipes are not looked at.
+`bimowl fire <model>` lists them, the largest first, with their uses, levels and what in them is open or too weak; `--minutes 60` asks for other minutes. `bimowl draw <model> --level L00 --fire` draws them: walls and doors in the colour of their minutes with their class, red where less than asked (a weak door in a wall that holds, or what W0609 finds), under each room its compartment; also as DXF (layers `A-FIRE-0030` to `-0120`, `A-FIRE-WEAK`). Shafts that are no `space` are taken as closed; smoke, sprinklers and seals round pipes are not looked at.
 Whether a building meets a law is for those who sign for it (D-009).
 
 ## Services

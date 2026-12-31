@@ -97,6 +97,30 @@ fn faults<'a>(p: &'a Project, g: &Geometry, t: &Takeoff) -> Vec<Fault<'a>> {
     out
 }
 
+/// Doors and windows between rooms in walls that hold, yet hold less themselves, and all that a rule
+/// finds too weak: what a plan shows in red.
+pub fn weak(p: &Project, g: &Geometry, t: &Takeoff) -> Vec<usize> {
+    let mut all: Vec<usize> = (faults(p, g, t).into_iter())
+        .flat_map(|f| f.elements)
+        .collect();
+    let least = asked(p);
+    let holds = |i: usize| {
+        let e = &p.elements[i];
+        let own = e.type_name().map(|t| (e.kind(), t.to_string()));
+        let own = own.and_then(|k| p.types.fire.get(&k));
+        own.is_some_and(|f| f.meets(&asked_of(e.kind(), &least)))
+    };
+    for x in bimowl_sides::pieces(p, g, t) {
+        let rooms = x.sides.iter().all(|s| matches!(s, Side::Room(_)));
+        if rooms && x.host.is_some_and(holds) && !holds(x.element) {
+            all.push(x.element);
+        }
+    }
+    all.sort_unstable();
+    all.dedup();
+    all
+}
+
 /// W0609: a type says to hold less than a `rule … fire` asks where it stands, or nothing; once for each
 /// rule and type.
 pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {

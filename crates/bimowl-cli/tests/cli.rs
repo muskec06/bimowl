@@ -2969,6 +2969,15 @@ fn minutes_of_types_go_to_ifc_and_back() {
         told.contains(word) && told.matches("W0609").count() == 1,
         "{told}"
     );
+    // the plan shows the door in red, in a wall of 90 minutes
+    let svg = std::env::temp_dir().join(format!("bimowl-fire-{}.svg", std::process::id()));
+    let out = svg.to_str().unwrap();
+    run(&["draw", model, "--level", "L00", "--fire", "-o", out]);
+    let drawn = std::fs::read_to_string(&svg).unwrap();
+    std::fs::remove_file(&svg).unwrap();
+    for word in ["A-FIRE-WEAK", "A-FIRE-0090", ">REI 90<", ">C1 30.0 m2<"] {
+        assert!(drawn.contains(word), "{word}");
+    }
     let ifc = std::env::temp_dir().join(format!("bimowl-fire-{}.ifc", std::process::id()));
     let ifc = ifc.to_str().unwrap();
     run(&["build", model, "-o", ifc]);

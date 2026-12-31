@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-34/03b-compartments-sheet.md
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-34/04-ways-out.md
+**Report counter:** 4 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-31-phase-33-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33
 
@@ -55,13 +55,19 @@ Rules: CLAUDE.md → "Session routine".
 | [01-what-lies-between](steps/phase-34/01-what-lies-between.md) | done | HASH80 |
 | [02-minutes-of-a-type](steps/phase-34/02-minutes-of-a-type.md) | done | HASH81 |
 | [03a-compartments](steps/phase-34/03a-compartments.md) | done | HASH82 |
-| [03b-compartments-sheet](steps/phase-34/03b-compartments-sheet.md) | pending | |
+| [03b-compartments-sheet](steps/phase-34/03b-compartments-sheet.md) | done | HASH83 |
 | [04-ways-out](steps/phase-34/04-ways-out.md) | pending | |
 | [05-rules-of-the-regulation](steps/phase-34/05-rules-of-the-regulation.md) | pending | |
 | [06-a-file-for-others](steps/phase-34/06-a-file-for-others.md) | pending | |
 | [07-phase-end](steps/phase-34/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-34/03b-compartments-sheet — done (HASH83)
+- What exists: `draw --level L00 --fire` (`View::Fire`, crates/bimowl-draw/src/fire.rs: `sheet`, `draw`, `tags`), layers `A-FIRE-0030/0060/0090/0120/WEAK`, `bimowl_fire::weak(p, g, t)`
+- Next step will use: `bimowl_lint::ways`, `People`, `bimowl_fire::compartments`; rules of the regulation in docs/steps/phase-34/numbers.md
+- Run: `cargo run -q -p bimowl-cli -- draw tests/fixtures/fire --level L00 --fire -o fire.png`
+- Open: not in `draw --all` (the whole building is asked again for each level); minutes of columns, slabs are not in the plan; no 3D by minutes
 
 ### phase-34/03a-compartments — done (HASH82)
 - What exists: `bimowl_fire::compartments(p, g, t, &asked(p)) -> Vec<Compartment>` (`rooms`, `area`, `levels`, `joins`, `uses()`, `why()`), `asked_of(kind, wall)` (doors 30 less from 90 on), `rule compartment area|levels max`, `rule compartment fire min` (`Project::compartments`), W0610, command `bimowl fire [--minutes] [--all] [--json]` (crates/bimowl-cli/src/fire.rs)
@@ -76,13 +82,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- check tests/fixtures/fire`
 - Decision: D-273
 - Open: the plan coloured by minutes is in 03b; `rule wall … for bearing` is not there; a rule between two uses says nothing where they lie open to each other
-
-### phase-34/01-what-lies-between — done (HASH80)
-- What exists: crate `bimowl-sides` (`pieces(p, g, t) -> Vec<Piece>`: `sides: [Side; 2]`, `area`, `host`; `sums`, `Names::tie`: one home, two homes, shared), `qto --by between` and the `between:` line of `show` (crates/bimowl-cli/src/between.rs)
-- Next step will use: `Piece`, `Tie`, docs/steps/phase-34/numbers.md
-- Run: `bimowl qto tests/fixtures/flats-40 --by between`
-- Decision: `heat` keeps its own search, a test holds both together (D-272)
-- Open: shafts that are no `space` read `no room`; a wall under a roof counts as `qto` measures it
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

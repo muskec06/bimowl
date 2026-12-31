@@ -295,6 +295,13 @@ pub fn stamped(d: &Drawing, subtitle: &str, stamp: &Stamp) -> String {
     if d.prims.iter().any(|x| x.layer == crate::lux::CURVES) {
         site += "\n.E-LITE-LUXX *{stroke:#1457b8;stroke-width:.18}.E-LITE-LUXX text{fill:#1457b8;stroke:none}";
     }
+    let fires = ["#3f8f3a", "#c79200", "#d2691e", "#7b3fa0", "#d3122a"];
+    for (l, c) in crate::fire::LAYERS.iter().zip(fires) {
+        if d.prims.iter().any(|x| x.layer == *l) {
+            site +=
+                &format!("\n.{l} *{{stroke:{c};stroke-width:.9}}.{l} text{{fill:{c};stroke:none}}");
+        }
+    }
     // the marks of views
     let round = |x: &crate::Prim| x.layer == "A-ANNO" && matches!(x.shape, Shape::Circle(..));
     if !d.prims.iter().any(outside) && d.prims.iter().any(round) {

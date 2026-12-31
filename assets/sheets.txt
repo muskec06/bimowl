@@ -110,6 +110,9 @@ beam in sight, its lower edge | görünen kiriş, alt kotu | sichtbarer Unterzug
 heights over the floor, mm; drawn as if the floor were a mirror; a light without sizes is in the middle | döşemeden yükseklik, mm; zemin aynaymış gibi çizilmiştir; ölçüsüz lamba ortadadır | Höhen über Fußboden, mm; gezeichnet, als wäre der Boden ein Spiegel; Leuchten ohne Maß sitzen mittig
 # light
 lux at the height of a table, after some years, by lamps alone: a curve where it is as bright as its number; in a room the mean (least-most) | masa yüksekliğinde, birkaç yıl sonra, yalnız lambalarla lüks: eğri üzerinde aydınlık yazan değerdedir; odada ortalama (en az-en çok) | Lux in Tischhöhe, nach einigen Jahren, nur durch Leuchten: auf einer Linie so hell wie ihre Zahl; im Raum das Mittel (kleinster-größter Wert)
+# fire
+{0} fire {1} | {0} {1} yangın planı | {0} Brandschutz {1}
+C: rooms that burn together; minutes of walls and doors as their types say, red: less than asked | C: birlikte yanan odalar; duvar ve kapıların dakikası tiplerinin dediği gibidir, kırmızı: istenenden az | C: Räume, die zusammen brennen; Minuten der Wände und Türen, wie ihre Typen sagen; rot: weniger als gefordert
 # work on a building that stands
 stands | mevcut | Bestand
 comes down | yıkılacak | Abbruch

@@ -13,6 +13,7 @@ publish = false
 bimowl-air = { path = "../bimowl-air" }
 bimowl-changes = { path = "../bimowl-changes" }
 bimowl-core = { path = "../bimowl-core" }
+bimowl-fire = { path = "../bimowl-fire" }
 bimowl-geom = { path = "../bimowl-geom" }
 bimowl-homes = { path = "../bimowl-homes" }
 bimowl-lux = { path = "../bimowl-lux" }
