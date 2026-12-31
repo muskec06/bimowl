@@ -5,7 +5,8 @@
 //! overlap by more than 1 mm in every direction, after removing the contacts a building is
 //! made of: wall joins (D-027) and wall overlaps (lint W0501), slabs bearing on walls and
 //! columns and resting on beams, columns built into the wall on their line, beams framing
-//! into columns, walls and other beams at their ends or bearing on a wall along their line, and
+//! into columns, walls and other beams at their ends or bearing on a wall along their line,
+//! walls built round a beam that crosses over them, and
 //! runs that cross a wall, which get a hole (W0535 is for bearing walls); one along a wall is a clash.
 //! Doors, windows, openings and spaces are never clashes (they live in voids or are air).
 
@@ -242,7 +243,8 @@ fn expected(p: &Project, g: &Geometry, i: usize, j: usize) -> bool {
                     dq < meet && s > -meet && s < line.length() + meet
                 };
                 // or a wall that ends under the beam
-                along || on(b.a, &w) || on(b.b, &w) || on(w.a, &b) || on(w.b, &b)
+                let ends = on(b.a, &w) || on(b.b, &w) || on(w.a, &b) || on(w.b, &b);
+                along || ends || (across(&w, &b) && under(g, i, j).is_some())
             }
             _ => false,
         },
@@ -275,6 +277,22 @@ fn expected(p: &Project, g: &Geometry, i: usize, j: usize) -> bool {
         },
         _ => false,
     }
+}
+
+/// Two straight lines that cross at 30 degrees or more: a wall is built round the beam over it (D-307).
+fn across(w: &Track, b: &Track) -> bool {
+    if w.arc.is_some() || b.arc.is_some() {
+        return false;
+    }
+    let turn =
+        |o: Point2, p: Point2, q: Point2| (p.x - o.x) * (q.y - o.y) - (p.y - o.y) * (q.x - o.x);
+    let apart = |a: Point2, c: Point2, l: &Track| turn(l.a, l.b, a) * turn(l.a, l.b, c) < 0.0;
+    let (u, v) = (
+        (w.b.x - w.a.x, w.b.y - w.a.y),
+        (b.b.x - b.a.x, b.b.y - b.a.y),
+    );
+    let sine = (u.0 * v.1 - u.1 * v.0).abs() / (w.length() * b.length()).max(1.0);
+    sine > 0.499 && apart(w.a, w.b, b) && apart(b.a, b.b, w)
 }
 
 /// Height from the foot of a wall to the underside of the beam it runs into.

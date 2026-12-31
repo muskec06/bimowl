@@ -183,8 +183,14 @@ load * live 1.0 dead 2.5 on RF
 site latitude 39.92 longitude 32.85 zone 3
 site ground 12000 south 16000 at -150 look grass
 site street south width 12000
-site trees north every 9000 height 7000 gap 2500
-site trees west every 8000 height 7000 gap 2500
+site trees north every 3500 height 5000 gap 2000    # 118 are asked, one for each 30 m2 of yard
+site trees north every 3500 height 5000 gap 5500
+site trees north every 3500 height 5000 gap 8500
+site trees west every 3600 height 5000 gap 2000
+site trees west every 3600 height 5000 gap 5500
+site trees east every 3600 height 5000 gap 2000
+site trees east every 3600 height 5000 gap 5500
+site trees south every 13000 height 6000 gap 2500
 shot entrance at E/1+(-5000,-27000) level L00 look n lens 20 sun 09-21 14:00
 shot hall at E/3+(1300,-300) level L01 look s lens 16 sun 09-21 13:00
 shot over from sw distance 52000 eye 26000 lens 32 sun 06-21 16:00

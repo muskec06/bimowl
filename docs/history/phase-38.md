@@ -29,3 +29,23 @@ Older handoff notes.
 - Run: `bimowl draw examples/residential-6 --areas --png`
 - Decision: none lasting; the storeys share the scale of the largest one, up to 1:50
 - Open: walls of alike storeys are drawn from the first; no `--tell` for this sheet
+
+### phase-38/05-walls-and-roofs-1-20 — done (7f9caf2)
+- What exists: `bimowl_draw::detail` (`lists(p, g, only)`, `types`, `Pieces` = heights kept and moved down, `named` = words beside), `section::strip` (what a plane cuts, without levels and axes), `draw --detail <type|all>`
+- Next step will use: `Pieces`, `strip`, `middle`; `Item::parts` of windows (frame, panes) for sill, head and jamb
+- Run: `bimowl draw examples/villa --detail EW --png`
+- Decision: D-305 (a cut of the section; in no set by itself)
+- Open: a wall is cut once, where its lowest storey has a window; windows are outlines only; earth looks like other stuff
+
+## Phase 38 steps
+
+| Step | File | Status |
+| --- | --- | --- |
+| 01 What is built | 01-what-is-built.md | done |
+| 02 What counts | 02-what-counts.md | done |
+| 03 Shares of homes | 03-shares-of-homes.md | done |
+| 04 The sheet of areas | 04-the-sheet-of-areas.md | done |
+| 05 Walls and roofs at 1:20 | 05-walls-and-roofs-1-20.md | done |
+| 06 Where parts meet | 06-where-parts-meet.md | done |
+| 07 Earth, cars and trees | 07-earth-cars-trees.md | done |
+| 08 Phase end | 08-phase-end.md | done |

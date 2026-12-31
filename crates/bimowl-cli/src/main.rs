@@ -3232,6 +3232,11 @@ fn clash_warning(
             "height {h} on the wall ends it under the beam; where only a short part lies under it, a piece of its own for that part"
         )),
         None if run(a) && run(b) => d.with_hint(apart(p, g, a, b)),
+        None if [a, b].iter().all(|i| p.elements[*i].kind() == bimowl_core::model::Kind::Slab)
+            && p.elements[a].name.starts_with("balcony.") =>
+        {
+            d.with_hint("the floor reaches out there by its `margin`: leave the margin out of this slab")
+        }
         None if run(a) => d.with_hint("hang it `under beams`, give it a `gap`, or lead it round"),
         None => d,
     }
@@ -3856,6 +3861,8 @@ fn forms(asked: &[&str]) -> ExitCode {
             "air" | "ventilation" | "extract" | "fan" | "shaft" | "shafts" | "duct" | "ducts" => {
                 "services"
             }
+            "ratio" | "area" | "parking" | "cars" | "trees" | "pit" | "earth" | "units"
+            | "shares" => "areas",
             "roof" | "dormer" | "dormers" | "attic" | "gutter" | "drain" => "roofs",
             "furnish" | "piece" | "pieces" => "furniture",
             "stair" | "stairs" | "door" | "doors" => "rules",

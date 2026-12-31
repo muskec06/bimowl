@@ -8,7 +8,7 @@ facade m2         19,486       20,810 (+6.8 %)       18,410 (-5.5 %)       18,60
 concrete m3       35,484       38,425 (+8.3 %)       35,087 (-1.1 %)       33,523 (-5.5 %)
 cost TRY     316,123,013  339,372,110 (+7.4 %)  307,989,715 (-2.6 %)  300,623,615 (-4.9 %)
 brief              12/12                 10/12                 11/12                  9/12
-clashes                0                     0                    56                     0
+clashes                0                     0                     0                     0
 wide-bay fails: require grid x spacing <= 8.1 m (now 9 m)
 wide-bay fails: require cost <= 320000000 (now 339,372,110.3)
 low-floors fails: require wall type CW gross_side_area >= 19000 m2 (now 18,206.28 m2)

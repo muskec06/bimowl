@@ -1359,9 +1359,11 @@ impl<'a> Ctx<'a> {
                 old.then_some("street on this side")
             }
             SiteStmt::Trees(t) => {
-                let old = self.site.trees.iter().any(|x| x.side == t.side);
+                // rows behind each other have a `gap` each
+                let same = |x: &crate::model::Trees| x.side == t.side && x.gap == t.gap;
+                let old = self.site.trees.iter().any(same);
                 self.site.trees.push(t.clone());
-                old.then_some("row of trees on this side")
+                old.then_some("row of trees on this side with this `gap`")
             }
             SiteStmt::Patch(x) => {
                 self.site.patches.push(x.clone());

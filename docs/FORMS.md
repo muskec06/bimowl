@@ -192,16 +192,54 @@ template r
 ```
 `preview --shot street` draws what the camera sees; `shots` says it in words; `preview --site`.
 `draw --site` is the plot as a sheet, `stats` counts what stands on it and what it takes: coverage, floor ratio, setbacks.
-`areas` is what a permit asks: m2 built by level and use, what counts for the ratio (`rule ratio not stairs, lift, shaft, balcony by "the law"`), and with `--units` what one can own.
-```
+In brief.req: `require coverage <= 40 %`, `require floor ratio <= 1.5`, `require setback north >= 5 m` (no side: all).
+
+## areas
+What a permit asks: m2 built and what counts for the floor ratio, cars on the plot, trees, earth, who owns what.
+```bimowl
+building "Areas"
+grid x A..C every 6000
+grid y 1..2 every 6000
+site ground 6000 north 14000 at -150
+site trees south every 5000 height 4000 gap 2000   # gap: from the edge of the plot to the stems; a second row there: another gap
+site trees north every 5000 height 4000 gap 2000
 site pit room 800 slope 60 degrees            # how the pit is dug: m3 of earth
-rule cars 1 for 3 homes up to 80 m2           # against the bays of `parking`; also 1 for 1 home, 1 for 40 m2 of shop
-rule trees 1 for 30 m2                        # of plot beside the building, against `site trees`
-unit shop-1, office-2                         # owned like homes, which need no line
+rule ratio not stairs, lift, shaft by "the town"             # uses that do not count; `stairs` is the stair, call what is beside it `landing`
+rule ratio not balcony max 20 percent of home by "the town"  # that much of the net area of its home, never `%`
+rule ratio not all max 30 percent             # all of them together
+rule cars 1 for 1 home                        # against the bays of `parking`; also 1 for 3 homes up to 80 m2, 1 for 40 m2 of shop
+rule trees 1 for 100 m2                       # of plot beside the building, against `site trees`
+unit shop                                     # owned like homes, which need no line
 unit flat-1 on L01 with store-1               # a room elsewhere that goes with it
 shares 1000 by gross                          # parts of the land; also by net, by equal
+type slab S20 thickness 200 material concrete
+type wall W20 thickness 200 material masonry
+type door D90 size 900x2100
+type door G90 size 900x2100 infill glass
+type railing R11 height 1100 infill bars material steel
+level L00 at 0
+level L01 at 3000
+level RF at 6000
+override L00
+  slab S20 within A/1 .. C/2
+  wall W20 along 1, 2
+  wall W20 along A, B, C
+  door D90 on 1 between A and B
+  door D90 on 1 between B and C
+  space shop within A/1 .. B/2 as shop
+  space store within B/1 .. C/2 as store-1
+  parking along 2 from A to C aisle north offset 1000 as yard   # on the plot: the line is the back of the bays, they lie on its north side
+override L01
+  slab S20 within A/1 .. C/2
+  wall W20 along 1, 2
+  wall W20 along A, C
+  door G90 on 1 between A and B
+  balcony S20 on 1 between A and B width 3000 depth 1200 railing R11
+  space living within A/1 .. C/2 as flat-1.living
+override RF
+  slab S20 within A/1 .. C/2
 ```
-In brief.req: `require coverage <= 40 %`, `require floor ratio <= 1.5`, `require setback north >= 5 m` (no side: all).
+`areas` says all of it in words, `areas --units` what each owns, `draw --areas` is the sheet; `check` warns of too few cars or trees.
 
 ## rules
 ```bimowl

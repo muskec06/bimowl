@@ -11,6 +11,8 @@ use bimowl_core::model::{ElementData, Look, Mm, Patch, Point2, Project};
 pub(crate) const THICK: Mm = 300.0;
 /// How far a street lies below the ground beside it.
 const KERB: Mm = 100.0;
+/// Two trees closer than this are one.
+const APART: Mm = 1500.0;
 /// Paving stands this much out of the grass.
 pub(crate) const PROUD: Mm = 20.0;
 /// From the ground down to the water of a pool.
@@ -386,7 +388,7 @@ pub fn trees(p: &Project) -> Vec<Tree> {
     let Some((a, b)) = p.plot() else {
         return Vec::new();
     };
-    let mut out = Vec::new();
+    let mut out: Vec<Tree> = Vec::new();
     for t in &p.site.trees {
         let (lo, hi) = match t.side {
             Look::South | Look::North => (a.x, b.x),
@@ -402,6 +404,11 @@ pub fn trees(p: &Project) -> Vec<Tree> {
                 Look::West => Point2::new(a.x + t.gap, along),
                 Look::East => Point2::new(b.x - t.gap, along),
             };
+            // where two rows meet at a corner one tree stands
+            let taken = |o: &Tree| (o.at.x - at.x).hypotenuse(o.at.y - at.y) < APART;
+            if out.iter().any(taken) {
+                continue;
+            }
             out.push(Tree {
                 name: format!("tree.{}", out.len() + 1),
                 at,
@@ -728,6 +735,18 @@ mod tests {
         assert_eq!((stems[0][4], stems[0][5]), (-100.0, 1650.0));
         assert_eq!(b.last().unwrap().name, "tree.3.top");
         assert_eq!(bounds(b.last().unwrap())[5], 6900.0);
+    }
+
+    #[test]
+    fn two_rows_share_the_tree_at_their_corner() {
+        // stems at (1,0), (5,0) and (1,2.5); of the row behind, (1,3) stands too near that and (5,3) does not
+        let src = "site ground 1000 at 0\nsite trees south every 4000 gap 1000\n\
+                   site trees west every 4000 gap 2000\nsite trees south every 4000 gap 4000\n";
+        let stems = bodies(src)
+            .iter()
+            .filter(|b| b.name.ends_with(".stem"))
+            .count();
+        assert_eq!(stems, 4);
     }
 
     #[test]

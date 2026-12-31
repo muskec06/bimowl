@@ -71,6 +71,7 @@ The first version.
   sill, head and jamb at 1:10.
 - `areas` ends with earth dug for the building (`site pit room 800 slope 60 degrees`), cars against bays (`rule cars 1 for 3 homes up to 80 m2`, W0622) and
   trees (`rule trees 1 for 30 m2`, W0623; `rules tr` has it).
+- `forms areas`: the lines of a permit; a wall that crosses under a beam is no clash.
 - `parking` may lie on the plot beside the building, on the storey at the ground.
 - `draw --areas`: the sheet of areas, storeys with their parts numbered and the tables beside them; part of a set where the model says what counts.
 - `areas --units`, `unit shop-1 with store-1`, `shares 1000 by gross`: what one can own, its part of what is common and of the land.

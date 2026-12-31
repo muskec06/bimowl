@@ -989,7 +989,7 @@ Meaning of the clauses:
   neighbour's `size` is along the side by away from it, `gap` counts from the plot or from the far
   side of the street there, `at` from the west or south end of the side (default: its middle).
   `site trees south every 8000 height 7000 gap 2000` (these are the defaults) is a row inside the
-  plot, `gap` from its edge; W0514 when it reaches into the building.
+  plot, `gap` from its edge (a side may have several rows, each with a `gap` of its own; of two trees less than 1500 apart, as at a corner, one stands); W0514 when it reaches into the building.
   `site pool south gap 7000 size 10000x4000 [at 2000] [rim 500] [depth 1400] [look pool]` and `site paving south [gap 0] size 15000x5000
   [at 0] [level -3000] [wall 250] [guard 1000] [look paving] [steps east] [drive west]` lie beside the building: `gap` from its outer axis, `size` along that side by away from it, `at` from the
   west or south end of that side (default: before its middle). A pool stands whole in a paving or beside it, both in the plot (else E0031).
@@ -1264,5 +1264,5 @@ sill more than 300 mm, and windows with their sill at all, under the ground outs
 1 mm (C0001, located on the first element). These contacts are how a building is made and are
 not clashes: wall joins and wall overlaps (W0501), slabs on walls, columns, beams and stairs,
 a column on a beam's line, on a wall's line or holding a wall's end, a beam along a wall or with an end on it,
-a wall ending under a beam, beams meeting at an end, footings that run into each other, a duct, pipe or tray that crosses a wall. A partition crossing a beam mid-span is
-a clash: give it `height` up to the beam's underside, or remove the beam.
+a wall ending under a beam, beams meeting at an end, footings that run into each other, a duct, pipe or tray that crosses a wall, a wall that crosses under a beam at least 2000 over its foot (it is
+built round it). A partition half under a beam that runs beside it is a clash: give it `height` up to the beam's underside, or move it.

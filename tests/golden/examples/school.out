@@ -1,11 +1,9 @@
 $ bimowl check
-/home/user/bimowl/crates/bimowl-cli/../../examples/school/main.bimowl:72:3 warning W0623 15 trees on the plot; 118 are asked for 3529 m2 beside the building (PAİY 23(6), rules tr)
-  hint: site trees south every 5000: a row along that side of the plot
-ok with 1 warning: 4 levels, 100 walls, 12 slabs, 105 columns, 174 beams, 20 openings, 57 doors, 118 windows, 54 spaces, 4 stairs, 16 railings, 1 lift, 29 footings
+ok: 4 levels, 100 walls, 12 slabs, 105 columns, 174 beams, 20 openings, 57 doors, 118 windows, 54 spaces, 4 stairs, 16 railings, 1 lift, 29 footings
 note: rules of fire not judged, no type says how long it holds: `type column … fire R 60 by "…"`
 note: rules of sound not judged, no type says its dB: `type wall … sound Rw 55 C -2 by "…"`
 $ bimowl stats
-School with a wing: 4 levels, 690 elements, 192 source lines in 1 file, resolved in <t> ms
+School with a wing: 4 levels, 690 elements, 198 source lines in 1 file, resolved in <t> ms
   wall             100
   slab              12
   column           105
@@ -23,7 +21,7 @@ School with a wing: 4 levels, 690 elements, 192 source lines in 1 file, resolved
   shaft lift L00..L02
   shaft riser-w L00..RF for water, drain
   shaft riser-e L00..RF for water, drain
-  site: ground 4,508 m2, 1 street, 0 neighbours, 15 trees
+  site: ground 4,508 m2, 1 street, 0 neighbours, 132 trees
   plot: 978.4 m2 covered (21.7 %), 2935.3 m2 of floor in 3 storeys (ratio 0.62 by the 2796.4 m2 that count), free north 11.66, south 15.75, east 11.66, west 11.75 m
   L00              184
   L01              221

@@ -345,6 +345,26 @@ pub fn site(p: &Project, g: &Geometry) -> Vec<String> {
     let mut out = vec![head];
     let streets = p.site.streets.iter();
     out.extend(streets.map(|s| format!("{}: street, {} m wide", s.side.name(), m(s.width))));
+    // bays that lie on the plot, where a corner lies beyond the building
+    for (i, e) in p.elements.iter().enumerate() {
+        let bays = &g.items[i].solids;
+        let (Kind::Parking, Some(one)) = (e.kind(), bays.first()) else {
+            continue;
+        };
+        let q = centroid(&ring_of(&one.profile));
+        let built = g
+            .items
+            .iter()
+            .filter(|it| it.kind == Kind::Slab && it.id.level() == e.level);
+        let mut rings = built.flat_map(|it| &it.solids).map(|s| ring_of(&s.profile));
+        if !rings.any(|r| bimowl_geom::poly::inside(q, &r)) {
+            out.push(format!(
+                "{} parking bays on the plot: {}",
+                bays.len(),
+                e.id()
+            ));
+        }
+    }
     // doors to the outside: their middle, the level and what they are called
     let outer = outward(p, g);
     let mut doors: Vec<(Point2, Mm, String)> = Vec::new();

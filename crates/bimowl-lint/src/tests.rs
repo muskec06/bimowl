@@ -123,6 +123,7 @@ template g
   wall W20 along 1, 3
   wall W20 along A, C
   wall W20 from A/2+(0,2500) to C/2+(0,2500) as part
+  wall W20 from B/2+(150,500) to B/2+(150,2000) as beside
   beam B30 along A, B, C
 "#;
 
@@ -149,14 +150,14 @@ fn clashes_found_and_contacts_skipped() {
     for (a, b) in [
         ("L00/column/B-2", "L00/column/twin"),
         ("L01/column/B-2", "L01/column/twin"),
-        ("L00/wall/part", "L01/beam/B.2-3"),
+        ("L00/wall/beside", "L01/beam/B.2-3"),
     ] {
         assert!(
             got.iter().any(|g| g.0 == a && g.1 == b),
             "{a} x {b} missing in {got:?}"
         );
     }
-    // wall joins, slabs on walls and columns, beams framing into columns and
+    // a wall is built round the beam that crosses over it; wall joins, slabs on walls and columns, beams framing into columns and
     // bearing on walls are not clashes
     assert!(
         got.iter()
@@ -514,12 +515,15 @@ fn what_stands_on_a_bowed_floor_is_not_outside() {
 
 #[test]
 fn a_wall_into_a_beam_says_how_high_it_may_be() {
-    let src = bowed("  wall W20 from A/1+(0,4000) to C/1+(0,4000) as wall\n");
+    let src = bowed("  wall W20 from B/1+(200,1000) to B/1+(200,4000) as wall\n");
     let l = MemLoader([("m.bimowl".to_string(), src)].into());
     let p = load_sources("m.bimowl", &l).project.expect("resolves");
     let found = clashes(&p, &bimowl_geom::build(&p));
     assert_eq!(found.len(), 1, "{found:?}");
     assert_eq!(found[0].under, Some(3800.0));
+    // one that crosses it is built round it
+    let over = bowed("  wall W20 from A/1+(0,4000) to C/1+(0,4000) as wall\n");
+    assert_eq!(clash_ids(&over), []);
 }
 
 #[test]

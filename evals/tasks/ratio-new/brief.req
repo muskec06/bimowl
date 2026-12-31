@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+brief "Six flats within a ratio"
+prices "sample.prices"
+require levels = 4
+require height <= 10 m
+require coverage <= 30 %
+require floor ratio <= 0.8
+require setback north >= 5 m
+require setback south >= 5 m
+require setback east >= 3 m
+require setback west >= 3 m
+require home 2+1 count = 6
+require home 2+1 net >= 75 m2
+require elements stair >= 2
+require elements footing >= 1
+require structure warnings = 0

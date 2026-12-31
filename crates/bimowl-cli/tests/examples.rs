@@ -62,6 +62,8 @@ fn examples_check_stats_and_qto_match_golden() {
         let dir = dir.to_str().unwrap();
         let (ok, check) = run(&["check", dir]);
         assert!(ok, "{name}: {check}");
+        // an example has none, and a golden file no path of this machine
+        assert!(!check.contains(" warning "), "{name}: {check}");
         let (_, stats) = run(&["stats", dir]);
         let (ok, qto) = run(&["qto", dir]);
         assert!(ok, "{name}: {qto}");

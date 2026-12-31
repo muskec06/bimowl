@@ -176,7 +176,8 @@ fn lex_line(b: &[u8], line: u32) -> Result<Option<Line>, LineError> {
                     .chars()
                     .next()
                     .unwrap_or('?');
-                return Err((at(i), "E0001", format!("unexpected character '{ch}'"), None));
+                let hint = (ch == '%').then_some("write it as a word: `max 20 percent`");
+                return Err((at(i), "E0001", format!("unexpected character '{ch}'"), hint));
             }
         };
         if matches!(tok, Tok::Num(..)) {

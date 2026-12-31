@@ -3,10 +3,10 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-38/08 (docs/steps/phase-38/08-phase-end.md)
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-31-phase-37-phase-end.md
-**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37
+**Next step:** phase 39, once the owner has chosen it (docs/reports/2026-12-31-phase-38-phase-end.md, Next)
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-31-phase-38-phase-end.md
+**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38
 
 ## Phases
 
@@ -50,22 +50,18 @@ Rules: CLAUDE.md → "Session routine".
 | 35 | Quiet one can plan for (decibels of types, from room to room, steps, noisy beside quiet, the regulation) | done |
 | 36 | Warmth one can count (damp inside a wall, what a year needs, files for EnergyPlus and gbXML, what a certificate asks) | done |
 | 37 | Pipes one can run (pressure and pumps, cooling, tanks and boiler, warm floors, a file for EPANET) | done |
-| 38 | Drawings a permit asks (areas, the floor ratio, shares, a sheet, walls at 1:20, earth, cars and trees) | in progress |
+| 38 | Drawings a permit asks (areas, the floor ratio, shares, a sheet, walls at 1:20, earth, cars and trees) | done |
 
-## Phase 38 steps
-
-| Step | File | Status |
-| --- | --- | --- |
-| 01 What is built | 01-what-is-built.md | done |
-| 02 What counts | 02-what-counts.md | done |
-| 03 Shares of homes | 03-shares-of-homes.md | done |
-| 04 The sheet of areas | 04-the-sheet-of-areas.md | done |
-| 05 Walls and roofs at 1:20 | 05-walls-and-roofs-1-20.md | done |
-| 06 Where parts meet | 06-where-parts-meet.md | done |
-| 07 Earth, cars and trees | 07-earth-cars-trees.md | done |
-| 08 Phase end | 08-phase-end.md | pending |
+No phase is open: the step table of phase 38 is in docs/history/phase-38.md.
 
 ## Handoff notes (last 3)
+
+### phase-38/08-phase-end — done (HASH123)
+- What exists: `evals/tasks/ratio-new` (reference and two runs), topic `areas` of `forms`, `clash::across` (a wall under a beam that crosses it), bays in `tell::site`, several rows of `site trees` on a side (`APART`); report docs/reports/2026-12-31-phase-38-phase-end.md
+- Next step will use: the owner's choice of phase 39 (the report lists three)
+- Run: `BIMOWL=target/debug/bimowl python3 scripts/eval.py ratio-new`
+- Decision: D-307 (a wall that crosses under a beam is no clash)
+- Open: a landing called `stairs` leaves the ratio unnoticed; no way for cars from the street to bays on the plot
 
 ### phase-38/07-earth-cars-trees — done (HASH122)
 - What exists: `bimowl_areas::sums` (`dug`, `cars`, `trees`, `warnings`), `Project::quotas` (`Quota`, `QuotaOf`), `site.pit` (`Pit`), statements `site pit`, `rule cars`, `rule trees`; `areas` and `draw --areas` end with them; bays may lie on the plot (`parking::Yard`)
@@ -80,13 +76,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl draw examples/villa --detail W18 --png`
 - Decision: none (D-305 holds: a note says what is usual and what is missing)
 - Open: skylights and windows in leaning walls have no sheet; no sizes on the joints
-
-### phase-38/05-walls-and-roofs-1-20 — done (7f9caf2)
-- What exists: `bimowl_draw::detail` (`lists(p, g, only)`, `types`, `Pieces` = heights kept and moved down, `named` = words beside), `section::strip` (what a plane cuts, without levels and axes), `draw --detail <type|all>`
-- Next step will use: `Pieces`, `strip`, `middle`; `Item::parts` of windows (frame, panes) for sill, head and jamb
-- Run: `bimowl draw examples/villa --detail EW --png`
-- Decision: D-305 (a cut of the section; in no set by itself)
-- Open: a wall is cut once, where its lowest storey has a window; windows are outlines only; earth looks like other stuff
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).
