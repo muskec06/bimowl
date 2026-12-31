@@ -326,6 +326,10 @@ one side straight on in its colours, `figures` storeys, floor and facade area, h
 `bimowl board <model> [<name>] [--pictures <folder>] [-o sales.pdf | sales.svg | folder]` writes them. Rendered pictures are taken from the folder by the name of the
 shot (`street.jpg`, `bend-street.png`); without one the shot is drawn. E0148 something the model does not have.
 
+## What lies between
+`bimowl qto <model> --by between [--json]` adds up walls, slabs, doors and windows by what is on their two sides: uses of rooms, `home` where two homes or a home and a room of all meet, `outside`, `earth`, or `no room`
+(a shaft, a place no `space` names). `corridor | home: wall W21 7053.5 m2 (78), door D100 686.4 m2 (312)`; floors read `living over shop`. `bimowl show <model> 'L00/wall/*'` tells the rooms on the sides of each. Areas of walls are net; floors count to their own edges.
+
 ## Services
 ```
 needs bath, wc water, drain               # uses, then what they need from a shaft

@@ -4,6 +4,7 @@
 
 use bimowl_core::math::Exact;
 mod air;
+mod between;
 mod board;
 mod changes;
 mod choose;
@@ -123,7 +124,7 @@ Commands:
                      The sheets of the `board` lines, A3 or A1: pictures, plans,
                      sections and figures. A shot is street.jpg or .png of the
                      folder of pictures, or drawn if there is none.
-  qto <file|dir> [--by type|level|element|use|layer|product|point] [--json]
+  qto <file|dir> [--by type|level|element|use|layer|product|point|between] [--json]
   facade <file|dir> [--json]            outer walls by side and type: area, share of glass, cladding
                      Quantity takeoff (m, m2, m3, pcs), net of openings, after
                      wall joins; totals per kind and type by default.
@@ -2175,12 +2176,12 @@ fn qto(path: &str, by: &str, json: bool) -> ExitCode {
     use bimowl_core::resolve::count;
     use bimowl_qto::{Measure, Sort, describe, fmt3};
     if ![
-        "type", "level", "element", "use", "layer", "product", "point",
+        "type", "level", "element", "use", "layer", "product", "point", "between",
     ]
     .contains(&by)
     {
         println!(
-            "bimowl qto: unknown --by \"{by}\"\n  hint: --by type, level, element, use, layer, product or point"
+            "bimowl qto: unknown --by \"{by}\"\n  hint: --by type, level, element, use, layer, product, point or between"
         );
         return ExitCode::from(2);
     }
@@ -2232,6 +2233,7 @@ fn qto(path: &str, by: &str, json: bool) -> ExitCode {
                 });
             }
         }
+        "between" => lines = between::lines(&p, &g, &t, json),
         "layer" => {
             for ((material, face), tot, types) in t.by_layer() {
                 let on = face.name();
@@ -4360,6 +4362,15 @@ fn show(path: &str, pat: &str, json: bool) -> ExitCode {
         true => bimowl_ceilings::over(p, &g),
         false => Vec::new(),
     };
+    let parts = |i: &usize| {
+        use bimowl_core::model::Kind;
+        let kind = p.elements[*i].kind();
+        [Kind::Wall, Kind::Slab, Kind::Door, Kind::Window].contains(&kind)
+    };
+    let pieces = match hits.iter().any(parts) {
+        true => bimowl_sides::pieces(p, &g, &t),
+        false => Vec::new(),
+    };
     for &i in hits.iter().take(if json { usize::MAX } else { LIST }) {
         let id = p.elements[i].id().to_string();
         let (f, l, c) = &loaded.origins[i];
@@ -4374,15 +4385,17 @@ fn show(path: &str, pat: &str, json: bool) -> ExitCode {
         });
         let hangs = over.iter().find(|o| o.room == i).map(over::line);
         let shape = hangs.or_else(|| shape_of(p, i)).unwrap_or_default();
+        let sides = between::of(p, &pieces, i, json).unwrap_or_default();
         if json {
             items.push(format!(
-                "{{\"id\":\"{}\",\"kind\":\"{}\",\"type\":\"{}\",\"at\":\"{}:{l}:{c}\",\"block\":\"{}\",\"quantities\":\"{}\",\"shape\":\"{shape}\"}}",
+                "{{\"id\":\"{}\",\"kind\":\"{}\",\"type\":\"{}\",\"at\":\"{}:{l}:{c}\",\"block\":\"{}\",\"quantities\":\"{}\",\"shape\":\"{shape}\",\"between\":\"{}\"}}",
                 esc(&id),
                 p.elements[i].kind().as_str(),
                 esc(ty),
                 esc(f),
                 esc(block.as_deref().unwrap_or("")),
-                esc(&q)
+                esc(&q),
+                esc(&sides)
             ));
         } else {
             let b = block.map_or(String::new(), |b| format!(" ({b})"));
@@ -4395,6 +4408,9 @@ fn show(path: &str, pat: &str, json: bool) -> ExitCode {
             }
             if !shape.is_empty() {
                 println!("  {shape}");
+            }
+            if !sides.is_empty() {
+                println!("  between: {sides}");
             }
         }
     }

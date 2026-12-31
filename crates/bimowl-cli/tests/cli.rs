@@ -2951,3 +2951,31 @@ fn the_curve_of_a_lamp_is_drawn() {
     assert!(!draw("panel.ldt").contains("stroke-dasharray"));
     std::fs::remove_file(&to).unwrap();
 }
+
+#[test]
+fn what_lies_between_is_told() {
+    let office = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/office");
+    let run = |args: &[&str]| {
+        let out = Command::new(env!("CARGO_BIN_EXE_bimowl"))
+            .args(args)
+            .output()
+            .unwrap();
+        String::from_utf8(out.stdout).unwrap()
+    };
+    let said = run(&["qto", office, "--by", "between"]);
+    assert!(said.contains("\ncorridor | office: wall P15 "), "{said}");
+    assert!(
+        said.contains("\noffice over office: slab FL 64.8 m2 (1)\n"),
+        "{said}"
+    );
+    let said = run(&["show", office, "L00/wall/B.1-3"]);
+    assert!(
+        said.contains("\n  between: ") && said.contains("L00/space/office"),
+        "{said}"
+    );
+    let said = run(&["qto", office, "--by", "between", "--json"]);
+    assert!(
+        said.contains("{\"between\":[\"corridor\",\"office\"],\"kind\":\"wall\""),
+        "{said}"
+    );
+}

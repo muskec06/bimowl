@@ -1,0 +1,22 @@
+[package]
+name = "bimowl-sides"
+description = "What lies between: which rooms a wall, slab, door or window has on its sides, and the area of each pair. No external dependencies."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+bimowl-core = { path = "../bimowl-core" }
+bimowl-geom = { path = "../bimowl-geom" }
+bimowl-homes = { path = "../bimowl-homes" }
+bimowl-qto = { path = "../bimowl-qto" }
+
+[dev-dependencies]
+bimowl-heat = { path = "../bimowl-heat" }
+
+[lints]
+workspace = true

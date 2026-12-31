@@ -84,6 +84,7 @@ dependencies = [
  "bimowl-render",
  "bimowl-schedule",
  "bimowl-services",
+ "bimowl-sides",
  "bimowl-structure",
 ]
 
@@ -369,6 +370,17 @@ dependencies = [
  "bimowl-core",
  "bimowl-geom",
  "bimowl-structure",
+]
+
+[[package]]
+name = "bimowl-sides"
+version = "0.1.0"
+dependencies = [
+ "bimowl-core",
+ "bimowl-geom",
+ "bimowl-heat",
+ "bimowl-homes",
+ "bimowl-qto",
 ]
 
 [[package]]

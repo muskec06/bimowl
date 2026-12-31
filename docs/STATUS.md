@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-34/01-what-lies-between.md
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-34/02-minutes-of-a-type.md
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-31-phase-33-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33
 
@@ -52,7 +52,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-what-lies-between](steps/phase-34/01-what-lies-between.md) | pending | |
+| [01-what-lies-between](steps/phase-34/01-what-lies-between.md) | done | HASH80 |
 | [02-minutes-of-a-type](steps/phase-34/02-minutes-of-a-type.md) | pending | |
 | [03-compartments](steps/phase-34/03-compartments.md) | pending | |
 | [04-ways-out](steps/phase-34/04-ways-out.md) | pending | |
@@ -62,7 +62,14 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-33/07b-phase-end — done (bcd8104)
+### phase-34/01-what-lies-between — done (HASH80)
+- What exists: crate `bimowl-sides` (`pieces(p, g, t) -> Vec<Piece>`: `sides: [Side; 2]`, `area`, `host`; `sums`, `Names::tie`: one home, two homes, shared), `qto --by between` and the `between:` line of `show` (crates/bimowl-cli/src/between.rs)
+- Next step will use: `Piece`, `Tie`, docs/steps/phase-34/numbers.md
+- Run: `bimowl qto tests/fixtures/flats-40 --by between`
+- Decision: `heat` keeps its own search, a test holds both together (D-272)
+- Open: shafts that are no `space` read `no room`; a wall under a roof counts as `qto` measures it
+
+### phase-33/07b-phase-end — done (HASH79)
 - What exists: docs/reports/2026-12-31-phase-33-phase-end.md, steps of phase 34, docs/steps/phase-34/numbers.md: what the regulation of 27.11.2026 says, with articles, read in the gazette
 - Next step will use: `rooms`, `walls`, `plates` of crates/bimowl-heat/src/lib.rs as a pattern, `bimowl_homes::homes`
 - Run: `python3 scripts/progress.py`
@@ -74,14 +81,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `python3 scripts/eval.py office-lit`
 - Decision: D-270 (light by places), D-271 (all rooms in one go; tenths of glare count)
 - Open: both second runs right, but 38 and 35 calls where 25 are allowed; a row that leaves a place out at a stair is not told; the least watts win even by 4 W with 21 lamps more (the next lamp is told); `for … lux` still counts by lumens; `help lamp`
-
-### phase-33/06b-held-against-another-program — done (0ca5ae2)
-- What exists: scripts/light-check.py (one room, three lamps, bimowl beside Radiance), docs/LIGHT.md with the table, docs/reports/2026-12-30-phase-33-interim-2.md
-- Next step will use: `light --choose` for a new live task "an office lit from a folder"
-- Run: `RADIANCE=<unpacked pyradiance>/pyradiance python3 scripts/light-check.py` (a minute)
-- Decision: Radiance only as a tool beside (D-269); its wheel is loaded by hand, never by check or CI
-- After it: `--choose` counts for all rooms of the name (choose.rs `hang`), met while preparing the task
-- Open: glare not compared (evalglare is in the same wheel); a room with a corner or columns not compared; the owner may still try DIALux by docs/LIGHT.md
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).
