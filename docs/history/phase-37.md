@@ -68,6 +68,6 @@
 | [04a-boiler-vessel-hot-water](../steps/phase-37/04a-boiler-vessel-hot-water.md) | done | 0cfd3b6 |
 | [04b-cold-water-kept](../steps/phase-37/04b-cold-water-kept.md) | done | d62b2c1 |
 | [05a-a-warm-floor](../steps/phase-37/05a-a-warm-floor.md) | done | 7b460f8 |
-| [05b-loops-on-the-plan](../steps/phase-37/05b-loops-on-the-plan.md) | done | HASH114 |
+| [05b-loops-on-the-plan](../steps/phase-37/05b-loops-on-the-plan.md) | done | 66a8652 |
 | [06-a-file-for-epanet](../steps/phase-37/06-a-file-for-epanet.md) | done | 3efac95 |
-| [07-phase-end](../steps/phase-37/07-phase-end.md) | done | HASH115 |
+| [07-phase-end](../steps/phase-37/07-phase-end.md) | done | 41c9b0e |

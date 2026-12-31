@@ -9,8 +9,8 @@ No phase is left in docs/PROJECT.md: the owner chooses the next one (below).
 | Step | Commit | One sentence |
 | --- | --- | --- |
 | 06 a file for EPANET | 3efac95 | `heat --epanet`: cold and hot water; friction 1.01 of what EPANET says |
-| 05b loops on the plan | HASH114 | `shape manifold`: loops of 100 m at most, on the plan, in `qto` and the IFC, there and back |
-| 07 phase end | HASH115 | live task `office-climate`; what it met is mended |
+| 05b loops on the plan | 66a8652 | `shape manifold`: loops of 100 m at most, on the plan, in `qto` and the IFC, there and back |
+| 07 phase end | 41c9b0e | live task `office-climate`; what it met is mended |
 
 ## The live task
 | Run | Calls (25 allowed) | Right after |
