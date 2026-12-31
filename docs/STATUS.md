@@ -62,12 +62,12 @@ Rules: CLAUDE.md → "Session routine".
 | [06a-people-one-by-one](steps/phase-34/06a-people-one-by-one.md) | done | 9dff778 |
 | [06b-a-file-for-fires](steps/phase-34/06b-a-file-for-fires.md) | done | 809bad9 |
 | [07a-flats-made-safe](steps/phase-34/07a-flats-made-safe.md) | done | 0c28081 |
-| [07b-hatches-that-hold](steps/phase-34/07b-hatches-that-hold.md) | done | HASH90 |
+| [07b-hatches-that-hold](steps/phase-34/07b-hatches-that-hold.md) | done | 2401b3d |
 | [07c-phase-end](steps/phase-34/07c-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-34/07b-hatches-that-hold — done (HASH90)
+### phase-34/07b-hatches-that-hold — done (2401b3d)
 - What exists: `type door H50 size 500x900 sill 900 [fire EI 60 by "…"]` is a hatch: over 300 mm from the floor no way for people (`Project::hatch`), at its sill in plan, 3D, IFC both ways and the list of doors, shut in the file for FDS; `between home, lobby and others` (`FireRule.between: Option<[Vec<String>; 2]>`); the sheet of fire seats its minutes after the names of rooms (`fire::draw` lines, `fire::words`)
 - Next step will use: docs/steps/phase-34/07c-phase-end.md, docs/reports/TEMPLATE.md; steps of phase 35 are written
 - Run: `cargo run -q -p bimowl-cli -- draw examples/residential-6 --lists -o /tmp/lists`
