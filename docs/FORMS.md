@@ -268,6 +268,7 @@ Pipes lie in what is over the core of a slab: 60 is enough for one kind, 80 to 1
 `bimowl heat` lists what each type lets through, its limit and what each material counts; `check` names what is too thin with the layer that would do (W0578).
 `bimowl heat <file> --year`: kWh a year; needs `site months <12 mean degrees>`, better also `site sun <12 kWh/m2>` and `site latitude …`; `g 0.55` on a window.
 `bimowl heat <file> --damp`: water that gathers inside a wall or roof; `check` tells W0616. A foil on the warm side helps: `layers …, wool 100, foil 1, gypsum 13` with `conducts foil 0.3` and `vapour foil sd 100`.
+A wall lined inside keeps its outer face with half of what it grows: 166 mm more are `wall EW along 1 offset 83`, `along 3 offset -83` (+ to north and east); what ends on it follows, doors and windows stay.
 Known words: concrete, masonry, gypsum, plaster, render, screed, wood, board, stone, tile, wool, eps, xps, membrane, air and more; another word needs a `conducts` line.
 
 ## split

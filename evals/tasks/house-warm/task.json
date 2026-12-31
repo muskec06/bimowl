@@ -1,0 +1,11 @@
+{
+  "start": "evals/start/house-cold", "model": ".", "max_calls": 20,
+  "expect": [
+    ["check", "^ok(?![\\s\\S]*warning)"],
+    ["heat", "^(?![\\s\\S]* over 0)"],
+    ["heat --year", "a year, (?:[1-9]?\\d|1[01]\\d|12[0-5]) kWh/m2"],
+    ["heat --damp", "^(?![\\s\\S]*(?:too much|mould from|nobody knows))"],
+    ["heat --areas --json", "wall [^\"]*: masonry\",\"looks\":\"1\",\"value\":300(?![\\s\\S]*\"wall [^\"]*: (?!masonry)[^\"]*\",\"looks\":\"1\")"],
+    ["qto", "slab S20 "]
+  ]
+}

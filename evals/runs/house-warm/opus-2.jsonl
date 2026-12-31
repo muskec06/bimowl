@@ -1,0 +1,24 @@
+{"type": "meta", "task": "house-warm", "agent": "claude opus (subagent)", "moved": true}
+{"type": "call", "tool": "read_file", "arguments": {"path": "main.bimowl"}}
+{"type": "call", "tool": "read_file", "arguments": {"path": "brief.req"}}
+{"type": "call", "tool": "test", "argv": ["test", ".", "--final"]}
+{"type": "call", "tool": "forms", "argv": ["forms", "heat"]}
+{"type": "call", "tool": "heat", "argv": ["heat", ".", "--year"]}
+{"type": "call", "tool": "edit", "argv": ["edit", "main.bimowl", "--line", "9", "--old", "level RF at 5800 use roof", "--new", "level RF at 6000 use roof     # 200 higher: the warm roof is thicker, the rooms keep their height", "--line", "24", "--old", "region stairs within A/2+(150,1850) .. A/2+(3390,3850)     # two flights and a landing", "--new", "let lining = 174                # what the outer walls grow inwards: wool 160, foil 1, gypsum 13\nregion stairs within A/2+((150 + lining),(1850 - lining)) .. A/2+((3390 + lining),(3850 - lining))     # two flights and a landing", "--line", "29", "--old", "type wall   W30 thickness 300 material masonry outside render inside plaster", "--new", "conducts wool 0.035\nconducts xps 0.035\nconducts foil 0.3\nvapour foil sd 100\ntype wall   W30 layers masonry 300, wool 160, foil 1, gypsum 13 outside render inside plaster\ntype slab   GF layers screed 60, xps 200, concrete 200\ntype slab   RT layers membrane 5, xps 240, foil 1, concrete 200", "--line", "36", "--old", "type door   D100 size 1000x2200 look oak", "--new", "type door   D100 size 1000x2200 u 1.1 look oak", "--line", "38", "--old", "type window F12 size 1200x1400 sill 900", "--new", "type window F12 size 1200x1400 sill 900 u 0.8 g 0.5", "--line", "39", "--old", "type window F06 size 600x600 sill 1500", "--new", "type window F06 size 600x600 sill 1500 u 0.8 g 0.5", "--line", "42", "--old", "  slab S20 within A/1 .. C/3", "--new", "  slab GF within A/1 .. C/3", "--line", "43", "--old", "  wall W30 along 1, 3", "--new", "  wall W30 along 1 offset (lining / 2)\n  wall W30 along 3 offset (0 - lining / 2)", "--line", "44", "--old", "  wall W30 along A, C", "--new", "  wall W30 along A offset (lining / 2)\n  wall W30 along C offset (0 - lining / 2)", "--line", "66", "--old", "  wall W30 along 1, 3", "--new", "  wall W30 along 1 offset (lining / 2)\n  wall W30 along 3 offset (0 - lining / 2)", "--line", "67", "--old", "  wall W30 along A, C", "--new", "  wall W30 along A offset (lining / 2)\n  wall W30 along C offset (0 - lining / 2)", "--line", "83", "--old", "  slab S20 within A/1 .. C/3", "--new", "  slab RT within A/1 .. C/3", "--check", ".", "--final"]}
+{"type": "call", "tool": "heat", "argv": ["heat", "."]}
+{"type": "call", "tool": "heat", "argv": ["heat", ".", "--year"]}
+{"type": "call", "tool": "heat", "argv": ["heat", ".", "--damp"]}
+{"type": "call", "tool": "structure", "argv": ["structure", "."]}
+{"type": "call", "tool": "show", "argv": ["show", ".", "L0*/s*/*"]}
+{"type": "call", "tool": "heat", "argv": ["heat", ".", "--help"]}
+{"type": "call", "tool": "show", "argv": ["show", ".", "L0*/door/*"]}
+{"type": "call", "tool": "show", "argv": ["show", ".", "L0*/window/*"]}
+{"type": "call", "tool": "show", "argv": ["show", ".", "L0*/railing/*"]}
+{"type": "call", "tool": "heat", "argv": ["heat", ".", "--rooms"]}
+{"type": "call", "tool": "draw", "argv": ["draw", ".", "--level", "L01", "--tell"]}
+{"type": "call", "tool": "forms", "argv": ["forms", "bridges", "mould"]}
+{"type": "call", "tool": "read_file", "arguments": {"path": "main.bimowl"}}
+{"type": "call", "tool": "heat", "argv": ["heat", ".", "--areas"]}
+{"type": "call", "tool": "test", "argv": ["test", ".", "--final"]}
+{"type": "usage", "total_tokens": 85023}
+{"type": "outcome", "success": false, "why": "21 calls, 20 allowed; right after 6, the rest looks it over; walls moved by `offset` joined by themselves"}

@@ -16,11 +16,14 @@
 //!   width of the other.
 //! - A higher wall that ends on a lower one stays as it is: over that one it would leave a hole.
 //!
+//! - A wall moved off its axis by `offset` takes along what ends on that axis within its thickness: that
+//!   end goes on, or back, to its centre line, and the rules above hold there.
+//!
 //! Joins at a shallow angle (under 30°) and points where three or more walls end without a
 //! collinear pair are left as they are. Openings keep their positions on the original line.
 
 use bimowl_core::math::Exact;
-use bimowl_core::model::{Mm, Point2, Project, Track};
+use bimowl_core::model::{ElementData, Mm, Point2, Project, Track, WallPath};
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
 
@@ -220,6 +223,32 @@ fn crossings(w: &W, o: &W) -> Vec<(Mm, f64, Point2)> {
     out
 }
 
+/// Whether a wall runs beside its axis.
+pub fn moved(p: &Project, wall: usize) -> bool {
+    matches!(&p.elements[wall].data, ElementData::Wall(w)
+        if matches!(&w.path, WallPath::Along { offset, .. } if *offset != 0.0))
+}
+
+/// How far on `w` has to go at an end `q` to reach the centre line of a wall moved off its axis there,
+/// less than 0 to go back; `sign` is 1 at its end and -1 at its start.
+fn reach(p: &Project, w: &W, q: Point2, sign: f64, ws: &[W]) -> Mm {
+    if w.line.arc.is_some() {
+        return 0.0;
+    }
+    let near = ws.iter().filter(|o| o.idx != w.idx && o.z.0 == w.z.0);
+    let near = near.filter(|o| o.line.arc.is_none() && moved(p, o.idx));
+    let d = w.line.at(0.0, 0.0).1;
+    let ways = near.filter_map(|o| {
+        let (u, v) = o.line.local(q);
+        let half = o.t / 2.0 + TOUCH;
+        let sin = cross(o.line.at(0.0, 0.0).1, d);
+        let there = v.abs() < half && u > -half && u < o.len + half;
+        (there && sin.abs() >= MIN_SIN).then_some(-v / sin * sign)
+    });
+    ways.min_by(|a, b| a.abs().total_cmp(&b.abs()))
+        .unwrap_or(0.0)
+}
+
 /// Join spans of every wall of `p`, by element index. `walls` holds, per element index,
 /// the wall's centre line, thickness and base/top heights, `over` how high one is that follows a roof.
 pub fn spans(p: &Project, walls: &BTreeMap<usize, WallLine>, over: Over) -> BTreeMap<usize, Span> {
@@ -239,8 +268,21 @@ pub fn spans(p: &Project, walls: &BTreeMap<usize, WallLine>, over: Over) -> BTre
         });
     }
     let mut out = BTreeMap::new();
-    for ws in by_level.values() {
-        for w in ws {
+    for old in by_level.values() {
+        // the start of each on its first line, and the walls with their ends where they meet
+        let (from, ws): (Vec<Mm>, Vec<W>) = (old.iter())
+            .map(|w| {
+                let back = reach(p, w, w.line.a, -1.0, old);
+                let on = reach(p, w, w.line.b, 1.0, old);
+                let line = match back == 0.0 && on == 0.0 {
+                    true => w.line,
+                    false => Track::line(w.line.at(-back, 0.0).0, w.line.at(w.len + on, 0.0).0),
+                };
+                let len = line.length();
+                (-back, W { line, len, ..*w })
+            })
+            .unzip();
+        for (w, from) in ws.iter().zip(from) {
             let mut gaps = Vec::new();
             // X: a wall that runs through, crossing this one away from both walls' ends
             for o in ws.iter().filter(|o| o.idx != w.idx && o.z.0 == w.z.0) {
@@ -253,9 +295,17 @@ pub fn spans(p: &Project, walls: &BTreeMap<usize, WallLine>, over: Over) -> BTre
             }
             gaps.sort_by(|x, y| x.0.total_cmp(&y.0));
             let [a, b] = w.into();
-            let u0 = -end_shift(w, w.line.a, a, ws, over);
-            let u1 = w.len + end_shift(w, w.line.b, b, ws, over);
-            out.insert(w.idx, Span { u0, u1, gaps });
+            let u0 = -end_shift(w, w.line.a, a, &ws, over);
+            let u1 = w.len + end_shift(w, w.line.b, b, &ws, over);
+            let gaps = gaps.into_iter().map(|g| (g.0 + from, g.1 + from));
+            out.insert(
+                w.idx,
+                Span {
+                    u0: u0 + from,
+                    u1: u1 + from,
+                    gaps: gaps.collect(),
+                },
+            );
         }
     }
     out

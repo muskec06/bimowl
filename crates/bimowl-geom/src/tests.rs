@@ -135,6 +135,44 @@ fn house_walls_join_at_corners_tees_and_crossings() {
     assert_eq!(pieces(&g, "RF/wall/A.1-3", 200.0), [7800.0]);
 }
 
+/// Outer walls that grow inward by 100: their middle lines lie 50 inside the axes, and corners, tees and
+/// the wall on the axis between them follow.
+#[test]
+fn walls_beside_their_axes_still_meet() {
+    let p = project(
+        "building \"H\"
+grid x A B C at 0 4500 9000
+grid y 1 2 at 0 8000
+level L0 at 0
+level L1 at 3000
+type wall W40 thickness 400 material masonry
+type wall W20 thickness 200 material masonry
+type door D size 900x2100
+override L0
+  wall W40 along 1 offset 50
+  wall W40 along 2 offset -50
+  wall W40 along A offset 50
+  wall W40 along C offset -50
+  wall W20 along B
+  door D on B between 1 and 2 at 1000
+",
+    );
+    let g = build(&p);
+    let all = g.items.iter().filter(|i| i.kind == Kind::Wall);
+    let area: Mm = (all.flat_map(|i| &i.solids))
+        .map(|s| s.profile.area())
+        .sum();
+    // the outer face stays at 150, the inner one comes in to 250
+    let ring = 9300.0 * 8300.0 - 8500.0 * 7500.0;
+    close(area, ring + 7500.0 * 200.0);
+    // the door is where it was, 1000 from the axis
+    let door = g.items.iter().find(|i| i.kind == Kind::Door).unwrap();
+    let Profile::Polygon { outer, .. } = &door.solids[0].profile else {
+        panic!("{:?}", door.solids);
+    };
+    close(outer.iter().map(|q| q.y).fold(Mm::MAX, Mm::min), 1000.0);
+}
+
 #[test]
 fn house_ground_floor_wall_volume_has_no_overlaps() {
     let g = build(&example("house"));

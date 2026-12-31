@@ -13,3 +13,22 @@
 - Run: `cargo test -q -p bimowl-heat a_year_by_hand`
 - Decision: D-288
 - Open: a0 and tau0 for months known by heart (EN ISO 13790 not read); shade of neighbours and own balconies only as one usual share
+
+### phase-36/03-a-file-for-energyplus — done (HASH101)
+- What exists: `crates/bimowl-energy` (`model` → `Model{zones,surfaces,makes}`, `idf::write` for 24.2), `bimowl_sides::faces` (every face between rooms with its corners), `heat --idf`
+- Tried in EnergyPlus here: house, villa, office, residential-6 and bend without a severe error; docs/HEAT.md has its yearly heat beside ours
+- Found: without sun both agree within 4 % where walls are insulated; where the sun is strong ours is up to 1.8 times too much, as sun on walls and roofs is left out and trees and curtains are assumed
+- Run: `cargo test -p bimowl-energy`; `bimowl heat examples/house --idf /tmp/house.idf`
+- Decision: D-289
+- Open: sun on opaque walls and roofs in `heat --year`; skylights, balconies as shade and neighbours in the file
+
+## Phase 36 steps
+
+| Step | Status | Commit |
+| --- | --- | --- |
+| [01-damp-in-a-wall](../steps/phase-36/01-damp-in-a-wall.md) | done | HASH99 |
+| [02-what-a-year-needs](../steps/phase-36/02-what-a-year-needs.md) | done | HASH100 |
+| [03-a-file-for-energyplus](../steps/phase-36/03-a-file-for-energyplus.md) | done | HASH101 |
+| [04-gbxml](../steps/phase-36/04-gbxml.md) | done | HASH102 |
+| [05-what-a-certificate-asks](../steps/phase-36/05-what-a-certificate-asks.md) | done | HASH103 |
+| [06-phase-end](../steps/phase-36/06-phase-end.md) | done | HASH104 |

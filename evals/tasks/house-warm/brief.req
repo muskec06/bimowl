@@ -1,0 +1,9 @@
+# What the house was designed for: it holds still.
+brief "House"
+require levels = 3
+require height <= 6 m
+require space type bedroom area >= 45 m2
+require elements door >= 6
+require level L00..L01 count window >= 4
+require grid x spacing <= 4.5 m
+require wall material masonry net_side_area >= 200 m2

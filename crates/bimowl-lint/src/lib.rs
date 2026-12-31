@@ -50,6 +50,7 @@ use bimowl_core::model::{
     Arc, Edge, Element, ElementData, Kind, Mm, Mood, Opening, OpeningHost, Point2, Project,
     Section, Shaft, Track,
 };
+use bimowl_geom::joins::moved;
 use bimowl_geom::poly::{covers, inside};
 use bimowl_geom::{Geometry, Prism, Profile, Slope, furniture, outward, parking, shots};
 use std::collections::BTreeMap;
@@ -272,6 +273,9 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
                 let meet = |j: usize| {
                     if free(p) {
                         TOUCH + (width(p, w.idx) + width(p, j)) / 2.0
+                    } else if moved(p, j) || moved(p, w.idx) {
+                        // the end goes on to the line of a wall beside its axis (`joins`)
+                        TOUCH + width(p, j) / 2.0
                     } else {
                         TOUCH
                     }

@@ -3,10 +3,10 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-36/06-phase-end
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-31-phase-36-interim.md
-**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35
+**Next step:** phase-37/01-pressure-of-heating
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-31-phase-36-phase-end.md
+**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36
 
 ## Phases
 
@@ -48,20 +48,29 @@ Rules: CLAUDE.md → "Session routine".
 | 33 | Light one can measure (files of lamps, lux from place to place, curves and colours, a lamp from a folder) | done |
 | 34 | Fire one can plan for (what lies between rooms, minutes of types, compartments, ways out, the regulation) | done |
 | 35 | Quiet one can plan for (decibels of types, from room to room, steps, noisy beside quiet, the regulation) | done |
-| 36 | Warmth one can count (damp inside a wall, what a year needs, files for EnergyPlus and gbXML, what a certificate asks) | in progress |
+| 36 | Warmth one can count (damp inside a wall, what a year needs, files for EnergyPlus and gbXML, what a certificate asks) | done |
+| 37 | Pipes one can run (pressure and pumps, cooling, tanks and boiler, warm floors, a file for EPANET) | in progress |
 
-## Phase 36
+## Phase 37
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-damp-in-a-wall](steps/phase-36/01-damp-in-a-wall.md) | done | HASH99 |
-| [02-what-a-year-needs](steps/phase-36/02-what-a-year-needs.md) | done | HASH100 |
-| [03-a-file-for-energyplus](steps/phase-36/03-a-file-for-energyplus.md) | done | HASH101 |
-| [04-gbxml](steps/phase-36/04-gbxml.md) | done | HASH102 |
-| [05-what-a-certificate-asks](steps/phase-36/05-what-a-certificate-asks.md) | done | HASH103 |
-| [06-phase-end](steps/phase-36/06-phase-end.md) | pending | |
+| [01-pressure-of-heating](steps/phase-37/01-pressure-of-heating.md) | pending | |
+| [02-pressure-of-water-and-air](steps/phase-37/02-pressure-of-water-and-air.md) | pending | |
+| [03-what-a-room-needs-cooled](steps/phase-37/03-what-a-room-needs-cooled.md) | pending | |
+| [04-tanks-boiler-vessel](steps/phase-37/04-tanks-boiler-vessel.md) | pending | |
+| [05-a-warm-floor](steps/phase-37/05-a-warm-floor.md) | pending | |
+| [06-a-file-for-epanet](steps/phase-37/06-a-file-for-epanet.md) | pending | |
+| [07-phase-end](steps/phase-37/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-36/06-phase-end — done (HASH104)
+- What exists: live task `house-warm` (start evals/start/house-cold), four runs; `bimowl_geom::joins::{moved, spans}`: what ends on the axis of a wall moved by `offset` follows it, no W0502 there; `forms heat` says how a wall grows inside only
+- Next step will use: `bimowl heat --pipes` (crates/bimowl-pipes, crates/bimowl-heat/src/sizes.rs): ways, W and sizes
+- Run: `python3 scripts/eval.py house-warm`
+- Decision: D-291
+- Open: no run within its 20 calls; mould at cold corners is not looked at; air counts rooms to the axes; sun on walls and roofs
 
 ### phase-36/05-what-a-certificate-asks — done (HASH103)
 - What exists: `bimowl_heat::{areas, looks, compass}` (`Areas{heated,volume,storeys,sides}`), `heat --areas [--csv|--json]` in `crates/bimowl-cli/src/areas.rs`: heated area, volume, A/V, envelope by eighth of the compass, U, g, layers, each with `from`; what the model could say and does not; what it never says
@@ -77,14 +86,6 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: `bimowl_energy::Model` or `bimowl_heat::envelope` with `Line::each` (element, room, m2) for areas by direction
 - Run: `bimowl heat examples/villa --gbxml /tmp/villa.xml`
 - Open: no program of others has read the file yet, only the schema
-
-### phase-36/03-a-file-for-energyplus — done (HASH101)
-- What exists: `crates/bimowl-energy` (`model` → `Model{zones,surfaces,makes}`, `idf::write` for 24.2), `bimowl_sides::faces` (every face between rooms with its corners), `heat --idf`
-- Tried in EnergyPlus here: house, villa, office, residential-6 and bend without a severe error; docs/HEAT.md has its yearly heat beside ours
-- Found: without sun both agree within 4 % where walls are insulated; where the sun is strong ours is up to 1.8 times too much, as sun on walls and roofs is left out and trees and curtains are assumed
-- Run: `cargo test -p bimowl-energy`; `bimowl heat examples/house --idf /tmp/house.idf`
-- Decision: D-289
-- Open: sun on opaque walls and roofs in `heat --year`; skylights, balconies as shade and neighbours in the file
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

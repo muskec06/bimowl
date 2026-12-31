@@ -925,7 +925,8 @@ Meaning of the clauses:
 - `along` takes axes, ranges or `*`; `from`/`to` then name crossing axes. Without `from`/`to`
   the element spans the whole axis, split into one element per bay for beams.
 - `offset` moves a wall perpendicular to its axis (+x for x axes, +y for y axes); a wall is
-  centred on its line.
+  centred on its line. Walls that end on that axis go on, or back, to it, and doors and windows keep their places: an outer wall
+  lined inside by 166 mm keeps its outer face with `wall W30 along 1 offset 83` and `along 3 offset -83`.
 - Walls and columns run from their level up to the next level unless `height` is given.
 - A railing stands on the floor of its level, centred on its line; its height, posts and infill
   (bars at most 110 mm apart, glass, or open) come from the type. It is measured in metres.

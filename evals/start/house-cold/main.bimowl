@@ -1,0 +1,94 @@
+# Two-storey house with load-bearing masonry walls.
+building "House"
+
+grid x A B C at 0 4500 9000
+grid y 1..3 every 4000
+
+level L00 at 0 use ground
+level L01 at 2900 use upper
+level RF at 5800 use roof
+
+site latitude 39.91 longitude 41.28 zone 3 north 12     # Erzurum
+site climate 6
+site cold -21
+site months -9 -8 -2 5 11 15 19 20 15 8 1 -6
+site sun 60 80 125 145 180 200 210 190 150 105 65 50
+rule heat wall max 0.25 by "TS 825:2024, recommended for zone 6"
+rule heat roof max 0.20 by "TS 825:2024, recommended for zone 6"
+rule heat floor max 0.25 by "TS 825:2024, recommended for zone 6"
+rule heat window max 1.8 by "TS 825:2024, recommended for zone 6"
+site ground 6000 south 8000 at -150
+site street south width 7000
+site neighbour west gap 4000 size 9000x10000 height 6500
+
+region stairs within A/2+(150,1850) .. A/2+(3390,3850)     # two flights and a landing
+
+look render   colour "ece6d8" rough 0.9 texture plaster
+look oak      colour "a9784a" rough 0.6 texture wood
+
+type wall   W30 thickness 300 material masonry outside render inside plaster
+type wall   W20 thickness 200 material masonry outside render inside plaster
+type wall   W10 thickness 100 material gypsum
+type slab   S20 thickness 200 material concrete
+type footing S6 width 600 thickness 300 material concrete
+rule footing pressure max 150          # kN/m2, an example value: take yours from the soil report
+type railing R11 height 1100 infill bars material steel
+type door   D100 size 1000x2200 look oak
+type door   D80 size 800x2100
+type window F12 size 1200x1400 sill 900
+type window F06 size 600x600 sill 1500
+
+template ground
+  slab S20 within A/1 .. C/3
+  wall W30 along 1, 3
+  wall W30 along A, C
+  wall W20 along B
+  footing S6 under wall W30, W20
+  wall W10 along 2 from B to C
+  door D100 on 1 between A and B as entrance
+  door D80 on B between 1 and 2 as to-kitchen
+  door D80 on B between 2 and 3 as to-bath
+  window F12 on 1 between B and C
+  window F12 on 3 between A and C each bay
+  window F12 on A between 1 and 2
+  window F06 on A between 2 and 3 sill 1650 as stair-window     # over the landing
+  window F06 on C between 2 and 3 as bath-window
+  stair width 1000 within stairs from east turn left railing R11 both as stair
+  space living within A/1 .. B/3
+  space kitchen within B/1 .. C/2
+  space bath within B/2 .. C/3
+
+template upper
+  slab S20 within A/1 .. C/3
+  void within stairs as stair-well
+  railing R11 from stairs.sw to stairs.se as stair-side
+  railing R11 from stairs.ne to stairs.e as stair-end        # one comes up beside it
+  wall W30 along 1, 3
+  wall W30 along A, C
+  wall W20 along B
+  wall W10 along 2 from B to C
+  wall W10 along 2 from A to B offset -1200 as bed-wall
+  door D80 on B between 1 and 2 at 2950 as to-bed-2
+  door D80 on B between 2 and 3 as to-bed-3
+  door D80 in bed-wall at 1000 as to-bed-1
+  window F12 on 1 between A and C each bay
+  window F12 on 3 between A and C each bay
+  window F06 on A between 2 and 3 as stair-window
+  space bedroom within A/1 .. B/2+(0,-1200) as bed-1
+  space bedroom within B/1 .. C/2 as bed-2
+  space bedroom within B/2 .. C/3 as bed-3
+  space hall within A/2+(0,-1200) .. B/3 as hall
+
+template roof
+  slab S20 within A/1 .. C/3
+  wall W20 along 1, 3 height 600
+  wall W20 along A, C height 600
+
+# drawings: a cut through the stair and the bath, seen towards north
+section S1 along 2 offset 2400 from A to C look north
+
+# pictures: bimowl shots examples/house
+shot garden from sw sun 06-21 17:00
+shot evening from sw mood dusk
+shot living in L00/space/A-1.B-3 look sw sun 06-21 17:00 size 1600x1200
+path tour through garden, living seconds 12
