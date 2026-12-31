@@ -219,7 +219,8 @@ A floor over open air is held against the limit of roofs, or a `rule heat floor`
 no thermal bridges, no yearly demand, no certificate.
 ```
 site cold -12                         # degrees outside on the day heating is sized for there: look it up (Türkiye: TS 2164)
-site hot 36                           # degrees outside at three on the day cooling is sized for; with `site latitude`: `heat --cool` (docs/HEAT.md)
+site hot 36                           # degrees outside at three on the day cooling is sized for; with `site latitude`: `heat --cool` (docs/HEAT.md), W0617
+type piece AC25 shape cooler size 800x200 height 300 cools 2500   # hangs high: furnish living: AC25 on west
 rule room temperature min 22 for bedroom   # degrees; without a line 20, and 24 in a bath, shower or ensuite
 rule room air min 1 for kitchen            # volumes of air an hour; without a line 0.5
 ```
@@ -612,7 +613,7 @@ into rooms: into the space of that name, or the only one that ends in it (`livin
 `gap` is the distance to the wall or piece; the usual one is taken without it (400 before a sofa, 50 at
 a table). Pieces are called `<room>.<piece>` (`.1`, `.2` with `x2`, or the `as` name). Known pieces:
 sofa, armchair, coffee-table, table, chair, bed, nightstand, wardrobe, shelf, lowboard, kitchen, desk,
-toilet, basin, bath, shower, rug, round-table, floor-lamp, pendant, plant, art, panel, curtain, corner-sofa, corner-kitchen, office-chair, open-wardrobe, washer, balcony-set, planter, radiator, boiler, and `box` for whatever has no shape here. `type piece SOFA3 shape sofa size 2400x950 height 780 look linen`
+toilet, basin, bath, shower, rug, round-table, floor-lamp, pendant, plant, art, panel, curtain, corner-sofa, corner-kitchen, office-chair, open-wardrobe, washer, balcony-set, planter, radiator, boiler, cooler, and `box` for whatever has no shape here. `type piece SOFA3 shape sofa size 2400x950 height 780 look linen`
 is one of your own: `size` is width x depth; `type piece sofa size 2600x950` changes the known one.
 A `panel` (upright slats with a line of light above) and a `curtain` line a wall up to the ceiling at
 most; what stands `on` or `along` that wall stands before them. A curtain hangs open beside each

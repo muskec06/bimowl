@@ -59,6 +59,7 @@ The first version.
 - A year of heat: `site months …`, `site sun …` and `g 0.55` of a window; `bimowl heat --year` tells kWh by month, by part and by home; `bimowl heat <weather>.epw`
   prints the lines from a file of weather.
 - `site hot 36` and `bimowl heat --cool`: what each room needs cooled on a hot clear day, at what hour, and what brings most (docs/HEAT.md).
+- `shape cooler … cools 2500`: a unit high on a wall, in plan, 3D and IFC; `check` warns where it is too small (W0617).
 - `bimowl heat --pipes` tells what the pump of a heating has to give, and the pressure taps ask for; `bimowl air` the fan of each shaft (docs/PIPES.md).
 - Walls moved by `offset` join their neighbours at corners and tees; no W0502 for them any more.
 - `bimowl heat --areas`: heated area, volume and the envelope by where it looks, as a certificate asks.

@@ -1468,6 +1468,7 @@ impl Ifc<'_> {
                         }),
                         ("IFCSPACEHEATER", sort) => ("IFCSPACEHEATERTYPE", sort),
                         ("IFCBOILER", sort) => ("IFCBOILERTYPE", sort),
+                        ("IFCUNITARYEQUIPMENT", sort) => ("IFCUNITARYEQUIPMENTTYPE", sort),
                         ("IFCFLOWMETER", sort) => ("IFCFLOWMETERTYPE", sort),
                         ("IFCELECTRICDISTRIBUTIONBOARD", sort) => {
                             ("IFCELECTRICDISTRIBUTIONBOARDTYPE", sort)

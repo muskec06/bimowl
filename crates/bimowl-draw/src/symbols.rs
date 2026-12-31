@@ -340,6 +340,13 @@ pub(crate) fn symbol(
             p.fill(&m, &rounded(all, (0.0, d), 0.0));
             p.fill(&tone(&m, -0.5), &rounded(all, (d * 0.6, d), 0.0));
         }
+        "cooler" => {
+            let m = of("ceramic");
+            p.fill(&m, &rounded(all, (0.0, d), 25.0));
+            let y = i(d * 0.75);
+            let slot = format!("M{},{y}H{}", i(40.0 - half), i(half - 40.0));
+            p.line(&tone(&m, -0.35), 9.0, &slot);
+        }
         "boiler" => {
             let m = of("ceramic");
             p.fill(&m, &rounded(all, (0.0, d), 25.0));

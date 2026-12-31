@@ -99,7 +99,7 @@ pub(crate) fn fit(p: &Project, g: &Geometry, warn: &mut Warn) {
 }
 
 /// What stands high before a window and stays there.
-const HIGH: [&str; 8] = [
+const HIGH: [&str; 9] = [
     "kitchen",
     "corner-kitchen",
     "wardrobe",
@@ -108,6 +108,7 @@ const HIGH: [&str; 8] = [
     "washer",
     "desk",
     "lowboard",
+    "cooler",
 ];
 /// One sits at a desk before a wall of glass; before a window with a sill this high it is in the way.
 const LOW: Mm = 300.0;

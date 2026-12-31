@@ -597,3 +597,28 @@ fn the_west_is_hot_in_the_afternoon() {
         assert!(c.hours[4] < c.peak().1 / 2.0, "{:?}", c.hours);
     }
 }
+
+/// A unit that takes out less than comes in is told, one that is enough is not.
+#[test]
+fn a_unit_too_small_is_told() {
+    let of = |w: u32| {
+        let more = format!(
+            "site hot 36\nsite latitude 41 longitude 29\ntype piece AC shape cooler size 800x200 height 300 cools {w}\n"
+        );
+        let row = ROW.replace("site cold -12\n", &format!("site cold -12\n{more}"));
+        let src = format!(
+            "{row}  space living within A/1 .. B/2 as living\n  furnish living: AC on west as cooler\n"
+        );
+        let (p, _, _) = rooms(&src);
+        let g = bimowl_geom::build(&p);
+        warnings(&p, &g, &vec![(String::new(), 0, 0); p.elements.len()])
+    };
+    let told: Vec<_> = of(500).into_iter().filter(|d| d.code == "W0617").collect();
+    assert_eq!(told.len(), 1);
+    assert!(
+        told[0].message.contains("cool 500 W"),
+        "{}",
+        told[0].message
+    );
+    assert!(of(9000).iter().all(|d| d.code != "W0617"));
+}

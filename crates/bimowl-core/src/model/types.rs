@@ -651,7 +651,7 @@ pub struct FootingType {
 }
 
 /// Furniture bimowl can build from sizes: word, then width, depth and height of a usual one.
-pub const PIECES: [(&str, [Mm; 3]); 36] = [
+pub const PIECES: [(&str, [Mm; 3]); 37] = [
     ("sofa", [2200.0, 950.0, 800.0]),
     ("armchair", [850.0, 850.0, 800.0]),
     ("coffee-table", [1100.0, 600.0, 400.0]),
@@ -685,6 +685,8 @@ pub const PIECES: [(&str, [Mm; 3]); 36] = [
     ("planter", [1000.0, 350.0, 800.0]),
     ("radiator", [1200.0, 100.0, 600.0]),
     ("boiler", [450.0, 350.0, 750.0]),
+    // what blows cold air, high on a wall
+    ("cooler", [800.0, 200.0, 300.0]),
     // where water comes in
     ("meter", [300.0, 120.0, 200.0]),
     // where the circuits of a home begin
@@ -732,7 +734,7 @@ impl PieceType {
 
     /// Takes no floor: a rug, or what is on a wall or hangs from the ceiling.
     pub fn flat(&self) -> bool {
-        ["rug", "art", "panel", "curtain", "pendant"].contains(&self.shape)
+        ["rug", "art", "panel", "curtain", "pendant", "cooler"].contains(&self.shape)
     }
 
     /// Lines a wall, so that whatever stands there stands before it.
@@ -759,6 +761,11 @@ impl PieceType {
         self.shape == "radiator"
     }
 
+    /// Takes heat out of its room.
+    pub fn cooler(&self) -> bool {
+        self.shape == "cooler"
+    }
+
     /// Fitted to its place: one does not carry it from room to room.
     pub fn fitted(&self) -> bool {
         [
@@ -768,6 +775,7 @@ impl PieceType {
             "open-wardrobe",
             "radiator",
             "boiler",
+            "cooler",
             "meter",
             "fuseboard",
         ]
@@ -963,6 +971,8 @@ pub struct Types {
     pub photos: BTreeMap<String, std::sync::Arc<bimowl_photo::Photo>>,
     /// `watts` of radiators that give them.
     pub watts: BTreeMap<String, f64>,
+    /// `cools` of units that do, in W.
+    pub cools: BTreeMap<String, f64>,
 }
 
 /// What a lamp gives and takes; of [`COVE`] each metre.
@@ -992,6 +1002,8 @@ pub const COVE: &str = "cove";
 /// What a radiator of panels gives for each m³ of its box, in W, with water of 75 and 65 degrees: one of
 /// 1000 x 600 x 100 mm (22/600/1000) has 1,672 W in the catalogue of its maker, by EN 442.
 const PANELS: f64 = 27_000.0;
+/// The usual small unit on a wall (9,000 BTU an hour), in W.
+const UNIT: f64 = 2500.0;
 
 impl Types {
     /// What a radiator gives, in W, and whether its type says so; `None` for other pieces.
@@ -1000,6 +1012,13 @@ impl Types {
         let usual = t.width * t.depth * t.height / 1e9 * PANELS;
         let own = self.watts.get(name).copied();
         Some((own.unwrap_or(usual), own.is_some()))
+    }
+
+    /// What a unit takes out of its room, in W, and whether its type says so; `None` for other pieces.
+    pub fn cools(&self, name: &str) -> Option<(f64, bool)> {
+        self.piece(name).filter(PieceType::cooler)?;
+        let own = self.cools.get(name).copied();
+        Some((own.unwrap_or(UNIT), own.is_some()))
     }
 
     /// A wall of blades, which stands free in front of a facade.

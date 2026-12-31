@@ -2964,6 +2964,7 @@ fn type_props(kind: Kind) -> &'static [(&'static str, bool)] {
             ("code", false),
             ("price", false),
             ("watts", false),
+            ("cools", false),
             ("model", false),
             ("licence", false),
             ("turn", false),
@@ -3168,8 +3169,8 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
             PropValue::Number(between(c, "sleeve", 0.0, 500.0)?)
         } else if key == "density" {
             PropValue::Number(between(c, "density", 1.0, 25_000.0)?)
-        } else if key == "watts" {
-            PropValue::Number(between(c, "watts", 1.0, 100_000.0)?)
+        } else if key == "watts" || key == "cools" {
+            PropValue::Number(between(c, key, 1.0, 100_000.0)?)
         } else if key == "fire" {
             let mut fire = fire_class(c)?;
             if c.eat_word("by") {
@@ -3210,15 +3211,27 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
         let msg = format!("type piece {name} needs `shape`");
         return Err(err(c.eol, "E0017", msg).hint(shapes()));
     }
-    if let (Some(p), Kind::Piece) = (props.iter().find(|p| p.key == "watts"), kind) {
+    let gives = |p: &&Prop| ["watts", "cools"].contains(&p.key);
+    if let (Some(p), Kind::Piece) = (props.iter().find(gives), kind) {
         let shape = props.iter().find_map(|p| match (&p.value, p.key) {
             (PropValue::Word(w), "shape") => Some(w.clone()),
             _ => None,
         });
         let made = PieceType::built_in(shape.as_deref().unwrap_or(&name.text));
-        if made.is_none_or(|t| !t.heater()) {
-            let hint = "e.g. type piece R22 shape radiator size 1200x100 height 600 watts 1900";
-            return Err(err(p.span, "E0018", "only a radiator has `watts`").hint(hint));
+        let (fits, msg, hint) = match p.key {
+            "watts" => (
+                made.is_some_and(|t| t.heater()),
+                "only a radiator has `watts`",
+                "e.g. type piece R22 shape radiator size 1200x100 height 600 watts 1900",
+            ),
+            _ => (
+                made.is_some_and(|t| t.cooler()),
+                "only a cooler has `cools`",
+                "e.g. type piece AC25 shape cooler size 800x200 height 300 cools 2500",
+            ),
+        };
+        if !fits {
+            return Err(err(p.span, "E0018", msg).hint(hint));
         }
     }
     if kind != Kind::Piece && !required.iter().any(|k| has(k)) {

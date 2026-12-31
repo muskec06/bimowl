@@ -89,13 +89,19 @@ pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Ve
         && p.elements_of(Kind::Piece)
             .any(|e| e.type_name().is_some_and(|t| p.types.heats(t).is_some()));
     let damp = crate::damp::suspect(p);
-    if p.heat.is_empty() && !heaters && !damp {
+    let coolers = p.site.hot.is_some()
+        && p.elements_of(Kind::Piece)
+            .any(|e| e.type_name().is_some_and(|t| p.types.cools(t).is_some()));
+    if p.heat.is_empty() && !heaters && !damp && !coolers {
         return Vec::new();
     }
     let e = envelope(p, g);
     let mut out = against(p, &e, origins);
     if damp {
         out.extend(crate::damp::warnings(p, &e, origins));
+    }
+    if coolers {
+        out.extend(crate::cool::warnings(p, g, &e, origins));
     }
     if let (Some(at), true) = (p.site.cold, heaters) {
         out.extend(too_cold(p, g, &need(p, g, &e, at, |_| 0.0), origins));

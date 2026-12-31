@@ -20,7 +20,9 @@ mod tests;
 mod year;
 
 pub use areas::{Areas, Side, areas, compass};
-pub use cool::{COOLED, Cool, DARK, From as Brings, SWING, clear, cool, outside, peak};
+pub use cool::{
+    COOLED, Cool, DARK, From as Brings, Mass, SWING, clear, cool, mass, outside, peak, unit,
+};
 pub use damp::{DAYS, Damp, MOULD, Wet, damp, holds, usual as vapour, wet};
 pub use limits::{limit, missing, warnings};
 pub use matter::{Stuff, counted, of as known, stuff};

@@ -75,6 +75,7 @@ fn kind_of(class: &str) -> Option<Kind> {
         | "IFCSPACEHEATER"
         | "IFCFLOWMETER"
         | "IFCELECTRICDISTRIBUTIONBOARD"
+        | "IFCUNITARYEQUIPMENT"
         | "IFCBOILER" => Kind::Piece,
         _ => return None,
     })

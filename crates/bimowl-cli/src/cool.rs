@@ -4,7 +4,7 @@
 
 use crate::load;
 use bimowl_core::model::Project;
-use bimowl_heat::{Brings, COOLED, Cool, SWING, compass};
+use bimowl_heat::{Brings, COOLED, Cool, SWING, compass, unit};
 use std::process::ExitCode;
 
 /// So many rooms are told one by one, those that need most for their size if there are more.
@@ -28,9 +28,11 @@ fn json(p: &Project, hot: f64, all: &[Cool], sum: &[f64; 24]) -> String {
             format!("{{\"by\":\"{}\",\"W\":{:.0}}}", brings(m.0), m.1)
         });
         format!(
-            "{{\"room\":\"{}\",\"m2\":{:.2},\"W\":{watts:.0},\"hour\":{hour},\"most\":{most},\"hours\":[{}]}}",
+            "{{\"room\":\"{}\",\"m2\":{:.2},\"W\":{watts:.0},\"hour\":{hour},\"has\":{},\"unit\":\"{}\",\"most\":{most},\"hours\":[{}]}}",
             p.elements[c.room].id(),
             c.area,
+            c.has.map_or("null".into(), |w| format!("{w:.0}")),
+            unit(watts),
             hours(&c.hours)
         )
     });
@@ -88,8 +90,8 @@ pub fn run(path: &str, as_json: bool) -> ExitCode {
     let id = |c: &Cool| p.elements[c.room].id().to_string();
     let wide = shown.iter().map(|c| id(c).len()).max().unwrap_or(0).max(8);
     println!(
-        "  {:<wide$}{:>8}{:>7}{:>7}{:>7}  most by",
-        "", "m2", "W", "W/m2", "at"
+        "  {:<wide$}{:>8}{:>7}{:>7}{:>7}{:>8}{:>14}  most by",
+        "", "m2", "W", "W/m2", "at", "has", "a unit of"
     );
     for c in &shown {
         let (hour, watts) = c.peak();
@@ -97,11 +99,13 @@ pub fn run(path: &str, as_json: bool) -> ExitCode {
             .most
             .map_or(String::new(), |x| format!("{} {:.0} W", brings(x.0), x.1));
         println!(
-            "  {:<wide$}{:>8.1}{watts:>7.0}{:>7.0}{:>7}  {most}",
+            "  {:<wide$}{:>8.1}{watts:>7.0}{:>7.0}{:>7}{:>8}{:>14}  {most}",
             id(c),
             c.area,
             each(c),
-            format!("{hour}:00")
+            format!("{hour}:00"),
+            c.has.map_or("-".into(), |w| format!("{w:.0}")),
+            unit(watts)
         );
     }
     let (hour, watts) = bimowl_heat::peak(&sum);
@@ -113,7 +117,7 @@ pub fn run(path: &str, as_json: bool) -> ExitCode {
         format!("{hour}:00")
     );
     println!(
-        "note: hours by the sun, 12 when it stands highest; {SWING} C cooler at night; what glass lets in is what `g` of its type says, with curtains half drawn; no moisture; baths, halls and stores are not cooled (docs/HEAT.md)"
+        "note: hours by the sun, 12 when it stands highest; {SWING} C cooler at night; what glass lets in is what `g` of its type says, with curtains half drawn; up to a third more than EnergyPlus says, no moisture; baths, halls and stores are not cooled (docs/HEAT.md)"
     );
     ExitCode::SUCCESS
 }

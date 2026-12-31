@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-37/03b-units-that-cool
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-37/04-tanks-boiler-vessel
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-31-phase-36-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36
 
@@ -59,13 +59,20 @@ Rules: CLAUDE.md → "Session routine".
 | [02a-pressure-of-water](steps/phase-37/02a-pressure-of-water.md) | done | 17c54bd |
 | [02b-pressure-of-air](steps/phase-37/02b-pressure-of-air.md) | done | cc4c9ec |
 | [03a-what-a-room-needs-cooled](steps/phase-37/03a-what-a-room-needs-cooled.md) | done | HASH108 |
-| [03b-units-that-cool](steps/phase-37/03b-units-that-cool.md) | pending | |
+| [03b-units-that-cool](steps/phase-37/03b-units-that-cool.md) | done | HASH109 |
 | [04-tanks-boiler-vessel](steps/phase-37/04-tanks-boiler-vessel.md) | pending | |
 | [05-a-warm-floor](steps/phase-37/05-a-warm-floor.md) | pending | |
 | [06-a-file-for-epanet](steps/phase-37/06-a-file-for-epanet.md) | pending | |
 | [07-phase-end](steps/phase-37/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-37/03b-units-that-cool — done (HASH109)
+- What exists: `shape cooler`, `cools 2500` (`Types::cools`), `Cool::has`, `bimowl_heat::unit`, W0617, `Mass` by the weight of slabs and walls; comparison in docs/HEAT.md
+- Next step will use: `Types::heats/cools` as the pattern for `litres`, `Net::metres` for the water in pipes, `need().watts()` for the boiler
+- Run: `bimowl heat examples/villa --cool`
+- Decision: D-296 (mass by class, all W of a unit count)
+- Open: a unit has no drain, no outer unit and no circuit of its own yet
 
 ### phase-37/03a-what-a-room-needs-cooled — done (HASH108)
 - What exists: `crates/bimowl-heat/src/cool.rs` (`cool(p, g, envelope, net)` → `Cool{room, area, hours, most}`, `clear` sky by hour, `outside`), `site hot 36`, `bimowl heat --cool [--json]`
@@ -80,13 +87,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl air examples/residential-6`
 - Decision: D-294 (once the pressure of speed for each piece)
 - Open: grille 40 Pa and hood 20 Pa are assumed; kitchen hoods and filters are not in it
-
-### phase-37/02a-pressure-of-water — done (17c54bd)
-- What exists: `press::taps(p, net)` → `Tap{to, pipes, high}`, `press::at_once` (l/s that run together), `asks for … kPa` and JSON `asks` in `heat --pipes`, docs/PIPES.md
-- Next step will use: `press::friction(inside m, kg/s, (density, viscosity))` also for air
-- Run: `bimowl heat examples/villa --pipes`
-- Decision: D-293 (no line for what the mains give)
-- Open: the riser in a shaft for water of many homes and a booster are not worked out
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

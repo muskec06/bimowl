@@ -9,7 +9,7 @@ bimowl finds early where a wall is thin, cold or wet inside. It is no certificat
 |---|---|---|
 | What does each wall, roof and window let through? | `bimowl heat <model>`, W0578 | thickness of layers, W/mK by word or `conducts`, `u` of windows |
 | What does each room need on the coldest day? | `bimowl heat <model> --rooms` | the same, `site cold -12`, air by the hour |
-| What does each room need cooled on a hot day, and when? | `bimowl heat <model> --cool` | the same, `site hot 36`, `site latitude`, glass by where it looks |
+| What does each room need cooled on a hot day, and when? | `bimowl heat <model> --cool`, W0617 | the same, `site hot 36`, `site latitude`, glass by where it looks |
 | How many kWh does heating take in a year? | `bimowl heat <model> --year` | the same, `site months` and `site sun`, glass by where it looks, `g` of windows |
 | What does a program made for it say? | `bimowl heat <model> --idf <file>`, `--gbxml <file>` | rooms, faces between them, layers, windows |
 | What would who makes the certificate measure again? | `bimowl heat <model> --areas` | heated area and volume, the envelope by where it looks |
@@ -39,16 +39,34 @@ Left out: cold bridges (TABULA adds 0.05 to 0.15 W/m2K on all of the envelope), 
 back from air, hot water, boilers and pumps, cooling (see below). So the number is good to compare two walls or two plans; how far it may be off, see below.
 
 ## What a room needs cooled
-`site hot 36` (degrees outside at three in the afternoon of the day cooling is sized for) and `site latitude …`; then `bimowl heat <model> --cool` tells W, W/m2, the hour and what brings most for each
-room people stay in, `--json` all 24 hours. Baths, halls, stairs and stores are not cooled.
+`site hot 36` (degrees outside at three in the afternoon of the day cooling is sized for) and `site latitude …`; then `bimowl heat <model> --cool` tells W, W/m2, the hour, what a unit would have to give and
+what brings most for each room people stay in, `--json` all 24 hours. Baths, halls, stairs and stores are not cooled.
 
 1. A clear day of July (of January south of the equator): sun by its height and side at each hour, straight, from the sky and from the ground (ASHRAE's clear sky).
-2. Through glass comes its `g` with the same 0.6 and 0.9 as for a year; walls and roofs take up 0.6 of the sun on them, and what does not go back to the air (25 W/m2K) comes in by their U.
+2. Through glass comes its `g` with the same 0.6 for curtains as for a year, less the more aslant the sun meets it (1 - 0.18 (1/cos - 1)); walls and roofs take up 0.6 of the sun on them, and what does not go
+   back to the air (25 W/m2K) comes in by their U.
 3. Outside it is 10 C cooler at night. Living rooms and kitchens have 8, 20 and 2 W/m2 of people, lamps and machines by day, evening and night, bedrooms 1, 1 and 6, others 20, 2 and 2.
-4. Floors and walls hold 45 Wh/m2K and give it back later: the simple hourly way of EN ISO 13790 (five resistances, one mass), the same day over and over, kept at 26 C all day.
+4. Floors and walls give heat back later: the simple hourly way of EN ISO 13790 (five resistances, one mass), the same day over and over, kept at 26 C all day. The mass is one of its classes by what slabs and
+   walls of the level weigh: light under 150 kg/m2 of slab, medium under 300, heavy, and very heavy with walls of 150 kg/m2 and more.
 
-These figures are known by heart; the text of the standard was not read. Hours are by the sun: 12 when it stands highest. Left out: moisture (units need more for it, often a quarter), what a cool ground takes, warm
-rooms beside, balconies and neighbours as shade, and the low sun of September on the south side. It was not yet held against EnergyPlus.
+These figures are known by heart; the text of the standard was not read. Hours are by the sun: 12 when it stands highest. Left out: moisture, what a cool ground takes, warm rooms beside, balconies and
+neighbours as shade, and the low sun of September on the south side.
+
+`type piece AC25 shape cooler size 800x200 height 300 cools 2500`, `furnish living: AC25 on west as cooler`: a unit high on a wall; without `cools` it counts 2,500 W. `check` names a room whose units
+are too small (W0617) where the model has `site hot` and `site latitude`.
+
+### Ours beside EnergyPlus
+The same day (36 C, clear, 39 or 38 north), the same people, curtains and U, ours over what EnergyPlus 24.2 says; worked by hand on 2026-12-31, not in CI. The ground counts nothing in both.
+
+| Example | Worst hour, W: ours | EnergyPlus | Ratio | Ratio over the day |
+|---|---|---|---|---|
+| one room, window to the south | 651 | 547 | 1.19 | 1.06 |
+| one room, window to the east | 740 | 694 | 1.07 | 1.04 |
+| villa, all rooms | 5 906 | 4 663 | 1.27 | 0.97 to 1.24 by room |
+| office, all rooms | 6 799 | 5 390 | 1.26 | 1.17 to 1.29 by room |
+
+So ours is up to a third too much in the worst hour, more on a cool ground (1.5 for the villa with 10 C under it), and its worst hour may be some hours late. That leaves room for the moisture a unit takes out
+too, which nobody has reckoned here.
 
 ## Files for other programs
 `bimowl heat <model> --idf house.idf` writes input for [EnergyPlus](https://energyplus.net) 24.2, `--gbxml house.xml` the same building as [gbXML](https://www.gbxml.org) 6.01 for
