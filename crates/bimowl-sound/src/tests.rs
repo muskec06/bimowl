@@ -6,6 +6,14 @@ use bimowl_core::resolve::{MemLoader, load};
 
 const FLATS: &str = include_str!("../../../tests/fixtures/sound/main.bimowl");
 
+fn model(src: &str) -> Project {
+    let (p, d) = load(
+        "m.bimowl",
+        &MemLoader([("m.bimowl".to_string(), src.to_string())].into()),
+    );
+    p.unwrap_or_else(|| panic!("{d:?}"))
+}
+
 fn told(src: &str) -> Vec<String> {
     let (p, d) = load(
         "m.bimowl",
@@ -76,4 +84,60 @@ fn properties_of_an_ifc_are_read() {
     for t in ["52 dB", "R'w 52", "DnT,w 52", "STC 50", "", "Rw", "Rw 520"] {
         assert_eq!(read(t), None, "{t}");
     }
+}
+
+/// 8 m² of 50 dB with 2 m² of 30 dB in it: 8e-5 + 2e-3 of 10 m² pass, 36.8 dB.
+#[test]
+fn parts_add_up_by_what_they_let_through() {
+    assert!((through([(8.0, 50.0), (2.0, 30.0)].into_iter()) - 36.82).abs() < 0.01);
+    assert!((through([(3.0, 41.0), (9.0, 41.0)].into_iter()) - 41.0).abs() < 1e-9);
+    // 31 m³ behind 10 m²: as much as the wall itself
+    assert!((level(50.0, 10.0, 31.0) - 50.0).abs() < 1e-9);
+}
+
+/// A wall of 5.77 x 3 m with a door of 0.9 x 2.1 m, worked out by hand.
+#[test]
+#[allow(clippy::disallowed_methods)] // against the library, not our own
+fn a_wall_with_its_door_from_room_to_room() {
+    let p = model(FLATS);
+    let g = bimowl_geom::build(&p);
+    let all = pairs(&p, &g, &bimowl_qto::takeoff(&p, &g));
+    assert_eq!(all.len(), 2, "{all:?}");
+    let ids = |x: &Pair| x.rooms.map(|r| p.elements[r].id().to_string());
+    // the stair is the smaller one, 5.77 x 2.8 m of floor between the walls and 2.8 m high
+    assert_eq!(ids(&all[0]), ["L00/space/flat-1.living", "L00/space/stair"]);
+    let door = 0.9 * 2.1;
+    let wall = all[0].area() - door;
+    let volume = all[0].volume;
+    assert!((all[0].area() - 5.77 * 3.0).abs() < 0.01, "{wall}");
+    assert!((volume - 5.77 * 2.8 * 2.8).abs() < 0.02, "{volume}");
+    let ten = |x: f64| 10f64.powf(x);
+    let r = -10.0 * ((wall * ten(-5.4) + door * ten(-3.2)) / (wall + door)).log10();
+    let d = r - 10.0 * (3.1 * (wall + door) / all[0].volume).log10();
+    assert!((all[0].dnt(None).unwrap() - d).abs() < 1e-6, "{d}");
+    let (part, share) = all[0].weakest().unwrap();
+    assert!(part.type_name == "D90" && share > 0.9 && share < 1.0);
+    // the door says C, and so does the wall
+    assert!(all[0].dnt(Some("C")).unwrap() < d - 1.5);
+    // without a door the wall alone
+    assert!((all[1].r(None).unwrap() - 54.0).abs() < 1e-9);
+}
+
+/// An opening leaves nothing to tell, a type that says nothing too.
+#[test]
+fn open_rooms_and_silent_types_are_not_reckoned() {
+    let of = |src: &str| {
+        let p = model(src);
+        let g = bimowl_geom::build(&p);
+        pairs(&p, &g, &bimowl_qto::takeoff(&p, &g))
+    };
+    let open = of(&FLATS.replace(
+        "door D90 on B between 1 and 2 as d1",
+        "opening on B between 1 and 2 size 900x2100 sill 0",
+    ));
+    assert!(open[0].open.is_some() && open[0].dnt(None).is_none() && open[1].dnt(None).is_some());
+    let silent = of(&FLATS.replace("sound Rw 32 C -2", ""));
+    assert!(
+        silent[0].open.is_none() && silent[0].dnt(None).is_none() && silent[0].weakest().is_none()
+    );
 }

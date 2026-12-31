@@ -5,6 +5,10 @@
 //! maker had tested (`sound Rw 52 C -2 by "…"`), never worked out here, and of the part alone: in a
 //! building sound goes round it too, and less is kept out.
 
+mod rooms;
+
+pub use rooms::{Pair, Part, level, pairs, through};
+
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{Kind, Project, Quiet};
 use bimowl_geom::Geometry;

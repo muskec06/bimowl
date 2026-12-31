@@ -3036,6 +3036,18 @@ fn decibels_of_types_by_pair_of_rooms() {
     std::fs::write(&main, text).unwrap();
     let model = dir.to_str().unwrap();
     let ifc = dir.join("out.ifc");
+    // through a door of 32 dB in a wall of 53, and where the wall leaves a gap
+    let rooms = run(&["sound", model]);
+    assert!(
+        rooms.contains("corridor | home, door D100 Rw 32 lets "),
+        "{rooms}"
+    );
+    assert!(
+        rooms.contains("open: a wall that ends 350 mm under the ceiling, 20 pairs"),
+        "{rooms}"
+    );
+    let each = run(&["sound", model, "--json"]);
+    assert!(each.matches("\"through\":").count() > 150, "{each}");
     let told = run(&["check", model]);
     let mine: Vec<&str> = told.lines().filter(|l| l.contains("W0613")).collect();
     run(&["build", model, "-o", ifc.to_str().unwrap()]);

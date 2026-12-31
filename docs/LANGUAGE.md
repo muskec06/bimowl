@@ -376,6 +376,7 @@ rule door sound min Rw 34 between home and corridor
 Nothing is worked out from thickness or weight: a type without `sound` says nothing. `check` tells W0613 where a type keeps out less than asked or does not say it, once for each rule and
 type, with the two rooms of the first. **These are dB of the part alone.** In a building sound also goes round it, through floors, side walls and gaps, so what one measures from room to room
 (`DnT,w`, `R'w`, the values of most regulations) is lower: a wall that meets its number here has not met such a rule. A door in a wall is judged by itself, not the wall with the door in it.
+`bimowl sound <model>` tells how much quieter it is from room to room through wall, door and floor together ([Sound](SOUND.md)).
 IFC has the values as `AcousticRating` of walls, slabs, doors and windows (`Rw 54 C -1 Ctr -5`); `Rw 54 (-1;-5) dB` of other programs is read, a number without `Rw` is not. `qto` and the lists of doors and windows show them.
 
 ## Services

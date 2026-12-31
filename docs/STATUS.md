@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-35/02-from-room-to-room
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-35/02b-ways-round
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-31-phase-34-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34
 
@@ -56,13 +56,20 @@ Numbers of the regulation on noise: [steps/phase-35/numbers.md](steps/phase-35/n
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-decibels-of-a-type](steps/phase-35/01-decibels-of-a-type.md) | done | 10049d5 |
-| [02-from-room-to-room](steps/phase-35/02-from-room-to-room.md) | pending | |
+| [02a-from-room-to-room](steps/phase-35/02a-from-room-to-room.md) | done | HASH93 |
+| [02b-ways-round](steps/phase-35/02b-ways-round.md) | pending | |
 | [03-steps-and-floors](steps/phase-35/03-steps-and-floors.md) | pending | |
 | [04-noisy-beside-quiet](steps/phase-35/04-noisy-beside-quiet.md) | pending | |
 | [05-rules-and-a-list](steps/phase-35/05-rules-and-a-list.md) | pending | |
 | [06-phase-end](steps/phase-35/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-35/02a-from-room-to-room — done (HASH93)
+- What exists: `bimowl sound <model> [--all] [--json]`; `bimowl_sound::{pairs(p, g, t) -> Vec<Pair>, through, level}`, `Pair::{dnt, weakest, open}`; `bimowl_fire::open_between`; `Exact::{logarithm, exponential, decades}` in bimowl-math; docs/SOUND.md
+- Next step will use: `Pair::parts`, `Types::{density, layers}` for mass, `bimowl_sides::pieces`; examples 2.4.1 and 2.4.2 of RR-331 are named in 02b with their numbers
+- Run: `cargo run -q -p bimowl-cli -- sound tests/fixtures/sound`
+- Open: ways round are not in it (02b); in examples/residential-6 the wall `corr-n` ends 350 mm under the slab, so its flats are open to the corridor
 
 ### phase-35/01-decibels-of-a-type — done (10049d5)
 - What exists: `sound Rw 52 C -2 Ctr -6 [Lnw 78] by "…"` of walls, slabs, doors, windows (`Types::sound`, `Sound::{value, read, meets}`); `rule wall sound min Rw 52 with C [for] [between] [from]` (`Project::sounds`), W0613 in crate `bimowl-sound`; `AcousticRating` both ways
@@ -77,13 +84,6 @@ Numbers of the regulation on noise: [steps/phase-35/numbers.md](steps/phase-35/n
 - Next step will use: `bimowl_sides::pieces`, `Names`, `bimowl_fire::{lies, fits}` (private: move them where sound reaches them too), `fire_class` in lang/parser.rs, `FireRating` in crates/bimowl-ifc and bimowl-ifcin
 - Run: `cargo run -q -p bimowl-cli -- qto examples/residential-6 --by between`
 - Open: table 3.5 (steps) of the regulation on noise as changed on 31.5.2018, EN ISO 12354-1 and -2 are not read
-
-### phase-34/07b-hatches-that-hold — done (2401b3d)
-- What exists: `type door H50 size 500x900 sill 900 [fire EI 60 by "…"]` is a hatch: over 300 mm from the floor no way for people (`Project::hatch`), at its sill in plan, 3D, IFC both ways and the list of doors, shut in the file for FDS; `between home, lobby and others` (`FireRule.between: Option<[Vec<String>; 2]>`); the sheet of fire seats its minutes after the names of rooms (`fire::draw` lines, `fire::words`)
-- Next step will use: docs/steps/phase-34/07c-phase-end.md, docs/reports/TEMPLATE.md; steps of phase 35 are written
-- Run: `cargo run -q -p bimowl-cli -- draw examples/residential-6 --lists -o /tmp/lists`
-- Decision: D-280
-- Open: a sample price book asks as much for a hatch as for a door (each map counts by itself); the sheet of fire takes 1:200 where the plan alone has 1:100
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

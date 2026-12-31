@@ -423,6 +423,7 @@ name = "bimowl-sound"
 version = "0.1.0"
 dependencies = [
  "bimowl-core",
+ "bimowl-fire",
  "bimowl-geom",
  "bimowl-qto",
  "bimowl-sides",

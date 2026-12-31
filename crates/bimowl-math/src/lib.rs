@@ -5,7 +5,7 @@
 //! Here is only what IEEE 754 defines to the bit (+ - * / and the square root). clippy.toml
 //! forbids the others. Polynomials and constants are those of FDLIBM (see NOTICE.md).
 
-use std::f64::consts::{FRAC_PI_2, PI, TAU};
+use std::f64::consts::{FRAC_PI_2, LN_2, LN_10, PI, SQRT_2, TAU};
 
 /// The functions as methods, named in full to tell them from those of the standard library.
 pub trait Exact: Sized {
@@ -20,6 +20,12 @@ pub trait Exact: Sized {
     fn arctangent2(self, x: f64) -> f64;
     /// Length of (self, `other`).
     fn hypotenuse(self, other: f64) -> f64;
+    /// The natural logarithm of a positive number.
+    fn logarithm(self) -> f64;
+    /// e to this power; right for what is neither huge nor nearly nothing (-700 to 700).
+    fn exponential(self) -> f64;
+    /// The logarithm to the base of ten.
+    fn decades(self) -> f64;
 }
 
 /// `x` less the nearest multiple of π/2, in two parts, and which quarter that is.
@@ -180,7 +186,52 @@ impl Exact for f64 {
     fn hypotenuse(self, other: f64) -> f64 {
         (self * self + other * other).sqrt()
     }
+
+    /// `m * 2^k` with m about 1, then the series of the inverse hyperbolic tangent.
+    fn logarithm(self) -> f64 {
+        if self.is_nan() || self <= 0.0 || self.is_infinite() || !self.is_normal() {
+            return match self {
+                0.0 => f64::NEG_INFINITY,
+                f64::INFINITY => self,
+                x if x > 0.0 => (x * TWO_54).logarithm() - 54.0 * LN_2,
+                _ => f64::NAN,
+            };
+        }
+        let bits = self.to_bits();
+        let mut k = ((bits >> 52) & 0x7ff) as i64 - 1023;
+        let mut m = f64::from_bits((bits & 0x000f_ffff_ffff_ffff) | (1023 << 52));
+        if m > SQRT_2 {
+            m /= 2.0;
+            k += 1;
+        }
+        let s = (m - 1.0) / (m + 1.0);
+        let q = s * s;
+        let sum = (0..14)
+            .rev()
+            .fold(0.0, |a, n| a * q + 1.0 / f64::from(2 * n + 1));
+        k as f64 * LN_2 + 2.0 * s * sum
+    }
+
+    /// 2 to a whole power times the series of what is left.
+    fn exponential(self) -> f64 {
+        if self.is_nan() {
+            return self;
+        }
+        if self.abs() > 700.0 {
+            return if self > 0.0 { f64::INFINITY } else { 0.0 };
+        }
+        let k = (self / LN_2).round();
+        let r = self - k * LN_2;
+        let sum = (1..=18).rev().fold(1.0, |a, n| 1.0 + a * r / f64::from(n));
+        sum * f64::from_bits(((k as i64 + 1023) as u64) << 52)
+    }
+
+    fn decades(self) -> f64 {
+        self.logarithm() / LN_10
+    }
 }
+
+const TWO_54: f64 = 18_014_398_509_481_984.0;
 
 #[cfg(test)]
 #[allow(clippy::disallowed_methods)]
@@ -242,6 +293,31 @@ mod tests {
             assert_eq!((v.hypotenuse(0.0), 0.0_f64.hypotenuse(-v)), (v, v));
         }
         assert!(2.0_f64.arcsine().is_nan() && f64::NAN.sine().is_nan());
+    }
+
+    #[test]
+    fn logarithms_and_powers() {
+        for i in 1..=100_000 {
+            let x = f64::from(i) * 0.013;
+            let y = f64::from(i - 50_000) * 0.0009;
+            assert!(
+                (x.logarithm() - x.ln()).abs() < 4e-15 * x.ln().abs().max(1.0),
+                "{x}"
+            );
+            assert!((y.exponential() / y.exp() - 1.0).abs() < 2e-14, "{y}");
+        }
+        assert_eq!((1.0_f64.logarithm(), 0.0_f64.exponential()), (0.0, 1.0));
+        assert!((1e-7_f64.decades() + 7.0).abs() < 1e-14);
+        assert!((5e-324_f64.logarithm() - 5e-324_f64.ln()).abs() < 1e-10);
+        assert!((-1.0_f64).logarithm().is_nan() && 0.0_f64.logarithm() == f64::NEG_INFINITY);
+        let mut h = 0xcbf2_9ce4_8422_2325_u64;
+        for i in 1..5000 {
+            let x = f64::from(i) * 0.0137;
+            for v in [x.logarithm(), (x - 30.0).exponential(), x.decades()] {
+                h = (h ^ v.to_bits()).wrapping_mul(0x0000_0100_0000_01b3);
+            }
+        }
+        assert_eq!(h, 38_867_307_174_865_619);
     }
 
     /// The bits themselves: this test runs on every kind of machine we build for.

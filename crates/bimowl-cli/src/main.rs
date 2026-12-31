@@ -22,6 +22,7 @@ mod over;
 mod places;
 mod shafts;
 mod since;
+mod sound;
 mod works;
 
 use bimowl_core::diag::Diagnostic;
@@ -209,6 +210,11 @@ Commands:
                      what in them is open or says too few minutes (`fire EI 60` of
                      types; a border holds EI 30 or what `rule compartment` says);
                      --fds: walls, floors and doors as input for FDS (docs/FIRE.md)
+  sound <file|dir> [--all] [--json]
+                     How much quieter it is from room to room (DnT,w) through what
+                     lies between, by dB of types (`sound Rw 52`), areas and volume,
+                     the worst first, with what lets most through; a first estimate
+                     without ways round (docs/SOUND.md). --all: within homes too
   ways <file|dir> [--rooms | --people | --jupedsim <folder>] [--json]
                      How far it is from the farthest point of each room to a stair or
                      outside, walked round walls; the longest of each level, --rooms:
@@ -908,6 +914,18 @@ fn main() -> ExitCode {
             }
             None => {
                 eprintln!("bimowl fire: missing <file|dir>\n  hint: bimowl fire examples/office");
+                ExitCode::from(2)
+            }
+        },
+        Some("sound") => match positional(&args) {
+            Some(path) => {
+                let has = |w: &str| args.iter().any(|a| a == w);
+                sound::run(path, has("--all"), has("--json"))
+            }
+            None => {
+                eprintln!(
+                    "bimowl sound: missing <file|dir>\n  hint: bimowl sound examples/residential-6"
+                );
                 ExitCode::from(2)
             }
         },

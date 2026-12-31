@@ -1,0 +1,168 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! `sound`: how much quieter it is from room to room, and what lets most through.
+
+use crate::load;
+use bimowl_core::model::Project;
+use bimowl_fire::Why;
+use bimowl_sides::{Names, Side, Tie};
+use bimowl_sound::Pair;
+use std::process::ExitCode;
+
+const LINES: usize = 12;
+
+pub fn run(path: &str, all: bool, json: bool) -> ExitCode {
+    let mut loaded = load::model(path);
+    let Some(p) = &loaded.project.take() else {
+        return loaded.fail();
+    };
+    let g = loaded.geometry(p);
+    let t = bimowl_qto::takeoff(p, &g);
+    let pairs = bimowl_sound::pairs(p, &g, &t);
+    let id = |i: usize| p.elements[i].id().to_string();
+    if json {
+        let db = |v: Option<f64>| v.map_or("null".into(), |v| format!("{v:.1}"));
+        let one = |x: &Pair| {
+            let part = |q: &bimowl_sound::Part| {
+                format!(
+                    "{{\"id\":\"{}\",\"type\":\"{}\",\"area\":{:.3},\"Rw\":{}}}",
+                    id(q.element),
+                    q.type_name,
+                    q.area,
+                    q.sound.as_ref().map_or("null".into(), |s| s.rw.to_string())
+                )
+            };
+            let parts: Vec<String> = x.parts.iter().map(part).collect();
+            format!(
+                "{{\"from\":\"{}\",\"to\":\"{}\",\"open\":{},\"area\":{:.3},\"volume\":{:.3},\"through\":{},\"through_with_C\":{},\"parts\":[{}]}}",
+                id(x.rooms[0]),
+                id(x.rooms[1]),
+                x.open.is_some(),
+                x.area(),
+                x.volume,
+                db(x.dnt(None)),
+                db(x.dnt(Some("C"))),
+                parts.join(",")
+            )
+        };
+        let rows: Vec<String> = pairs.iter().map(one).collect();
+        println!("{{\"ways_round\":false,\"pairs\":[{}]}}", rows.join(","));
+        return ExitCode::SUCCESS;
+    }
+    let names = Names::of(p, &g, &bimowl_homes::homes(p, &g));
+    let tie = |x: &Pair| names.tie(x.rooms.map(Side::Room));
+    let homes = pairs.iter().any(|x| tie(x) != Tie::One);
+    let (told, within): (Vec<&Pair>, Vec<&Pair>) =
+        (pairs.iter()).partition(|x| all || !homes || tie(x) != Tie::One);
+    println!(
+        "{}: {} pairs of rooms{}, DnT,w through what lies between them; nothing that goes round is in it",
+        p.name,
+        told.len(),
+        if homes && !all {
+            " of two homes, or of a home and others"
+        } else {
+            ""
+        }
+    );
+    let lines = alike(p, &names, &told);
+    if lines.is_empty() && !told.is_empty() {
+        println!("none can be told: `type wall W20 … sound Rw 52 C -2 by \"its test\"`");
+    }
+    for line in lines.iter().take(if all { usize::MAX } else { LINES }) {
+        println!("{line}");
+    }
+    if lines.len() > LINES && !all {
+        println!("… {} more lines, --all", lines.len() - LINES);
+    }
+    let mut open: Vec<(String, usize, &Pair)> = Vec::new();
+    for x in &told {
+        let why = match &x.open {
+            None => continue,
+            Some(Why::Low(mm)) => format!("a wall that ends {mm} mm under the ceiling"),
+            Some(Why::Hole(_)) => "a hole in the floor".into(),
+            Some(Why::Gap) => "an opening without a door".into(),
+            Some(_) => "no wall on some of it".into(),
+        };
+        match open.iter_mut().find(|o| o.0 == why) {
+            Some(o) => o.1 += 1,
+            None => open.push((why, 1, x)),
+        }
+    }
+    for (why, n, x) in open {
+        println!(
+            "open: {why}, {n} pairs, first {}",
+            x.rooms.map(id).join(" | ")
+        );
+    }
+    if let Some(line) = silent(&told) {
+        println!("{line}");
+    }
+    if !within.is_empty() {
+        println!("{} more pairs within homes: --all", within.len());
+    }
+    ExitCode::SUCCESS
+}
+
+/// A line for each pair, the worst first; those alike share one.
+fn alike(p: &Project, names: &Names, of: &[&Pair]) -> Vec<String> {
+    let mut out: Vec<(f64, String, usize, String)> = Vec::new();
+    for x in of {
+        let (Some(db), Some((part, share))) = (x.dnt(None), x.weakest()) else {
+            continue;
+        };
+        let with = x.dnt(Some("C"));
+        let with = with.map_or(String::new(), |c| format!(", with C {c:.0}"));
+        let sides = x.rooms.map(Side::Room);
+        let tie = names.tie(sides);
+        let mut uses = sides.map(|s| names.say(p, s, tie));
+        uses.sort();
+        let most = match part.sound.as_ref() {
+            Some(s) if share < 0.995 => format!(
+                "{} {} Rw {} lets {:.0} % of it through",
+                part.kind,
+                part.type_name,
+                s.rw,
+                share * 100.0
+            ),
+            Some(s) => format!("{} {} Rw {}", part.kind, part.type_name, s.rw),
+            None => String::new(),
+        };
+        let key = format!("{db:.0} dB{with}: {}, {most}", uses.join(" | "));
+        let first = x.rooms.map(|r| p.elements[r].id().to_string()).join(" | ");
+        let first = format!("{first}, {:.1} m2, {:.0} m3", x.area(), x.volume);
+        match out.iter_mut().find(|o| o.1 == key) {
+            Some(o) => {
+                o.2 += 1;
+                if db < o.0 {
+                    (o.0, o.3) = (db, first);
+                }
+            }
+            None => out.push((db, key, 1, first)),
+        }
+    }
+    out.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let line = |(_, key, n, first): (f64, String, usize, String)| match n {
+        1 => format!("{key}; {first}"),
+        n => format!("{key}; {n} pairs, worst {first}"),
+    };
+    out.into_iter().map(line).collect()
+}
+
+/// Types that say nothing, with how many pairs are not told for it.
+fn silent(of: &[&Pair]) -> Option<String> {
+    let mut types: Vec<String> = Vec::new();
+    let mut n = 0;
+    for x in of.iter().filter(|x| x.open.is_none()) {
+        let before = x.parts.iter().filter(|q| q.sound.is_none());
+        let mut none = before.peekable();
+        n += usize::from(none.peek().is_some());
+        for q in none {
+            let name = format!("{} {}", q.kind, q.type_name);
+            if !types.contains(&name) {
+                types.push(name);
+            }
+        }
+    }
+    types.sort();
+    (n > 0).then(|| format!("not told: {n} pairs, no dB of {}", types.join(", ")))
+}

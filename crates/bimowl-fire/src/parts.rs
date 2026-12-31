@@ -428,13 +428,24 @@ fn gaps(p: &Project, g: &Geometry, rooms: &[Room], out: &mut Vec<Join>) {
     }
 }
 
+/// Rooms with nothing between them: no wall, a wall that ends under the ceiling, a hole in a floor or
+/// an opening in a wall.
+pub fn open_between(p: &Project, g: &Geometry) -> Vec<Join> {
+    openings(p, g, &rooms(p, g))
+}
+
+fn openings(p: &Project, g: &Geometry, all: &[Room]) -> Vec<Join> {
+    let mut joins: Vec<Join> = Vec::new();
+    open(p, g, all, &lines(p, g), &mut joins);
+    holes(p, g, all, &mut joins);
+    gaps(p, g, all, &mut joins);
+    joins
+}
+
 /// The compartments of a building where their borders hold what is asked, the largest first.
 pub fn compartments(p: &Project, g: &Geometry, t: &Takeoff, asked: &Fire) -> Vec<Compartment> {
     let all = rooms(p, g);
-    let mut joins: Vec<Join> = Vec::new();
-    open(p, g, &all, &lines(p, g), &mut joins);
-    holes(p, g, &all, &mut joins);
-    gaps(p, g, &all, &mut joins);
+    let mut joins = openings(p, g, &all);
     for x in bimowl_sides::pieces(p, g, t) {
         let [Side::Room(a), Side::Room(b)] = x.sides else {
             continue;

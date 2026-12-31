@@ -10,7 +10,7 @@ mod stairs;
 
 pub use stairs::{Stairs, stairs};
 
-pub use parts::{Compartment, Join, Why, asked, asked_of, compartments};
+pub use parts::{Compartment, Join, Why, asked, asked_of, compartments, open_between};
 
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{Fire, Kind, PartRule, Project};
