@@ -10,10 +10,10 @@ each, and a sheet draws the ways. The most important finding: a rule that meets 
 | Step | Commit | One sentence |
 | --- | --- | --- |
 | 00 to 02b | d6a64e3, 8d7d767, 7ad26b8, 7a992e9 | the way, room to turn, room beside the handle (W0628 to W0630) |
-| 03a, 03b | HASH147, HASH148 | ramps for people at the door and between floors, landings by themselves |
-| 04 | HASH149 | bays with room for a chair and metres to a lift that takes it (W0631) |
-| 05 | HASH150 | `draw --level L00 --access`, in `--all`, in en, tr and de |
-| 06 phase end | HASH151 | the runs below |
+| 03a, 03b | 157af95, cd44e04 | ramps for people at the door and between floors, landings by themselves |
+| 04 | 9fabfba | bays with room for a chair and metres to a lift that takes it (W0631) |
+| 05 | 8380a99 | `draw --level L00 --access`, in `--all`, in en, tr and de |
+| 06 phase end | fd1e353 | the runs below |
 
 ## The live task `access-new` (35 calls allowed)
 | Model | Calls | Right after | Result |

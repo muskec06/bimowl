@@ -8,10 +8,10 @@ front door takes podium-tower from 0 to 76 of 76 rooms and residential-6 from 0 
 ## Completed steps (this period)
 | Step | Commit | One sentence |
 | --- | --- | --- |
-| 42/03a | HASH147 | `site paving … ramp south`: 8 %, a landing after 500 mm of height, a guard as handrail; `rule ramp … for people` |
-| 42/03b | HASH148 | `ramp … for people` between floors with its landings in body, plan, section, guard, IFC and back |
-| 42/04 | HASH149 | W0631: how many bays have room for a chair, how wide, how far from a lift; lifts too small for a chair |
-| 42/05 | HASH150 | `draw --access`: ways, circles, bays and crosses on rooms not reached, in en, tr and de |
+| 42/03a | 157af95 | `site paving … ramp south`: 8 %, a landing after 500 mm of height, a guard as handrail; `rule ramp … for people` |
+| 42/03b | cd44e04 | `ramp … for people` between floors with its landings in body, plan, section, guard, IFC and back |
+| 42/04 | 9fabfba | W0631: how many bays have room for a chair, how wide, how far from a lift; lifts too small for a chair |
+| 42/05 | 8380a99 | `draw --access`: ways, circles, bays and crosses on rooms not reached, in en, tr and de |
 
 ## Metrics
 | Metric | Value | Previous | Target |
