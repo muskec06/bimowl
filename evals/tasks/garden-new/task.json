@@ -1,0 +1,10 @@
+{"start": null, "model": ".", "max_calls": 40,
+ "expect": [
+  ["check", "^ok(?![\\s\\S]*warning)"],
+  ["qto", "(?m)^hedge x[1-9]"],
+  ["qto", "(?m)^bed x[1-9]"],
+  ["qto", "(?m)^stair (?!- )\\S+ x1: "],
+  ["shots", "(?m)^  garden "],
+  ["shots", "(?m)^  living "],
+  ["clash", " 0 clashes"]
+ ]}

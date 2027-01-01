@@ -3,10 +3,10 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-46/04 (docs/steps/phase-46/04-phase-end.md)
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2027-01-01-phase-46-interim.md
-**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45
+**Next step:** phase-47/00 (docs/steps/phase-47/00-what-the-runs-met.md)
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2027-01-01-phase-46-phase-end.md
+**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46
 
 ## Phases
 
@@ -58,20 +58,27 @@ Rules: CLAUDE.md → "Session routine".
 | 43 | Daylight one can measure (the sky through a window, light thrown back, hours of sun, a sheet, lamps by day) | done |
 | 44 | Carbon one can count (a book of values, what a year gives off, two ways to build, a limit and a sheet) | done |
 | 45 | Timber one can build (what carries is told, walls that carry, sizes, drawings and an example) | done |
-| 46 | Facades, stairs and gardens one can show (studs in every sum, boards and seams, stairs with a material, hedges and furniture outside) | in progress |
+| 46 | Facades, stairs and gardens one can show (studs in every sum, boards and seams, stairs with a material, hedges and furniture outside) | done |
+| 47 | A house that holds on a second look (walls on nothing, doors that slide and gates, a garden by night, a planting plan) | in progress |
 
-## Phase 46 steps
+## Phase 47 steps
 
 | Step | File | Status |
 | --- | --- | --- |
-| 00 What the runs met | 00-what-the-runs-met.md | done |
-| 01 Facades in detail | 01-facades-in-detail.md | done |
-| 02 Stairs one can build | 02-stairs-one-can-build.md | done |
-| 03a Hedges, fences, beds | 03a-hedges-fences-beds.md | done |
-| 03b Furniture outdoors | 03b-furniture-outdoors.md | done |
+| 00 What the runs met | 00-what-the-runs-met.md | pending |
+| 01 Doors that slide, gates | 01-doors-that-slide.md | pending |
+| 02 A garden by night | 02-a-garden-by-night.md | pending |
+| 03 A planting plan | 03-a-planting-plan.md | pending |
 | 04 Phase end | 04-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-46/04-phase-end — done (HASH176)
+- What exists: live task `evals/tasks/garden-new`, one run each of opus (43 of 40 calls, counts as failed, its house right) and sonnet (32, passes); phase report; phase 47 planned
+- Next step will use: `garden-new/opus-1`: its first ground floor had a wall of the storey above over 3.4 m of nothing, and `structure` said "no warnings"
+- Run: `python3 scripts/eval.py garden-new`
+- Decision: D-341
+- Open: what the runs met is the list of docs/steps/phase-47/00-what-the-runs-met.md
 
 ### phase-46/03b-furniture-outdoors — done (HASH177)
 - What exists: `site paving … as patio` is a region; a `space terrace|garden|patio|court` beside all floors stands on the paving or ground there (`furniture::in_garden`, `site::surface`), its pieces too, no W0507, no m2 in `areas`, no screed in `cost`, drawn on layer L-FURN under the sizes (`furniture::garden`); pieces `lounger`, `parasol` (over a table), `bench`; villa with a table, loungers by the pool, timber house with a bench on its veranda
@@ -86,13 +93,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl render examples/villa --shot garden --draft`
 - Decision: D-339
 - Open: a gate is an opening without a leaf; a hedge through a tree or a street's corner is not told
-
-### phase-46/02-stairs-one-can-build — done (HASH174)
-- What exists: `type stair OAK material oak strings steel steps open` or `… material concrete thickness 150`, `stair OAK within …` (`model::StairType`, `geom::steps::made`: parts of treads, boards, strings or a leaning slab); volume, weight, IfcStairType with `Bimowl_Stair` and back, sections (`draw::strings::outline`: only lines around what lies together), headroom counts the slab; a file's ids with `\` on Windows
-- Next step will use: `model::site` (`Trees`, `Patch`), `geom::site::site` (bodies by name)
-- Run: `bimowl render examples/timber-house --shot stairs --draft`
-- Decision: D-337, D-338
-- Open: the volume of a stair is one sum under its material, also if its strings are of another; elevations show treads, not strings; the plain IFC has the steps, `--detail high` the whole body
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

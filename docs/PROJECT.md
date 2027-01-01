@@ -117,6 +117,7 @@ File extension `.bimowl` (D-012). Multi-file projects import storey, type and ch
 | 44 | Carbon one can count | Kilograms of CO2 of what is built, from values the user has for materials and a book of them like that of prices; what heating, air and lamps give off in a year; two ways to build the same wall side by side; a limit in the brief; a sheet |
 | 45 | Timber one can build | What carries is told and nothing carried by nothing passes; walls of timber and studs carry; rules of thumb for timber and masonry; timber in drawings, pictures and files; an example |
 | 46 | Facades, stairs and gardens one can show | Boards, panels and seams of a facade as a word of its look; stairs with a material that is counted; hedges, fences, beds and furniture outside; studs in every sum |
+| 47 | A house that holds on a second look | A wall over an opening with nothing under it is told; furniture before doors; doors that slide and gates with leaves; lamps of the garden and pictures by night; a planting plan with its list |
 Order (D-014): quantities come right after geometry because they are cheap, dependency-free
 and prove the geometry (volumes and areas must add up). Checks and agent tooling come before
 the long-tail phases so the language is measured with real agents while it is still cheap to

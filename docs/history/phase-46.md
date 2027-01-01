@@ -1,5 +1,12 @@
 # Phase 46
 
+### phase-46/02-stairs-one-can-build — done (HASH174)
+- What exists: `type stair OAK material oak strings steel steps open` or `… material concrete thickness 150`, `stair OAK within …` (`model::StairType`, `geom::steps::made`: parts of treads, boards, strings or a leaning slab); volume, weight, IfcStairType with `Bimowl_Stair` and back, sections (`draw::strings::outline`: only lines around what lies together), headroom counts the slab; a file's ids with `\` on Windows
+- Next step will use: `model::site` (`Trees`, `Patch`), `geom::site::site` (bodies by name)
+- Run: `bimowl render examples/timber-house --shot stairs --draft`
+- Decision: D-337, D-338
+- Open: the volume of a stair is one sum under its material, also if its strings are of another; elevations show treads, not strings; the plain IFC has the steps, `--detail high` the whole body
+
 ### phase-46/01-facades-in-detail — done (HASH173)
 - What exists: `look … joints upright 120 | lying 200 | 1200x600` (`model::Joints`), on elevations (`section::joint_lines`, `on_slope`: walls, gables, sloping roofs, fewer on small scales) and in `render` (`jointed()` in render.py, no two boards alike); the timber house has boards and tiles
 - Next step will use: `geom::turning`, `geom::climbing`, `RailingType` as a pattern for a type of stair
@@ -12,3 +19,14 @@
 - Run: `bimowl forms walls`; `bimowl qto <model> --by layer`
 - Decision: D-336
 - Open: a floor on joists has no form; studs of steel are a bridge nobody counts
+
+## Phase 46 steps
+
+| Step | File | Status |
+| --- | --- | --- |
+| 00 What the runs met | 00-what-the-runs-met.md | done |
+| 01 Facades in detail | 01-facades-in-detail.md | done |
+| 02 Stairs one can build | 02-stairs-one-can-build.md | done |
+| 03a Hedges, fences, beds | 03a-hedges-fences-beds.md | done |
+| 03b Furniture outdoors | 03b-furniture-outdoors.md | done |
+| 04 Phase end | 04-phase-end.md | done |
