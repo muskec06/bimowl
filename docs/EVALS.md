@@ -281,3 +281,5 @@ All four pass; before, the two over the allowed number failed with a right model
 `office-air` (phase 40), before → after the way back was found and `forms air` was there: Opus 20 → 10 calls (the first over the 15 allowed, its model right), Sonnet 13 → 9. One run each.
 
 `garage-new` (phase 41) is new: an office with a garage from its brief alone. Opus 19 calls, Sonnet 15, 35 allowed; every bay is reached. A first pair is void, its brief asked for a kind that cannot be counted.
+
+`access-new` (phase 42) is new: a health centre one gets through on wheels, from its brief alone. Opus 30 calls, Sonnet 14, 35 allowed; both reach every room. About five rounds of Opus went on `rule ramp slope max 6` without `for people`, which said nothing and did nothing.

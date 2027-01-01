@@ -1,5 +1,12 @@
 # Phase 42
 
+### phase-42/03b-slopes-between-floors — done (HASH148)
+- What exists: `ramp … for people` (`Legs`, `Grade` in core: height, breaks, steepness), its landings in body, plan, section, guard, IFC and back (`legs`, `close_band` in bimowl-ifcin); W0520 at 8 % and with the length it needs; cars take no such ramp
+- podium-tower (76 of 76) and residential-6 (43 of 43) are reached on wheels by one line with a `ramp` at the door
+- Next step will use: `ground::Found` of bimowl-access, `rule parking … for chairs`
+- Run: `cargo run -q -p bimowl-cli -- access tests/fixtures/inner-ramp`
+- Open: a ramp of one leg comes back from IFC as one for cars; landings by a pack of rules are not read
+
 ### phase-42/03a-a-ramp-to-the-door — done (HASH147)
 - What exists: `site paving … ramp south` (`Descent::{Steps,Drive,Ramp}`, `Project::walked`, `Project::for_people`), `rule ramp slope|rise|landing … for people`; `Sort::Ramp` in IFC and back, plan, section, quantities, price book
 - Next step will use: `for_people`, `WALKED`/`LEG`/`REST`, `Slope` of bimowl-geom (its `ease` becomes a list of knots: u, z)
@@ -32,3 +39,17 @@
 - Next step will use: `place` of bimowl-cars, `paths` of geom, `home` of bimowl-homes
 - Run: `cargo test -p bimowl-cars a_ramp_that`
 - Open: the hint of W0518 may name a column that costs a bay; a template cannot `use` another
+
+## Phase 42 steps
+
+| Step | File | Status |
+| --- | --- | --- |
+| 00 What the garage runs met | 00-what-the-garage-runs-met.md | done |
+| 01 A way without steps | 01-a-way-without-steps.md | done |
+| 02a Room to turn | 02a-room-to-turn.md | done |
+| 02b Beside the handle | 02b-beside-the-handle.md | done |
+| 03a A ramp to the door | 03a-a-ramp-to-the-door.md | done |
+| 03b Slopes between floors | 03b-slopes-between-floors.md | done |
+| 04 Lifts and bays | 04-lifts-and-bays.md | done |
+| 05 The sheet of access | 05-the-sheet-of-access.md | done |
+| 06 Phase end | 06-phase-end.md | done |

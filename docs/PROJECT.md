@@ -113,6 +113,7 @@ File extension `.bimowl` (D-012). Multi-file projects import storey, type and ch
 | 40 | Air that is brought in | What outside air takes of heating and cooling; a unit that gets heat back; ducts of supply found as those of extract are; sheets, IFC and quantities; the way back from the halls; what the fans must press |
 | 41 | Cars that reach their bays | The way from the street to each bay for a car of a given width and turn; slopes, heights and breaks; room to turn in; the curves on a sheet |
 | 42 | Ways without steps | Which rooms one reaches on wheels from the street and from the bays; room to turn; slopes for people beside steps; lifts and bays wide enough; the ways on a sheet |
+| 43 | Daylight one can measure | What part of the light outside comes to a table, through windows and skylights and past what stands outside; light thrown back; hours of sun by room and garden; curves on a plan; what it saves of the lamps |
 Order (D-014): quantities come right after geometry because they are cheap, dependency-free
 and prove the geometry (volumes and areas must add up). Checks and agent tooling come before
 the long-tail phases so the language is measured with real agents while it is still cheap to

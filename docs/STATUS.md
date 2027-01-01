@@ -3,10 +3,10 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-42/06 (docs/steps/phase-42/06-phase-end.md)
+**Next step:** phase-43/00 (docs/steps/phase-43/00-what-the-access-runs-met.md)
 **Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2027-01-01-phase-41-phase-end.md
-**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41
+**Last report:** docs/reports/2027-01-01-phase-42-phase-end.md
+**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42
 
 ## Phases
 
@@ -54,23 +54,29 @@ Rules: CLAUDE.md → "Session routine".
 | 39 | Fewer calls for a model (where calls go, several questions in one, numbers in the answer, doors, errors that show the line) | done |
 | 40 | Air one can bring in (what it takes, a unit that gets heat back, ways of supply, sheets and IFC, the fan) | done |
 | 41 | Cars that reach their bays (a way, slopes, turning, a sheet) | done |
-| 42 | Ways without steps (on wheels to every room, room to turn, slopes for people, lifts and bays, a sheet) | in progress |
+| 42 | Ways without steps (on wheels to every room, room to turn, slopes for people, lifts and bays, a sheet) | done |
+| 43 | Daylight one can measure (the sky through a window, light thrown back, hours of sun, a sheet, lamps by day) | in progress |
 
-## Phase 42 steps
+## Phase 43 steps
 
 | Step | File | Status |
 | --- | --- | --- |
-| 00 What the garage runs met | 00-what-the-garage-runs-met.md | done |
-| 01 A way without steps | 01-a-way-without-steps.md | done |
-| 02a Room to turn | 02a-room-to-turn.md | done |
-| 02b Beside the handle | 02b-beside-the-handle.md | done |
-| 03a A ramp to the door | 03a-a-ramp-to-the-door.md | done |
-| 03b Slopes between floors | 03b-slopes-between-floors.md | done |
-| 04 Lifts and bays | 04-lifts-and-bays.md | done |
-| 05 The sheet of access | 05-the-sheet-of-access.md | done |
+| 00 What the access runs met | 00-what-the-access-runs-met.md | pending |
+| 01 The sky through a window | 01-sky-through-a-window.md | pending |
+| 02 Light thrown back | 02-light-thrown-back.md | pending |
+| 03 Hours of sun | 03-hours-of-sun.md | pending |
+| 04 The sheet of daylight | 04-daylight-on-a-sheet.md | pending |
+| 05 Lamps by day | 05-lamps-by-day.md | pending |
 | 06 Phase end | 06-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-42/06-phase-end — done (HASH151)
+- What exists: task `access-new` with two runs (Opus 30, Sonnet 14 calls, both pass), report docs/reports/2027-01-01-phase-42-phase-end.md, steps of phase 43
+- Next step will use: docs/steps/phase-43/00-what-the-access-runs-met.md; `Clause::ForPeople`, `for_people`, the topics in docs/FORMS.md
+- Run: `BIMOWL=target/release/bimowl python3 scripts/eval.py access-new`
+- Decision: D-324: phase 43, daylight
+- Open: a rule that meets nothing says nothing, for other rules too
 
 ### phase-42/05-the-sheet-of-access — done (HASH150)
 - What exists: `draw --level L00 --access` and in `--all` where `rule room step` is there; bimowl-access `sheet(p, g, level) -> Sheet` (`Found::rooms_from_entry`, `Tree`), layers `A-ACCS-WAYS|TURN|NONE` in SVG, DXF, DWG; words in en, tr, de
@@ -86,13 +92,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- access examples/podium-tower`
 - Decision: D-323
 - Open: bays on the plot outside have no lift to reckon to; two bays that share the strip between them are not seen as such
-
-### phase-42/03b-slopes-between-floors — done (HASH148)
-- What exists: `ramp … for people` (`Legs`, `Grade` in core: height, breaks, steepness), its landings in body, plan, section, guard, IFC and back (`legs`, `close_band` in bimowl-ifcin); W0520 at 8 % and with the length it needs; cars take no such ramp
-- podium-tower (76 of 76) and residential-6 (43 of 43) are reached on wheels by one line with a `ramp` at the door
-- Next step will use: `ground::Found` of bimowl-access, `rule parking … for chairs`
-- Run: `cargo run -q -p bimowl-cli -- access tests/fixtures/inner-ramp`
-- Open: a ramp of one leg comes back from IFC as one for cars; landings by a pack of rules are not read
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).
