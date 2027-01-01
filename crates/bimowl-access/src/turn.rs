@@ -16,10 +16,10 @@ const CELL: Mm = 400.0;
 const EXACT: Mm = 0.5;
 
 /// Something a circle may not touch.
-struct Body {
+pub(crate) struct Body {
     /// Its element; none for a shaft.
-    of: Option<usize>,
-    ring: Vec<Point2>,
+    pub(crate) of: Option<usize>,
+    pub(crate) ring: Vec<Point2>,
     lo: Point2,
     hi: Point2,
 }
@@ -78,7 +78,8 @@ fn ends(r: &[Point2]) -> (Point2, Point2) {
     (end(f64::min, f64::MAX), end(f64::max, f64::MIN))
 }
 
-fn bodies(p: &Project, g: &Geometry, level: usize) -> Vec<Body> {
+/// What stands on a level.
+pub(crate) fn bodies(p: &Project, g: &Geometry, level: usize) -> Vec<Body> {
     let z = p.levels[level].elevation;
     let body = |of, ring: Vec<Point2>| {
         let (lo, hi) = ends(&ring);

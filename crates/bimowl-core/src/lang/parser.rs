@@ -2228,7 +2228,9 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
             "rule stair width min 1200 [for home] (one inside a home), rule stair riser max 180, rule stair tread min 270, \
              rule stair step min 600 max 640 (two risers and a tread), rule stair landing min 1200, rule stair headroom min 2000"
         }
-        Kind::Door => "rule door width min 900 [for D90], rule door height min 2100",
+        Kind::Door => {
+            "rule door width min 900 [for D90], rule door height min 2100, rule door beside min 500 (free beside the handle, where the leaf opens to)"
+        }
         Kind::Railing => "rule railing height min 1100 [for R11]",
         Kind::Footing => {
             "rule footing pressure max 250 [for P25] (kN/m2 on the soil), rule footing slope max 58 (per cent, from the edge of a deeper one up to a higher one)"
@@ -2255,7 +2257,7 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
     // heights are in mm
     let most = match measure {
         "headroom" | "aisle" | "front" | "width" | "depth" | "door" | "height" | "riser"
-        | "tread" | "step" | "landing" | "rise" | "turn" => 10_000.0,
+        | "tread" | "step" | "landing" | "rise" | "turn" | "beside" => 10_000.0,
         _ => 1000.0,
     };
     let (mut max, mut min, mut types, mut when) = (None, None, Vec::new(), When::default());

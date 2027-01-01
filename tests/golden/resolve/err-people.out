@@ -5,5 +5,5 @@ err-people.bimowl:13:14 error E0011 expected `for`, found "office"
 err-people.bimowl:18:29 error E0011 expected `storeys`, found end of line
   hint: rule lift width min 1200 (narrow side of the car), rule lift area min 1.8, rule lift door min 900 [for P13 | for half | for one] [from 4 storeys]; also count, landing, interval (s), peak (%); rule lift turn min 1500 (a circle before its doors)
 err-people.bimowl:19:25 error E0011 expected `max`, `min` or `for`, once each, found "from"
-  hint: rule door width min 900 [for D90], rule door height min 2100
+  hint: rule door width min 900 [for D90], rule door height min 2100, rule door beside min 500 (free beside the handle, where the leaf opens to)
 4 errors

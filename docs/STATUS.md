@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-42/02a (docs/steps/phase-42/02a-room-to-turn.md)
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-42/03 (docs/steps/phase-42/03-slopes-for-people.md)
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-01-phase-41-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41
 
@@ -63,13 +63,19 @@ Rules: CLAUDE.md → "Session routine".
 | 00 What the garage runs met | 00-what-the-garage-runs-met.md | done |
 | 01 A way without steps | 01-a-way-without-steps.md | done |
 | 02a Room to turn | 02a-room-to-turn.md | done |
-| 02b Beside the handle | 02b-beside-the-handle.md | pending |
+| 02b Beside the handle | 02b-beside-the-handle.md | done |
 | 03 Slopes for people | 03-slopes-for-people.md | pending |
 | 04 Lifts and bays | 04-lifts-and-bays.md | pending |
 | 05 The sheet of access | 05-the-sheet-of-access.md | pending |
 | 06 Phase end | 06-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-42/02b-beside-the-handle — done (HASH146)
+- What exists: bimowl-access `beside.rs` (`cramped(p, g) -> Vec<Cramped>`), `rule door beside min 500 [for D90]` (W0630: what stands there, whether the other `hinge` leaves room)
+- Next step will use: `ElementData::Ramp`, `SLOPE` of bimowl-access, paving with `steps` and `drive` (geom `terraces`)
+- Run: `cargo test -p bimowl-access beside`
+- Open: doors of two leaves are not asked; whether the place in front of the leaf is free is W0542 alone
 
 ### phase-42/02a-room-to-turn — done (HASH145)
 - What exists: bimowl-access `turn.rs` (`turns(p, g) -> Vec<Turn>`, `largest`: halves cells to 0.5 mm), `rule room turn min 1500 [for hall | for one wc]`, `rule lift turn min 1500` (W0629: what lacks, which piece stands in it)
@@ -84,12 +90,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- access examples/podium-tower`
 - Decision: D-320; only a model with the rule is warned
 - Open: nearly every example has a step of 150 mm at its door; a curved ramp is one link from end to end; furniture and turning are 02
-
-### phase-42/00-what-the-garage-runs-met — done (HASH143)
-- What exists: W0625 for a whole row names the foot of the ramp (`FOOT` 8000 mm) where cars cannot turn off it; W0572 says the edge beside an arriving flight is the one to guard; `bimowl forms lifts` (a core with lift and stair)
-- Next step will use: `place` of bimowl-cars, `paths` of geom, `home` of bimowl-homes
-- Run: `cargo test -p bimowl-cars a_ramp_that`
-- Open: the hint of W0518 may name a column that costs a bay; a template cannot `use` another
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

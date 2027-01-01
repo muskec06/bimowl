@@ -159,6 +159,7 @@ stops nothing.
 | W0627 | parking bay where no door of a car opens: less than 500 mm to walls or columns on both sides of it |
 | W0628 | rooms one does not reach from the street on wheels, for a model with `rule room step max`: a step, a stair, a narrow door, a steep ramp or a gap ends the way (`bimowl access`) |
 | W0629 | no free circle to turn in where `rule room turn min` or `rule lift turn min` asks for one: what lacks, and the piece that stands in it |
+| W0630 | less room beside the handle of a door than `rule door beside min` asks, on the side its leaf opens to |
 
 ## Warnings about a file (W00 to W03)
 | Code | When |

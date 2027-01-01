@@ -7,9 +7,11 @@
 //! bimowl's own numbers, no standard's. Furniture, room to turn and the weight of doors are not looked at;
 //! of a home it is enough to get into one room.
 
+mod beside;
 mod ground;
 mod turn;
 
+pub use beside::{Cramped, cramped};
 pub use turn::{Turn, turns};
 
 use bimowl_core::diag::Diagnostic;
@@ -213,8 +215,35 @@ pub fn told(p: &Project, a: &Access, bar: Option<Bar>) -> (String, &'static str)
 /// W0628: rooms one does not reach on wheels, one line a bar; only for a model that asks for it.
 pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
     let mut out = reached(p, g, origins);
-    out.extend(turned(p, g, origins));
+    // a line of a template is told once for all its levels
+    let mut more = turned(p, g, origins);
+    more.extend(beside(p, g, origins));
+    out.extend(bimowl_core::resolve::finish_diags(more));
     out
+}
+
+/// W0630: doors whose handle one in a chair does not get beside.
+fn beside(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
+    let all = cramped(p, g).into_iter().filter_map(|c| {
+        let (file, line, col) = origins.get(c.door)?;
+        let id = |i: usize| p.elements[i].id().to_string();
+        let by = c.by.map_or("a shaft".to_string(), id);
+        let msg = format!(
+            "{} has {:.0} mm beside its handle to {by}, {:.0} asked",
+            id(c.door),
+            c.free.floor(),
+            c.asked
+        );
+        let lack = (c.asked - c.free).ceil();
+        let hint = match c.hinge {
+            Some(side) => format!("`hinge {side}` leaves room; or `at` {lack:.0} farther from it"),
+            None => format!(
+                "`at` {lack:.0} farther from it, or let it open to the other side: `into <room>`"
+            ),
+        };
+        Some(Diagnostic::warning(file, *line, *col, "W0630", msg).with_hint(hint))
+    });
+    all.collect()
 }
 
 /// W0629: no room to turn where a rule asks for it; a lift is told once, with its worst level.

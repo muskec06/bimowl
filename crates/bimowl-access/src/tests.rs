@@ -163,3 +163,39 @@ fn room_to_turn_before_a_lift() {
         );
     }
 }
+
+/// The door of the wc in the middle of its wall, in a corner, and hung on the other side there.
+#[test]
+fn beside_the_handle() {
+    let said = |door: &str| -> Vec<String> {
+        let text = format!(
+            "building \"B\"\ngrid x A..B every 4000\ngrid y 1..2 every 3000\n\
+             type slab S20 thickness 200 material concrete\ntype wall W20 thickness 200 material masonry\n\
+             type door D90 size 900x2100\nlevel L00 at 0\nlevel RF at 3000\nrule door beside min 500\noverride L00\n\
+             \x20 slab S20 within A/1 .. B/2\n  wall W20 loop A/1 .. B/2 as out\n\
+             \x20 space wc within A/1 .. B/2 as wc\n  door D90 on 1 between A and B {door} into wc as in\n"
+        );
+        let l = load_sources(
+            "m.bimowl",
+            &MemLoader([("m.bimowl".to_string(), text)].into()),
+        );
+        assert!(l.project.is_some(), "{:?}", l.diags);
+        let p = l.project.expect("a project");
+        let g = bimowl_geom::build(&p);
+        let origins = vec![("m.bimowl".to_string(), 1, 1); p.elements.len()];
+        let all = warnings(&p, &g, &origins);
+        all.into_iter()
+            .map(|d| format!("{}; {}", d.message, d.hint.unwrap_or_default()))
+            .collect()
+    };
+    assert!(said("").is_empty(), "{:?}", said(""));
+    let corner = said("at 400 hinge east");
+    assert_eq!(
+        corner,
+        [
+            "L00/door/in has 300 mm beside its handle to L00/wall/out.4, 500 asked; `hinge west` leaves room; or `at` 200 farther from it"
+        ]
+    );
+    let other = said("at 400 hinge west");
+    assert!(other.is_empty(), "{other:?}");
+}
