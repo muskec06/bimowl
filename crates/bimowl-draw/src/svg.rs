@@ -9,6 +9,7 @@ use crate::room::JOINTS;
 use crate::{Drawing, LAYERS, Shape, labels, say};
 use bimowl_core::math::Exact;
 use bimowl_core::model::Point2;
+use bimowl_core::model::kin;
 use std::fmt::Write;
 
 /// Sheet size (mm), margin and title block.
@@ -324,7 +325,7 @@ pub fn stamped(d: &Drawing, subtitle: &str, stamp: &Stamp) -> String {
     }
     // timber with its grain, where there is some
     let grain = d.prims.iter().any(|x| match &x.shape {
-        Shape::Hatch(_, m) => ["timber", "wood", "stud"].contains(&m.as_str()),
+        Shape::Hatch(_, m) => ["timber", "stud"].contains(&kin(m)),
         _ => false,
     });
     let grain = match grain {
@@ -417,9 +418,9 @@ pub fn stamped(d: &Drawing, subtitle: &str, stamp: &Stamp) -> String {
                 }
                 Shape::Polygon(v) => writeln!(s, "<polygon points=\"{}\"{id}/>", pts(v)),
                 Shape::Hatch(v, class) => {
-                    let c = match class.as_str() {
+                    let c = match kin(class) {
                         "concrete" | "masonry" => class.as_str(),
-                        "timber" | "wood" | "stud" => "timber",
+                        "timber" | "stud" => "timber",
                         "wool" | "eps" | "xps" => "soft",
                         _ => "other",
                     };

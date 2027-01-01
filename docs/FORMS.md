@@ -1005,8 +1005,8 @@ grid x A..C every 6000
 grid y 1..3 every 5000
 level L00 at 0 use hall
 level RF at 3400 use roof
-type wall W20 thickness 200 material concrete       # carries; masonry and timber too on a level without columns
-type wall P10 thickness 100 material gypsum         # does not; `bears` makes studs carry, `bears no` keeps masonry from it
+type wall W20 thickness 200 material concrete       # carries, timber too; masonry on a level without columns
+type wall P10 thickness 100 material gypsum         # does not; `bears` makes studs carry, `bears no` keeps others from it
 type column C30 section 300x300 material concrete
 type beam B50 section 300x500 material concrete     # width x depth, the slab is in the depth
 type slab S20 thickness 200 material concrete

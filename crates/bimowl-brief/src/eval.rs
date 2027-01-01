@@ -4,6 +4,7 @@
 
 use crate::{Brief, Filter, HomeMeasure, Op, Req, Subject, Unit, num};
 use bimowl_core::diag::Diagnostic;
+use bimowl_core::model::kin;
 use bimowl_core::model::{Element, ElementData, Kind, Look, Project, usual};
 use bimowl_cost::book::glob;
 use bimowl_geom::plot::Built;
@@ -32,9 +33,12 @@ fn row_matches(f: &Filter, r: &Row) -> bool {
     } else {
         "piece"
     };
+    // whoever asks for timber takes it glued too
+    let wood = (f.material_pat.as_deref()).is_some_and(|p| ["timber", "wood"].contains(&p));
+    let timber = wood && kin(&r.material) == "timber";
     either(&f.type_pat, &r.type_name, word)
         && ok(&f.level_pat, &r.level)
-        && either(&f.material_pat, &r.material, "material")
+        && (either(&f.material_pat, &r.material, "material") || timber)
 }
 
 /// Levels of `p` selected by a glob or an `A..B` range (in level order).

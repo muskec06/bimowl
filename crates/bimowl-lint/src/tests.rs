@@ -332,6 +332,28 @@ fn cameras_in_walls_looking_away_or_at_night_are_reported() {
     assert_eq!(got, [(6, "W0511"), (7, "W0512"), (8, "W0513")]);
 }
 
+#[test]
+fn trees_before_the_building_are_told() {
+    let src = |trees: &str| {
+        format!(
+            "grid x A..B every 6000\ngrid y 1..2 every 5000\nlevel L at 0 use t\nlevel R at 6000\n\
+             site latitude 41 longitude 29 zone 3\nsite ground 8000\nsite trees {trees}\nshot garden from s\n\
+             type wall W thickness 200 material concrete\ntemplate t\n  wall W along *\n"
+        )
+    };
+    let told = |trees: &str| {
+        let all = run(&src(trees));
+        all.into_iter().find(|d| d.code == "W0635")
+    };
+    let d = told("south every 2500 height 5000 gap 5000").unwrap();
+    assert!(
+        d.message.contains("of the building in garden"),
+        "{}",
+        d.message
+    );
+    assert_eq!(told("north every 2500 height 5000 gap 5000"), None);
+}
+
 /// One basement with a ramp of 24 m up 3 m, `void` over it and `more` lines.
 fn ramp(void: &str, more: &str) -> Vec<String> {
     let src = format!(

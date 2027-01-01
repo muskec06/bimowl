@@ -1138,6 +1138,12 @@ fn sizes_of_timber() {
         ),
         ""
     );
+    // a post on a terrace takes nothing from the walls, and glued timber is timber
+    let post =
+        "template p\n  column P at A/1+(-3000,0)\ntype column P section 120x120 material glulam";
+    let found_with = |wall: &str| found(wall, "thickness 220 material clt", post);
+    assert_eq!(found_with(sound.0), "");
+    assert_eq!(found_with("thickness 140 material clt"), "");
     let brick = found("thickness 100 material masonry", sound.1, "");
     assert!(brick.contains("height/thickness 30.0, max 27"), "{brick}");
     let own = "rule wall height/thickness max 31 for W";

@@ -3,6 +3,7 @@
 //! What material words conduct, in W/mK: usual design values for the weights `density` gives. The
 //! sheet of a product knows better: `conducts masonry 0.33` in a model wins.
 
+use bimowl_core::model::kin;
 use bimowl_core::model::{Kind, Project};
 
 /// How a layer keeps warmth.
@@ -21,7 +22,7 @@ pub fn of(p: &Project, word: &str) -> Option<Stuff> {
 }
 
 pub fn stuff(word: &str) -> Option<Stuff> {
-    Some(Stuff::Conducts(match word {
+    Some(Stuff::Conducts(match kin(word) {
         // reinforced
         "concrete" => 2.3,
         // solid; bricks with holes and light blocks are far better
@@ -30,7 +31,7 @@ pub fn stuff(word: &str) -> Option<Stuff> {
         "plaster" => 0.51,
         "render" => 1.0,
         "screed" => 1.4,
-        "wood" | "timber" => 0.13,
+        "timber" => 0.13,
         "board" => 0.18,
         "stone" => 2.8,
         "tile" | "ceramic" => 1.3,

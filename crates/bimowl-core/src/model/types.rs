@@ -42,9 +42,18 @@ impl std::fmt::Display for Vapour {
 }
 
 /// Materials that can carry; the thickest layer of one of them is the core.
-const BEARING: [&str; 7] = [
-    "concrete", "masonry", "brick", "steel", "timber", "wood", "stud",
+const BEARING: [&str; 10] = [
+    "concrete", "masonry", "brick", "steel", "timber", "wood", "stud", "glulam", "clt", "lvl",
 ];
+
+/// What a material word is at heart: glued timber and the softwoods one builds with are `timber`, all else
+/// is itself. Checks, hatches and usual values go by it.
+pub fn kin(word: &str) -> &str {
+    match word {
+        "wood" | "glulam" | "clt" | "lvl" | "larch" | "spruce" | "pine" | "fir" => "timber",
+        w => w,
+    }
+}
 
 /// The layer that carries the others: the thickest of a material that can, else the thickest.
 pub fn core(layers: &[Layer]) -> Option<usize> {
@@ -868,6 +877,8 @@ impl Finish {
             "glass" => ([158, 201, 226], 0.05, 0.0, 0.45),
             "gypsum" | "plaster" => ([238, 238, 234], 0.8, 0.0, 1.0),
             "wood" | "timber" => ([139, 90, 43], 0.6, 0.0, 1.0),
+            "glulam" | "clt" | "lvl" | "spruce" | "fir" => ([214, 186, 142], 0.65, 0.0, 1.0),
+            "larch" | "pine" => ([184, 132, 84], 0.7, 0.0, 1.0),
             "steel" => ([120, 130, 140], 0.4, 1.0, 1.0),
             "aluminium" | "aluminum" => ([176, 180, 184], 0.35, 1.0, 1.0),
             "grass" => ([118, 142, 88], 1.0, 0.0, 1.0),
@@ -908,7 +919,7 @@ impl Finish {
             "data" => ([132, 96, 168], 0.45, 0.3, 1.0),
             _ => return None,
         };
-        let pattern = match word {
+        let pattern = match kin(word) {
             "masonry" => "brick",
             "gypsum" | "render" => "plaster",
             "timber" => "wood",
@@ -1081,13 +1092,13 @@ impl Types {
 
 /// What a material word weighs, in kg/m³: usual values, a type's `density` says better.
 pub fn density(material: &str) -> Option<f64> {
-    Some(match material {
+    Some(match kin(material) {
         "concrete" => 2500.0,
         "masonry" | "brick" => 1800.0,
         "gypsum" => 900.0,
         "plaster" => 1300.0,
         "glass" => 2500.0,
-        "wood" | "timber" => 500.0,
+        "timber" => 500.0,
         "steel" => 7850.0,
         "aluminium" | "aluminum" => 2700.0,
         "render" => 1800.0,

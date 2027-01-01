@@ -15,6 +15,7 @@
 
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::math::Exact;
+use bimowl_core::model::kin;
 use bimowl_core::model::{Element, ElementData, Kind, Mm, Point2, Project};
 use bimowl_geom::poly::inside;
 use bimowl_geom::{Geometry, Item, Pitched, Prism, Profile};
@@ -317,8 +318,11 @@ fn upon(b: &Body, q: Point2, reach: Mm) -> bool {
     b.near(q, reach) && !b.plan.iter().all(|s| over(s))
 }
 
-/// Walls that carry, by element: as their type says (`bears`), or concrete ones, and masonry and timber on a
-/// level without columns.
+/// Thinner than this between columns, a wall of timber is not built to carry.
+const MASSIVE: Mm = 60.0;
+
+/// Walls that carry, by element: as their type says (`bears`), or concrete ones, massive timber, and masonry and
+/// thinner timber on a level without columns.
 pub fn bearing_walls(p: &Project) -> Vec<usize> {
     let framed: HashSet<&str> = p
         .elements
@@ -332,9 +336,10 @@ pub fn bearing_walls(p: &Project) -> Vec<usize> {
         ElementData::Wall(w) => p.types.wall.get(&w.wall_type).is_some_and(|t| {
             let said = p.types.bears.get(&w.wall_type).copied();
             t.curtain.is_none()
-                && said.unwrap_or_else(|| match t.material.as_str() {
+                && said.unwrap_or_else(|| match kin(&t.material) {
                     "concrete" => true,
-                    "masonry" | "timber" | "wood" => !framed.contains(e.level.as_str()),
+                    "timber" if t.core() >= MASSIVE => true,
+                    "masonry" | "timber" => !framed.contains(e.level.as_str()),
                     _ => false,
                 })
         }),

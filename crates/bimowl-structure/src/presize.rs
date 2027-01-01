@@ -16,6 +16,7 @@ use crate::transfer::{Beams, moments};
 use crate::{Body, Earth, On, Path, STEP, TakeDown, body};
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::math::Exact;
+use bimowl_core::model::kin;
 use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project, Section, density};
 use bimowl_geom::{Geometry, Item, Prism, Profile};
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -223,10 +224,7 @@ fn limits(
     name: &str,
     material: &str,
 ) -> Option<(f64, f64)> {
-    let class = match material {
-        "wood" => "timber",
-        m => m,
-    };
+    let class = kin(material);
     let same = |d: &&Default| d.kind == kind && d.measure == measure;
     let own_default = DEFAULTS.iter().filter(same).find(|d| d.of == class);
     let d = own_default.or_else(|| DEFAULTS.iter().find(same))?;
@@ -478,12 +476,15 @@ pub fn check(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> Vec<Che
             && f.area_above > 0.0
             && t.core() > 0.0
         {
-            add(
-                f.element,
-                "height/thickness",
-                high - low,
-                (high - low) / t.core(),
-            );
+            // under a slope as high as it is in the middle of its length
+            let foot = (it.solids.iter().filter(|s| s.z0 - low < 1.0)).map(|s| s.profile.area());
+            let high = match it.pitched {
+                Some(_) => {
+                    it.solids.iter().map(Prism::volume).sum::<Mm>() / foot.sum::<Mm>().max(1.0)
+                }
+                None => high - low,
+            };
+            add(f.element, "height/thickness", high, high / t.core());
             // studs carry with a part of their layer that no type tells
             let long = between_holes(it, t.thickness);
             if t.material != "stud" && long > 0.0 {

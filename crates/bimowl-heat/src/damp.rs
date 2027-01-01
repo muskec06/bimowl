@@ -8,6 +8,7 @@ use crate::matter::{self, Stuff};
 use crate::{Envelope, Line, Part};
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::math::Exact;
+use bimowl_core::model::kin;
 use bimowl_core::model::{Layer, Project, Vapour};
 
 /// Of the wet period: degrees inside and outside, and the pressure of vapour there in Pa.
@@ -38,14 +39,14 @@ const NOTHING: f64 = 0.001;
 /// Mu of a material word, the least and the most: ISO 10456 as the German Wikipedia prints it, the membrane as in
 /// an example of DIN 4108-3. Foils, tiles and paints differ too much to guess.
 pub fn usual(word: &str) -> Option<(f64, f64)> {
-    Some(match word {
+    Some(match kin(word) {
         "concrete" => (80.0, 130.0),
         "masonry" | "brick" => (10.0, 16.0),
         "gypsum" => (4.0, 10.0),
         "plaster" => (10.0, 20.0),
         "render" => (10.0, 20.0),
         "screed" => (10.0, 20.0),
-        "wood" | "timber" => (20.0, 50.0),
+        "timber" => (20.0, 50.0),
         "board" => (30.0, 50.0),
         "stone" => (200.0, 250.0),
         "clay" => (10.0, 16.0),
@@ -63,7 +64,7 @@ pub fn usual(word: &str) -> Option<(f64, f64)> {
 /// Whether a material takes up water, so that a film of it does not run down.
 fn drinks(word: &str) -> bool {
     matches!(
-        word,
+        kin(word),
         "concrete"
             | "masonry"
             | "brick"
@@ -71,7 +72,6 @@ fn drinks(word: &str) -> bool {
             | "plaster"
             | "render"
             | "screed"
-            | "wood"
             | "timber"
             | "board"
             | "clay"

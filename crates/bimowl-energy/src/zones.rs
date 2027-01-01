@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Mustafa Keceli
 //! Rooms, faces between them and what those are made of.
 
+use bimowl_core::model::kin;
 use bimowl_core::model::{Kind, Project, density};
 use bimowl_geom::Geometry;
 use bimowl_heat::{COLD, Envelope, Part, Stuff, known, need, open};
@@ -102,8 +103,8 @@ pub struct Model {
 
 /// J/kgK of a material: usual values of design (ISO 10456).
 fn holds(word: &str) -> f64 {
-    match word {
-        "wood" | "timber" | "board" => 1600.0,
+    match kin(word) {
+        "timber" | "board" => 1600.0,
         "steel" | "aluminium" | "aluminum" => 450.0,
         "eps" | "xps" => 1450.0,
         "glass" => 750.0,

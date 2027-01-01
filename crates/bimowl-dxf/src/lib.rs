@@ -9,6 +9,7 @@
 //! `BIMOWL`). Handles are numbered in writing order, so the output is deterministic (D-043).
 
 use bimowl_core::math::Exact;
+use bimowl_core::model::kin;
 use bimowl_core::model::{Arc, Edge, Point2};
 use bimowl_draw::labels::{DIM_TEXT, dim_text_at};
 use bimowl_draw::room::JOINTS;
@@ -563,9 +564,9 @@ pub fn stamped(d: &Drawing, subtitle: &str, marks: &[Mark]) -> String {
                 w.ent("HATCH", &ms, p.layer);
                 // what comes down and what is new have the colour of their layer
                 if class != "masonry" && !works(p) {
-                    let colour = match class.as_str() {
+                    let colour = match kin(class) {
                         "concrete" => 252,
-                        "timber" | "wood" | "stud" => 31,
+                        "timber" | "stud" => 31,
                         "wool" | "eps" | "xps" => 51,
                         _ => 254,
                     };

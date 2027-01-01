@@ -368,6 +368,35 @@ pub fn sees_building(p: &Project, g: &Geometry, c: &Camera) -> bool {
     (0..=N).any(|i| (0..=N).any(|j| (0..=N).any(|k| c.sees([at(0, i), at(1, j), at(2, k)]))))
 }
 
+/// How much of what a camera sees of the building stands behind the crowns of the plot's trees: 0 to 1.
+pub fn behind_trees(p: &Project, g: &Geometry, c: &Camera) -> f64 {
+    let Some(b) = bounds(p, g) else { return 0.0 };
+    let trees = crate::site::trees(p);
+    if trees.is_empty() {
+        return 0.0;
+    }
+    // a crown is an egg; the way from the eye to a point, measured in its radii
+    let hides = |t: &crate::site::Tree, q: P3| {
+        let (wide, tall) = (t.crown(), (t.z + t.height - t.stem()) / 2.0);
+        let middle = [t.at.x, t.at.y, t.stem() + tall];
+        let size = [wide, wide, tall];
+        let from: P3 = std::array::from_fn(|k| (c.eye[k] - middle[k]) / size[k]);
+        let way: P3 = std::array::from_fn(|k| (q[k] - c.eye[k]) / size[k]);
+        let along = (-dot3(from, way) / dot3(way, way).max(1e-9)).clamp(0.0, 1.0);
+        let near: P3 = std::array::from_fn(|k| from[k] + way[k] * along);
+        dot3(near, near) < 1.0
+    };
+    const N: usize = 8;
+    let at = |k: usize, i: usize| b.0[k] + (b.1[k] - b.0[k]) * i as f64 / N as f64;
+    let all = (0..=N).flat_map(|i| (0..=N).flat_map(move |j| (0..=N).map(move |k| (i, j, k))));
+    let seen: Vec<P3> = all
+        .map(|(i, j, k)| [at(0, i), at(1, j), at(2, k)])
+        .filter(|q| c.sees(*q))
+        .collect();
+    let hidden = seen.iter().filter(|q| trees.iter().any(|t| hides(t, **q)));
+    hidden.count() as f64 / seen.len().max(1) as f64
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

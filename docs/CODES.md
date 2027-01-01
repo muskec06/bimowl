@@ -198,6 +198,7 @@ stops nothing.
 | W0510 | an element beyond the plot |
 | W0511 | a camera inside something, or outside its room |
 | W0512 | a picture without the building |
+| W0635 | a picture in which the trees of the plot hide more than a third of the building |
 | W0513 | a sun below the horizon |
 | W0514 | the building grows into the trees |
 | W0515 | a beam end on nothing |

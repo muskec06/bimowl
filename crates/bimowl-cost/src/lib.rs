@@ -10,6 +10,7 @@ pub mod export;
 pub mod sale;
 
 use bimowl_core::diag::Diagnostic;
+use bimowl_core::model::kin;
 use bimowl_core::model::{Kind, Project};
 use bimowl_qto::{Face, Ground, Measure, Row, Sort, Takeoff};
 pub use book::{After, Book, Energy, Item, Map, Until, Work, glob, parse};
@@ -55,12 +56,12 @@ impl Cost {
     }
 }
 
-/// Whether a map takes a material. `wood` and `timber` are one.
+/// Whether a map takes a material. `wood` and `timber` are one, and glued timber is such.
 fn of_material(pat: &Option<String>, v: &str) -> bool {
     let twin = match v {
         "wood" => "timber",
         "timber" => "wood",
-        v => v,
+        v => kin(v),
     };
     pat.as_ref().is_none_or(|p| glob(p, v) || glob(p, twin))
 }

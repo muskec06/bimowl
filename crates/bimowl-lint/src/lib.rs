@@ -26,6 +26,7 @@
 //!   W0587 landing across a window (`fit`), W0588 room mostly too low under a slope (`limits`)
 //! - W0510 element reaches beyond the plot (`site ground`)
 //! - W0511 camera stands inside something or outside its room
+//! - W0635 trees hide the building in a shot
 //! - W0512 shot does not show the building
 //! - W0513 sun below the horizon in a shot
 //! - W0514 tree grows into the building
@@ -940,6 +941,21 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
         if !shots::sees_building(p, g, &c) {
             let msg = format!("{} does not show the building", shot.name);
             warn(i, "W0512", msg, "turn it with `look`");
+        }
+        // W0635: trees before the building
+        let hidden = shots::behind_trees(p, g, &c);
+        if hidden > 1.0 / 3.0 {
+            let msg = format!(
+                "trees hide {:.0} % of the building in {}",
+                hidden * 100.0,
+                shot.name
+            );
+            warn(
+                i,
+                "W0635",
+                msg,
+                "look from another side, or move the row with `gap` or take a longer `every`",
+            );
         }
         if c.mood == Mood::Day && c.sun.is_some_and(|s| s.altitude <= 0.0) {
             let msg = format!("the sun is below the horizon in {}", shot.name);
