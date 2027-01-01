@@ -1,5 +1,23 @@
 # Phase 45
 
+## Steps
+
+| Step | File | Status |
+| --- | --- | --- |
+| 00 What the carbon runs met | 00-what-the-carbon-runs-met.md | done |
+| 01 Walls that carry | 01-walls-that-carry.md | done |
+| 02 Sizes of timber | 02-sizes-of-timber.md | done |
+| 03a Timber on plans | 03a-timber-on-plans.md | done |
+| 03b What the timber runs met | 03b-what-the-timber-runs-met.md | done |
+| 03c A house of timber | 03c-a-house-of-timber.md | done |
+| 04 Phase end | 04-phase-end.md | done |
+
+### phase-45/03a-timber-on-plans — done (HASH168)
+- What exists: a grain for timber and studs on plans, sections and details (SVG pattern `timber`, DXF colour 31), walls of timber that carry are dark on sales plans (`colour::heavy` by `bearing_walls`), `-o plan.dxf|dwg|lsp` tells the format (`Format::named`)
+- Next step will use: `evals/tasks/timber-new`, an example house of timber
+- Run: `bimowl draw <model> --detail <wall type>`
+- Open: a detail is taken where an inner wall runs along the cut, if that is the middle of the wall
+
 ### phase-45/02-sizes-of-timber — done (HASH167)
 - What exists: limits by material (`Default.of`), timber beams 13, floors 28, columns 6 N/mm2, walls 3 N/mm2 and 25 times as high as thick, masonry walls 1 N/mm2 and 27 (`presize.rs`), `rule wall stress|height/thickness`, `between_holes` (what doors and windows leave of a wall)
 - Next step will use: `bimowl_draw::detail`, hatches of materials, looks (`types.rs`), `bears`

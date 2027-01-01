@@ -3,10 +3,10 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-45/04 (docs/steps/phase-45/04-phase-end.md)
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2027-01-01-phase-45-interim-1.md
-**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44
+**Next step:** phase-46/00 (docs/steps/phase-46/00-what-the-runs-met.md)
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2027-01-01-phase-45-phase-end.md
+**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45
 
 ## Phases
 
@@ -57,21 +57,27 @@ Rules: CLAUDE.md → "Session routine".
 | 42 | Ways without steps (on wheels to every room, room to turn, slopes for people, lifts and bays, a sheet) | done |
 | 43 | Daylight one can measure (the sky through a window, light thrown back, hours of sun, a sheet, lamps by day) | done |
 | 44 | Carbon one can count (a book of values, what a year gives off, two ways to build, a limit and a sheet) | done |
-| 45 | Timber one can build (what carries is told, walls that carry, sizes, drawings and an example) | in progress |
+| 45 | Timber one can build (what carries is told, walls that carry, sizes, drawings and an example) | done |
+| 46 | Facades, stairs and gardens one can show (studs in every sum, boards and seams, stairs with a material, hedges and furniture outside) | in progress |
 
-## Phase 45 steps
+## Phase 46 steps
 
 | Step | File | Status |
 | --- | --- | --- |
-| 00 What the carbon runs met | 00-what-the-carbon-runs-met.md | done |
-| 01 Walls that carry | 01-walls-that-carry.md | done |
-| 02 Sizes of timber | 02-sizes-of-timber.md | done |
-| 03a Timber on plans | 03a-timber-on-plans.md | done |
-| 03b What the timber runs met | 03b-what-the-timber-runs-met.md | done |
-| 03c A house of timber | 03c-a-house-of-timber.md | done |
+| 00 What the runs met | 00-what-the-runs-met.md | pending |
+| 01 Facades in detail | 01-facades-in-detail.md | pending |
+| 02 Stairs one can build | 02-stairs-one-can-build.md | pending |
+| 03 Gardens one uses | 03-gardens-one-uses.md | pending |
 | 04 Phase end | 04-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-45/04-phase-end — done (HASH169)
+- What exists: runs `carbon-less/opus-2` (15 calls) and `sonnet-2` (17), both pass; report; steps of phase 46
+- Next step will use: `qto --by layer`, `carbon::left_out`, `assets` of `forms` (docs/FORMS.md)
+- Run: `python3 scripts/eval.py carbon-less`
+- Decision: D-335
+- Open: see 46/00
 
 ### phase-45/03c-a-house-of-timber — done (HASH171)
 - What exists: examples/timber-house (walls and floors of CLT, glued beams and posts, four shots), in the gallery, the README's table and every check that walks the examples
@@ -85,12 +91,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl check <model>`
 - Decision: D-334 (changes D-332)
 - Open: `--also` does not take `draw … -o`; no strip footing under a row of posts; `eaves` go round all sides; nothing in `furnish` for a hall
-
-### phase-45/03a-timber-on-plans — done (HASH168)
-- What exists: a grain for timber and studs on plans, sections and details (SVG pattern `timber`, DXF colour 31), walls of timber that carry are dark on sales plans (`colour::heavy` by `bearing_walls`), `-o plan.dxf|dwg|lsp` tells the format (`Format::named`)
-- Next step will use: `evals/tasks/timber-new`, an example house of timber
-- Run: `bimowl draw <model> --detail <wall type>`
-- Open: a detail is taken where an inner wall runs along the cut, if that is the middle of the wall
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

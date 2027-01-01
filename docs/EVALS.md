@@ -14,10 +14,10 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | access-new | claude opus (subagent) | 1 | 1/1 | 30 | 28 | 91,318 |
 | access-new | claude sonnet (subagent) | 1 | 1/1 | 14 | 14 | 85,958 |
 | attic-new | claude opus (subagent) | 4 | 0/4 | 42.5 | 28 | 124,314 |
-| attic-new | claude sonnet (subagent) | 4 | 0/4 | 49.5 | – | 112,774 |
+| attic-new | claude sonnet (subagent) | 4 | 0/4 | 49.5 | 40 | 112,774 |
 | attic-new | reference (hand-written) | 1 | 1/1 | 3 | 1 | 4,784 (est.) |
-| carbon-less | claude opus (subagent) | 1 | 0/1 | 41 | – | 103,086 |
-| carbon-less | claude sonnet (subagent) | 1 | 0/1 | 10 | – | 96,527 |
+| carbon-less | claude opus (subagent) | 2 | 1/2 | 28 | 13 | 105,195 |
+| carbon-less | claude sonnet (subagent) | 2 | 1/2 | 13.5 | 17 | 105,038 |
 | core-stair | claude haiku (subagent) | 1 | 0/1 | 41 | – | 105,425 |
 | core-stair | claude sonnet (subagent) | 1 | 0/1 | 17 | – | 73,787 |
 | core-stair | reference (hand-written) | 1 | 1/1 | 5 | 2 | 3,698 (est.) |
@@ -122,7 +122,7 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | storey-new | claude sonnet (subagent) | 2 | 2/2 | 20.5 | 13.5 | 89,483 |
 | storey-new | reference (hand-written) | 1 | 1/1 | 4 | 1 | 4,832 (est.) |
 | timber-new | claude opus (subagent) | 1 | 0/1 | 51 | 48 | 135,322 |
-| timber-new | claude sonnet (subagent) | 1 | 1/1 | 26 | 11 | 118,097 |
+| timber-new | claude sonnet (subagent) | 1 | 1/1 | 26 | 25 | 118,097 |
 | tower-columns | claude haiku (subagent) | 1 | 1/1 | 6 | – | 70,566 |
 | tower-columns | claude sonnet (subagent) | 1 | 1/1 | 12 | – | 67,325 |
 | tower-columns | reference (hand-written) | 1 | 1/1 | 4 | – | 4,436 (est.) |
@@ -140,8 +140,8 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | wing-new | reference (hand-written) | 1 | 1/1 | 4 | 1 | 3,396 (est.) |
 
 - claude haiku (subagent): 13/40 runs pass, median 15.5 tool calls, median 101,868 tokens per task.
-- claude opus (subagent): 12/50 runs pass, median 38 tool calls, median 98,482 tokens per task.
-- claude sonnet (subagent): 35/88 runs pass, median 23.5 tool calls, median 85,882 tokens per task.
+- claude opus (subagent): 13/51 runs pass, median 38 tool calls, median 98,811 tokens per task.
+- claude sonnet (subagent): 36/89 runs pass, median 23 tool calls, median 85,958 tokens per task.
 - reference (hand-written): 37/37 runs pass, median 4 tool calls, median 4,358 tokens per task.
 
 … until right: the call after which the design met its brief, without clashes and warnings, for good (median of the runs that got there, by the checks of today); what follows is looking. Runs are replayed with the commands of today: where these write other lines, later edits of a run miss.
@@ -301,3 +301,4 @@ Since phase 45 `check` warns of these walls, so the recorded run of Sonnet count
 
 `timber-new` (phase 45) is new: a house of massive timber from its brief alone. Sonnet 26 calls, 40 allowed; Opus 51, so it counts as failed, though its house is right and the better one.
 Both met false warnings: five posts of a terrace stopped every wall of timber on that floor from carrying, and no hint named `bears`. Mended in 45/03b.
+`carbon-less` again after 45/03, one run each: Opus 41 → 15 calls, Sonnet 10 → 17, both pass, with floors of 190 to 230 mm and walls of 140 mm in place of 40. Opus first met all requirements at 81 kg/m2 with stud walls whose studs no sum counts, saw it itself and built otherwise; phase 46 starts there.
