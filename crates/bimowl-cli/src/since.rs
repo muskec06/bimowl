@@ -52,6 +52,7 @@ pub fn view<'a>(name: &'a str, kind: u8, (limits, worked): Known<'a>) -> Option<
         18 => View::Ways(name),
         20 => View::Cars(name),
         21 => View::Access(name),
+        22 => View::Day(name),
         4 => View::Foundations(name),
         5 => View::Site(limits),
         6 | 8 | 11 | 14 => return None,

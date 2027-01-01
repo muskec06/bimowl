@@ -14,7 +14,7 @@ use bimowl_geom::{Geometry, furniture};
 use bimowl_homes::sun::{Near, Shade};
 use bimowl_homes::{Home, Light, Size, measure};
 use bimowl_light::{Shape, TABLE};
-use bimowl_lux::{Closed, Spot};
+use bimowl_lux::{Closed, Net, Spot};
 use std::f64::consts::PI;
 
 /// What clean glass of two panes lets through, seen from the front, and a year's dirt on it: bimowl's own.
@@ -31,6 +31,11 @@ const WAYS: usize = 24;
 const FINE: usize = 4;
 /// Places are no farther apart than this, and less in a small room.
 const APART: Mm = 1500.0;
+/// Those of curves and colours, in a small room and in a large one, and so many along a room in between.
+const ROWS: (Mm, Mm) = (250.0, 500.0);
+const ALONG: f64 = 30.0;
+/// Percent one draws a curve for.
+pub const ROUND: [f64; 11] = [0.5, 1.0, 2.0, 3.0, 5.0, 7.5, 10.0, 15.0, 20.0, 30.0, 50.0];
 /// A piece that takes less of what one sees than this is left out.
 const LEAST: f64 = 2e-4;
 const SPECK: f64 = 5e-4;
@@ -372,6 +377,22 @@ fn looking(p: &Project, g: &Geometry, wanted: impl Fn(usize) -> bool) -> Vec<(us
 
 /// The rooms with a window to the open air, in the order of the model, or only those `wanted` picks.
 pub fn days(p: &Project, g: &Geometry, wanted: impl Fn(usize) -> bool) -> Vec<Day> {
+    let all = found(p, g, wanted, false);
+    all.into_iter().map(|x| x.0).collect()
+}
+
+/// The same with even rows of percent over each room, for curves and colours.
+pub fn nets(p: &Project, g: &Geometry, wanted: impl Fn(usize) -> bool) -> Vec<(Day, Net)> {
+    let all = found(p, g, wanted, true);
+    all.into_iter().filter_map(|x| Some((x.0, x.1?))).collect()
+}
+
+fn found(
+    p: &Project,
+    g: &Geometry,
+    wanted: impl Fn(usize) -> bool,
+    rows: bool,
+) -> Vec<(Day, Option<Net>)> {
     let sizes = looking(p, g, wanted);
     if sizes.is_empty() {
         return Vec::new();
@@ -429,12 +450,25 @@ pub fn days(p: &Project, g: &Geometry, wanted: impl Fn(usize) -> bool) -> Vec<Da
             };
             falls(&on) + room.thrown(&on)
         };
-        Some(Day {
+        let net = rows.then(|| {
+            let of = |f: fn(&Point2) -> Mm| {
+                let all = ring.iter().map(f);
+                let ends = (
+                    all.clone().fold(f64::MAX, f64::min),
+                    all.fold(f64::MIN, f64::max),
+                );
+                ends.1 - ends.0
+            };
+            let most = (of(|q| q.x).max(of(|q| q.y)) / ALONG).clamp(ROWS.0, ROWS.1);
+            bimowl_lux::finer(&ring, &posts, most, at)
+        });
+        let day = Day {
             room: i,
             points: points.into_iter().map(|q| (q, at(q))).collect(),
             step,
             glass,
-        })
+        };
+        Some((day, net))
     };
     sizes.iter().filter_map(one).collect()
 }

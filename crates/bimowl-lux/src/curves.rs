@@ -110,13 +110,19 @@ impl Net {
 
     /// The round numbers with a curve in here, so many that one can read them.
     pub fn levels(&self) -> Vec<f64> {
+        self.within(&ROUND)
+    }
+
+    /// Those of the numbers that have a curve in here.
+    pub fn within(&self, round: &[f64]) -> Vec<f64> {
         let all = || self.lux.iter().flatten().copied();
         let (low, high) = (
             all().fold(f64::INFINITY, f64::min),
             all().fold(0.0, f64::max),
         );
-        ROUND
-            .into_iter()
+        round
+            .iter()
+            .copied()
             .filter(|v| *v > low && *v < high)
             .collect()
     }

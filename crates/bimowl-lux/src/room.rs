@@ -98,7 +98,7 @@ pub(super) fn field(
         lamps: r.lights,
         glare,
     };
-    let net = fine.then(|| finer(&ring, &posts, lux));
+    let net = fine.then(|| finer(&ring, &posts, FINE, lux));
     Some((field, net))
 }
 
@@ -111,10 +111,11 @@ pub fn turn(ring: &mut [Point2]) {
     }
 }
 
-fn finer(ring: &[Point2], posts: &[Vec<Point2>], lux: impl Fn(Point2) -> f64) -> Net {
+/// Even rows of points over a room, no farther apart than `most`, with what `lux` says there.
+pub fn finer(ring: &[Point2], posts: &[Vec<Point2>], most: Mm, lux: impl Fn(Point2) -> f64) -> Net {
     let rows = |(a, b): (Mm, Mm)| {
         let long = (b - a - 2.0 * NEAR).max(1.0);
-        let n = (long / FINE).ceil().max(1.0);
+        let n = (long / most).ceil().max(1.0);
         (a + NEAR, long / n, n as usize + 1)
     };
     let (x, y) = (rows(range(ring, |q| q.x)), rows(range(ring, |q| q.y)));

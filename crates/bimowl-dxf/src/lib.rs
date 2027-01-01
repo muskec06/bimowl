@@ -54,6 +54,7 @@ fn layer_style(layer: &str) -> (u8, &'static str, i32) {
         "E-LITE" => (30, "Continuous", 18),
         "E-LITE-SWCH" => (30, "DASHED", 18),
         "E-LITE-LUXX" => (150, "Continuous", 18),
+        "A-LITE-DAYL" => (32, "Continuous", 18),
         "A-PRKG-WAYS" => (5, "Continuous", 25),
         "A-PRKG-NONE" => (1, "Continuous", 50),
         "A-ACCS-WAYS" => (5, "Continuous", 35),

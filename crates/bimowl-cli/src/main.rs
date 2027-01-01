@@ -50,14 +50,15 @@ Commands:
                      print diagnostics and a summary. A directory means
                      <dir>/main.bimowl. Exit code 1 on errors. --recount only lists
                      where `at` counts from another axis than before 0.1.0.
-  build <file|dir> [-o out.ifc | --no-ifc] [--glb out.glb [--works] [--services] [--lux]] [--analytical out.ifc]
+  build <file|dir> [-o out.ifc | --no-ifc] [--glb out.glb [--works] [--services] [--lux | --day]] [--analytical out.ifc]
         [--detail low|high]
                      Write IFC4 (default: <name>.ifc in the current directory),
                      and glTF binary with --glb (--works: grey stands, yellow comes
                      down, red is new; --services: the building
                      faint, pipes for heating, water and waste, with --works
                      what becomes of them; --lux: how bright lamps make
-                     each room, in colours on its floor; --no-ifc: it alone, which is quicker).
+                     each room, in colours on its floor; --day: how much
+                     daylight it has, the same way; --no-ifc: it alone, which is quicker).
                      Windows and doors are one block each in the IFC; --detail
                      high gives them frames and panes.
                      --analytical: nodes, members, surfaces and loads for an
@@ -72,7 +73,7 @@ Commands:
                      level and volume per kind. The commands that only read
                      (check, test, clash, qto, cost, show, where, draw,
                      preview, stats) also take the .ifc in place of a model.
-  draw <file|dir> (--level L01 [--services | --power | --ceilings | --lux | --fire | --sound | --ways | --cars | --access | --foundations | --works [--services]] | --section S1 [--works] | --elevation north [--works] | --site [-o file]
+  draw <file|dir> (--level L01 [--services | --power | --ceilings | --lux | --day | --fire | --sound | --ways | --cars | --access | --foundations | --works [--services]] | --section S1 [--works] | --elevation north [--works] | --site [-o file]
                   | --room kitchen | --risers | --boards | --areas | --detail <wall or window type> | --lists [--csv] [-o dir] | --all [--cover picture.jpg] [-o dir]) [--tell] [--since <old>] [--paper A1] [--pdf | --png [--width 1568] | --dxf | --lisp | --dwg [--converter program]]
                      Floor plans cut 1.2 m above the level, a declared section or
                      an elevation (the facade seen from north/south/east/west),
@@ -105,6 +106,7 @@ Commands:
                      1:100. --power: lights, switches and sockets with their circuits;
                      --ceilings: what one sees looking up, with heights and lights;
                      --lux: how bright its lamps make it, in curves;
+                     --day: how much of the light outside comes in, in curves;
                      --fire: minutes its walls and doors hold, red where less
                      than asked, and which rooms burn together;
                      --sound: dB its walls and doors keep out, and what rooms hear;
@@ -430,10 +432,13 @@ fn run(args: &[String]) -> ExitCode {
                 flag(args, "--analytical"),
                 flag(args, "--detail").unwrap_or("low"),
                 args.iter().any(|a| a == "--no-ifc"),
-                match ["--works", "--services", "--lux"].map(|w| args.iter().any(|a| a == w)) {
-                    [true, services, _] => Some(View3::Works { services }),
-                    [_, true, _] => Some(View3::Services),
-                    [_, _, true] => Some(View3::Lux),
+                match ["--works", "--services", "--lux", "--day"]
+                    .map(|w| args.iter().any(|a| a == w))
+                {
+                    [true, services, ..] => Some(View3::Works { services }),
+                    [_, true, ..] => Some(View3::Services),
+                    [_, _, true, _] => Some(View3::Lux),
+                    [.., true] => Some(View3::Day),
                     _ => None,
                 },
             ),
@@ -505,6 +510,7 @@ fn run(args: &[String]) -> ExitCode {
                     Some(match (asks("--services"), asks("--foundations")) {
                         _ if asks("--ceilings") => View::Ceilings(l.to_string()),
                         _ if asks("--lux") => View::Lux(l.to_string()),
+                        _ if asks("--day") => View::Day(l.to_string()),
                         _ if asks("--fire") => View::Fire(l.to_string()),
                         _ if asks("--sound") => View::Sound(l.to_string()),
                         _ if asks("--ways") => View::Ways(l.to_string()),
@@ -617,7 +623,7 @@ fn run(args: &[String]) -> ExitCode {
                 ),
                 _ => {
                     eprintln!(
-                        "bimowl draw: needs <file|dir> and one of --level <L> [--services | --power | --ceilings | --lux | --fire | --sound | --ways | --cars | --access | --foundations | --works], --section <S> [--works], --elevation <north|south|east|west> [--works], --room <L00/kitchen>, --site, --risers, --boards, --lists or --all\n  hint: bimowl draw examples/house --level L00 -o plan.svg"
+                        "bimowl draw: needs <file|dir> and one of --level <L> [--services | --power | --ceilings | --lux | --day | --fire | --sound | --ways | --cars | --access | --foundations | --works], --section <S> [--works], --elevation <north|south|east|west> [--works], --room <L00/kitchen>, --site, --risers, --boards, --lists or --all\n  hint: bimowl draw examples/house --level L00 -o plan.svg"
                     );
                     ExitCode::from(2)
                 }
@@ -1659,8 +1665,8 @@ fn positionals(args: &[String]) -> Vec<&str> {
         } else if !SWITCHES.contains(&args[i].as_str())
             // rows of the lists; elsewhere a file
             && !(args[0] == "draw" && args[i] == "--csv")
-            // lux as a number only for `light`
-            && !(["draw", "build"].contains(&args[0].as_str()) && args[i] == "--lux")
+            // lux as a number, a room by day only for `light`
+            && !(["draw", "build"].contains(&args[0].as_str()) && ["--lux", "--day"].contains(&args[i].as_str()))
         {
             i += 1;
         }
@@ -2234,6 +2240,8 @@ enum View3 {
     Services,
     /// How bright lamps make the rooms, in colours on their floors.
     Lux,
+    /// How much daylight, the same way.
+    Day,
 }
 
 fn build(
@@ -2261,6 +2269,7 @@ fn build(
             View3::Works { .. } => "works",
             View3::Services => "services",
             View3::Lux => "lux",
+            View3::Day => "day",
         };
         println!(
             "bimowl build: --{v} is a view of the GLB\n  hint: bimowl build tower --glb {v}.glb --{v}"
@@ -2293,7 +2302,8 @@ fn build(
         let bytes = match view {
             None => bimowl_glb::glb::write_built(&p, &geometry, None),
             Some(View3::Services) => bimowl_glb::services::write(&p, &geometry),
-            Some(View3::Lux) => bimowl_glb::lux::write(&p, &geometry),
+            Some(View3::Lux) => bimowl_glb::lux::write(&p, &geometry, bimowl_glb::lux::Of::Lamps),
+            Some(View3::Day) => bimowl_glb::lux::write(&p, &geometry, bimowl_glb::lux::Of::Day),
             Some(View3::Works { services }) => {
                 match bimowl_glb::works::write(&p, &geometry, services) {
                     Some(b) => b,
@@ -5069,6 +5079,8 @@ enum View {
     Power(String),
     Ceilings(String),
     Lux(String),
+    /// Daylight.
+    Day(String),
     /// Minutes of walls and doors.
     Fire(String),
     /// dB of walls and doors.
@@ -5401,7 +5413,7 @@ fn told(path: Option<&str>, view: Option<&View>) -> ExitCode {
     // sheets that have a report of their own: what it says is what is on them
     let report = match view {
         Some(View::Services(_) | View::Risers) => "services",
-        Some(View::Lux(_)) => "light",
+        Some(View::Lux(_) | View::Day(_)) => "light",
         Some(View::Fire(_)) => "fire",
         Some(View::Sound(_)) => "sound",
         Some(View::Ways(_)) => "ways",
@@ -5711,6 +5723,7 @@ fn draw(
         View::Power(l) => vec![(l, 13)],
         View::Ceilings(l) => vec![(l, 15)],
         View::Lux(l) => vec![(l, 16)],
+        View::Day(l) => vec![(l, 22)],
         View::Fire(l) => vec![(l, 17)],
         View::Sound(l) => vec![(l, 19)],
         View::Ways(l) => vec![(l, 18)],
@@ -5764,7 +5777,7 @@ fn draw(
     let mut least = 0.0;
     for kinds in [
         &[5][..],
-        &[0, 3, 4, 7, 12, 13, 15, 16, 17, 18, 19, 20, 21],
+        &[0, 3, 4, 7, 12, 13, 15, 16, 17, 18, 19, 20, 21, 22],
         &[1, 2, 9, 10],
     ] {
         let (at, views): (Vec<usize>, Vec<set::View>) = (jobs.iter().enumerate())
@@ -5812,6 +5825,12 @@ fn draw(
                     s => format!("levels with some: {s}"),
                 };
                 println!("bimowl draw: no ducts, pipes or trays on \"{name}\"\n  hint: {hint}");
+                return ExitCode::from(1);
+            }
+            if matches!(kind, 22) && p.level(name).is_some() {
+                println!(
+                    "bimowl draw: no room on \"{name}\" has a window to the open air\n  hint: bimowl light {path} --day lists those that have one"
+                );
                 return ExitCode::from(1);
             }
             if matches!(kind, 13) && p.level(name).is_some() {
@@ -5922,6 +5941,7 @@ fn draw(
             18 => &format!("{name}-ways"),
             20 => &format!("{name}-cars"),
             21 => &format!("{name}-access"),
+            22 => &format!("{name}-day"),
             19 => &format!("{name}-sound"),
             7 | 9 | 10 => &format!("{name}-works"),
             12 => &format!("{name}-works-services"),

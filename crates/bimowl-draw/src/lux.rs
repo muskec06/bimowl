@@ -5,12 +5,15 @@
 use crate::labels::{self, Rect};
 use crate::{Drawing, Shape, TEXT, fitters, len, say, sub, svg};
 use bimowl_core::model::{Point2, Project};
+use bimowl_day::Day;
 use bimowl_geom::Geometry;
 use bimowl_lux::{Field, Net};
 use std::collections::BTreeMap;
 
 /// The layer of the curves.
 pub(crate) const CURVES: &str = "E-LITE-LUXX";
+/// The same of daylight.
+pub(crate) const DAYS: &str = "A-LITE-DAYL";
 /// A curve shorter than so many mm on paper has no number.
 const SHORT: f64 = 12.0;
 
@@ -31,9 +34,21 @@ pub(crate) fn tags(lit: &[(Field, Net)], n: f64) -> BTreeMap<usize, String> {
     lit.iter().map(|(f, net)| (f.room, one(f, net))).collect()
 }
 
+/// The daylight of a level.
+pub(crate) fn by_day(p: &Project, g: &Geometry, level: &str) -> Vec<(Day, Net)> {
+    bimowl_day::nets(p, g, |i| p.elements[i].level == level)
+}
+
+/// What stands under the name of a room by day: what half of it has, `4.7 %`.
+pub(crate) fn halves(lit: &[(Day, Net)]) -> BTreeMap<usize, String> {
+    let one = |d: &Day| (d.room, format!("{:.1} %", d.median()));
+    lit.iter().map(|x| one(&x.0)).collect()
+}
+
 /// Takes away what of the curves lies under the names of rooms.
 pub(crate) fn clear(d: &mut Drawing, n: f64) {
-    let texts = d.prims.iter().filter(|x| x.layer != CURVES);
+    let curve = |l: &str| [CURVES, DAYS].contains(&l);
+    let texts = d.prims.iter().filter(|x| !curve(x.layer));
     let names: Vec<Rect> = texts
         .filter_map(|x| match &x.shape {
             Shape::Text(c, h, t) => Some(labels::text_box(*c, *h, t, n).grow(0.2 * n)),
@@ -41,7 +56,7 @@ pub(crate) fn clear(d: &mut Drawing, n: f64) {
         })
         .collect();
     d.prims.retain(|x| match x.shape {
-        Shape::Line(a, b) if x.layer == CURVES => !names.iter().any(|r| r.crossed(a, b)),
+        Shape::Line(a, b) if curve(x.layer) => !names.iter().any(|r| r.crossed(a, b)),
         _ => true,
     });
 }
@@ -81,10 +96,41 @@ pub(crate) fn draw(p: &Project, g: &Geometry, lit: &[(Field, Net)], n: f64, d: &
             }
         }
     }
+    let nets: Vec<_> = lit.iter().map(|(f, n)| (f.room, n, n.levels())).collect();
+    curves(p, &nets, CURVES, n, d);
+    foot(
+        p,
+        "lux at the height of a table, after some years, by lamps alone: a curve where it is as bright as its number; in a room the mean (least-most)",
+        n,
+        d,
+    );
+}
+
+/// The curves of daylight and what they mean.
+pub(crate) fn draw_days(p: &Project, lit: &[(Day, Net)], n: f64, d: &mut Drawing) {
+    let nets = lit
+        .iter()
+        .map(|(x, n)| (x.room, n, n.within(&bimowl_day::ROUND)));
+    curves(p, &nets.collect::<Vec<_>>(), DAYS, n, d);
+    foot(
+        p,
+        "percent of the light outside at the height of a table, under an overcast sky: a curve where it is as much as its number; in a room what half of it has",
+        n,
+        d,
+    );
+}
+
+/// Curves with their numbers through the nets of rooms.
+fn curves(
+    p: &Project,
+    nets: &[(usize, &Net, Vec<f64>)],
+    layer: &'static str,
+    n: f64,
+    d: &mut Drawing,
+) {
     let mut taken: Vec<Rect> = Vec::new();
-    for (f, net) in lit {
-        let id = p.elements[f.room].id().to_string();
-        let levels = net.levels();
+    for (room, net, levels) in nets {
+        let id = p.elements[*room].id().to_string();
         let curves: Vec<(f64, Vec<Point2>)> = levels
             .iter()
             .flat_map(|v| net.curves(*v).into_iter().map(|c| (*v, c)))
@@ -92,14 +138,14 @@ pub(crate) fn draw(p: &Project, g: &Geometry, lit: &[(Field, Net)], n: f64, d: &
         let mut numbers = Vec::new();
         for (v, c) in &curves {
             let (at, long) = half(c);
-            let text = format!("{v:.0}");
+            let text = format!("{v}");
             let b = labels::text_box(at, 0.7 * TEXT, &text, n).grow(0.3 * n);
             if long < SHORT * n || taken.iter().any(|t| t.meets(&b)) {
                 continue;
             }
             taken.push(b);
             numbers.push((*v, b));
-            d.push(CURVES, Some(&id), Shape::Text(at, 0.7 * TEXT, text));
+            d.push(layer, Some(&id), Shape::Text(at, 0.7 * TEXT, text));
         }
         for (v, c) in &curves {
             for w in c.windows(2) {
@@ -107,16 +153,16 @@ pub(crate) fn draw(p: &Project, g: &Geometry, lit: &[(Field, Net)], n: f64, d: &
                 // a curve ends beside its number
                 if len(sub(w[1], w[0])) > 1e-6 && !numbers.iter().any(|x| x.0 == *v && under(&x.1))
                 {
-                    d.push(CURVES, Some(&id), Shape::Line(w[0], w[1]));
+                    d.push(layer, Some(&id), Shape::Line(w[0], w[1]));
                 }
             }
         }
     }
+}
+
+fn foot(p: &Project, means: &'static str, n: f64, d: &mut Drawing) {
     let (left, y) = crate::foot(d);
-    let word = say::word(
-        &p.language,
-        "lux at the height of a table, after some years, by lamps alone: a curve where it is as bright as its number; in a room the mean (least-most)",
-    );
+    let word = say::word(&p.language, means);
     let wide = fitters::width(word) * svg::text_size(0.8 * TEXT, n) * n;
     let at = Point2::new(left + wide / 2.0, y - 5.0 * n);
     d.push("A-ANNO", None, Shape::Text(at, 0.8 * TEXT, word.into()));

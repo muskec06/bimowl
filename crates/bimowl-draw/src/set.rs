@@ -19,6 +19,8 @@ pub enum View<'a> {
     Ceilings(&'a str),
     /// How bright it is, in curves.
     Lux(&'a str),
+    /// How much daylight there is, in curves.
+    Day(&'a str),
     /// Minutes of walls and doors, and the compartments.
     Fire(&'a str),
     /// dB of walls and doors, and what rooms hear.
@@ -60,6 +62,7 @@ pub fn draw(p: &Project, g: &Geometry, view: &View, paper: &Paper) -> Option<Dra
         View::Power(l) => crate::power_on(p, g, l, paper),
         View::Ceilings(l) => crate::ceilings_on(p, g, l, paper),
         View::Lux(l) => crate::lux_on(p, g, l, paper),
+        View::Day(l) => crate::day_on(p, g, l, paper),
         View::Fire(l) => crate::fire_on(p, g, l, paper),
         View::Sound(l) => crate::sound_on(p, g, l, paper),
         View::Ways(l) => crate::ways_on(p, g, l, paper),

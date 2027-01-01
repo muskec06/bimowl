@@ -52,3 +52,28 @@ fn curves_with_numbers_and_the_mean_of_a_room() {
     let d = draw(&p, &g, &View::Lux("L00"), &Paper::default()).unwrap();
     assert!(d.title.ends_with("aydınlatma planı"), "{}", d.title);
 }
+
+/// By day: the curves stand where the net says so, the number under a name is that of `bimowl light --day`,
+/// and a level without a window has no sheet.
+#[test]
+fn curves_of_daylight() {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../examples/villa/main.bimowl"
+    );
+    let (p, d) = load(path, &FsLoader);
+    let p = p.unwrap_or_else(|| panic!("{d:?}"));
+    let g = bimowl_geom::build(&p);
+    let d = draw(&p, &g, &View::Day("L00"), &Paper::default()).unwrap();
+    assert_eq!(d.title, "Garden villa daylight L00");
+    let curves = || d.prims.iter().filter(|x| x.layer == "A-LITE-DAYL");
+    assert!(curves().any(|x| matches!(&x.shape, Shape::Text(_, _, t) if t == "7.5")));
+    let lines = curves().filter(|x| matches!(x.shape, Shape::Line(..)));
+    assert!(lines.count() > 200);
+    let study = |e: &bimowl_core::model::Element| e.name.ends_with("study");
+    let days = bimowl_day::days(&p, &g, |i| study(&p.elements[i]));
+    let want = format!("{:.1} %", days[0].median());
+    let said = |x: &bimowl_draw::Prim| matches!(&x.shape, Shape::Text(_, _, t) if *t == want);
+    assert!(d.prims.iter().any(said), "{want}");
+    assert!(draw(&p, &g, &View::Day("RF"), &Paper::default()).is_none());
+}

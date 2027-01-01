@@ -746,6 +746,9 @@ through windows, doors and walls of glass and skylights; of a room a map of perc
 roofs, balconies and `site neighbour` stand in the way. Ceiling, walls and floor throw light back as their `finish` does, the ground 20 % of it; a house
 outside is an eighth as bright as open ground would be. Trees, screens of blades, curtains and furniture are left out.
 
+`bimowl draw <model> --level L00 --day` draws it: curves of 0.5, 1, 2, 3, 5 … percent over the plan, under the name of each room what half of it has;
+`bimowl build <model> --no-ifc --glb day.glb --day` lays colours on the floors.
+
 `bimowl light <model> --sun [<room>] [--on 03-21,06-21]` tells the hours of sun of every room with a window, of paving and of pools, as
 `homes --sun` does for living rooms (21 December, March and June without `--on`); of one room also from when to when and what is in the way
 longest. It needs `site latitude … longitude …`; a clear sky, no trees.

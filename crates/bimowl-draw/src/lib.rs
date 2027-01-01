@@ -955,6 +955,7 @@ enum For {
     Power,
     Ceilings,
     Lux,
+    Day,
     Fire,
     Sound,
     Ways,
@@ -982,6 +983,19 @@ pub(crate) fn lux_on(p: &Project, g: &Geometry, level: &str, paper: &Paper) -> O
     let lit = |x: &bimowl_points::Point| x.sort == "light" && p.elements[x.room].level == level;
     let mut d = drawn(p, g, level, CUT, For::Lux, paper).filter(|_| points.iter().any(lit))?;
     d.title = say::say(&p.language, "{0} light {1}", &[&p.name, level]);
+    let n = svg::scale(&d);
+    lux::clear(&mut d, n);
+    Some(d)
+}
+
+/// How much of the light outside comes to a table, in curves over the plan of `level` in grey; `None` where no
+/// window looks out.
+pub(crate) fn day_on(p: &Project, g: &Geometry, level: &str, paper: &Paper) -> Option<Drawing> {
+    let mut d = drawn(p, g, level, CUT, For::Day, paper)?;
+    if !d.prims.iter().any(|x| x.layer == lux::DAYS) {
+        return None;
+    }
+    d.title = say::say(&p.language, "{0} daylight {1}", &[&p.name, level]);
     let n = svg::scale(&d);
     lux::clear(&mut d, n);
     Some(d)
@@ -1637,6 +1651,7 @@ fn drawn(
         For::Power
             | For::Ceilings
             | For::Lux
+            | For::Day
             | For::Fire
             | For::Sound
             | For::Ways
@@ -1659,7 +1674,14 @@ fn drawn(
     let mut sounds = None;
     if matches!(
         of,
-        For::Ceilings | For::Lux | For::Fire | For::Sound | For::Ways | For::Cars | For::Access
+        For::Ceilings
+            | For::Lux
+            | For::Day
+            | For::Fire
+            | For::Sound
+            | For::Ways
+            | For::Cars
+            | For::Access
     ) {
         // what stands on the floor is not seen in it
         let floor = ["A-FURN", "P-FIXT", "A-PRKG", "P-STRM", "A-HRAL"];
@@ -1676,6 +1698,10 @@ fn drawn(
             let lit = lux::lit(p, g, level);
             lux::draw(p, g, &lit, n, &mut d);
             over = lux::tags(&lit, n);
+        } else if of == For::Day {
+            let lit = lux::by_day(p, g, level);
+            lux::draw_days(p, &lit, n, &mut d);
+            over = lux::halves(&lit);
         } else if of == For::Cars {
             cars::draw(p, g, (level, n), &mut d);
         } else if of == For::Access {
@@ -1934,7 +1960,14 @@ fn annotate(
     let mut field = Field::of(d);
     if matches!(
         of,
-        For::Ceilings | For::Lux | For::Fire | For::Sound | For::Ways | For::Cars | For::Access
+        For::Ceilings
+            | For::Lux
+            | For::Day
+            | For::Fire
+            | For::Sound
+            | For::Ways
+            | For::Cars
+            | For::Access
     ) {
         // its walls are not filled
         field.wall(d);
@@ -1943,6 +1976,7 @@ fn annotate(
         For::Power
         | For::Ceilings
         | For::Lux
+        | For::Day
         | For::Fire
         | For::Sound
         | For::Ways
@@ -2023,6 +2057,7 @@ fn annotate(
                 of,
                 For::Ceilings
                     | For::Lux
+                    | For::Day
                     | For::Fire
                     | For::Sound
                     | For::Ways
@@ -2272,6 +2307,7 @@ fn annotate(
         For::Power
             | For::Ceilings
             | For::Lux
+            | For::Day
             | For::Fire
             | For::Sound
             | For::Ways

@@ -210,6 +210,7 @@ impl Field {
         let own = |x: &&crate::Prim| {
             crate::fitters::LAYERS.contains(&x.layer)
                 && x.layer != crate::lux::CURVES
+                && x.layer != crate::lux::DAYS
                 && x.layer != crate::flow::LAYERS[0]
                 && x.layer != crate::cars::LAYERS[0]
                 && x.layer != crate::access::LAYERS[1]
