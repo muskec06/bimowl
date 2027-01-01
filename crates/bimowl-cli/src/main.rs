@@ -237,6 +237,9 @@ Commands:
   light <file|dir> --sun [<room>] [--on <month-day,…>] [--json]
                      Hours of sun of rooms, paving and pools on 21 December, March
                      and June or the days written; of one room also when.
+  light <file|dir> --year [--hours 8-18] [--json]
+                     What the lamps take in a year, used every day in these hours,
+                     and how much of it daylight saves: a first estimate.
   light <file|dir> --choose <folder> [--room <room> --lux <n>]
         [--even <0..1>] [--glare <n>] [--write]
                      Which of the lamps whose files (IES, LDT) are in the folder would
@@ -969,6 +972,11 @@ fn run(args: &[String]) -> ExitCode {
                     }
                 }
             }
+            Some(path) if args.iter().any(|a| a == "--year") => day::year(
+                path,
+                flag(args, "--hours"),
+                args.iter().any(|a| a == "--json"),
+            ),
             Some(path) if args.iter().any(|a| a == "--sun") => day::sun(
                 path,
                 flag(args, "--sun").filter(|r| !r.starts_with('-') && *r != path),

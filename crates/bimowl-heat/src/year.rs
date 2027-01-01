@@ -12,7 +12,7 @@ use bimowl_qto::Measure;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
-const LONG: [f64; 12] = [
+pub const LONG: [f64; 12] = [
     31.0, 28.0, 31.0, 30.0, 31.0, 30.0, 31.0, 31.0, 30.0, 31.0, 30.0, 31.0,
 ];
 /// Days of the year whose sun is that of the mean of the month (Klein).
@@ -89,6 +89,41 @@ fn of_use(by: f64, a: f64) -> f64 {
     (1.0 - up(a)) / (1.0 - up(a + 1.0))
 }
 
+/// Where the sun goes on a middling day of a month: sine and cosine of the latitude and of its tilt, and half of
+/// the day as an angle.
+fn way_of(latitude: f64, month: usize) -> ([f64; 4], f64) {
+    let day = MIDDLE[month];
+    let tilt = (23.45 * (TAU * (284.0 + day) / 365.0).sine()).to_radians();
+    let lat = latitude.clamp(-66.0, 66.0).to_radians();
+    let (sl, cl, st, ct) = (lat.sine(), lat.cosine(), tilt.sine(), tilt.cosine());
+    let half = FRAC_PI_2 - (-sl * st / (cl * ct)).clamp(-1.0, 1.0).arcsine();
+    ([sl, cl, st, ct], half)
+}
+
+/// The share of `flat` kWh/m² of a month that comes from the sky and not straight from the sun.
+fn from_sky(([sl, cl, st, ct], half): ([f64; 4], f64), month: usize, flat: f64) -> f64 {
+    let above = 24.0 / PI
+        * 1.367
+        * (1.0 + 0.033 * (TAU * MIDDLE[month] / 365.0).cosine())
+        * (cl * ct * half.sine() + half * sl * st);
+    let clear = flat / LONG[month] / above.max(1e-9);
+    let more = half.to_degrees() - 90.0;
+    let sky = 0.775 + 0.00653 * more
+        - (0.505 + 0.00455 * more) * (115.0 * clear.min(0.8) - 103.0).to_radians().cosine();
+    sky.clamp(0.1, 1.0)
+}
+
+/// W/m² that come from the sky on level ground on a middling day of a month of which `flat` kWh/m² fall, so
+/// many `hours` after midnight by the sun: as high as the sun goes (Liu and Jordan).
+pub fn sky_at(latitude: f64, month: usize, flat: f64, hours: f64) -> f64 {
+    let path = way_of(latitude, month);
+    let ([sl, cl, st, ct], half) = path;
+    let all = 24.0 / PI * (cl * ct * half.sine() + half * sl * st);
+    let up = sl * st + cl * ct * ((hours - 12.0) / 12.0 * PI).cosine();
+    let day = flat * 1000.0 / LONG[month] * from_sky(path, month, flat);
+    day * up.max(0.0) / all.max(1e-9)
+}
+
 /// kWh/m² of a month on a pane, of `flat` that fall on level ground: what comes straight, by where the sun
 /// goes that day; what comes from the sky, equal from all of it (Liu and Jordan; the share of the sky after
 /// Collares-Pereira and Rabl); what the ground throws back.
@@ -96,21 +131,9 @@ pub fn sun_on(latitude: f64, month: usize, flat: f64, facing: Facing) -> f64 {
     let Facing::To(way) = facing else {
         return flat;
     };
-    let day = MIDDLE[month];
-    let tilt = (23.45 * (TAU * (284.0 + day) / 365.0).sine()).to_radians();
-    let lat = latitude.clamp(-66.0, 66.0).to_radians();
-    let (sl, cl, st, ct) = (lat.sine(), lat.cosine(), tilt.sine(), tilt.cosine());
-    // half of the day, as an angle
-    let half = FRAC_PI_2 - (-sl * st / (cl * ct)).clamp(-1.0, 1.0).arcsine();
-    let above = 24.0 / PI
-        * 1.367
-        * (1.0 + 0.033 * (TAU * day / 365.0).cosine())
-        * (cl * ct * half.sine() + half * sl * st);
-    let clear = flat / LONG[month] / above.max(1e-9);
-    let more = half.to_degrees() - 90.0;
-    let sky = 0.775 + 0.00653 * more
-        - (0.505 + 0.00455 * more) * (115.0 * clear.min(0.8) - 103.0).to_radians().cosine();
-    let sky = sky.clamp(0.1, 1.0);
+    let path = way_of(latitude, month);
+    let ([sl, cl, st, ct], half) = path;
+    let sky = from_sky(path, month, flat);
     // from south, westward
     let turn = (way - 180.0).to_radians();
     let (on, down) = (0..360).fold((0.0, 0.0), |(on, down), i| {

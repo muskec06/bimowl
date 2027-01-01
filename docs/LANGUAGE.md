@@ -753,6 +753,11 @@ outside is an eighth as bright as open ground would be. Trees, screens of blades
 `homes --sun` does for living rooms (21 December, March and June without `--on`); of one room also from when to when and what is in the way
 longest. It needs `site latitude … longitude …`; a clear sky, no trees.
 
+`bimowl light <model> --year [--hours 8-18] [--json]` tells what the lamps take in a year if they burn every day in these hours, and what daylight
+saves of it: all lamps of a room are off while the sky makes half of it as bright as `rule room light min` asks (as its lamps do, without one). It needs
+watts of the lamps, `site latitude … longitude … zone …` and `site sun <12 kWh/m2>`, and is a first estimate: no sun straight in, no blinds.
+`heat --year` keeps its own fixed W/m2 for people and lamps.
+
 `bimowl light <model> --points [<room>]` tells how bright it is from place to place: least, mean, most and how even in each room, and a map of numbers of one. Each lamp shines as its file says, one without by the cosine;
 lines and panels are cut into small pieces, walls and columns stand in the way, and floor, walls and ceiling throw light back in patches, by their colours. The points lie at the height of a table, 500 mm and more from walls.
 `bimowl draw <model> --level L00 --lux` draws it: curves of 100, 200, 300 … lux over the plan, the mean (least-most) under the name of each room; also as DXF (layer `E-LITE-LUXX`) and PDF. `bimowl build <model> --glb light.glb --lux`, and `Light` on the web page, colour the floors in eight steps from dark violet (under 50 lux) to yellow (1000 and more); a click on a room says how bright it is.

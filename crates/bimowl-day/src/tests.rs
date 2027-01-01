@@ -189,3 +189,44 @@ fn hours_of_sun() {
             .contains("where it stands")
     );
 }
+
+/// One room, one month by hand: on a middling day of March the sky gives what the formula says at noon, falls
+/// off as the sun goes down, and the hours in which that is enough follow from one cosine.
+#[test]
+fn lamps_by_day() {
+    use crate::lamps::{self, Lacks};
+    let words = "type lamp light lumens 1500 watts 20\nrule room light min 200 for office";
+    let place = "site latitude 40 longitude 30 zone 2";
+    let sun = "site sun 60 60 93 60 60 60 60 60 60 60 60 60";
+    let (p, g) = model(&format!("{words}\n{place}\n{sun}"), 5000);
+    let all = lamps::year(&p, &g, (0, 24)).unwrap();
+    assert!(
+        all.len() == 1 && all[0].watts == 20.0 && all[0].enough == 200.0,
+        "{all:?}"
+    );
+    // the 16th of March: tilt -2.4 degrees, 3 kWh/m2 a day, outside the air 7.60 x 1.367 kWh/m2
+    let (tilt, lat) = ((-2.4177f64).to_radians(), 40f64.to_radians());
+    let (a, b) = (lat.sine() * tilt.sine(), lat.cosine() * tilt.cosine());
+    let half = (-a / b).arccosine();
+    let long = 24.0 / std::f64::consts::PI * (b * half.sine() + a * half);
+    let clear =
+        3.0 / (long * 1.367 * (1.0 + 0.033 * (75.0f64 * std::f64::consts::TAU / 365.0).cosine()));
+    let more = half.to_degrees() - 90.0;
+    let share = 0.775 + 0.00653 * more
+        - (0.505 + 0.00455 * more) * (115.0 * clear - 103.0).to_radians().cosine();
+    let need = 200.0 / (all[0].percent / 100.0) / lamps::LUMENS;
+    let high = need * long / (3000.0 * share);
+    let hours = 24.0 / std::f64::consts::PI * ((high - a) / b).arccosine();
+    let got = all[0].bright[2] / 31.0;
+    assert!((got - hours).abs() <= 0.26, "{got}, by hand {hours}");
+    let kwh = all[0].bright.iter().sum::<f64>() * 20.0 / 1000.0;
+    assert!((all[0].saved() - kwh).abs() < 1e-9 && (all[0].all() - 175.2).abs() < 1e-6);
+    // what the model does not say
+    let lacks = |text: &str| {
+        let (p, g) = model(text, 2000);
+        lamps::year(&p, &g, (8, 18)).unwrap_err()
+    };
+    assert_eq!(lacks(words), Lacks::Place);
+    assert_eq!(lacks(&format!("{words}\n{place}")), Lacks::Sun);
+    assert_eq!(lacks(&format!("{place}\n{sun}")), Lacks::Watts);
+}

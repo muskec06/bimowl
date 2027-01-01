@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-43/05 (docs/steps/phase-43/05-lamps-by-day.md)
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-43/06 (docs/steps/phase-43/06-phase-end.md)
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-01-phase-42-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42
 
@@ -66,31 +66,31 @@ Rules: CLAUDE.md → "Session routine".
 | 02 Light thrown back | 02-light-thrown-back.md | done |
 | 03 Hours of sun | 03-hours-of-sun.md | done |
 | 04 The sheet of daylight | 04-daylight-on-a-sheet.md | done |
-| 05 Lamps by day | 05-lamps-by-day.md | pending |
+| 05 Lamps by day | 05-lamps-by-day.md | done |
 | 06 Phase end | 06-phase-end.md | pending |
 
 ## Handoff notes (last 3)
 
-### phase-43/04-daylight-on-a-sheet — done (f5a0196)
+### phase-43/05-lamps-by-day — done (HASH157)
+- What exists: `bimowl_day::lamps::{year, Lamps, Lacks, HOURS, LUMENS}`, `bimowl_heat::{sky_at, LONG}`, `light --year [--hours 8-18] [--json]`
+- Next step will use: `light --day`, `--sun`, `--year` in a live task
+- Run: `bimowl light <model with site sun> --year`
+- Decision: D-328, a report of its own; `power` and `heat --year` keep their numbers
+- Open: middling days only, all lamps of a room on or off at once; no blinds, no sun straight in
+
+### phase-43/04-daylight-on-a-sheet — done (HASH156)
 - What exists: `draw --level L00 --day` (`set::View::Day`, `lux_on`/`day_on`, layer A-LITE-DAYL, job 22), `build --glb x.glb --day` (`glb::lux::{Of, BY_DAY}`), `bimowl_day::{nets, ROUND}`, `bimowl_lux::finer`, `Net::within`; words in en, tr and de
 - Next step will use: `bimowl_day::days`, `bimowl_light::Room.watts`, `site sun`
 - Run: `bimowl draw examples/villa --level L00 --day -o day.svg`
 - Decision: none
 - Open: the sheet is not in `draw --all`, as that of lux is not
 
-### phase-43/03-hours-of-sun — done (67ed090)
+### phase-43/03-hours-of-sun — done (HASH155)
 - What exists: `homes::sun::{looks, Shade::eyes/open/sun, Sun{hours, faces, when, by}}`, `bimowl_day::sun::{rooms, grounds, warnings}`, `light --sun [room] [--on 03-21,06-21] [--json]`, `rule room sun min 2 on 03-21 for living` (`Rule.on`), W0633
 - Next step will use: `bimowl_day::days`, crates/bimowl-draw/src/lux.rs and crates/bimowl-glb/src/lux.rs
 - Run: `bimowl light examples/villa --sun living --on 03-21`
 - Decision: D-327; `homes --sun` tells the same numbers as before
 - Open: no trees, no railings; report docs/reports/2027-01-01-phase-43-interim-1.md
-
-### phase-43/02-light-thrown-back — done (863a6ca)
-- What exists: `Closed::open`/`spots` (bimowl-lux back.rs: light from outside goes round), `bimowl_day::{View, Pane::throws}`, `homes::sun::Near::under`, `rule room daylight min 2 [for living]`, W0632 with m2 of glass to add (`bimowl_day::warnings`)
-- Next step will use: `bimowl_homes::sun` (`day`, `hours`, `Block`), the pseudo-homes of `bimowl_day::days`
-- Run: `bimowl light examples/house --day living`; `RADIANCE=… python3 scripts/day-check.py [--black]`
-- Decision: D-326
-- Open: under a deep roof 10 % too bright (the ground there counts as open); large glass houses take seconds (podium-tower about 5 s)
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

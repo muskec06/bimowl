@@ -231,3 +231,97 @@ fn told(s: &Sun) -> String {
         s.faces
     )
 }
+
+const YEAR_NOTE: &str = "note: a first estimate: the lamps of a room are all off while the sky makes half of it bright enough (`rule room light min`, else what its lamps make) and all on else; the light of a middling day of each month from `site sun`, 115 lumens a watt; the sun itself, blinds, and lamps that burn for nobody are not in it";
+
+/// `bimowl light --year`: what the lamps take in a year, and what daylight saves of it.
+pub fn year(path: &str, hours: Option<&str>, as_json: bool) -> ExitCode {
+    use bimowl_day::lamps::{self, Lacks, Lamps};
+    let read = |t: &str| {
+        let (a, b) = t.split_once('-')?;
+        let (a, b): (u32, u32) = (a.trim().parse().ok()?, b.trim().parse().ok()?);
+        (a < b && b <= 24).then_some((a, b))
+    };
+    let Some((from, to)) = hours.map_or(Some(lamps::HOURS), read) else {
+        eprintln!("bimowl light: --hours takes from and to o'clock\n  hint: --hours 8-18");
+        return ExitCode::from(2);
+    };
+    let mut m = load::model(path);
+    let Some(p) = m.project.take() else {
+        return m.fail();
+    };
+    let g = m.geometry(&p);
+    let mut all = match lamps::year(&p, &g, (from, to)) {
+        Ok(all) => all,
+        Err(lacks) => {
+            println!(
+                "light: {}",
+                match lacks {
+                    Lacks::Place =>
+                        "the model does not say where it stands\n  hint: site latitude 41.0 longitude 29.0 zone 3",
+                    Lacks::Sun =>
+                        "nobody says how much sun the months have there\n  hint: site sun 50 70 115 145 185 200 215 190 150 100 60 45 (kWh/m2 on level ground, from January); `bimowl heat <weather>.epw` writes the line",
+                    Lacks::Watts =>
+                        "no lamp says what it takes\n  hint: type lamp light lumens 1200 watts 10",
+                }
+            );
+            return ExitCode::from(1);
+        }
+    };
+    let (takes, saves) = (
+        all.iter().map(Lamps::all).sum::<f64>(),
+        all.iter().map(Lamps::saved).sum::<f64>(),
+    );
+    if as_json {
+        let months = |v: &[f64; 12]| {
+            let v: Vec<String> = v.iter().map(|h| format!("{h:.1}")).collect();
+            v.join(",")
+        };
+        let one = |r: &Lamps| {
+            format!(
+                "{{\"room\":\"{}\",\"watts\":{:.1},\"enough\":{:.0},\"percent\":{:.2},\"kwh\":{:.1},\"saved\":{:.1},\"bright\":[{}]}}",
+                p.elements[r.room].id(),
+                r.watts,
+                r.enough,
+                r.percent,
+                r.all(),
+                r.saved(),
+                months(&r.bright)
+            )
+        };
+        let rooms: Vec<String> = all.iter().map(one).collect();
+        println!(
+            "{{\"hours\":[{from},{to}],\"kwh\":{takes:.1},\"saved\":{saves:.1},\"rooms\":[{}]}}",
+            rooms.join(",\n")
+        );
+        return ExitCode::SUCCESS;
+    }
+    let part = |a: f64, b: f64| 100.0 * a / b.max(1e-9);
+    println!(
+        "{}: lamps of {} rooms take {takes:.0} kWh a year if they burn every day from {from} to {to} o'clock; daylight saves {saves:.0} of them, {:.0} %",
+        p.name,
+        all.len(),
+        part(saves, takes)
+    );
+    all.sort_by(|a, b| b.all().total_cmp(&a.all()));
+    for r in all.iter().take(SHOWN) {
+        println!(
+            "  {} ({}): {:.0} W, {:.0} kWh, {:.0} % saved; {:.0} lx are enough, half of it has {:.1} % of the light outside",
+            p.elements[r.room].id(),
+            usage(&p, r.room),
+            r.watts,
+            r.all(),
+            part(r.saved(), r.all()),
+            r.enough,
+            r.percent
+        );
+    }
+    if all.len() > SHOWN {
+        println!(
+            "  and {} more that take less (--json lists all)",
+            all.len() - SHOWN
+        );
+    }
+    println!("{YEAR_NOTE}");
+    ExitCode::SUCCESS
+}

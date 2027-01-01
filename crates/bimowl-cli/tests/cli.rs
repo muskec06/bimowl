@@ -2928,6 +2928,48 @@ fn sun_by_room() {
     );
 }
 
+/// `light --year`: what lamps take and daylight saves, and what it asks for where the model is silent.
+#[test]
+fn lamps_through_a_year() {
+    let from = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/villa");
+    let dir = std::env::temp_dir().join(format!("bimowl-year-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    for f in ["main.bimowl", "rooms.bimowl"] {
+        std::fs::copy(from.join(f), dir.join(f)).unwrap();
+    }
+    let run = |args: &[&str]| {
+        let out = Command::new(env!("CARGO_BIN_EXE_bimowl"))
+            .args(args)
+            .current_dir(&dir)
+            .output()
+            .unwrap();
+        (out.status.success(), String::from_utf8(out.stdout).unwrap())
+    };
+    let (ok, said) = run(&["light", ".", "--year"]);
+    assert!(!ok && said.contains("site sun 50 70"), "{said}");
+    let text = std::fs::read_to_string(dir.join("main.bimowl")).unwrap();
+    let sun = "\nsite sun 50 70 115 145 185 200 215 190 150 100 60 45\n";
+    std::fs::write(dir.join("main.bimowl"), text + sun).unwrap();
+    let (ok, day) = run(&["light", ".", "--year"]);
+    assert!(
+        ok && day.contains("from 8 to 18 o'clock; daylight saves "),
+        "{day}"
+    );
+    let share = |said: &str| -> u32 {
+        let line = said.lines().next().unwrap();
+        line.split(' ').nth_back(1).unwrap().parse().unwrap()
+    };
+    // in the evening there is nothing to save
+    let (ok, late) = run(&["light", ".", "--year", "--hours", "8-23"]);
+    assert!(
+        ok && share(&late) < share(&day) && share(&day) <= 100,
+        "{late}"
+    );
+    let (ok, all) = run(&["light", ".", "--year", "--json"]);
+    std::fs::remove_dir_all(&dir).unwrap();
+    assert!(ok && all.starts_with("{\"hours\":[8,18],\"kwh\":"), "{all}");
+}
+
 /// `light --choose`: of the files in a folder the one that does with the fewest watts, and into the model.
 #[test]
 fn a_lamp_is_chosen_from_a_folder() {

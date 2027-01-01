@@ -32,6 +32,8 @@ pub use sizes::{Fit, fits};
 pub use warm::{LOOP, MOST, WATER, Warm, as_laid};
 pub use year::{Facing, Month, Year, looks, sun_on, year};
 /// What `year` assumes where nobody says better.
+pub use year::{LONG, sky_at};
+
 pub mod assumed {
     pub use crate::year::{ASLANT, HOLDS, PASSES, PEOPLE, SHADE};
 }

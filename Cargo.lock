@@ -149,6 +149,7 @@ version = "0.1.0"
 dependencies = [
  "bimowl-core",
  "bimowl-geom",
+ "bimowl-heat",
  "bimowl-homes",
  "bimowl-light",
  "bimowl-lux",

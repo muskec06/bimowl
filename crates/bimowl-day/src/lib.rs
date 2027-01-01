@@ -552,6 +552,7 @@ pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Ve
     dark.into_iter().filter_map(one).collect()
 }
 
+pub mod lamps;
 pub mod sun;
 #[cfg(test)]
 mod tests;
