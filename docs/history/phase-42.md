@@ -1,20 +1,20 @@
 # Phase 42
 
-### phase-42/06-phase-end — done (HASH151)
+### phase-42/06-phase-end — done (fd1e353)
 - What exists: task `access-new` with two runs (Opus 30, Sonnet 14 calls, both pass), report docs/reports/2027-01-01-phase-42-phase-end.md, steps of phase 43
 - Next step will use: docs/steps/phase-43/00-what-the-access-runs-met.md; `Clause::ForPeople`, `for_people`, the topics in docs/FORMS.md
 - Run: `BIMOWL=target/release/bimowl python3 scripts/eval.py access-new`
 - Decision: D-324: phase 43, daylight
 - Open: a rule that meets nothing says nothing, for other rules too
 
-### phase-42/05-the-sheet-of-access — done (HASH150)
+### phase-42/05-the-sheet-of-access — done (8380a99)
 - What exists: `draw --level L00 --access` and in `--all` where `rule room step` is there; bimowl-access `sheet(p, g, level) -> Sheet` (`Found::rooms_from_entry`, `Tree`), layers `A-ACCS-WAYS|TURN|NONE` in SVG, DXF, DWG; words in en, tr, de
 - Next step will use: `evals/tasks/access-new` (written, not run)
 - Run: `cargo run -q -p bimowl-cli -- draw examples/podium-tower --level B1 --access -o /tmp/a.svg`
 - Report: docs/reports/2027-01-01-phase-42-interim-2.md
 - Open: the sheet does not say why a room is not reached, `bimowl access` does
 
-### phase-42/04-lifts-and-bays — done (HASH149)
+### phase-42/04-lifts-and-bays — done (9fabfba)
 - What exists: bimowl-access `bays.rs` (`Bay`, `wide`), `rule parking count|width|lift … for chairs` (W0631), metres to the lift over no ramp and no other bay; a lift whose car or door is too small ends the way (`Bar::Lift`)
 - podium-tower has four such bays, 6.2 to 10.0 m from a lift
 - Next step will use: `ground::Found`, `turns`, `Bay`
@@ -22,14 +22,14 @@
 - Decision: D-323
 - Open: bays on the plot outside have no lift to reckon to; two bays that share the strip between them are not seen as such
 
-### phase-42/03b-slopes-between-floors — done (HASH148)
+### phase-42/03b-slopes-between-floors — done (cd44e04)
 - What exists: `ramp … for people` (`Legs`, `Grade` in core: height, breaks, steepness), its landings in body, plan, section, guard, IFC and back (`legs`, `close_band` in bimowl-ifcin); W0520 at 8 % and with the length it needs; cars take no such ramp
 - podium-tower (76 of 76) and residential-6 (43 of 43) are reached on wheels by one line with a `ramp` at the door
 - Next step will use: `ground::Found` of bimowl-access, `rule parking … for chairs`
 - Run: `cargo run -q -p bimowl-cli -- access tests/fixtures/inner-ramp`
 - Open: a ramp of one leg comes back from IFC as one for cars; landings by a pack of rules are not read
 
-### phase-42/03a-a-ramp-to-the-door — done (HASH147)
+### phase-42/03a-a-ramp-to-the-door — done (157af95)
 - What exists: `site paving … ramp south` (`Descent::{Steps,Drive,Ramp}`, `Project::walked`, `Project::for_people`), `rule ramp slope|rise|landing … for people`; `Sort::Ramp` in IFC and back, plan, section, quantities, price book
 - Next step will use: `for_people`, `WALKED`/`LEG`/`REST`, `Slope` of bimowl-geom (its `ease` becomes a list of knots: u, z)
 - Run: `cargo run -q -p bimowl-cli -- stats tests/fixtures/approach`

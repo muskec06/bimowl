@@ -10,8 +10,8 @@ under a deep roof, without a weather file and without rays by chance.
 | --- | --- | --- |
 | 43/00 | 5f3c329 | A rule that meets no ramp is told (W0005), a topic `access`, hints the two models had missed |
 | 43/01 | 545d5ae | `light --day`: percent of the light outside by room, new crate `bimowl-day`, `scripts/day-check.py` |
-| 43/02 | HASH154 | Light thrown back; `rule room daylight min`, W0632 says how many m2 of glass are missing |
-| 43/03 | HASH155 | `light --sun`: hours of rooms, paving and pools; `rule room sun min … on 03-21`, W0633 names what is in the way |
+| 43/02 | 863a6ca | Light thrown back; `rule room daylight min`, W0632 says how many m2 of glass are missing |
+| 43/03 | 67ed090 | `light --sun`: hours of rooms, paving and pools; `rule room sun min … on 03-21`, W0633 names what is in the way |
 
 ## Metrics
 | Metric | Value | Previous | Target |
