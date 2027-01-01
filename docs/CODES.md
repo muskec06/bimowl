@@ -158,6 +158,7 @@ stops nothing.
 | W0626 | ramp as wide as a car needs that changes its slope at its ends by more than `rule ramp break max` (17.8 % without one): its belly touches; `ease 3000` |
 | W0627 | parking bay where no door of a car opens: less than 500 mm to walls or columns on both sides of it |
 | W0628 | rooms one does not reach from the street on wheels, for a model with `rule room step max`: a step, a stair, a narrow door, a steep ramp or a gap ends the way (`bimowl access`) |
+| W0629 | no free circle to turn in where `rule room turn min` or `rule lift turn min` asks for one: what lacks, and the piece that stands in it |
 
 ## Warnings about a file (W00 to W03)
 | Code | When |

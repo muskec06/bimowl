@@ -626,10 +626,11 @@ pub fn rule_measures(kind: Kind) -> &'static [&'static str] {
             "even",
             "glare",
             "step",
+            "turn",
         ],
         Kind::Piece => &["front", "litres"],
         Kind::Lift => &[
-            "width", "area", "door", "landing", "count", "interval", "peak",
+            "width", "area", "door", "landing", "count", "interval", "peak", "turn",
         ],
         Kind::Footing => &["pressure", "slope"],
         Kind::Drain => &["rain"],

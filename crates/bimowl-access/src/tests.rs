@@ -98,3 +98,68 @@ fn a_model_asks_for_it() {
         assert!(all.iter().all(|d| d.code == "W0628"));
     }
 }
+
+/// A wc of 1.9 x 2.9 m net: a circle of 1500 is free beside what stands on its far wall, or not.
+#[test]
+fn room_to_turn() {
+    let wc = |more: &str, rule: &str| -> Vec<String> {
+        let text = format!(
+            "building \"B\"\ngrid x A..B every 2100\ngrid y 1..2 every 3100\n\
+             type slab S20 thickness 200 material concrete\ntype wall W20 thickness 200 material masonry\n\
+             type door D90 size 900x2100\nlevel L00 at 0\nlevel RF at 3000\n{rule}\noverride L00\n\
+             \x20 slab S20 within A/1 .. B/2\n  wall W20 loop A/1 .. B/2 as out\n  door D90 on 1 between A and B as in\n\
+             \x20 space wc within A/1 .. B/2 as wc\n{more}"
+        );
+        let l = load_sources(
+            "m.bimowl",
+            &MemLoader([("m.bimowl".to_string(), text)].into()),
+        );
+        assert!(l.project.is_some(), "{:?}", l.diags);
+        let p = l.project.expect("a project");
+        let g = bimowl_geom::build(&p);
+        let origins = vec![("m.bimowl".to_string(), 1, 1); p.elements.len()];
+        let all = warnings(&p, &g, &origins);
+        all.into_iter()
+            .map(|d| format!("{} {}", d.message, d.hint.unwrap_or_default()))
+            .collect()
+    };
+    let rule = "rule room turn min 1900 for one wc\n";
+    assert!(wc("", rule).is_empty(), "{:?}", wc("", rule));
+    let large = wc("", "rule room turn min 2000 for wc\n");
+    assert!(
+        large[0].contains("1900 mm is free, 2000 asked, 100 lack"),
+        "{large:?}"
+    );
+    assert!(
+        large[0].contains("more room between the walls"),
+        "{large:?}"
+    );
+    // as much as 100 more than there is, until the basin goes elsewhere
+    let rule = "rule room turn min 1625 for one wc\n";
+    let full = wc("  furnish wc: toilet on north, basin on west\n", rule);
+    assert_eq!(
+        full,
+        [
+            "no room to turn in L00/space/wc, the best of its use: a circle of 1525 mm is free, 1625 asked, 100 lack L00/piece/wc.basin stands in it: move that"
+        ]
+    );
+    let moved = wc("  furnish wc: toilet on north, basin on north\n", rule);
+    assert!(moved.is_empty(), "{moved:?}");
+}
+
+#[test]
+fn room_to_turn_before_a_lift() {
+    for (asked, fits) in [(1500, true), (5900, false)] {
+        let (p, g) = model(FLAT, &format!("{LIFT}rule lift turn min {asked}\n"));
+        let all = turns(&p, &g);
+        assert_eq!(all.len(), 2, "one a level");
+        assert!(all.iter().all(|t| t.fits() == fits), "{all:?}");
+        let origins = vec![("m.bimowl".to_string(), 1, 1); p.elements.len()];
+        let said = warnings(&p, &g, &origins);
+        assert_eq!(
+            said.len(),
+            usize::from(!fits),
+            "a lift is told once: {said:?}"
+        );
+    }
+}

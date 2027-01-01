@@ -2010,7 +2010,7 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
         .ident("beam, slab, column, stair, ramp, door, railing, lift, parking, piece, room, light, wet, circuit, compartment, exit, ratio, cars, trees or heat")
         .map_err(|e| e.hint(form))?;
     if w == "room" {
-        let form = "rule room height min 2500 [for corridor]; also area, width, passage, headroom; temperature min 22 (degrees), air min 0.5 (volumes per hour), window min 0.09 (m2 to the open air), extract min 40 (m3 per hour), light min 100 (lux of its lamps; of its darkest place by the mean: light even 0.4; of how much they dazzle: light glare max 20; what they take: rule light watts max 500); rule room way max 30000 [for office]; rule room step max 20 [for office] (each is reached on wheels); rule room shaft max 6000 [for drain]";
+        let form = "rule room height min 2500 [for corridor]; also area, width, passage, headroom; temperature min 22 (degrees), air min 0.5 (volumes per hour), window min 0.09 (m2 to the open air), extract min 40 (m3 per hour), light min 100 (lux of its lamps; of its darkest place by the mean: light even 0.4; of how much they dazzle: light glare max 20; what they take: rule light watts max 500); rule room way max 30000 [for office]; rule room step max 20 [for office] (each is reached on wheels); rule room turn min 1500 [for hall | for one wc] (the circle one turns in); rule room shaft max 6000 [for drain]";
         for measure in rule_measures(Kind::Space) {
             // `even` is said of the light: `rule room light even 0.5`
             // so is `glare`: `rule room light glare max 20`
@@ -2239,7 +2239,7 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
         }
         Kind::Drain => "rule drain rain max 0.041 (the heaviest rain, in litres a second on a m2)",
         Kind::Lift => {
-            "rule lift width min 1200 (narrow side of the car), rule lift area min 1.8, rule lift door min 900 [for P13 | for half | for one] [from 4 storeys]; also count, landing, interval (s), peak (%)"
+            "rule lift width min 1200 (narrow side of the car), rule lift area min 1.8, rule lift door min 900 [for P13 | for half | for one] [from 4 storeys]; also count, landing, interval (s), peak (%); rule lift turn min 1500 (a circle before its doors)"
         }
         _ => form,
     };
@@ -2255,7 +2255,7 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
     // heights are in mm
     let most = match measure {
         "headroom" | "aisle" | "front" | "width" | "depth" | "door" | "height" | "riser"
-        | "tread" | "step" | "landing" | "rise" => 10_000.0,
+        | "tread" | "step" | "landing" | "rise" | "turn" => 10_000.0,
         _ => 1000.0,
     };
     let (mut max, mut min, mut types, mut when) = (None, None, Vec::new(), When::default());

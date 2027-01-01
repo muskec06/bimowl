@@ -8,10 +8,14 @@
 //! of a home it is enough to get into one room.
 
 mod ground;
+mod turn;
+
+pub use turn::{Turn, turns};
 
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project};
 use bimowl_geom::Geometry;
+use ground::{HEAD, ring};
 use std::collections::BTreeMap;
 
 /// Width of a chair, and its length.
@@ -208,6 +212,66 @@ pub fn told(p: &Project, a: &Access, bar: Option<Bar>) -> (String, &'static str)
 
 /// W0628: rooms one does not reach on wheels, one line a bar; only for a model that asks for it.
 pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
+    let mut out = reached(p, g, origins);
+    out.extend(turned(p, g, origins));
+    out
+}
+
+/// W0629: no room to turn where a rule asks for it; a lift is told once, with its worst level.
+fn turned(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
+    let all = turns(p, g);
+    let short: Vec<&Turn> = all.iter().filter(|t| !t.fits()).collect();
+    let mut out = Vec::new();
+    for t in &short {
+        let same = || short.iter().filter(|x| x.of == t.of);
+        let worst = same().reduce(|a, b| if b.free < a.free { b } else { a });
+        if worst.is_none_or(|w| !std::ptr::eq(*w, *t)) {
+            continue;
+        }
+        let (Some((file, line, col)), e) = (origins.get(t.of), &p.elements[t.of]) else {
+            continue;
+        };
+        let one = match &e.data {
+            ElementData::Space(s) => p
+                .rules
+                .iter()
+                .any(|r| r.measure == "turn" && r.one && r.types.contains(&s.usage)),
+            _ => false,
+        };
+        let place = match (&e.data, same().count()) {
+            (ElementData::Lift(_), n) => {
+                let more = match n {
+                    1 => String::new(),
+                    _ => format!(" and {} more", n - 1),
+                };
+                format!("before {} on {}{more}", e.id(), p.levels[t.level].name)
+            }
+            _ if one => format!("in {}, the best of its use", e.id()),
+            _ => format!("in {}", e.id()),
+        };
+        let msg = format!(
+            "no room to turn {place}: a circle of {:.0} mm is free, {:.0} asked, {:.0} lack",
+            t.free.floor(),
+            t.asked,
+            (t.asked - t.free).ceil()
+        );
+        let hint = match t.without {
+            Some((i, then)) if then >= t.asked - 1.0 => {
+                format!("{} stands in it: move that", p.elements[i].id())
+            }
+            Some((i, then)) => format!(
+                "{} stands in it: without it {:.0}; a wider room too",
+                p.elements[i].id(),
+                then.floor()
+            ),
+            None => "more room between the walls: nothing one could move stands there".to_string(),
+        };
+        out.push(Diagnostic::warning(file, *line, *col, "W0629", msg).with_hint(hint));
+    }
+    out
+}
+
+fn reached(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
     let Some(rule) = asked(p) else {
         return Vec::new();
     };

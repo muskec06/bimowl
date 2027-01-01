@@ -16,7 +16,7 @@ const CELLS: f64 = 6_000_000.0;
 /// The middle of a chair keeps so far from what stands: half its width, less half a cell.
 const KEEP: Mm = 300.0;
 /// A body lower than this is rolled over, one that begins higher is overhead.
-const HEAD: Mm = 1700.0;
+pub(crate) const HEAD: Mm = 1700.0;
 /// Ground farther from a floor than this has no door to it.
 const NEAR: Mm = 1500.0;
 /// So far out of a floor one stands before its doors.
@@ -169,7 +169,7 @@ pub fn door(p: &Project, i: usize) -> Option<Mm> {
     p.types.door.get(&d.door_type).map(|t| t.width)
 }
 
-fn ring(f: &Profile) -> Vec<Point2> {
+pub(crate) fn ring(f: &Profile) -> Vec<Point2> {
     match f {
         Profile::Polygon { outer, .. } => outer.clone(),
         Profile::Circle { center, radius } => (0..16)
