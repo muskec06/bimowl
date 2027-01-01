@@ -106,7 +106,8 @@ fn stacks(p: &Project, w: &Ways) -> Vec<String> {
             .find(|f| f.shaft == s.shaft && f.supply == s.supply);
         let fan = fan.map_or(String::new(), |f| {
             let room = p.elements[f.room].id();
-            format!("; a fan of {:.0} Pa, most for {room}", f.all())
+            let (pa, w) = (f.all(), f.watts());
+            format!("; a fan of {pa:.0} Pa and {w:.0} W, most for {room}")
         });
         let flow = s.total;
         let way = match (s.supply, s.unit) {
@@ -155,9 +156,10 @@ fn json_ways(p: &Project, w: &Ways) -> String {
         let fan = fan.map_or(String::new(), |f| {
             let room = p.elements[f.room].id();
             format!(
-                ",\"fan\":{{\"m3/h\":{},\"Pa\":{:.1},\"ducts_Pa\":{:.1},\"stack_Pa\":{:.1},\"to\":\"{room}\"}}",
+                ",\"fan\":{{\"m3/h\":{},\"Pa\":{:.1},\"W\":{:.1},\"ducts_Pa\":{:.1},\"stack_Pa\":{:.1},\"to\":\"{room}\"}}",
                 f.flow,
                 f.all(),
+                f.watts(),
                 f.ducts,
                 f.stack
             )

@@ -377,3 +377,22 @@ override L01
     let (_, _, w) = of(&with);
     assert_eq!(w.floors.iter().filter(|f| !f.from.is_empty()).count(), 2);
 }
+
+/// The worst way of tests/fixtures/supply by hand (Colebrook, air of 20 °C, half of ρv²/2 twice: 0.6 v² a
+/// piece): 118.8 m3/h over 6 m of D100, 237.6 over 6 m and 356.4 over 0.4 and 4.25 m of D160, 1036.8 over
+/// 4.8 m of D315, and on the level of the unit 2073.6 over 5.45 and 3.75 m of D400: 116.4 Pa. Up the shaft
+/// 1036.8 over 3.6 m of D315 and 2073.6 over 3.6 m of D400: 24.5 Pa. With 60 Pa: 201 Pa, 231 W at a half.
+#[test]
+fn the_fan_of_a_unit_by_hand() {
+    let root = env!("CARGO_MANIFEST_DIR");
+    let file = format!("{root}/../../tests/fixtures/supply/main.bimowl");
+    let r = load_sources(&file, &bimowl_core::resolve::FsLoader);
+    let p = r.project.expect("resolves");
+    let g = bimowl_geom::build(&p);
+    let all = fans(&p, &ways(&p, &g));
+    let fan = all.iter().find(|f| f.supply).expect("a unit");
+    assert_eq!(p.elements[fan.room].name, "n1");
+    assert!((fan.ducts - 116.4).abs() < 1.0, "{fan:?}");
+    assert!((fan.stack - 24.5).abs() < 0.3, "{fan:?}");
+    assert!((fan.watts() - 231.0).abs() < 2.0, "{}", fan.watts());
+}

@@ -17,6 +17,9 @@ pub const HOOD: f64 = 20.0;
 /// Two points nearer than this are one (mm).
 const ONE: Mm = 1.0;
 
+/// How much of its power a small fan with its motor gives to the air: assumed.
+const GIVES: f64 = 0.5;
+
 /// The fan over one shaft, for the grille that asks most.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Fan {
@@ -34,6 +37,11 @@ pub struct Fan {
 impl Fan {
     pub fn all(&self) -> f64 {
         self.ducts + self.stack + GRILLE + HOOD
+    }
+
+    /// W of its motor: what moving the air against that takes, over what small fans make of their power.
+    pub fn watts(&self) -> f64 {
+        self.flow / 3600.0 * self.all() / GIVES
     }
 }
 
