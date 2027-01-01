@@ -58,6 +58,9 @@ impl Loader for MemLoader {
 
 /// `dir-of(from)/rel`, with `.` and `..` folded so one file always has one name.
 pub fn join(from: &str, rel: &str) -> String {
+    // `C:\models\brief.req`, as Windows writes it
+    let named = from.replace('\\', "/");
+    let from = if cfg!(windows) { &named } else { from };
     let mut parts: Vec<&str> = from.split('/').collect();
     parts.pop();
     if rel.starts_with('/') {

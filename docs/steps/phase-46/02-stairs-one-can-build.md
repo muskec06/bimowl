@@ -3,8 +3,9 @@
 **Goal:** A stair has a material and a look.
 
 **To do**
-- A type of stair: concrete, timber, steel; closed or open steps; quantities, cost, carbon and pictures follow it.
-- Without a type all stays as it is.
+- `type stair OAK material oak [tread 45] [open] [look …]`, `stair OAK within flight …`: treads with a board under each or
+  without, on two strings; concrete stays as it is, `thickness` is its slab. Without a type nothing changes.
+- Count, volume, weight, cost, carbon, IFC and the way back from it, pictures, elevations and sections follow it.
 
 **Done when:** A timber stair of a house is counted and drawn as such.
 
