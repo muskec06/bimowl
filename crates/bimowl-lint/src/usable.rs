@@ -890,7 +890,9 @@ fn users(shape: &str, f: &Frame) -> (Vec<Point2>, Mm) {
         "wardrobe" | "open-wardrobe" | "toilet" | "basin" | "kitchen" | "corner-kitchen"
         | "washer" => (before(STEP), HEAD),
         "shower" => (vec![f.at(0.0, f.depth / 2.0)], HEAD),
-        "chair" | "office-chair" | "sofa" | "armchair" => (vec![f.at(0.0, f.depth / 2.0)], SITS),
+        "chair" | "office-chair" | "sofa" | "armchair" | "bench" => {
+            (vec![f.at(0.0, f.depth / 2.0)], SITS)
+        }
         _ => (Vec::new(), 0.0),
     }
 }

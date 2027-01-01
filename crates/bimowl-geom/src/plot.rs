@@ -225,7 +225,11 @@ pub fn levels(p: &Project, g: &Geometry) -> Vec<Floor> {
         for (i, e) in p.numbered_on(&level) {
             let airy = match &e.data {
                 ElementData::Slab(x) => x.balcony,
-                ElementData::Space(x) => room_group(&x.usage) == Some("out"),
+                // a table in the garden makes no floor
+                ElementData::Space(x) => {
+                    room_group(&x.usage) == Some("out")
+                        && crate::furniture::in_garden(p, &g.items, i).is_none()
+                }
                 _ => false,
             };
             if airy {

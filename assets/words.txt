@@ -27,6 +27,9 @@ piece | floor-lamp | standing-lamp, lamp
 piece | pendant | pendant-lamp, pendant-light, hanging-lamp, ceiling-lamp
 piece | art | picture, painting
 piece | curtain | curtains, drapes
+piece | lounger | sun-lounger, deckchair, sunbed
+piece | parasol | umbrella, sunshade
+piece | bench | garden-bench
 piece | plant | potted-plant
 room | bath | bathroom
 room | wc | toilet, restroom, washroom

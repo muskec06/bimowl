@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-46/03b (docs/steps/phase-46/03b-furniture-outdoors.md)
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-46/04 (docs/steps/phase-46/04-phase-end.md)
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-01-phase-46-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45
 
@@ -68,10 +68,17 @@ Rules: CLAUDE.md → "Session routine".
 | 01 Facades in detail | 01-facades-in-detail.md | done |
 | 02 Stairs one can build | 02-stairs-one-can-build.md | done |
 | 03a Hedges, fences, beds | 03a-hedges-fences-beds.md | done |
-| 03b Furniture outdoors | 03b-furniture-outdoors.md | pending |
+| 03b Furniture outdoors | 03b-furniture-outdoors.md | done |
 | 04 Phase end | 04-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-46/03b-furniture-outdoors — done (HASH177)
+- What exists: `site paving … as patio` is a region; a `space terrace|garden|patio|court` beside all floors stands on the paving or ground there (`furniture::in_garden`, `site::surface`), its pieces too, no W0507, no m2 in `areas`, no screed in `cost`, drawn on layer L-FURN under the sizes (`furniture::garden`); pieces `lounger`, `parasol` (over a table), `bench`; villa with a table, loungers by the pool, timber house with a bench on its veranda
+- Next step will use: docs/steps/phase-46/04-phase-end.md; frozen binary for live runs
+- Run: `bimowl render examples/villa --shot pool --draft`
+- Decision: D-340
+- Open: `layout` does not furnish terraces; on ground that falls a room of the garden is level; paving is not read back from IFC, so what stood on it then stands on its level
 
 ### phase-46/03a-hedges-fences-beds — done (HASH175)
 - What exists: `site hedge|fence|bed <side> [gap … [from house]] [at … length …] [gate …]` (`model::Edging`, `geom::borders`: `parts`, `shut`, `blocks`, `sprigs`), open where paving goes through, on falling ground, on the site plan, in `tell`, `stats`, `qto`, `cost` (`map … hedge`), IFC and back, leaves in `render`; W0636 no way in, W0635 counts hedges; a shot `at` a point beside all floors is one from outside (`shots::outside`); a path up to the street no longer closes the holes of pools and floors in the ground
@@ -86,12 +93,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl render examples/timber-house --shot stairs --draft`
 - Decision: D-337, D-338
 - Open: the volume of a stair is one sum under its material, also if its strings are of another; elevations show treads, not strings; the plain IFC has the steps, `--detail high` the whole body
-
-### phase-46/01-facades-in-detail — done (HASH173)
-- What exists: `look … joints upright 120 | lying 200 | 1200x600` (`model::Joints`), on elevations (`section::joint_lines`, `on_slope`: walls, gables, sloping roofs, fewer on small scales) and in `render` (`jointed()` in render.py, no two boards alike); the timber house has boards and tiles
-- Next step will use: `geom::turning`, `geom::climbing`, `RailingType` as a pattern for a type of stair
-- Run: `bimowl draw examples/timber-house --elevation south -o south.svg`
-- Open: joints are not in the GLB of the web page nor in the IFC; no bond of bricks
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

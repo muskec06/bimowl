@@ -1232,3 +1232,35 @@ fn a_stair_of_timber_has_treads_and_strings() {
     let more = closed.parts[0].volume() - treads.volume();
     close(more, 18.0 * 20.0 * (3000.0 / 18.0 - 45.0) * 976.0);
 }
+
+/// A terrace in the garden stands on its paving and one over a floor on that; a parasol leaves the
+/// table under it alone.
+#[test]
+fn furniture_in_the_garden_stands_on_the_paving() {
+    let src = "grid x A..B every 6000\ngrid y 1..2 every 5000\nlevel L at 0 use t\n\
+               site ground 9000 at -200\nsite paving south size 6000x4000 as patio\n\
+               type slab S thickness 200 material concrete\ntemplate t\n  slab S within A/1 .. B/2\n  \
+               space terrace within patio as out\n  space terrace within A/1 .. B/2 as on\n  \
+               furnish out: table centre as t, chair x4 around t, parasol over t, lounger on east\n  \
+               furnish on: bench on north\n";
+    let l = bimowl_core::resolve::MemLoader([("t.bimowl".to_string(), src.to_string())].into());
+    let (p, d) = bimowl_core::resolve::load("t.bimowl", &l);
+    let p = p.unwrap_or_else(|| panic!("{d:?}"));
+    let g = build(&p);
+    let low = |name: &str| {
+        let i = p.elements.iter().position(|e| e.name == name).unwrap();
+        let all = g.items[i].parts.iter().flat_map(|x| &x.solids);
+        all.map(|s| s.z0).fold(f64::MAX, f64::min)
+    };
+    // the paving stands 20 mm out of the ground
+    let named = ["out.t", "out.chair.1", "out.parasol", "out.lounger"];
+    assert_eq!(named.map(low), [-180.0; 4]);
+    assert_eq!(low("on.bench"), 0.0);
+    let i = p
+        .elements
+        .iter()
+        .position(|e| e.name == "out.parasol")
+        .unwrap();
+    // one walks under its cloth
+    assert_eq!(g.items[i].solids[0].z0, 2020.0);
+}

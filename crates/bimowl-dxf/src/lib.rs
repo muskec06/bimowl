@@ -81,6 +81,7 @@ fn layer_style(layer: &str) -> (u8, &'static str, i32) {
         "L-WALL" => (8, "Continuous", 25),
         "L-POOL" => (5, "Continuous", 18),
         "L-TREE" => (3, "Continuous", 13),
+        "L-FURN" => (8, "Continuous", 13),
         "A-OVHD" => (7, "DASHED", 18),
         "A-OPNG" => (8, "DASHED", 13),
         "A-DIMS" => (3, "Continuous", 13),

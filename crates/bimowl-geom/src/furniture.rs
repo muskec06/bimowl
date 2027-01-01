@@ -7,7 +7,7 @@ use crate::layers::Slabs;
 use crate::{Item, Mm, Part, Point2, Prism, Profile, dist};
 use bimowl_core::math::Exact;
 use bimowl_core::model::{ElementData, Kind, Look, Piece, PiecePlace, PieceType, Project, Types};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 const TOL: Mm = 1.0;
 /// Walls lower than this are no wall to stand at.
@@ -745,7 +745,14 @@ impl Rooms {
                 .iter()
                 .filter(|e| e.1.kind() == Kind::Space && e.1.name == room);
             let space = space.next().map(|e| &items[e.0]);
-            let floor = p.level(level).map_or(0.0, |l| l.elevation);
+            let storey = p.level(level).map_or(0.0, |l| l.elevation);
+            // in the garden one stands on the ground, not at the level
+            let own = all
+                .iter()
+                .find(|e| e.1.name == room)
+                .filter(|e| matches!(&e.1.data, ElementData::Space(s) if open_air(&s.usage)))
+                .and_then(|_| space.and_then(|s| s.solids.first()));
+            let floor = own.map_or(storey, |s| s.z0);
             let ceiling = space.and_then(|s| {
                 let low = s.parts.iter().flat_map(|x| &x.solids).map(|s| s.z0 - floor);
                 low.reduce(Mm::min)
@@ -789,6 +796,65 @@ impl Around {
     }
 }
 
+/// How high the cloth of a parasol rises.
+const CANOPY: Mm = 400.0;
+
+/// The height of the paving or the ground under a room in the open that lies on the plot, beside all
+/// floors; `None` for every other element.
+pub fn in_garden(p: &Project, items: &[Item], i: usize) -> Option<Mm> {
+    let e = &p.elements[i];
+    let (ElementData::Space(s), Some(body)) = (&e.data, items[i].solids.first()) else {
+        return None;
+    };
+    if !open_air(&s.usage) {
+        return None;
+    }
+    let (q, z) = (centre(body), p.level(&e.level)?.elevation);
+    // far from the ground it is a terrace on a roof
+    let top = crate::site::surface(p, q).filter(|t| (t - z).abs() < FAR)?;
+    let floors = items.iter().filter(|x| x.kind == Kind::Slab);
+    let mut floors = floors.flat_map(|x| &x.solids);
+    let on = |s: &Prism| match &s.profile {
+        Profile::Polygon { outer, .. } => crate::poly::inside(q, outer) && (s.z1 - z).abs() < FAR,
+        Profile::Circle { .. } => false,
+    };
+    (!floors.any(on)).then_some(top)
+}
+
+/// The rooms of the garden and all that stands in them, by their number.
+pub fn garden(p: &Project, items: &[Item]) -> HashSet<usize> {
+    let rooms: Vec<usize> = (0..items.len())
+        .filter(|i| in_garden(p, items, *i).is_some())
+        .collect();
+    let of = |e: &bimowl_core::model::Element| match &e.data {
+        ElementData::Piece(x) => rooms.iter().any(|r| {
+            let r = &p.elements[*r];
+            r.name == x.room && r.level == e.level
+        }),
+        _ => false,
+    };
+    let pieces = p.elements.iter().enumerate().filter(|(_, e)| of(e));
+    let pieces: Vec<usize> = pieces.map(|(i, _)| i).collect();
+    rooms.into_iter().chain(pieces).collect()
+}
+
+/// Gives the rooms of the garden the height of what they stand on.
+pub(crate) fn outdoors(p: &Project, items: &mut [Item]) {
+    for i in 0..items.len() {
+        if let Some(top) = in_garden(p, items, i) {
+            items[i].solids[0].z0 = top;
+        }
+    }
+}
+
+/// Ground or paving farther from a level than this is not where its rooms stand.
+const FAR: Mm = 1500.0;
+
+/// Uses of a room that may lie in the garden.
+pub fn open_air(usage: &str) -> bool {
+    ["terrace", "garden", "patio", "court", "courtyard"].contains(&usage)
+}
+
 /// From where to where a piece reaches over the floor.
 fn heights(t: &PieceType, room: Mm) -> Span {
     match t.shape {
@@ -798,6 +864,8 @@ fn heights(t: &PieceType, room: Mm) -> Span {
         }
         "pendant" => (HANGS, HANGS + t.height),
         "radiator" => (LEGS, LEGS + t.height),
+        // one walks under it
+        "parasol" => (t.height - CANOPY, t.height),
         // a small one hangs with its top at the eyes, a tall one, as a heat pump, stands
         "boiler" if t.height < 1200.0 => (BOILER - t.height, BOILER),
         "cooler" => {
@@ -1237,6 +1305,66 @@ pub fn parts(t: &PieceType, f: &Frame, room: &Around) -> Vec<Part> {
                 m.main("steel", (x - 15.0, x + 15.0), y, (z.0 + 40.0, z.1 - 40.0));
             }
         }
+        "lounger" => {
+            let (seat, rail, head) = (h * 0.38, 45.0, d * 0.36);
+            for x in [(-w, rail - w), (w - rail, w)] {
+                m.main("wood", x, (0.0, d), (seat - 100.0, seat - 40.0));
+            }
+            m.legs("wood", rail, seat - 100.0);
+            let inner = (rail - w, w - rail);
+            m.main("wood", inner, (head, d), (seat - 70.0, seat - 45.0));
+            m.extra("linen", inner, (head, d - 10.0), (seat - 45.0, seat + 30.0));
+            // the back leans: strips, each higher than the next
+            let n = 40;
+            for i in 0..n {
+                let (a, b) = (f64::from(i) / f64::from(n), f64::from(i + 1) / f64::from(n));
+                let top = h - (h - seat - 30.0) * b;
+                let y = (head * a, head * b);
+                m.extra("linen", inner, y, (top - 75.0, top));
+                m.main("wood", inner, y, (top - 100.0, top - 75.0));
+            }
+        }
+        "parasol" => {
+            let (r, mid) = (w.min(d / 2.0), (0.0, d / 2.0));
+            m.disc("steel", mid, 260.0, (0.0, 60.0));
+            m.disc("wood", mid, 24.0, (60.0, h));
+            // a flat cone of cloth
+            let n = 24;
+            let rise = CANOPY / f64::from(n);
+            for i in 0..n {
+                let z = h - CANOPY + rise * f64::from(i);
+                let r = r * (1.0 - f64::from(i) / f64::from(n));
+                m.add(
+                    "linen",
+                    false,
+                    Profile::Circle {
+                        center: m.f.at(mid.0, mid.1),
+                        radius: r.max(30.0),
+                    },
+                    (z, z + rise),
+                );
+            }
+        }
+        "bench" => {
+            let seat = h * 0.54;
+            let slats = |from: Mm, to: Mm, n: u32| {
+                let one = (to - from) / f64::from(n);
+                (0..n)
+                    .map(move |i| from + one * f64::from(i))
+                    .map(move |a| (a, a + one - 12.0))
+            };
+            for y in slats(50.0, d, 5) {
+                m.main("wood", all, y, (seat - 30.0, seat));
+            }
+            for z in slats(seat + 90.0, h + 12.0, 3) {
+                m.main("wood", all, (0.0, 28.0), z);
+            }
+            for x in [(60.0 - w, 110.0 - w), (w - 110.0, w - 60.0)] {
+                m.extra("steel", x, (28.0, 50.0), (0.0, h));
+                m.extra("steel", x, (d - 60.0, d - 30.0), (0.0, seat - 30.0));
+                m.extra("steel", x, (50.0, d - 30.0), (seat - 55.0, seat - 30.0));
+            }
+        }
         "planter" => {
             let pot = (h * 0.45).min(450.0);
             m.main("clay", all, (0.0, d), (0.0, pot));
@@ -1407,6 +1535,7 @@ pub fn material(types: &Types, name: &str) -> &'static str {
         "round-table" => "stone",
         "floor-lamp" | "pendant" => "shade",
         "plant" => "leaf",
+        "parasol" => "linen",
         "planter" => "clay",
         "radiator" | "meter" | "fuseboard" | "manifold" | "air-unit" => "steel",
         "boiler" | "cooler" | "tank" => "ceramic",

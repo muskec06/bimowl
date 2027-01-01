@@ -1,9 +1,9 @@
 $ bimowl check
-ok: 3 levels, 16 walls, 5 slabs, 5 columns, 14 beams, 1 opening, 10 doors, 13 windows, 10 spaces, 1 stair, 9 railings, 47 pieces, 12 footings
+ok: 3 levels, 16 walls, 5 slabs, 5 columns, 14 beams, 1 opening, 10 doors, 13 windows, 11 spaces, 1 stair, 9 railings, 52 pieces, 12 footings
 note: rules of fire not judged, no type says how long it holds: `type column … fire R 60 by "…"`
 note: rules of sound not judged, no type says its dB: `type wall … sound Rw 55 C -2 by "…"`
 $ bimowl stats
-House of timber: 3 levels, 143 elements, 153 source lines in 1 file, resolved in <t> ms
+House of timber: 3 levels, 149 elements, 156 source lines in 1 file, resolved in <t> ms
   wall              16
   slab               5
   column             5
@@ -11,18 +11,18 @@ House of timber: 3 levels, 143 elements, 153 source lines in 1 file, resolved in
   opening            1
   door              10
   window            13
-  space             10
+  space             11
   stair              1
   railing            9
-  piece             47
+  piece             52
   footing           12
   site: ground 633 m2, 0 streets, 0 neighbours, 17 trees, 1 terrace, 1 hedge, 1 fence, 2 beds
   plot: 131.3 m2 covered (20.8 %), 239.2 m2 of floor in 2 storeys (ratio 0.36 by the 229.4 m2 that count), free north 5.83, south 9.93, east 5.70, west 5.70 m
-  L00               77
+  L00               83
   L01               65
   RF                 1
 $ bimowl qto
-House of timber: quantities by type, 143 elements (61 lines)
+House of timber: quantities by type, 149 elements (64 lines)
 wall EW x8: length 79.200 m, gross_side_area 211.975 m2, net_side_area 173.135 m2, volume 57.827 m3, core_volume 24.239 m3
 wall IW x7: length 39.184 m, gross_side_area 119.145 m2, net_side_area 102.425 m2, volume 14.339 m3
 wall ST x1: length 2.363 m, gross_side_area 6.805 m2, net_side_area 6.805 m2, volume 0.681 m3
@@ -48,19 +48,21 @@ space bedroom x3: area 62.480 m2, net_area 56.155 m2, high_area 56.155 m2, perim
 space hall x2: area 45.760 m2, net_area 34.135 m2, high_area 13.070 m2, perimeter 38.400 m, volume 130.874 m3
 space kitchen x1: area 14.080 m2, net_area 12.542 m2, perimeter 15.200 m, volume 40.550 m3
 space living x1: area 48.400 m2, net_area 44.610 m2, perimeter 30.800 m, volume 139.392 m3
+space terrace x1: area 10.260 m2, net_area 10.260 m2, perimeter 14.600 m, volume 29.934 m3
 space utility x1: area 6.630 m2, net_area 5.742 m2, perimeter 10.300 m, volume 19.094 m3
 space wc x1: area 4.810 m2, net_area 3.859 m2, perimeter 8.900 m, volume 13.853 m3
 stair OAK x1: count 1, length 6.950 m, volume 0.478 m3, risers 18
 railing R10 x9: length 19.160 m
 piece HALLCUP x1: count 1
-piece armchair x2: count 2
+piece armchair x4: count 4
 piece art x4: count 4
 piece basin x2: count 2
 piece bath x1: count 1
 piece bed x3: count 3
+piece bench x1: count 1
 piece boiler x1: count 1
 piece chair x5: count 5
-piece coffee-table x1: count 1
+piece coffee-table x2: count 2
 piece curtain x5: count 5
 piece floor-lamp x1: count 1
 piece fuseboard x1: count 1
@@ -69,6 +71,7 @@ piece lowboard x1: count 1
 piece nightstand x6: count 6
 piece pendant x1: count 1
 piece plant x1: count 1
+piece planter x1: count 1
 piece rug x1: count 1
 piece shelf x1: count 1
 piece sofa x1: count 1
@@ -85,19 +88,19 @@ hedge x1: length 26.900 m
 fence x1: length 21.100 m
 bed x2: length 18.600 m, area 14.880 m2
 $ bimowl cost --prices examples/sample.prices
-House of timber: cost from sample.prices, 11 items, total TRY 563,867.00
+House of timber: cost from sample.prices, 11 items, total TRY 571,049.00
 GYP-WALL            6.805 m2  x       600.00 =         4,083.00  Gypsum board partitions
 CONC-FOOT           8.865 m3  x     3,600.00 =        31,914.00  Foundations, reinforced concrete
 CONC-SLAB          14.520 m3  x     3,800.00 =        55,176.00  Reinforced concrete slabs
 DOOR               10.000 pcs x     5,000.00 =        50,000.00  Doors, supply and fit
 WINDOW             27.640 m2  x     3,500.00 =        96,740.00  Windows, supply and fit
 STAIR               1.000 pcs x    60,000.00 =        60,000.00  Stair flight, concrete
-SCREED            193.600 m2  x       700.00 =       135,520.00  Floor screed and finish
+SCREED            203.860 m2  x       700.00 =       142,702.00  Floor screed and finish
 RAILING            19.160 m   x     2,500.00 =        47,900.00  Steel railings
 HEDGE              26.900 m   x       900.00 =        24,210.00  Hedges, planted (site)
 FENCE              21.100 m   x     2,200.00 =        46,420.00  Fences (site)
 BED                14.880 m2  x       800.00 =        11,904.00  Beds with shrubs (site)
-of it TRY 82,534.00 on the plot, 481,333.00 the building
+of it TRY 82,534.00 on the plot, 488,515.00 the building
 examples/sample.prices:1:1 warning W0201 no price for 8 walls of type EW
   hint: map <item> wall type EW measure <...>
 examples/sample.prices:1:1 warning W0201 no price for 7 walls of type IW
@@ -118,7 +121,7 @@ examples/sample.prices:1:1 warning W0201 no price for 5 beams of type GL
   hint: map <item> beam type GL measure <...>
 examples/sample.prices:1:1 warning W0201 no price for 1 piece of type HALLCUP
   hint: map <item> piece type HALLCUP measure <...>
-examples/sample.prices:1:1 warning W0201 no price for 2 pieces of type armchair
+examples/sample.prices:1:1 warning W0201 no price for 4 pieces of type armchair
   hint: map <item> piece type armchair measure <...>
 examples/sample.prices:1:1 warning W0201 no price for 4 pieces of type art
   hint: map <item> piece type art measure <...>
@@ -128,11 +131,13 @@ examples/sample.prices:1:1 warning W0201 no price for 1 piece of type bath
   hint: map <item> piece type bath measure <...>
 examples/sample.prices:1:1 warning W0201 no price for 3 pieces of type bed
   hint: map <item> piece type bed measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 1 piece of type bench
+  hint: map <item> piece type bench measure <...>
 examples/sample.prices:1:1 warning W0201 no price for 1 piece of type boiler
   hint: map <item> piece type boiler measure <...>
 examples/sample.prices:1:1 warning W0201 no price for 5 pieces of type chair
   hint: map <item> piece type chair measure <...>
-examples/sample.prices:1:1 warning W0201 no price for 1 piece of type coffee-table
+examples/sample.prices:1:1 warning W0201 no price for 2 pieces of type coffee-table
   hint: map <item> piece type coffee-table measure <...>
 examples/sample.prices:1:1 warning W0201 no price for 5 pieces of type curtain
   hint: map <item> piece type curtain measure <...>
@@ -150,6 +155,8 @@ examples/sample.prices:1:1 warning W0201 no price for 1 piece of type pendant
   hint: map <item> piece type pendant measure <...>
 examples/sample.prices:1:1 warning W0201 no price for 1 piece of type plant
   hint: map <item> piece type plant measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 1 piece of type planter
+  hint: map <item> piece type planter measure <...>
 examples/sample.prices:1:1 warning W0201 no price for 1 piece of type rug
   hint: map <item> piece type rug measure <...>
 examples/sample.prices:1:1 warning W0201 no price for 1 piece of type shelf
@@ -206,4 +213,4 @@ examples/sample.prices:53:1 warning W0202 map DUCT duct matches no element
 examples/sample.prices:54:1 warning W0202 map PIPE pipe matches no element
 examples/sample.prices:55:1 warning W0202 map TRAY tray matches no element
 examples/sample.prices:56:1 warning W0202 map DOWNPIPE drain matches no element
-60 warnings
+62 warnings

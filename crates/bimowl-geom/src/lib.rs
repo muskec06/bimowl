@@ -1312,6 +1312,7 @@ pub fn build(p: &Project) -> Geometry {
             }
         }
     }
+    furniture::outdoors(p, &mut items);
     furniture::set(p, &mut items);
     let passes = passes::passes(p, &items, &walls);
     for x in &passes {

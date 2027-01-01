@@ -1074,11 +1074,31 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
                 Profile::Circle { .. } => None,
             })
             .collect();
+        let in_plot = |it: &bimowl_geom::Item| {
+            let within = |q: &Point2| {
+                p.plot()
+                    .is_some_and(|(a, b)| q.x >= a.x && q.x <= b.x && q.y >= a.y && q.y <= b.y)
+            };
+            it.solids.iter().all(|s| match &s.profile {
+                Profile::Polygon { outer, .. } => outer.iter().all(within),
+                Profile::Circle { center, .. } => within(center),
+            })
+        };
         for (i, it) in g.items.iter().enumerate() {
             // these belong outside
             let outside = match &p.elements[i].data {
                 ElementData::Slab(s) => s.balcony,
                 ElementData::Railing(_) => true,
+                // a terrace in the garden, and what stands on it
+                ElementData::Space(s) => in_plot(it) && furniture::open_air(&s.usage),
+                ElementData::Piece(x) => {
+                    let mut all = p.numbered_on(&p.elements[i].level);
+                    in_plot(it)
+                        && all.any(|(_, e)| {
+                            e.name == x.room
+                                && matches!(&e.data, ElementData::Space(s) if furniture::open_air(&s.usage))
+                        })
+                }
                 _ => false,
             };
             if outside {

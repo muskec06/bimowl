@@ -142,7 +142,10 @@ impl<'a> Floor<'a> {
             };
             Some((i, ring, within))
         };
-        let rooms = on().filter(|(_, e)| matches!(&e.data, ElementData::Space(s) if !s.massing));
+        let rooms = on().filter(|(i, e)| {
+            let garden = || bimowl_geom::furniture::in_garden(p, &g.items, *i).is_some();
+            matches!(&e.data, ElementData::Space(s) if !s.massing) && !garden()
+        });
         let walls = on().filter(|(_, e)| e.kind() == Kind::Wall);
         let walls = walls.map(|(i, _)| {
             let it = &g.items[i];

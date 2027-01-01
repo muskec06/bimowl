@@ -59,12 +59,15 @@ load * live 2.0 dead 1.5
 region house within A/2 .. E/4
 region flight within C/4+(70,-3440) .. D/4+(-70,-190)
 region porch within A/1 .. E/2 south 2500
+region veranda of porch west 6000 inset 300
 region shade within A/1 .. E/2 south 2200        # the eaves of 300 go round it
 home house type D joins L00..L01
 
 template ground
   slab GF within A/2 .. E/4
   slab DECK within porch as deck
+  space terrace within veranda as terrace
+  furnish terrace: bench on north, coffee-table before bench, armchair x2 beside coffee-table, planter on east
   wall EW loop A/2 .. E/4 as out
   wall IW along 3 from A to D
   wall IW along B, D from 3 to 4

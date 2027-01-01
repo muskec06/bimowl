@@ -1882,6 +1882,7 @@ fn site(c: &mut Cursor) -> R<SiteStmt> {
                 wall: None,
                 guard: None,
                 ways: Vec::new(),
+                region: None,
             };
             while c.peek().is_some() {
                 if c.eat_word("gap") {
@@ -1926,11 +1927,13 @@ fn site(c: &mut Cursor) -> R<SiteStmt> {
                     x.guard = Some(between(c, "guard", 500.0, 2500.0)?);
                 } else if c.eat_word("look") {
                     x.look = look(c)?;
+                } else if !pool && c.eat_word("as") {
+                    x.region = Some(c.name("the region it is")?.text);
                 } else {
                     let rim = if pool {
                         "rim, depth, "
                     } else {
-                        "level, wall, guard, steps, drive, ramp, "
+                        "as, level, wall, guard, steps, drive, ramp, "
                     };
                     let steep = ["slope", "length"].iter().any(|w| c.is_word(w));
                     if steep && x.ways.last().is_some_and(|w| w.kind != crate::model::Descent::Steps) {

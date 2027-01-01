@@ -243,6 +243,10 @@ pub fn highs(p: &Project, g: &Geometry, only: Option<&str>) -> BTreeMap<usize, f
         let ElementData::Space(s) = &p.elements[i].data else {
             return None;
         };
+        // one in the open is not lower under a slope
+        if bimowl_core::model::room_group(&s.usage) == Some("out") {
+            return None;
+        }
         let it = &g.items[i];
         (!it.loft.is_empty()).then(|| it.higher(p.headroom(&s.usage)))
     })

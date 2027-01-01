@@ -332,7 +332,12 @@ impl<'a> Storey<'a> {
             let airy = match &e.data {
                 ElementData::Wall(_) | ElementData::Column(_) => false,
                 ElementData::Slab(s) if s.balcony => true,
-                ElementData::Space(s) if room_group(&s.usage) == Some("out") => true,
+                ElementData::Space(s) if room_group(&s.usage) == Some("out") => {
+                    if bimowl_geom::furniture::in_garden(p, &g.items, i).is_some() {
+                        continue;
+                    }
+                    true
+                }
                 _ => continue,
             };
             for s in &g.items[i].solids {

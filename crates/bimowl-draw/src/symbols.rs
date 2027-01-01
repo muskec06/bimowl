@@ -297,6 +297,29 @@ pub(crate) fn symbol(
                 ),
             );
         }
+        "lounger" => {
+            let m = of("linen");
+            p.fill(&of("wood"), &rounded(all, (0.0, d), 30.0));
+            let inner = (45.0 - half, half - 45.0);
+            p.fill(&m, &rounded(inner, (20.0, d * 0.36), 30.0));
+            p.fill(&tone(&m, 0.2), &rounded(inner, (d * 0.36, d - 20.0), 30.0));
+        }
+        "parasol" => {
+            // one wants to see what stands under it
+            let (r, mid) = (half.min(d / 2.0), (0.0, d / 2.0));
+            let m = tone(&of("linen"), -0.35);
+            p.line(&m, 12.0, &circle(mid, r));
+            p.line(&m, 12.0, &circle(mid, 30.0));
+            shadow = String::new();
+        }
+        "bench" => {
+            let m = of("wood");
+            for k in 0..5 {
+                let y = d * 0.1 + d * 0.9 * f64::from(k) / 5.0;
+                p.fill(&m, &rounded(all, (y, y + d * 0.16), 0.0));
+            }
+            p.fill(&tone(&m, -0.15), &rounded(all, (0.0, 28.0), 0.0));
+        }
         "balcony-set" => {
             let m = of("wood");
             shadow = String::new();

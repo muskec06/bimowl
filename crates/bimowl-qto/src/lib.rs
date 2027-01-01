@@ -735,6 +735,11 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
     }
     finishes::rows(p, g, &rows, &mut layers);
     nest(g, &mut rows);
+    for i in bimowl_geom::furniture::garden(p, &g.items) {
+        if rows[i].kind == Kind::Space {
+            rows[i].material = PAVED.to_string();
+        }
+    }
     // after all elements: no line of the model asks for them (D-224)
     rows.extend(bimowl_pipes::parts(p, g).into_iter().map(|x| {
         let long = x.length * 1e-3;
@@ -831,6 +836,9 @@ fn lamps(p: &Project, g: &Geometry) -> Vec<Row> {
     out
 }
 
+/// What a room of the garden stands on: counted with the plot, not once more as a floor.
+const PAVED: &str = "paving";
+
 /// A space on a level: its row, outline and area.
 type Outline<'a> = (usize, &'a [Point2], f64);
 
@@ -885,8 +893,11 @@ impl Takeoff {
         out.into_iter().map(|(u, l)| (u.to_string(), l)).collect()
     }
 
-    /// Whether `r` is a part of a space that `hit` accepts.
+    /// Whether `r` is a part of a space that `hit` accepts, or a room whose floor is the paving of the plot.
     pub fn part_of(&self, r: &Row, hit: impl Fn(&Row) -> bool) -> bool {
+        if r.kind == Kind::Space && r.material == PAVED {
+            return true;
+        }
         let mut up = r.within;
         while let Some(i) = up {
             if hit(&self.rows[i]) {

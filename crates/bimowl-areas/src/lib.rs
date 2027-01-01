@@ -140,6 +140,10 @@ pub fn areas(p: &Project, g: &Geometry, homes: &[Home]) -> Vec<Level> {
         let mut holes: Vec<Vec<Point2>> = Vec::new();
         for (i, e) in p.numbered_on(&l.level) {
             let Some(v) = outline(g, i) else { continue };
+            // a table in the garden makes no floor
+            if bimowl_geom::furniture::in_garden(p, &g.items, i).is_some() {
+                continue;
+            }
             match &e.data {
                 ElementData::Opening(o) if matches!(o.host, OpeningHost::Slab { .. }) => {
                     holes.push(v);

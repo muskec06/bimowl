@@ -199,6 +199,17 @@ pub(crate) fn rect(a: Point2, b: Point2) -> Vec<Point2> {
 }
 
 /// What a pool with its rim, or paving, takes of the ground.
+/// What one stands on at a place of the plot: paving, the rim of a pool, or the ground.
+pub(crate) fn surface(p: &Project, q: Point2) -> Option<Mm> {
+    let (a, b) = p.plot()?;
+    let laid = p.site.patches.iter().find_map(|x| {
+        let ring = outer(p, x).filter(|r| crate::poly::inside(q, r))?;
+        (!ring.is_empty()).then(|| p.patch_top(x).map(|z| z + PROUD))?
+    });
+    let on = q.x > a.x && q.x < b.x && q.y > a.y && q.y < b.y;
+    laid.or_else(|| on.then(|| p.earth(q)))
+}
+
 pub(crate) fn outer(p: &Project, x: &Patch) -> Option<Vec<Point2>> {
     let (a, b) = p.patch(x)?;
     let r = x.rim.unwrap_or(0.0);

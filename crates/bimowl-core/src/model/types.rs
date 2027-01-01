@@ -704,7 +704,7 @@ pub struct FootingType {
 }
 
 /// Furniture bimowl can build from sizes: word, then width, depth and height of a usual one.
-pub const PIECES: [(&str, [Mm; 3]); 40] = [
+pub const PIECES: [(&str, [Mm; 3]); 43] = [
     ("sofa", [2200.0, 950.0, 800.0]),
     ("armchair", [850.0, 850.0, 800.0]),
     ("coffee-table", [1100.0, 600.0, 400.0]),
@@ -736,6 +736,10 @@ pub const PIECES: [(&str, [Mm; 3]); 40] = [
     ("washer", [600.0, 600.0, 850.0]),
     ("balcony-set", [1500.0, 650.0, 740.0]),
     ("planter", [1000.0, 350.0, 800.0]),
+    // for a garden or a terrace
+    ("lounger", [700.0, 1950.0, 850.0]),
+    ("parasol", [2700.0, 2700.0, 2600.0]),
+    ("bench", [1600.0, 550.0, 820.0]),
     ("radiator", [1200.0, 100.0, 600.0]),
     ("boiler", [450.0, 350.0, 750.0]),
     // where the loops of warm floors begin
@@ -783,7 +787,15 @@ impl PieceType {
 
     /// Whether one sits on it.
     pub fn seat(&self) -> bool {
-        ["sofa", "corner-sofa", "armchair", "chair", "office-chair"].contains(&self.shape)
+        [
+            "sofa",
+            "corner-sofa",
+            "armchair",
+            "chair",
+            "office-chair",
+            "bench",
+        ]
+        .contains(&self.shape)
     }
 
     /// Whether seats turn to it.
@@ -791,9 +803,12 @@ impl PieceType {
         ["table", "coffee-table", "desk", "round-table"].contains(&self.shape)
     }
 
-    /// Takes no floor: a rug, or what is on a wall or hangs from the ceiling.
+    /// Takes no floor: a rug, what is on a wall or hangs from the ceiling, or a parasol with a table round its pole.
     pub fn flat(&self) -> bool {
-        ["rug", "art", "panel", "curtain", "pendant", "cooler"].contains(&self.shape)
+        [
+            "rug", "art", "panel", "curtain", "pendant", "cooler", "parasol",
+        ]
+        .contains(&self.shape)
     }
 
     /// Lines a wall, so that whatever stands there stands before it.

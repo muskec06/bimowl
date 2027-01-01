@@ -1827,6 +1827,9 @@ impl Display for StmtKind {
                     }
                 }
                 write!(f, " look {}", x.look)?;
+                if let Some(n) = &x.region {
+                    write!(f, " as {n}")?;
+                }
                 for w in &x.ways {
                     write!(f, " {} {}", w.word(), w.side.name())?;
                     if w.to_street {

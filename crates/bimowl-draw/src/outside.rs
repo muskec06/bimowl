@@ -12,8 +12,9 @@ use bimowl_geom::site::{Body, meets, site as bodies, trees};
 use bimowl_geom::{Geometry, Profile};
 
 /// The layers of what lies outside.
-pub(crate) const LAYERS: [&str; 9] = [
-    "C-PROP", "C-SETB", "C-ROAD", "C-BLDG", "L-PVMT", "L-WALL", "L-POOL", "L-TREE", "A-OVHD",
+pub(crate) const LAYERS: [&str; 10] = [
+    "C-PROP", "C-SETB", "C-ROAD", "C-BLDG", "L-PVMT", "L-WALL", "L-POOL", "L-TREE", "L-FURN",
+    "A-OVHD",
 ];
 /// The ground floor lies at most this far from the ground.
 const NEAR: Mm = 1600.0;
@@ -391,6 +392,24 @@ fn ring(d: &mut Drawing, layer: &'static str, id: Option<&str>, r: &[Point2], ov
     }
 }
 
+/// What stands in the rooms of the garden, of one level or of all.
+fn furnished(p: &Project, g: &Geometry, level: Option<&str>, d: &mut Drawing) {
+    let mut all: Vec<usize> = (bimowl_geom::furniture::garden(p, &g.items).into_iter())
+        .filter(|i| level.is_none_or(|l| p.elements[*i].level == l))
+        .collect();
+    all.sort_unstable();
+    for i in all {
+        let it = &g.items[i];
+        if it.kind != Kind::Piece {
+            continue;
+        }
+        let of = p.elements[i].type_name().and_then(|n| p.types.piece(n));
+        for x in crate::from_above(it, of) {
+            d.push("L-FURN", Some(&it.id.to_string()), x);
+        }
+    }
+}
+
 /// Plot, streets, paving, pools and trees round a floor at `z`, with the arrows of the paving it shows;
 /// `more`: with the neighbours, so far beyond; `taken`: where texts are.
 fn draw(
@@ -564,6 +583,7 @@ pub(crate) fn add(p: &Project, g: &Geometry, level: &str, d: &mut Drawing) {
     let z = p.level(level).map_or(0.0, |l| l.elevation);
     let taken = labels::taken(d, crate::svg::scale(d));
     let mut under = draw(p, &all, &own, None, (z, &shown(p, g, z)), &taken);
+    furnished(p, g, Some(level), &mut under);
     // one over another of the same size is not drawn twice
     let mut shown = own.clone();
     shown.extend(balconies(p, g, level, Mm::MIN).map(|x| x.1));
@@ -647,6 +667,7 @@ pub(crate) fn site_on(
     let all = bodies(p, g);
     let own: Vec<&[Point2]> = level.map_or_else(Vec::new, |l| floors(p, g, l).collect());
     let mut d = draw(p, &all, &own, Some(BEYOND), (Mm::MAX, &|_| true), &[]);
+    furnished(p, g, None, &mut d);
     d.paper = *paper;
     d.title = say::say(&p.language, "{0} site plan", &[&p.name]);
     d.language = p.language.clone();

@@ -70,7 +70,7 @@ const BUBBLE: Mm = 400.0;
 const TEXT: Mm = 250.0;
 const TOL: Mm = 0.05;
 
-pub const LAYERS: [&str; 48] = [
+pub const LAYERS: [&str; 49] = [
     "C-PROP",
     "C-SETB",
     "C-ROAD",
@@ -79,6 +79,7 @@ pub const LAYERS: [&str; 48] = [
     "L-WALL",
     "L-POOL",
     "L-TREE",
+    "L-FURN",
     "A-OVHD",
     "A-BGND",
     "S-GRID",
@@ -1129,11 +1130,13 @@ fn drawn(
         paper: *paper,
         language: p.language.clone(),
     };
+    // `outside` draws these
+    let garden = bimowl_geom::furniture::garden(p, &g.items);
     let on: Vec<(usize, &Item)> = g
         .items
         .iter()
         .enumerate()
-        .filter(|(i, _)| p.elements[*i].level == level)
+        .filter(|(i, _)| p.elements[*i].level == level && !garden.contains(i))
         .collect();
     d.arcs
         .extend(on.iter().flat_map(|(_, it)| it.arcs.iter().copied()));
@@ -1550,31 +1553,8 @@ fn drawn(
             false => "A-FURN",
         };
         let id = it.id.to_string();
-        let solids: Vec<&bimowl_geom::Prism> = it.parts.iter().flat_map(|x| &x.solids).collect();
-        let hidden = |s: &bimowl_geom::Prism| {
-            let over = |t: &&bimowl_geom::Prism| {
-                let round = |s: &bimowl_geom::Prism| match &s.profile {
-                    Profile::Polygon { outer, holes } if holes.is_empty() => Some(outer.clone()),
-                    _ => None,
-                };
-                let (a, b) = (round(t), round(s));
-                t.z1 > s.z1 + 1.0
-                    && a.zip(b)
-                        .is_some_and(|(a, b)| bimowl_geom::poly::covers(&a, &b))
-            };
-            solids.iter().any(over)
-        };
-        for s in solids.iter().filter(|s| !hidden(s)) {
-            match &s.profile {
-                Profile::Polygon { outer, holes } => {
-                    for ring in std::iter::once(outer).chain(holes) {
-                        d.push(layer, Some(&id), Shape::Polygon(ring.clone()));
-                    }
-                }
-                Profile::Circle { center, radius } => {
-                    d.push(layer, Some(&id), Shape::Circle(*center, *radius));
-                }
-            }
+        for x in from_above(it, ty) {
+            d.push(layer, Some(&id), x);
         }
     }
 
@@ -1924,6 +1904,65 @@ fn fall(f: &Face) -> (Point2, Point2) {
     let way = f.ring.iter().map(|q| (q.x - c.x) * u.x + (q.y - c.y) * u.y);
     let down = way.fold(0.0, f64::max).min(3000.0) * 0.6;
     (add(c, u, -down), add(c, u, down))
+}
+
+/// What one sees of a piece of furniture from above.
+fn from_above(it: &Item, ty: Option<bimowl_core::model::PieceType>) -> Vec<Shape> {
+    let solids: Vec<&bimowl_geom::Prism> = it.parts.iter().flat_map(|x| &x.solids).collect();
+    let shape = ty.map_or("", |t| t.shape);
+    // the cloth of a parasol and the back of a lounger are many strips
+    if shape == "parasol" {
+        let circle = |s: &&bimowl_geom::Prism| match &s.profile {
+            Profile::Circle { center, radius } => Some((*center, *radius)),
+            Profile::Polygon { .. } => None,
+        };
+        let all = solids.iter().filter_map(circle);
+        let widest = all.max_by(|a, b| a.1.total_cmp(&b.1));
+        return widest.map_or(Vec::new(), |(q, r)| {
+            vec![Shape::Circle(q, r), Shape::Circle(q, 30.0)]
+        });
+    }
+    if shape == "lounger" {
+        let whole = it.solids.iter().filter_map(|s| outline(&s.profile));
+        let mut out: Vec<Shape> = whole.map(|v| Shape::Polygon(v.to_vec())).collect();
+        if let [Shape::Polygon(v)] = &out[..]
+            && let [a, b, c, d] = v[..]
+        {
+            let at = |p: Point2, q: Point2| {
+                Point2::new(p.x + (q.x - p.x) * 0.36, p.y + (q.y - p.y) * 0.36)
+            };
+            out.push(Shape::Line(at(a, d), at(b, c)));
+        }
+        return out;
+    }
+    let solids: Vec<&bimowl_geom::Prism> = it.parts.iter().flat_map(|x| &x.solids).collect();
+    let hidden = |s: &bimowl_geom::Prism| {
+        let over = |t: &&bimowl_geom::Prism| {
+            let round = |s: &bimowl_geom::Prism| match &s.profile {
+                Profile::Polygon { outer, holes } if holes.is_empty() => Some(outer.clone()),
+                _ => None,
+            };
+            let (a, b) = (round(t), round(s));
+            t.z1 > s.z1 + 1.0
+                && a.zip(b)
+                    .is_some_and(|(a, b)| bimowl_geom::poly::covers(&a, &b))
+        };
+        solids.iter().any(over)
+    };
+    let mut out = Vec::new();
+    for s in solids.iter().filter(|s| !hidden(s)) {
+        match &s.profile {
+            Profile::Polygon { outer, holes } => {
+                for ring in std::iter::once(outer).chain(holes) {
+                    out.push(Shape::Polygon(ring.clone()));
+                }
+            }
+            Profile::Circle { center, radius } => {
+                out.push(Shape::Circle(*center, *radius));
+            }
+        }
+    }
+    out
 }
 
 /// A stair or ramp from its foot to its head; width and text of a ramp, no width for a stair

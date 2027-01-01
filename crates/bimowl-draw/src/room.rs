@@ -31,7 +31,10 @@ const SHORT: Mm = 300.0;
 /// How far the plan goes beyond the walls' faces.
 const ROUND: Mm = 330.0;
 /// What one hangs up or moves: no sizes of it in the plan.
-const LOOSE: [&str; 8] = [
+const LOOSE: [&str; 11] = [
+    "lounger",
+    "parasol",
+    "bench",
     "rug",
     "pendant",
     "art",

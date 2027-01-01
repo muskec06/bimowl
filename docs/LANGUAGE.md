@@ -628,9 +628,10 @@ into rooms: into the space of that name, the only one that ends in it (`living` 
 `gap` is the distance to the wall or piece; the usual one is taken without it (400 before a sofa, 50 at
 a table). Pieces are called `<room>.<piece>` (`.1`, `.2` with `x2`, or the `as` name). Known pieces:
 sofa, armchair, coffee-table, table, chair, bed, nightstand, wardrobe, shelf, lowboard, kitchen, desk,
-toilet, basin, bath, shower, rug, round-table, floor-lamp, pendant, plant, art, panel, curtain, corner-sofa, corner-kitchen, office-chair, open-wardrobe, washer, balcony-set, planter, radiator, manifold, boiler, tank, cooler, air-unit, and `box` for whatever has no shape here. `type piece SOFA3 shape sofa size 2400x950 height 780 look linen`
+toilet, basin, bath, shower, rug, round-table, floor-lamp, pendant, plant, art, panel, curtain, corner-sofa, corner-kitchen, office-chair, open-wardrobe, washer, balcony-set, planter, lounger, parasol, bench, radiator, manifold, boiler, tank, cooler, air-unit, and `box` for whatever has no shape here. `type piece SOFA3 shape sofa size 2400x950 height 780 look linen`
 is one of your own: `size` is width x depth; `type piece sofa size 2600x950` changes the known one.
 An `air-unit` brings air from outside: `air 1200` are the m3/h it moves, `recovers 75 percent` the heat it gets back (docs/HEAT.md, W0624).
+A `space terrace` (or `garden`, `patio`, `court`) in the plot beside all floors stands on the paving or the ground there, and what `furnish` puts in it: `dining-table centre as t, chair x6 around t, parasol over t`.
 A `panel` (upright slats with a line of light above) and a `curtain` line a wall up to the ceiling at
 most; what stands `on` or `along` that wall stands before them. A curtain hangs open beside each
 window of its wall, or closed where there is none. `art` hangs with its middle at 1500, a `pendant`
@@ -1030,6 +1031,7 @@ Meaning of the clauses:
   `site pool south gap 7000 size 10000x4000 [at 2000] [rim 500] [depth 1400] [look pool]` and `site paving south [gap 0] size 15000x5000
   [at 0] [level -3000] [wall 250] [guard 1000] [look paving] [steps east] [drive west] [ramp south]` lie beside the building: `gap` from its outer axis, `size` along that side by away from it, `at` from the
   west or south end of that side (default: before its middle). A pool stands whole in a paving or beside it, both in the plot (else E0031).
+  `site paving south size 9000x4000 as patio` is a region too: `space terrace within patio as terrace`, `region table of patio west 5000`.
   `depth` is that of its water: the pool then has walls and a floor of 200 mm in its `look`, one sees them through the water in GLB and pictures, and a section
   that cuts it reaches out to it and shows the ground; without it only the water is there. Neither is a quantity or a cost.
   `level` lays paving at a height of its own above project zero, a terrace or, with `look grass`, a level garden. `wall` is the thickness of the walls on

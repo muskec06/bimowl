@@ -1,30 +1,30 @@
 $ bimowl check
-ok: 3 levels, 27 walls, 4 slabs, 1 beam, 7 openings, 15 doors, 8 windows, 15 spaces, 1 stair, 12 railings, 75 pieces, 7 footings, 3 drains
+ok: 3 levels, 27 walls, 4 slabs, 1 beam, 7 openings, 15 doors, 8 windows, 17 spaces, 1 stair, 12 railings, 87 pieces, 7 footings, 3 drains
 note: waste pipes hang in sight in L00/space/villa.study (drop 180), L00/space/villa.wc (drop 180), L00/space/villa.laundry (border north 750 drop 190): `finish <use> … ceiling board` with that hides them
 note: no radiator in L01/space/villa.pass-up (132 W), L00/space/villa.pass (123 W)
 $ bimowl stats
-Garden villa: 3 levels, 175 elements, 226 source lines in 2 files, resolved in <t> ms
+Garden villa: 3 levels, 189 elements, 233 source lines in 2 files, resolved in <t> ms
   wall              27
   slab               4
   beam               1
   opening            7
   door              15
   window             8
-  space             15
+  space             17
   stair              1
   railing           12
-  piece             75
+  piece             87
   footing            7
   drain              3
   shaft soil L00..L01 for drain
   shaft soil-2 L00..L01 for drain
-  site: ground 992 m2, 1 street, 0 neighbours, 6 trees, 1 pool, 2 terraces, 3 hedges, 1 fence, 2 beds
+  site: ground 992 m2, 1 street, 0 neighbours, 6 trees, 1 pool, 3 terraces, 3 hedges, 1 fence, 2 beds
   plot: 160.8 m2 covered (16.2 %), 321.6 m2 of floor in 2 storeys (ratio 0.32), free north 6.85, south 16.85, east 6.85, west 6.85 m
-  L00               93
+  L00              107
   L01               74
   RF                 8
 $ bimowl qto
-Garden villa: quantities by type, 175 elements (85 lines)
+Garden villa: quantities by type, 189 elements (89 lines)
 wall EW x8: length 100.800 m, gross_side_area 312.480 m2, net_side_area 258.010 m2, volume 78.693 m3, core_volume 49.022 m3
 wall IB x7: length 62.823 m, gross_side_area 194.750 m2, net_side_area 169.760 m2, volume 33.952 m3
 wall IW x8: length 18.685 m, gross_side_area 57.923 m2, net_side_area 51.043 m2, volume 5.104 m3
@@ -52,6 +52,7 @@ space kitchen x1: area 28.560 m2, net_area 25.922 m2, perimeter 21.400 m, volume
 space laundry x1: area 11.390 m2, net_area 10.064 m2, perimeter 13.500 m, volume 35.309 m3
 space living x1: area 55.440 m2, net_area 51.590 m2, perimeter 31.000 m, volume 171.864 m3
 space study x1: area 24.840 m2, net_area 22.304 m2, perimeter 20.000 m, volume 77.004 m3
+space terrace x2: area 32.400 m2, net_area 32.400 m2, perimeter 32.200 m, volume 104.652 m3
 space wc x1: area 5.695 m2, net_area 4.879 m2, perimeter 10.100 m, volume 17.655 m3
 stair - x1: count 1, length 6.580 m, risers 18
 railing GL x12: length 37.049 m
@@ -78,24 +79,27 @@ piece art x2: count 2
 piece basin x3: count 3
 piece bath x1: count 1
 piece bed x3: count 3
-piece chair x15: count 15
+piece chair x21: count 21
 piece coffee-table x1: count 1
 piece corner-kitchen x1: count 1
 piece corner-sofa x1: count 1
 piece desk x3: count 3
 piece floor-lamp x1: count 1
 piece fuseboard x1: count 1
+piece lounger x2: count 2
 piece manifold x1: count 1
 piece meter x1: count 1
 piece nightstand x6: count 6
 piece open-wardrobe x2: count 2
+piece parasol x2: count 2
 piece pendant x2: count 2
 piece plant x1: count 1
+piece planter x1: count 1
 piece rug x2: count 2
 piece shelf x2: count 2
 piece shower x1: count 1
 piece sofa x1: count 1
-piece table x1: count 1
+piece table x2: count 2
 piece toilet x3: count 3
 piece wardrobe x2: count 2
 piece washer x2: count 2
@@ -153,7 +157,7 @@ examples/sample.prices:1:1 warning W0201 no price for 1 piece of type bath
   hint: map <item> piece type bath measure <...>
 examples/sample.prices:1:1 warning W0201 no price for 3 pieces of type bed
   hint: map <item> piece type bed measure <...>
-examples/sample.prices:1:1 warning W0201 no price for 15 pieces of type chair
+examples/sample.prices:1:1 warning W0201 no price for 21 pieces of type chair
   hint: map <item> piece type chair measure <...>
 examples/sample.prices:1:1 warning W0201 no price for 1 piece of type coffee-table
   hint: map <item> piece type coffee-table measure <...>
@@ -167,6 +171,8 @@ examples/sample.prices:1:1 warning W0201 no price for 1 piece of type floor-lamp
   hint: map <item> piece type floor-lamp measure <...>
 examples/sample.prices:1:1 warning W0201 no price for 1 piece of type fuseboard
   hint: map <item> piece type fuseboard measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 2 pieces of type lounger
+  hint: map <item> piece type lounger measure <...>
 examples/sample.prices:1:1 warning W0201 no price for 1 piece of type manifold
   hint: map <item> piece type manifold measure <...>
 examples/sample.prices:1:1 warning W0201 no price for 1 piece of type meter
@@ -175,10 +181,14 @@ examples/sample.prices:1:1 warning W0201 no price for 6 pieces of type nightstan
   hint: map <item> piece type nightstand measure <...>
 examples/sample.prices:1:1 warning W0201 no price for 2 pieces of type open-wardrobe
   hint: map <item> piece type open-wardrobe measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 2 pieces of type parasol
+  hint: map <item> piece type parasol measure <...>
 examples/sample.prices:1:1 warning W0201 no price for 2 pieces of type pendant
   hint: map <item> piece type pendant measure <...>
 examples/sample.prices:1:1 warning W0201 no price for 1 piece of type plant
   hint: map <item> piece type plant measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 1 piece of type planter
+  hint: map <item> piece type planter measure <...>
 examples/sample.prices:1:1 warning W0201 no price for 2 pieces of type rug
   hint: map <item> piece type rug measure <...>
 examples/sample.prices:1:1 warning W0201 no price for 2 pieces of type shelf
@@ -187,7 +197,7 @@ examples/sample.prices:1:1 warning W0201 no price for 1 piece of type shower
   hint: map <item> piece type shower measure <...>
 examples/sample.prices:1:1 warning W0201 no price for 1 piece of type sofa
   hint: map <item> piece type sofa measure <...>
-examples/sample.prices:1:1 warning W0201 no price for 1 piece of type table
+examples/sample.prices:1:1 warning W0201 no price for 2 pieces of type table
   hint: map <item> piece type table measure <...>
 examples/sample.prices:1:1 warning W0201 no price for 3 pieces of type toilet
   hint: map <item> piece type toilet measure <...>
@@ -232,4 +242,4 @@ examples/sample.prices:48:1 warning W0202 map RAMP ramp matches no element
 examples/sample.prices:50:1 warning W0202 map LIFT lift matches no element
 examples/sample.prices:53:1 warning W0202 map DUCT duct matches no element
 examples/sample.prices:55:1 warning W0202 map TRAY tray matches no element
-55 warnings
+58 warnings

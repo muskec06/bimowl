@@ -1071,7 +1071,17 @@ pub(crate) fn sheet(
         .iter()
         .filter(|r| r.whole)
         .chain(rooms.iter().filter(|r| !r.whole));
+    let outdoors = match garden {
+        Some(_) => bimowl_geom::furniture::garden(p, &g.items),
+        None => Default::default(),
+    };
     for r in order {
+        // its paving is its floor
+        if outdoors.contains(&r.at) {
+            let id = esc(&r.id);
+            o.fill(&[r.ring], &format!(" fill=\"none\" data-id=\"{id}\""));
+            continue;
+        }
         let c = if r.whole {
             pal.sheet("floor").to_string()
         } else {
@@ -1427,6 +1437,9 @@ fn grounds(o: &mut Sheet, p: &Project, all: &[Body], b: [Mm; 4], z: Mm) {
             "steps",
             "drive",
             "ramp",
+            "hedge",
+            "bed",
+            "fence",
         ];
         if under || !shown.contains(&kind) {
             continue;
@@ -1436,7 +1449,9 @@ fn grounds(o: &mut Sheet, p: &Project, all: &[Body], b: [Mm; 4], z: Mm) {
         // the ground goes on under the building
         let r: Vec<&[Point2]> = match kind {
             "ground" => vec![r[0].as_slice()],
-            "steps" | "ramp" | "terrace" => parts.iter().map(Vec::as_slice).collect(),
+            "steps" | "ramp" | "terrace" | "hedge" | "bed" | "fence" => {
+                parts.iter().map(Vec::as_slice).collect()
+            }
             _ => r.iter().map(Vec::as_slice).collect(),
         };
         let c = match kind {
@@ -1444,6 +1459,13 @@ fn grounds(o: &mut Sheet, p: &Project, all: &[Body], b: [Mm; 4], z: Mm) {
             "pool" if !x.name.ends_with("rim") => {
                 let look = if x.look == WATER { "pool" } else { &x.look };
                 paler(p.types.finish(look).colour, 0.3)
+            }
+            "bed" => {
+                let beds = (p.site.edgings.iter())
+                    .filter(|e| e.kind == bimowl_core::model::EdgingKind::Bed);
+                let n = x.name.split('.').nth(1).and_then(|n| n.parse().ok());
+                let own = n.and_then(|n: usize| beds.clone().nth(n.max(1) - 1));
+                shade(own.map_or(&x.look, |e| &e.look))
             }
             _ => shade(&x.look),
         };

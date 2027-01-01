@@ -143,6 +143,8 @@ pub struct Patch {
     pub guard: Option<Mm>,
     /// Ways from its edge to the ground.
     pub ways: Vec<Way>,
+    /// The region it is for rooms and furniture on it.
+    pub region: Option<String>,
 }
 
 /// What a way from paving to the ground is.

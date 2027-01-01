@@ -6,7 +6,7 @@
 
 use super::elements::{B, EPS};
 use super::{FileStmt, Loc};
-use crate::lang::ast::{AnchorPat, Corner, Name, PointPat, RegionBase, Side, StmtKind};
+use crate::lang::ast::{AnchorPat, Corner, Name, PointPat, RegionBase, Side, SiteStmt, StmtKind};
 use crate::lang::near;
 use crate::model::{Anchor, AxisDir, GridRef, Mm};
 use std::collections::HashMap;
@@ -125,6 +125,40 @@ impl B<'_, '_> {
                 strip,
                 inset: *inset,
             });
+        }
+        // paving with a name is a region too
+        for s in stmts {
+            let StmtKind::Site(SiteStmt::Patch(x)) = &s.kind else {
+                continue;
+            };
+            let Some(name) = &x.region else { continue };
+            if self.regions.contains_key(name) || open.iter().any(|d| d.name.text == *name) {
+                let loc = Loc {
+                    file: s.file,
+                    span: s.span,
+                };
+                let msg = format!("duplicate region \"{name}\"");
+                self.cx.error(loc, "E0102", msg, None);
+                continue;
+            }
+            let grid = &self.cx.grid;
+            let r = match (grid.x.first(), grid.y.first(), x.place(grid)) {
+                (Some(i), Some(k), Some((a, b))) => {
+                    let edge = |axis: &crate::model::Axis, at: Mm| Edge {
+                        axis: axis.name.clone(),
+                        off: round(at - axis.position),
+                        at,
+                    };
+                    Some(Region {
+                        w: edge(i, a.x),
+                        e: edge(i, b.x),
+                        s: edge(k, a.y),
+                        n: edge(k, b.y),
+                    })
+                }
+                _ => None,
+            };
+            self.regions.insert(name.clone(), r);
         }
         while !open.is_empty() {
             let waits = |d: &Def| {
