@@ -50,6 +50,7 @@ pub fn view<'a>(name: &'a str, kind: u8, (limits, worked): Known<'a>) -> Option<
         17 => View::Fire(name),
         19 => View::Sound(name),
         18 => View::Ways(name),
+        20 => View::Cars(name),
         4 => View::Foundations(name),
         5 => View::Site(limits),
         6 | 8 | 11 | 14 => return None,

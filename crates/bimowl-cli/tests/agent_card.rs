@@ -43,9 +43,10 @@ fn forms_are_clean_models() {
     assert_eq!(forms(&["board"]), forms(&["homes"]));
     assert_eq!(forms(&["lamps"]), forms(&["light"]));
     assert_eq!(forms(&["cove"]), forms(&["ceilings"]));
-    assert_eq!(forms(&["ratio", "parking"]), forms(&["areas"]));
+    assert_eq!(forms(&["ratio", "trees"]), forms(&["areas"]));
+    assert_eq!(forms(&["parking"]), forms(&["cars"]));
     assert!(forms(&["ponds"]).contains(
-        "hint: topics: services, air, furniture, interiors, site, areas, rules, heat, split"
+        "hint: topics: services, air, furniture, interiors, site, areas, cars, rules, heat, split"
     ));
 }
 

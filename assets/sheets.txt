@@ -125,6 +125,11 @@ Rw: dB of walls and doors as their types say; red: less than asked, or most goes
 D: how much quieter it is to the loudest neighbour, DnT,w; L: steps from above, L'nT,w, less is better; first estimates | D: en çok duyulan komşuya karşı yalıtım, DnT,w; L: üstten gelen ayak sesi, L'nT,w, azı iyidir; ilk tahminler | D: Schutz gegen den lautesten Nachbarn, DnT,w; L: Trittschall von oben, L'nT,w, weniger ist besser; erste Schätzungen
 # ways out
 {0} ways out {1} | {0} {1} kaçış planı | {0} Rettungswege {1}
+
+# cars
+{0} cars {1} | {0} {1} otopark ve araç yolu planı | {0} Stellplätze und Fahrwege {1}
+a car of {0} x {1} mm that turns within {2} mm gets into {3} of {4} bays, with cars in all others | {0} x {1} mm boyunda, {2} mm yarıçapta dönen araç {4} park yerinin {3} tanesine girer; diğer yerler dolu sayıldı | ein Auto von {0} x {1} mm mit {2} mm Wenderadius kommt in {3} von {4} Stellplätzen, alle anderen besetzt
+drawn: the strip it sweeps into bay {0} of {1}, the hardest to reach | çizilen: girilmesi en zor yer olan {1} sırasının {0}. yerine girerken taranan şerit | gezeichnet: die Schleppkurve in Stellplatz {0} von {1}, den schwierigsten
 from the farthest place of each room to the nearest exit; P: persons, at an exit those who take it / the most another takes when it is lost | her odanın en uzak yerinden en yakın çıkışa; P: kişi, çıkışta onu kullananlar / o kapanırsa başka bir çıkışın alacağı en çok kişi | von der entferntesten Stelle jedes Raums zum nächsten Ausgang; P: Personen, am Ausgang seine Nutzer / die meisten eines anderen, wenn er ausfällt
 dead end of a corridor: {0} m | koridorda çıkmaz: {0} m | Stichflur: {0} m
 # work on a building that stands

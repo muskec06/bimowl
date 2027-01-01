@@ -349,7 +349,12 @@ impl Tree {
         0.3 * self.height
     }
 
-    /// Where the crown starts.
+    /// Radius of the stem.
+    pub fn trunk(&self) -> Mm {
+        0.015 * self.height
+    }
+
+    /// Height at which the crown starts.
     pub fn stem(&self) -> Mm {
         self.z + 0.35 * self.height
     }
@@ -365,7 +370,7 @@ impl Tree {
         };
         let (h, r) = (self.height, self.crown());
         let parts = [
-            ("stem", "wood", 0.015 * h, 0.0, 0.35),
+            ("stem", "wood", self.trunk(), 0.0, 0.35),
             ("low", "leaves", 0.75 * r, 0.35, 0.5),
             ("middle", "leaves", r, 0.5, 0.8),
             ("top", "leaves", 0.65 * r, 0.8, 1.0),

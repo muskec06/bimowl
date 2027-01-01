@@ -211,6 +211,7 @@ impl Field {
             crate::fitters::LAYERS.contains(&x.layer)
                 && x.layer != crate::lux::CURVES
                 && x.layer != crate::flow::LAYERS[0]
+                && x.layer != crate::cars::LAYERS[0]
         };
         for x in d.prims.iter().filter(own) {
             let ring = match &x.shape {

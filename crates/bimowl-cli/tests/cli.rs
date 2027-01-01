@@ -3291,6 +3291,24 @@ fn cars_tells_how_a_car_gets_into_each_bay() {
     assert!(said.contains("only backing up on the way there"), "{said}");
     let said = run(&["cars", &format!("{root}ramp"), "--json"]);
     assert!(said.contains("\"backing up\""), "{said}");
+    let to = concat!(env!("CARGO_TARGET_TMPDIR"), "/cars.svg");
+    run(&[
+        "draw",
+        &format!("{root}ramp"),
+        "--level",
+        "B1",
+        "--cars",
+        "-o",
+        to,
+    ]);
+    let said = std::fs::read_to_string(to).expect("a sheet");
+    assert!(
+        said.contains("A-PRKG-WAYS") && said.contains("gets into 10 of 10 bays"),
+        "{}",
+        said.len()
+    );
+    let said = run(&["draw", &format!("{root}ramp"), "--level", "L00", "--cars"]);
+    assert!(said.contains("no parking bays on \"L00\""), "{said}");
     let said = run(&["cars", &format!("{root}roofs")]);
     assert!(said.contains("no parking bays"), "{said}");
 }

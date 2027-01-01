@@ -1,0 +1,6 @@
+{"start": null, "model": ".", "max_calls": 35,
+ "expect": [
+  ["check", "^ok(?![\\s\\S]*warning)"],
+  ["cars", "a car gets into (\\d+) of \\1 bays"],
+  ["draw --level B1 --cars -o cars.svg", "wrote "]
+ ]}

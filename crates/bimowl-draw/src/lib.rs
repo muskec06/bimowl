@@ -25,6 +25,7 @@ use labels::{Field, Rect};
 mod airs;
 pub mod areas;
 pub mod board;
+pub mod cars;
 pub mod catalogue;
 pub mod ceilings;
 pub mod colour;
@@ -956,6 +957,7 @@ enum For {
     Fire,
     Sound,
     Ways,
+    Cars,
 }
 
 /// What one sees looking up on `level`, over its walls; `None` without rooms.
@@ -1009,6 +1011,15 @@ pub(crate) fn ways_on(p: &Project, g: &Geometry, level: &str, paper: &Paper) -> 
         .find(|(_, e)| e.kind() == Kind::Space)?;
     let mut d = drawn(p, g, level, CUT, For::Ways, paper)?;
     d.title = say::say(&p.language, "{0} ways out {1}", &[&p.name, level]);
+    Some(d)
+}
+
+/// The bays of `level` and the way of a car into the worst of them; `None` without bays.
+pub(crate) fn cars_on(p: &Project, g: &Geometry, level: &str, paper: &Paper) -> Option<Drawing> {
+    p.numbered_on(level)
+        .find(|(i, e)| e.kind() == Kind::Parking && !g.items[*i].solids.is_empty())?;
+    let mut d = drawn(p, g, level, CUT, For::Cars, paper)?;
+    d.title = say::say(&p.language, "{0} cars {1}", &[&p.name, level]);
     Some(d)
 }
 
@@ -1611,7 +1622,7 @@ fn drawn(
     let mut n = svg::scale(&d);
     if matches!(
         of,
-        For::Power | For::Ceilings | For::Lux | For::Fire | For::Sound | For::Ways
+        For::Power | For::Ceilings | For::Lux | For::Fire | For::Sound | For::Ways | For::Cars
     ) {
         // the rows under the plan may ask for a smaller scale
         let (x, y) = foot(&d);
@@ -1629,12 +1640,14 @@ fn drawn(
     let mut sounds = None;
     if matches!(
         of,
-        For::Ceilings | For::Lux | For::Fire | For::Sound | For::Ways
+        For::Ceilings | For::Lux | For::Fire | For::Sound | For::Ways | For::Cars
     ) {
         // what stands on the floor is not seen in it
         let floor = ["A-FURN", "P-FIXT", "A-PRKG", "P-STRM", "A-HRAL"];
-        d.prims
-            .retain(|x| !floor.contains(&x.layer) && !matches!(x.shape, Shape::Hatch(..)));
+        let bays = |x: &Prim| of == For::Cars && x.layer == "A-PRKG";
+        d.prims.retain(|x| {
+            (bays(x) || !floor.contains(&x.layer)) && !matches!(x.shape, Shape::Hatch(..))
+        });
         for x in &mut d.prims {
             if ["A-DOOR", "A-STAIR", "A-LIFT"].contains(&x.layer) {
                 x.layer = "A-BGND";
@@ -1644,6 +1657,8 @@ fn drawn(
             let lit = lux::lit(p, g, level);
             lux::draw(p, g, &lit, n, &mut d);
             over = lux::tags(&lit, n);
+        } else if of == For::Cars {
+            cars::draw(p, g, (level, n), &mut d);
         } else if of == For::Ways {
             if let Some(f) = bimowl_lint::flow::floor(p, g, level) {
                 flow::draw(p, &f, n, &mut d);
@@ -1898,13 +1913,13 @@ fn annotate(
     let mut field = Field::of(d);
     if matches!(
         of,
-        For::Ceilings | For::Lux | For::Fire | For::Sound | For::Ways
+        For::Ceilings | For::Lux | For::Fire | For::Sound | For::Ways | For::Cars
     ) {
         // its walls are not filled
         field.wall(d);
     }
     match of {
-        For::Power | For::Ceilings | For::Lux | For::Fire | For::Sound | For::Ways => {
+        For::Power | For::Ceilings | For::Lux | For::Fire | For::Sound | For::Ways | For::Cars => {
             field.told(d, n);
             field.signs(d);
         }
@@ -1978,7 +1993,7 @@ fn annotate(
             Some(t) => lines.push((t.clone(), TEXT * 0.8)),
             None if matches!(
                 of,
-                For::Ceilings | For::Lux | For::Fire | For::Sound | For::Ways
+                For::Ceilings | For::Lux | For::Fire | For::Sound | For::Ways | For::Cars
             ) => {}
             None if net >= 0.05 => lines.push((size_of, TEXT * 0.8)),
             None => {}
@@ -2220,7 +2235,7 @@ fn annotate(
     }
     if matches!(
         of,
-        For::Power | For::Ceilings | For::Lux | For::Fire | For::Sound | For::Ways
+        For::Power | For::Ceilings | For::Lux | For::Fire | For::Sound | For::Ways | For::Cars
     ) {
         return;
     }

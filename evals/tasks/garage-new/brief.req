@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+brief "Office with a garage"
+require levels = 5
+require height <= 15 m
+require parking >= 16
+require elements ramp >= 1
+require elements shaft >= 1
+require space type office area >= 1200 m2
+require structure warnings = 0

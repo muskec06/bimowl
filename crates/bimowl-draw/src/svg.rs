@@ -308,6 +308,9 @@ pub fn stamped(d: &Drawing, subtitle: &str, stamp: &Stamp) -> String {
     if d.prims.iter().any(|x| x.layer == crate::flow::LAYERS[1]) {
         site += "\n.A-EGRS-WAYS *{stroke:#0a7d3c;stroke-width:.3;stroke-dasharray:1.6 .8}.A-EGRS-EXIT *{stroke:#0a7d3c;stroke-width:.5}.A-EGRS-WAYS text,.A-EGRS-EXIT text{fill:#0a7d3c;stroke:none}";
     }
+    if d.prims.iter().any(|x| x.layer.starts_with("A-PRKG-")) {
+        site += "\n.A-PRKG-WAYS *{stroke:#1b5fb4;stroke-width:.25;fill:none}.A-PRKG-NONE *{stroke:#c02020;stroke-width:.5}";
+    }
     // the marks of views
     let round = |x: &crate::Prim| x.layer == "A-ANNO" && matches!(x.shape, Shape::Circle(..));
     if !d.prims.iter().any(outside) && d.prims.iter().any(round) {

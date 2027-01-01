@@ -137,6 +137,7 @@ version = "0.1.0"
 dependencies = [
  "bimowl-air",
  "bimowl-areas",
+ "bimowl-cars",
  "bimowl-changes",
  "bimowl-core",
  "bimowl-fire",

@@ -1152,7 +1152,9 @@ Meaning of the clauses:
   is the 2200 mm it needs of a ramp. The ground outside counts as level and free but for trees and pools;
   two cars that meet, the way out and comfort are not looked at. Where a car passes but does not turn in,
   the hint names the column or wall without which it would (each near one was tried) and about how much
-  is lacking. W0627 names bays with less than 500 mm to walls or columns on both sides of the car.
+  is lacking. `bimowl draw <model> --level B1 --cars` (in `--all` for each level with bays) draws the strip
+  the car sweeps into the worst bay, and a cross on bays nobody gets into (layers `A-PRKG-WAYS`, `A-PRKG-NONE`).
+  W0627 names bays with less than 500 mm to walls or columns on both sides of the car.
 
 ## Rules
 ```

@@ -11,6 +11,7 @@ publish = false
 
 [dependencies]
 bimowl-air = { path = "../bimowl-air" }
+bimowl-cars = { path = "../bimowl-cars" }
 bimowl-changes = { path = "../bimowl-changes" }
 bimowl-core = { path = "../bimowl-core" }
 bimowl-fire = { path = "../bimowl-fire" }

@@ -70,7 +70,7 @@ Commands:
                      level and volume per kind. The commands that only read
                      (check, test, clash, qto, cost, show, where, draw,
                      preview, stats) also take the .ifc in place of a model.
-  draw <file|dir> (--level L01 [--services | --power | --ceilings | --lux | --fire | --sound | --ways | --foundations | --works [--services]] | --section S1 [--works] | --elevation north [--works] | --site [-o file]
+  draw <file|dir> (--level L01 [--services | --power | --ceilings | --lux | --fire | --sound | --ways | --cars | --foundations | --works [--services]] | --section S1 [--works] | --elevation north [--works] | --site [-o file]
                   | --room kitchen | --risers | --boards | --areas | --detail <wall or window type> | --lists [--csv] [-o dir] | --all [--cover picture.jpg] [-o dir]) [--tell] [--since <old>] [--paper A1] [--pdf | --png [--width 1568] | --dxf | --lisp | --dwg [--converter program]]
                      Floor plans cut 1.2 m above the level, a declared section or
                      an elevation (the facade seen from north/south/east/west),
@@ -107,6 +107,7 @@ Commands:
                      than asked, and which rooms burn together;
                      --sound: dB its walls and doors keep out, and what rooms hear;
                      --ways: the way out of each room, exits with their people;
+                     --cars: the strip a car sweeps into the worst bay (in --all too);
                      --boards: every board as a diagram. --services: the ducts,
                      pipes and trays of the level over its plan in grey (--all
                      has it for each level with any). --pdf, or -o with a name
@@ -495,6 +496,7 @@ fn run(args: &[String]) -> ExitCode {
                         _ if asks("--fire") => View::Fire(l.to_string()),
                         _ if asks("--sound") => View::Sound(l.to_string()),
                         _ if asks("--ways") => View::Ways(l.to_string()),
+                        _ if asks("--cars") => View::Cars(l.to_string()),
                         _ if asks("--power") => View::Power(l.to_string()),
                         (true, _) if asks("--works") => View::WorksPipes(l.to_string()),
                         _ if asks("--works") => View::Works(l.to_string()),
@@ -602,7 +604,7 @@ fn run(args: &[String]) -> ExitCode {
                 ),
                 _ => {
                     eprintln!(
-                        "bimowl draw: needs <file|dir> and one of --level <L> [--services | --power | --ceilings | --lux | --fire | --sound | --ways | --foundations | --works], --section <S> [--works], --elevation <north|south|east|west> [--works], --room <L00/kitchen>, --site, --risers, --boards, --lists or --all\n  hint: bimowl draw examples/house --level L00 -o plan.svg"
+                        "bimowl draw: needs <file|dir> and one of --level <L> [--services | --power | --ceilings | --lux | --fire | --sound | --ways | --cars | --foundations | --works], --section <S> [--works], --elevation <north|south|east|west> [--works], --room <L00/kitchen>, --site, --risers, --boards, --lists or --all\n  hint: bimowl draw examples/house --level L00 -o plan.svg"
                     );
                     ExitCode::from(2)
                 }
@@ -1210,6 +1212,17 @@ fn unheated(p: &bimowl_core::model::Project, g: &bimowl_geom::Geometry) -> Optio
     Some(format!("note: no radiator in {}{more}", first.join(", ")))
 }
 
+/// Levels with parking bays.
+fn parked(p: &bimowl_core::model::Project, g: &bimowl_geom::Geometry) -> Vec<String> {
+    let bays = |l: &str| {
+        (p.numbered_on(l)).any(|(i, e)| {
+            e.kind() == bimowl_core::model::Kind::Parking && !g.items[i].solids.is_empty()
+        })
+    };
+    let all = p.levels.iter().map(|l| l.name.clone());
+    all.filter(|l| bays(l)).collect()
+}
+
 /// What `check` finds in the geometry of a model that resolves.
 fn lints(
     p: &bimowl_core::model::Project,
@@ -1535,10 +1548,11 @@ fn no_works(command: &str) -> ExitCode {
 }
 
 /// Flags that stand alone; every other one is followed by its value.
-const SWITCHES: [&str; 45] = [
+const SWITCHES: [&str; 46] = [
     "--areas",
     "--units",
     "--ways",
+    "--cars",
     "--people",
     "--fire",
     "--sound",
@@ -3909,8 +3923,8 @@ fn forms(asked: &[&str]) -> ExitCode {
             "lights" | "lamp" | "lamps" | "lux" => "light",
             "ventilation" | "extract" | "supply" | "fan" | "fans" | "ahu" | "air-unit" => "air",
             "shaft" | "shafts" | "duct" | "ducts" => "services",
-            "ratio" | "area" | "parking" | "cars" | "bays" | "trees" | "pit" | "earth"
-            | "units" | "shares" => "areas",
+            "parking" | "car" | "bays" | "bay" | "ramp" | "ramps" | "garage" => "cars",
+            "ratio" | "area" | "trees" | "pit" | "earth" | "units" | "shares" => "areas",
             "roof" | "dormer" | "dormers" | "attic" | "gutter" | "drain" => "roofs",
             "furnish" | "piece" | "pieces" => "furniture",
             "paving" | "plot" | "garden" | "sun" | "shot" | "shots" => "site",
@@ -5006,6 +5020,8 @@ enum View {
     Sound(String),
     /// Ways out.
     Ways(String),
+    /// The way of a car.
+    Cars(String),
     /// The boards as diagrams.
     Boards,
     Foundations(String),
@@ -5332,6 +5348,7 @@ fn told(path: Option<&str>, view: Option<&View>) -> ExitCode {
         Some(View::Fire(_)) => "fire",
         Some(View::Sound(_)) => "sound",
         Some(View::Ways(_)) => "ways",
+        Some(View::Cars(_)) => "cars",
         Some(View::Areas) => "areas",
         Some(View::Boards) => "circuits",
         Some(View::Works(_)) => "works",
@@ -5639,6 +5656,7 @@ fn draw(
         View::Fire(l) => vec![(l, 17)],
         View::Sound(l) => vec![(l, 19)],
         View::Ways(l) => vec![(l, 18)],
+        View::Cars(l) => vec![(l, 20)],
         View::Boards => boards.iter().map(|s| (s.0.clone(), 14)).collect(),
         View::Foundations(l) => vec![(l, 4)],
         View::Works(l) => vec![(l, 7)],
@@ -5661,6 +5679,7 @@ fn draw(
             .chain(upright.1.iter().map(|l| (l.name().to_string(), 10)))
             .chain(served(&p).into_iter().map(|l| (l, 3)))
             .chain(hung.into_iter().map(|l| (l, 15)))
+            .chain(parked(&p, &g).into_iter().map(|l| (l, 20)))
             .chain(powered.iter().map(|l| (l.clone(), 13)))
             .chain(risers.iter().map(|s| (s.0.clone(), 11)))
             .chain(boards.iter().map(|s| (s.0.clone(), 14)))
@@ -5685,7 +5704,7 @@ fn draw(
     let mut least = 0.0;
     for kinds in [
         &[5][..],
-        &[0, 3, 4, 7, 12, 13, 15, 16, 17, 18, 19],
+        &[0, 3, 4, 7, 12, 13, 15, 16, 17, 18, 19, 20],
         &[1, 2, 9, 10],
     ] {
         let (at, views): (Vec<usize>, Vec<set::View>) = (jobs.iter().enumerate())
@@ -5744,6 +5763,12 @@ fn draw(
             if matches!(kind, 15 | 18) && p.level(name).is_some() {
                 println!(
                     "bimowl draw: no rooms on \"{name}\"\n  hint: space living within A/1 .. C/3 as living"
+                );
+                return ExitCode::from(1);
+            }
+            if matches!(kind, 20) && p.level(name).is_some() {
+                println!(
+                    "bimowl draw: no parking bays on \"{name}\"\n  hint: parking along 1 from A to F aisle north"
                 );
                 return ExitCode::from(1);
             }
@@ -5835,6 +5860,7 @@ fn draw(
             16 => &format!("{name}-lux"),
             17 => &format!("{name}-fire"),
             18 => &format!("{name}-ways"),
+            20 => &format!("{name}-cars"),
             19 => &format!("{name}-sound"),
             7 | 9 | 10 => &format!("{name}-works"),
             12 => &format!("{name}-works-services"),

@@ -113,3 +113,45 @@ fn a_door_needs_room() {
         ]
     );
 }
+
+/// What is drawn is what was driven: it begins before the ramp, ends in the bay, and its corners touch
+/// no wall and no other car.
+#[test]
+fn the_strip_drawn_runs_clear_into_the_bay() {
+    let (p, g) = basement(ROW);
+    let (_, worst) = worst(&p, &g, "B1");
+    let w = worst.expect("a way");
+    let end = w.cars[w.cars.len() - 1];
+    let bay = ring(&g.items[w.row].solids[w.bay].profile);
+    let m = Point2::new((end[0].x + end[2].x) / 2.0, (end[0].y + end[2].y) / 2.0);
+    assert!(bimowl_geom::poly::inside(m, &bay));
+    let things = standing(&g, "B1", -3000.0);
+    for q in w.cars.iter().flatten() {
+        assert!(
+            !things.iter().any(|t| bimowl_geom::poly::inside(*q, &t.1)),
+            "{q:?}"
+        );
+    }
+}
+
+/// A tree keeps a car off by its stem, not by the height at which its crown starts.
+#[test]
+fn cars_drive_between_trees() {
+    let text = "building \"B\"\ngrid x A..E every 6000\ngrid y 1..2 every 8000\nlevel L00 at 0\nlevel L01 at 3000\n\
+                site ground 3000 north 14000 south 8000\nsite street south width 7000\nsite trees south every 4500 height 5000 gap 2000\n\
+                type slab S20 thickness 200 material concrete\n\
+                override L00\n  slab S20 within A/1 .. E/2\n  parking along 2 from A to E aisle north offset 6000 as row\n";
+    let l = load_sources(
+        "m.bimowl",
+        &MemLoader([("m.bimowl".to_string(), text.to_string())].into()),
+    );
+    let p = l.project.expect("a project");
+    let g = bimowl_geom::build(&p);
+    assert!(bimowl_geom::site::trees(&p).len() > 3);
+    let c = cars(&p, &g);
+    assert!(
+        c.rows[0].bays.iter().all(|w| !w.lost()),
+        "{:?}",
+        c.rows[0].bays
+    );
+}

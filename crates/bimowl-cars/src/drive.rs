@@ -6,7 +6,8 @@
 use crate::ground::Ground;
 use bimowl_core::math::Exact;
 use bimowl_core::model::{Mm, Point2};
-use std::collections::VecDeque;
+use std::cmp::Reverse;
+use std::collections::{BinaryHeap, VecDeque};
 
 /// Ways a car can look: so many to a full turn.
 pub const LOOKS: usize = 24;
@@ -217,6 +218,112 @@ impl Car {
         None
     }
 
+    /// The smoothest way from some places to rest at one of two: shorter is better, turning the wheel and
+    /// changing between forwards and backwards cost. Backing up only within `round` of it, or anywhere
+    /// if `hard`.
+    pub fn way(
+        &self,
+        g: &Ground,
+        from: &[Pose],
+        rest: &[Pose],
+        round: Option<Mm>,
+    ) -> Option<Vec<Pose>> {
+        struct Node {
+            pose: Pose,
+            turn: i8,
+            last: usize,
+        }
+        let mut nodes: Vec<Node> = Vec::new();
+        let mut seen = vec![false; 2 * g.cells() * LOOKS];
+        let mut next = BinaryHeap::new();
+        for p in from.iter().filter(|p| self.fits(g, **p)) {
+            next.push((Reverse(0u64), Reverse(nodes.len()), false));
+            nodes.push(Node {
+                pose: *p,
+                turn: 0,
+                last: usize::MAX,
+            });
+        }
+        let close = |p: Pose, by: Mm| {
+            let near = |r: &&Pose| (r.at.x - p.at.x).abs().max((r.at.y - p.at.y).abs()) <= by;
+            rest.iter().find(near)
+        };
+        let end = loop {
+            let (Reverse(cost), Reverse(i), back) = next.pop()?;
+            let (p, turn) = (nodes[i].pose, nodes[i].turn);
+            let Some(cell) = g.cell(p.at) else { continue };
+            let k = 2 * (cell * LOOKS + p.look) + usize::from(back);
+            if std::mem::replace(&mut seen[k], true) {
+                continue;
+            }
+            if rest
+                .iter()
+                .any(|r| r.look == p.look && close(p, 300.0) == Some(r))
+            {
+                break i;
+            }
+            let may = round.is_none_or(|by| close(p, by).is_some());
+            for gear in [back, !back] {
+                if gear != back && !may {
+                    continue;
+                }
+                for t in [0i8, 1, -1] {
+                    let to = self.step(p, t, if gear { -1.0 } else { 1.0 });
+                    let Some(c) = g.cell(to.at) else { continue };
+                    if seen[2 * (c * LOOKS + to.look) + usize::from(gear)] || !self.passes(g, p, to)
+                    {
+                        continue;
+                    }
+                    let long = if t == 0 { STEP } else { 0.3 * self.radius };
+                    let wheel = if t == turn { 0.0 } else { 400.0 };
+                    let gears = if gear == back { 0.0 } else { 5000.0 };
+                    let more = (long + wheel + gears) as u64;
+                    next.push((Reverse(cost + more), Reverse(nodes.len()), gear));
+                    nodes.push(Node {
+                        pose: to,
+                        turn: t,
+                        last: i,
+                    });
+                }
+            }
+        };
+        let mut out = vec![nodes[end].pose];
+        let mut at = nodes[end].last;
+        while at != usize::MAX {
+            out.push(nodes[at].pose);
+            at = nodes[at].last;
+        }
+        out.reverse();
+        Some(out)
+    }
+
+    /// The corners of its body at each place of a way, and twice between on an arc: rear right, front
+    /// right, front left, rear left.
+    pub fn swept(&self, way: &[Pose]) -> Vec<[Point2; 4]> {
+        let mut out = Vec::new();
+        for (i, p) in way.iter().enumerate() {
+            let d = self.looks[p.look];
+            out.push(corners(p.at, d));
+            let Some(to) = way.get(i + 1).filter(|q| q.look != p.look) else {
+                continue;
+            };
+            let e = self.looks[to.look];
+            let left = (d.x * e.y - d.y * e.x).signum();
+            let on = (to.at.x - p.at.x) * d.x + (to.at.y - p.at.y) * d.y;
+            let side = left * on.signum() * self.radius;
+            let o = Point2::new(p.at.x - d.y * side, p.at.y + d.x * side);
+            for part in [1.0, 2.0] {
+                let turn = left * part / 3.0 * std::f64::consts::TAU / LOOKS as f64;
+                let (sin, cos) = turn.sine_cosine();
+                let round = |x: f64, y: f64| Point2::new(x * cos - y * sin, x * sin + y * cos);
+                let q = round(p.at.x - o.x, p.at.y - o.y);
+                let at = Point2::new(o.x + q.x, o.y + q.y);
+                out.push(corners(at, round(d.x, d.y)));
+            }
+        }
+        out
+    }
+
     /// A place before the end of a ramp, looking away from it or, to enter it, at it.
     pub fn gate(&self, at: Point2, out: Point2, enter: bool) -> Pose {
         let (look, by) = match enter {
@@ -240,6 +347,12 @@ impl Car {
         };
         [looks_in.ahead(-NOSE - 100.0, self), looks_out]
     }
+}
+
+fn corners(at: Point2, d: Point2) -> [Point2; 4] {
+    let (a, b, w) = (NOSE - LONG, NOSE, WIDE / 2.0);
+    [(a, -w), (b, -w), (b, w), (a, w)]
+        .map(|(u, v)| Point2::new(at.x + d.x * u - d.y * v, at.y + d.y * u + d.x * v))
 }
 
 /// Places and looks a car gets to.

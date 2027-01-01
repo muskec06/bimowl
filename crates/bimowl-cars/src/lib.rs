@@ -95,6 +95,63 @@ fn dist(a: Point2, b: Point2) -> Mm {
 
 /// Whether and how a car gets to each bay of the model.
 pub fn cars(p: &Project, g: &Geometry) -> Cars {
+    found(p, g).0
+}
+
+/// The way into the worst bay of a level that a car gets into, for a sheet.
+pub struct Worst {
+    pub row: usize,
+    /// Its number in the row, from 0.
+    pub bay: usize,
+    pub way: Way,
+    /// The corners of the car at each place: rear right, front right, front left, rear left.
+    pub cars: Vec<[Point2; 4]>,
+}
+
+/// What is told of the cars of a level: all bays, and the way into the worst one a car gets into.
+pub fn worst(p: &Project, g: &Geometry, level: &str) -> (Cars, Option<Worst>) {
+    let (c, floors) = found(p, g);
+    let f = p.levels.iter().position(|l| l.name == level);
+    let Some(f) = f.and_then(|l| floors.get(l)?.as_ref()) else {
+        return (c, None);
+    };
+    let bad = |w: &Way| match w {
+        Way::In(n) => Some(*n),
+        Way::Hard => Some(u8::MAX),
+        _ => None,
+    };
+    let mut best: Option<((u8, Mm), usize, usize)> = None;
+    for r in c.rows.iter().filter(|r| p.elements[r.row].level == level) {
+        for (k, b) in bays(p, g, r.row).iter().enumerate() {
+            let Some(n) = r.bays.get(k).and_then(bad) else {
+                continue;
+            };
+            let far = f.from.iter().map(|q| dist(q.at, b.back));
+            let key = (n, far.fold(Mm::MAX, Mm::min));
+            if best.is_none_or(|x| key > x.0) {
+                best = Some((key, r.row, k));
+            }
+        }
+    }
+    let Some((_, row, bay)) = best else {
+        return (c, None);
+    };
+    let way = c.rows.iter().find(|r| r.row == row).map(|r| r.bays[bay]);
+    let b = &bays(p, g, row)[bay];
+    let free = f.ground.but(&b.car());
+    let rest = f.car.rests(b.back, b.out);
+    let round = (way != Some(Way::Hard)).then_some(8000.0);
+    let found = way.zip(f.car.way(&free, &f.from, &rest, round));
+    let worst = found.map(|(way, poses)| Worst {
+        row,
+        bay,
+        way,
+        cars: f.car.swept(&poses),
+    });
+    (c, worst)
+}
+
+fn found(p: &Project, g: &Geometry) -> (Cars, Vec<Option<Floor>>) {
     let rule = p
         .rules
         .iter()
@@ -112,7 +169,7 @@ pub fn cars(p: &Project, g: &Geometry) -> Cars {
         .filter_map(|(i, e)| Some((i, level(&e.level)?)))
         .collect();
     if rows.is_empty() {
-        return out;
+        return (out, Vec::new());
     }
     let ramps: Vec<(usize, usize, usize)> = (p.elements.iter().enumerate())
         .filter_map(|(i, e)| match &e.data {
@@ -183,7 +240,7 @@ pub fn cars(p: &Project, g: &Geometry) -> Cars {
             }
         }
     }
-    out
+    (out, floors)
 }
 
 /// What stands in the way of the first bay of each row a car passes but does not turn into: each
@@ -401,7 +458,7 @@ fn floor(
             ground.stand(&[a, Point2::new(b.x, a.y), b, Point2::new(a.x, b.y)]);
         }
         for t in bimowl_geom::site::trees(p) {
-            let r = t.stem();
+            let r = t.trunk();
             ground.stand(&square(t.at, r));
         }
     }

@@ -58,7 +58,7 @@ pub fn run(path: &str, as_json: bool) -> ExitCode {
         return ExitCode::SUCCESS;
     }
     if c.rows.is_empty() {
-        println!("{}: no parking bays\n  hint: bimowl forms parking", p.name);
+        println!("{}: no parking bays\n  hint: bimowl forms cars", p.name);
         return ExitCode::SUCCESS;
     }
     let all: usize = c.rows.iter().map(|r| r.bays.len()).sum();

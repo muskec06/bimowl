@@ -292,6 +292,42 @@ override RF
 ```
 `areas` says all of it in words, `areas --units` what each owns, `draw --areas` is the sheet; `check` warns of too few cars or trees.
 
+## cars
+A level for cars: bays, the ramp down and the way in from the street.
+```bimowl
+building "Cars"
+grid x A..F every 8000                        # three bays of 2500 and a column of 500
+grid y 1..3 at 0 11500 19500                  # bays 5000 and a lane 6000, then the ramp
+level B1 at -3000
+level L00 at 0
+level L01 at 4000
+site ground 6000 north 6000 south 6000
+site street east width 8000                   # cars come from the streets, over the plot
+type column C60 section 500x500 material concrete
+type beam B50 section 400x900 material concrete
+type slab S32 thickness 320 material concrete
+type wall W25 thickness 250 material concrete
+type railing R11 height 1100 infill bars material steel
+override B1
+  slab S32 within A/1 .. F/3
+  wall W25 loop A/1 .. F/3 as round
+  column C60 at */*
+  parking along 1 from A to F aisle north     # the line is the back of the bays; they part round columns
+  ramp width 3500 from B/2+(0,4000) to F/2+(-9000,4000) ease 3000 railing R11 both as car   # from low to high; `ease`: half as steep at both ends
+override L00
+  slab S32 within A/1 .. F/3
+  void within C/2+(-3000,2250) .. F/2+(-9000,5750) as car   # open wherever less than 2100 is left over the ramp
+  column C60 at */*
+  beam B50 along *
+  remove beam C.2-3, D.2-3                    # they hang over the ramp
+override L01
+  slab S32 within A/1 .. F/3
+  beam B50 along *
+```
+`cars` says which bays a car of 4800 x 1800 mm gets into, `draw --level B1 --cars` draws its way; `check` warns of bays it does not reach (W0625) or where no door opens (W0627).
+Free: 4500 mm or more before both ends of the ramp, 2200 wide all the way, gates (`opening size 3000x2400 on E between 1 and 2 as gate`) in walls round the ground floor or the plot. How many are asked: `rule cars …` (`forms areas`).
+Limits: `rule ramp slope max 15`, `rule ramp break max …`, `rule parking turn min 6000`.
+
 ## rules
 ```bimowl
 building "By the rules"
