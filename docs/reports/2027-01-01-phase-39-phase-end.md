@@ -8,12 +8,12 @@ The same two tasks, run again by two models: **155 calls before, 62 now, all fou
 ## Completed steps
 | Step | Commit | One sentence |
 | --- | --- | --- |
-| 01 where calls go | HASH124 | `scripts/eval-calls.py` replays recorded runs and counts what each call was for |
-| 02 several questions in one call | HASH125 | `--also "areas; heat --rooms; draw --level L00"` of `test`, `check` and `edit --check` |
-| 03 the answer has the numbers | HASH126 | `test --final` ends with areas, heat, cooling, light and sound |
-| 04 doors told where they are free | HASH127 | W0542 names a hinge, a place or a side that was tried |
-| 05 errors that show the line | HASH128 | hints with the line's own numbers; windows on a loop a little beside its axis |
-| 06 phase end | HASH129 | the runs below; a room is found by its use, if one alone has it |
+| 01 where calls go | 5821ea7 | `scripts/eval-calls.py` replays recorded runs and counts what each call was for |
+| 02 several questions in one call | d23e712 | `--also "areas; heat --rooms; draw --level L00"` of `test`, `check` and `edit --check` |
+| 03 the answer has the numbers | 91cdd38 | `test --final` ends with areas, heat, cooling, light and sound |
+| 04 doors told where they are free | d34f3d9 | W0542 names a hinge, a place or a side that was tried |
+| 05 errors that show the line | 3dfa342 | hints with the line's own numbers; windows on a loop a little beside its axis |
+| 06 phase end | ce84a28 | the runs below; a room is found by its use, if one alone has it |
 
 ## The live tasks (calls, before → now)
 | Task | Opus | Sonnet | Allowed |
