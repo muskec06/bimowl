@@ -136,11 +136,17 @@ fn doors(p: &Project, g: &Geometry) -> Vec<Outer> {
             .filter(|(_, x)| matches!(&x.data, ElementData::Space(s) if !s.massing))
             .flat_map(|(k, _)| g.items[k].solids.iter().map(ring))
             .collect();
+        // a shaft is no room and has no slab, but it is inside
+        let wells: Vec<Vec<Point2>> = (p.shafts.iter())
+            .filter(|s| s.levels.contains(&e.level))
+            .map(|s| s.outline(p))
+            .collect();
         let floor = |q: Point2| {
             let mut on = p.numbered_on(&e.level);
-            on.any(|(k, x)| {
+            let slab = on.any(|(k, x)| {
                 x.kind() == Kind::Slab && g.items[k].solids.iter().any(|s| covers(s, q))
-            })
+            });
+            slab || wells.iter().any(|w| inside(q, w))
         };
         for side in [-1.0, 1.0] {
             let at = |v: Mm| line.at(mid, side * (half + v)).0;

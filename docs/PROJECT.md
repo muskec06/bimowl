@@ -112,6 +112,7 @@ File extension `.bimowl` (D-012). Multi-file projects import storey, type and ch
 | 39 | Fewer calls for a model | Where the calls of recorded runs go; several questions in one call; the numbers of the reports in the last answer; hints with a place that was tried and with the line's own numbers |
 | 40 | Air that is brought in | What outside air takes of heating and cooling; a unit that gets heat back; ducts of supply found as those of extract are; sheets, IFC and quantities; the way back from the halls; what the fans must press |
 | 41 | Cars that reach their bays | The way from the street to each bay for a car of a given width and turn; slopes, heights and breaks; room to turn in; the curves on a sheet |
+| 42 | Ways without steps | Which rooms one reaches on wheels from the street and from the bays; room to turn; slopes for people beside steps; lifts and bays wide enough; the ways on a sheet |
 Order (D-014): quantities come right after geometry because they are cheap, dependency-free
 and prove the geometry (volumes and areas must add up). Checks and agent tooling come before
 the long-tail phases so the language is measured with real agents while it is still cheap to

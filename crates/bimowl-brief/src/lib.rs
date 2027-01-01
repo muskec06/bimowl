@@ -306,8 +306,9 @@ impl P<'_> {
         let col = self.col();
         let w = self.next().unwrap_or_default();
         Kind::parse(&w).ok_or_else(|| {
+            let words: Vec<&str> = Kind::ALL.iter().map(|k| k.as_str()).collect();
             self.err(col, "E0305", format!("unknown kind \"{w}\""))
-                .with_hint("kinds: wall, slab, column, beam, opening, door, window, space, stair, railing, ramp, piece, parking, duct, pipe, tray")
+                .with_hint(format!("kinds: {}", words.join(", ")))
         })
     }
 

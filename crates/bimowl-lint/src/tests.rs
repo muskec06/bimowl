@@ -2058,6 +2058,25 @@ fn a_way_leads_from_the_street() {
     assert!(house(&format!("{slope}{street}{up}")).is_empty());
 }
 
+/// The door of a lift that looks at the street is no front door.
+#[test]
+fn a_lift_is_no_street() {
+    let house = |shaft: &str, hole: &str| {
+        falls(&format!(
+            "grid x A..B every 8000\ngrid y 1..2 every 6000\nsite ground 4000 at -600\nsite street north width 6000\n\
+             site paving south size 2000x500 level -150 steps south to street\nlevel L at 0 use t\nlevel M at 3000 use t\n\
+             type slab S thickness 200 material concrete\ntype wall W thickness 200 material masonry\n\
+             type door D size 900x2100\nregion all within A/1 .. B/2\n\
+             region well within A/1+(3000,4000) .. A/1+(5000,5900)\n{shaft}\
+             template t\n  slab S within A/1 .. B/2\n  wall W along 1, 2, A, B\n  wall W from A/1+(0,3900) to B/1+(0,3900) as in\n\
+             \x20 space hall within A/1 .. B/1+(0,3800) as hall\n  door D in in at 3500 as lift\n{hole}"
+        ))
+    };
+    let front = |said: &[String]| said.iter().any(|x| x.contains("door/lift"));
+    assert!(front(&house("", "  void within well as well\n")));
+    assert!(!front(&house("shaft lift within well levels L..M\n", "")));
+}
+
 /// The hint has the place to write, and with it the room is fine; what no move mends says so.
 #[test]
 fn a_piece_in_the_way_is_told_a_place() {

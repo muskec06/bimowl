@@ -3,10 +3,10 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-41/05 (docs/steps/phase-41/05-phase-end.md)
-**Report counter:** 4 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2027-01-01-phase-40-phase-end.md
-**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40
+**Next step:** phase-42/01 (docs/steps/phase-42/01-a-way-without-steps.md)
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2027-01-01-phase-41-phase-end.md
+**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41
 
 ## Phases
 
@@ -53,19 +53,28 @@ Rules: CLAUDE.md → "Session routine".
 | 38 | Drawings a permit asks (areas, the floor ratio, shares, a sheet, walls at 1:20, earth, cars and trees) | done |
 | 39 | Fewer calls for a model (where calls go, several questions in one, numbers in the answer, doors, errors that show the line) | done |
 | 40 | Air one can bring in (what it takes, a unit that gets heat back, ways of supply, sheets and IFC, the fan) | done |
-| 41 | Cars that reach their bays (a way, slopes, turning, a sheet) | in progress |
+| 41 | Cars that reach their bays (a way, slopes, turning, a sheet) | done |
+| 42 | Ways without steps (on wheels to every room, room to turn, slopes for people, lifts and bays, a sheet) | in progress |
 
-## Phase 41 steps
+## Phase 42 steps
 
 | Step | File | Status |
 | --- | --- | --- |
-| 01 The way of a car | 01-the-way-of-a-car.md | done |
-| 02 Slopes for cars | 02-slopes-for-cars.md | done |
-| 03 Turning into a bay | 03-turning-into-a-bay.md | done |
-| 04 The sheet of cars | 04-the-sheet-of-cars.md | done |
-| 05 Phase end | 05-phase-end.md | pending |
+| 01 A way without steps | 01-a-way-without-steps.md | pending |
+| 02 Room to turn | 02-room-to-turn.md | pending |
+| 03 Slopes for people | 03-slopes-for-people.md | pending |
+| 04 Lifts and bays | 04-lifts-and-bays.md | pending |
+| 05 The sheet of access | 05-the-sheet-of-access.md | pending |
+| 06 Phase end | 06-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-41/05-phase-end — done (HASH141)
+- What exists: task `garage-new` with two runs (Opus 19, Sonnet 15 calls, both pass), report docs/reports/2027-01-01-phase-41-phase-end.md, steps of phase 42; a shaft counts as inside for W0573, E0305 lists all kinds, `cars` numbers the bays one only backs into
+- Next step will use: docs/steps/phase-42/01-a-way-without-steps.md; `Ground` and `floor` of bimowl-cars, `street.rs` of bimowl-lint, the ways of phase 34
+- Run: `BIMOWL=target/release/bimowl python3 scripts/eval.py garage-new`
+- Decision: D-319: phase 42, ways without steps
+- Open: W0625 for a whole row says "a wider aisle" where the foot of the ramp is too near a wall or core; a topic for lifts in `forms`; the hint of W0572 also names the edge where the stair arrives; W0518 may hint a column that costs a bay
 
 ### phase-41/04-the-sheet-of-cars — done (HASH140)
 - What exists: `draw --level B1 --cars` and in `--all` (bimowl-draw `cars.rs`, `View::Cars`, sheet kind 20; layers `A-PRKG-WAYS`, `A-PRKG-NONE`), `bimowl_cars::worst` with the smoothest way (`Car::way`, `swept`), count in words en, tr, de; `bimowl forms cars`
@@ -79,13 +88,6 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: `worst(p, g, level)`, a sheet beside `For::Ways` in bimowl-draw
 - Run: `cargo test -p bimowl-cars`
 - Open: bays for people in wheelchairs and their way to the lift: no text of a standard is here (docs/NEEDED.md)
-
-### phase-41/02-slopes-for-cars — done (HASH138)
-- What exists: `ramp … ease 3000` (`Ramp::climb`, `Slope.ease`, `kink()`; body by `winding`, guards in three pieces, read back from IFC), W0626 and `rule ramp break max`, W0521 also under ducts, pipes and trays; fixture tests/fixtures/eased
-- Next step will use: `cars::into` (`Way::Tight`), `standing`, `Bay`
-- Run: `cargo test -p bimowl-lint a_ramp_with_an_ease`, `bimowl draw tests/fixtures/eased --section S -o s.png`
-- Decision: D-317: 17.8 % is where the belly of our car touches (120 mm under 2700)
-- Open: `site … drive` has no ease and is not asked for its break; an ease longer than a third of the ramp is not read back from IFC
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

@@ -22,10 +22,18 @@ fn row(r: &Row) -> String {
             out.push(format!("{k} {word}"));
         }
     }
-    let lost: Vec<String> = (r.bays.iter().enumerate())
-        .filter(|(_, w)| w.lost())
-        .map(|x| (x.0 + 1).to_string())
-        .collect();
+    let which = |f: fn(&Way) -> bool| {
+        let of = r.bays.iter().enumerate().filter(|(_, w)| f(w));
+        of.map(|x| (x.0 + 1).to_string()).collect::<Vec<_>>()
+    };
+    let hard = which(|w| *w == Way::Hard);
+    if let Some(last) = out
+        .last_mut()
+        .filter(|_| !hard.is_empty() && hard.len() < all)
+    {
+        last.push_str(&format!(": {}", hard.join(", ")));
+    }
+    let lost = which(Way::lost);
     if !lost.is_empty() {
         out.push(format!("no car gets into {}", lost.join(", ")));
     }
@@ -75,6 +83,12 @@ pub fn run(path: &str, as_json: bool) -> ExitCode {
     }
     for r in &c.rows {
         println!("  {}: {}", p.elements[r.row].id(), row(r));
+    }
+    let hard = |r: &Row| r.bays.iter().any(|w| matches!(w, Way::Hard));
+    if c.rows.iter().any(hard) {
+        println!(
+            "  hint: backing up on the way passes `check`; more room or a column less where it turns spares it (`draw --level … --cars` shows the place)"
+        );
     }
     ExitCode::SUCCESS
 }

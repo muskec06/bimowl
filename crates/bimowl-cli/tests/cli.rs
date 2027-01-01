@@ -3288,7 +3288,10 @@ fn cars_tells_how_a_car_gets_into_each_bay() {
     let said = run(&["cars", &format!("{root}winding")]);
     assert!(said.contains("a car gets into 9 of 9 bays"), "{said}");
     let said = run(&["cars", &format!("{root}ramp")]);
-    assert!(said.contains("only backing up on the way there"), "{said}");
+    assert!(
+        said.contains("only backing up on the way there: "),
+        "{said}"
+    );
     let said = run(&["cars", &format!("{root}ramp"), "--json"]);
     assert!(said.contains("\"backing up\""), "{said}");
     let to = concat!(env!("CARGO_TARGET_TMPDIR"), "/cars.svg");
