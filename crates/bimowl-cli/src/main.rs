@@ -4,6 +4,7 @@
 
 use bimowl_core::math::Exact;
 mod air;
+mod also;
 mod areas;
 mod between;
 mod board;
@@ -40,7 +41,7 @@ bimowl — BIM as code, built for AI agents
 Usage: bimowl <command> [options]
 
 Commands:
-  check <file|dir> [--no-lint] [--recount]
+  check <file|dir> [--no-lint] [--recount] [--also \"…\"]
                      Parse and resolve a model, then lint its geometry (W05xx);
                      print diagnostics and a summary. A directory means
                      <dir>/main.bimowl. Exit code 1 on errors. --recount only lists
@@ -151,7 +152,7 @@ Commands:
                      Budget from a price book (docs/PRICEBOOK.md): quantity,
                      unit price and amount per item, total, unpriced elements;
                      also as CSV and as XLSX (Budget and Takeoff sheets).
-  test <file|dir> [--brief brief.req] [--final] [--json]
+  test <file|dir> [--brief brief.req] [--final] [--also \"…\"] [--json]
                      Check the model against its brief (docs/BRIEF.md; default
                      <dir>/brief.req): failures located on the brief, a pass/fail
                      summary. While levels are still massing, requirements that
@@ -159,7 +160,9 @@ Commands:
                      failure. --final: is the design finished? Also runs check and
                      clash; ends with `done: ...` (exit code 0) or `not done, left:
                      ...` (any failure, `later`, error or clash).
-                     Warnings are named, but do not fail it.
+                     Warnings are named, but do not fail it. --also \"areas; heat
+                     --rooms; show L01/door/*\": these reports of the same model
+                     under the answer (also after check and edit --check).
   clash <file|dir> [--json]
                      Structural elements whose solids overlap (more than 1 mm),
                      beyond wall joins and normal bearing; a count per kind pair,
@@ -266,7 +269,7 @@ Commands:
                      Which elements one source line makes: count per level and
                      the first ids (see the effect of editing a template line).
   edit <file> [--line N] --old <text> --new <text> [[--line N] --old … --new …]
-       [--check <file|dir> [--final]]
+       [--check <file|dir> [--final] [--also \"…\"]]
                      Replace lines that still read <text>, by one or several; many
                      places in one call, all or none, counted as before the call.
                      A line that moved is found if it reads so only once. Then
@@ -361,6 +364,26 @@ fn main() -> ExitCode {
         eprintln!("{why}");
         return ExitCode::from(2);
     }
+    let also = match also::asked(&args) {
+        None => Vec::new(),
+        Some(Ok(asks)) => asks,
+        Some(Err(why)) => {
+            eprintln!(
+                "bimowl {}: {why}\n  hint: bimowl test . --final --also \"areas; heat --rooms; show L01/door/*\"",
+                args[0]
+            );
+            return ExitCode::from(2);
+        }
+    };
+    let code = run(&args);
+    if !also.is_empty() {
+        also::answer(&also);
+    }
+    code
+}
+
+/// One command, its options looked at before.
+fn run(args: &[String]) -> ExitCode {
     match args.first().map(String::as_str) {
         None | Some("-h" | "--help" | "help") => {
             println!("{USAGE}");
@@ -373,7 +396,7 @@ fn main() -> ExitCode {
             println!("bimowl {}{from}", bimowl_core::VERSION);
             ExitCode::SUCCESS
         }
-        Some("check") => match positional(&args) {
+        Some("check") => match positional(args) {
             Some(path) if args.iter().any(|a| a == "--recount") => recount(path),
             Some(path) => check(path, !args.iter().any(|a| a == "--no-lint")),
             None => {
@@ -381,13 +404,13 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
-        Some("build") => match positional(&args) {
+        Some("build") => match positional(args) {
             Some(path) => build(
                 path,
-                flag(&args, "-o"),
-                flag(&args, "--glb"),
-                flag(&args, "--analytical"),
-                flag(&args, "--detail").unwrap_or("low"),
+                flag(args, "-o"),
+                flag(args, "--glb"),
+                flag(args, "--analytical"),
+                flag(args, "--detail").unwrap_or("low"),
                 args.iter().any(|a| a == "--no-ifc"),
                 match ["--works", "--services", "--lux"].map(|w| args.iter().any(|a| a == w)) {
                     [true, services, _] => Some(View3::Works { services }),
@@ -403,12 +426,12 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
-        Some("preview") => match positional(&args) {
+        Some("preview") => match positional(args) {
             Some(path) => {
                 let site = args.iter().any(|a| a == "--site");
-                let shot = flag(&args, "--shot");
-                let level = flag(&args, "--level");
-                let week = match (flag(&args, "--week"), flag(&args, "--prices")) {
+                let shot = flag(args, "--shot");
+                let level = flag(args, "--level");
+                let week = match (flag(args, "--week"), flag(args, "--prices")) {
                     (None, _) => None,
                     (Some(w), Some(book)) if w.parse::<usize>().is_ok() => {
                         Some((w.parse().unwrap_or(0), book))
@@ -427,7 +450,7 @@ fn main() -> ExitCode {
                     shot,
                     services,
                 };
-                preview(path, flag(&args, "-o"), &seen, week)
+                preview(path, flag(args, "-o"), &seen, week)
             }
             None => {
                 eprintln!(
@@ -436,7 +459,7 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
-        Some("import") => match positional(&args) {
+        Some("import") => match positional(args) {
             Some(path) => import(path, args.iter().any(|a| a == "--stats")),
             None => {
                 eprintln!(
@@ -446,7 +469,7 @@ fn main() -> ExitCode {
             }
         },
         Some("draw") => {
-            let picture = match Format::png(&args) {
+            let picture = match Format::png(args) {
                 Ok(f) => f.unwrap_or(Format::Svg),
                 Err(e) => {
                     println!("bimowl draw: {e}");
@@ -454,9 +477,9 @@ fn main() -> ExitCode {
                 }
             };
             let views = match (
-                flag(&args, "--level"),
-                flag(&args, "--section"),
-                flag(&args, "--elevation"),
+                flag(args, "--level"),
+                flag(args, "--section"),
+                flag(args, "--elevation"),
                 args.iter().any(|a| a == "--all"),
             ) {
                 (Some(l), None, None, false) => {
@@ -484,8 +507,8 @@ fn main() -> ExitCode {
                 (None, Some(s), None, false) => Some(View::Section(s.to_string())),
                 (None, None, Some(e), false) => Some(View::Elevation(e.to_string())),
                 (None, None, None, true) => Some(View::All),
-                (None, None, None, false) if flag(&args, "--room").is_some() => {
-                    flag(&args, "--room").map(|r| View::Room(r.to_string()))
+                (None, None, None, false) if flag(args, "--room").is_some() => {
+                    flag(args, "--room").map(|r| View::Room(r.to_string()))
                 }
                 (None, None, None, false) if args.iter().any(|a| a == "--site") => Some(View::Site),
                 (None, None, None, false) if args.iter().any(|a| a == "--risers") => {
@@ -500,13 +523,13 @@ fn main() -> ExitCode {
                 (None, None, None, false) if args.iter().any(|a| a == "--areas") => {
                     Some(View::Areas)
                 }
-                (None, None, None, false) if flag(&args, "--detail").is_some() => {
-                    flag(&args, "--detail").map(|t| View::Detail(t.to_string()))
+                (None, None, None, false) if flag(args, "--detail").is_some() => {
+                    flag(args, "--detail").map(|t| View::Detail(t.to_string()))
                 }
                 _ => None,
             };
             if args.iter().any(|a| a == "--colour" || a == "--home")
-                && flag(&args, "--since").is_some()
+                && flag(args, "--since").is_some()
             {
                 println!(
                     "bimowl draw: --since is for the drawings of the set\n  hint: without --colour and --home"
@@ -514,14 +537,14 @@ fn main() -> ExitCode {
                 return ExitCode::from(2);
             }
             if args.iter().any(|a| a == "--home") {
-                let Some(path) = positional(&args) else {
+                let Some(path) = positional(args) else {
                     eprintln!("bimowl draw: missing <file|dir>");
                     return ExitCode::from(2);
                 };
-                let flags = ["--home", "--colour", "--by", "-o"].map(|w| flag(&args, w));
-                return homes::drawn(path, flags, Pages::of(&args));
+                let flags = ["--home", "--colour", "--by", "-o"].map(|w| flag(args, w));
+                return homes::drawn(path, flags, Pages::of(args));
             }
-            let views = match (flag(&args, "--colour"), views) {
+            let views = match (flag(args, "--colour"), views) {
                 (None, v) if !args.iter().any(|a| a == "--colour") => v,
                 (pal, v) => {
                     let level = match &v {
@@ -534,7 +557,7 @@ fn main() -> ExitCode {
                             return ExitCode::from(2);
                         }
                     };
-                    let Some(path) = positional(&args) else {
+                    let Some(path) = positional(args) else {
                         eprintln!("bimowl draw: missing <file|dir>");
                         return ExitCode::from(2);
                     };
@@ -542,34 +565,34 @@ fn main() -> ExitCode {
                         path,
                         level,
                         pal,
-                        flag(&args, "--by"),
-                        flag(&args, "-o"),
-                        Pages::of(&args),
+                        flag(args, "--by"),
+                        flag(args, "-o"),
+                        Pages::of(args),
                     );
                 }
             };
             let other = args.iter().map(String::as_str).find_map(Format::of);
             if args.iter().any(|a| a == "--tell") {
-                let code = told(positional(&args), views.as_ref());
+                let code = told(positional(args), views.as_ref());
                 // with the name of a file or a format the sheet is written too
-                let writes = flag(&args, "-o").is_some() || other.is_some();
+                let writes = flag(args, "-o").is_some() || other.is_some();
                 let writes = writes || args.iter().any(|a| a == "--png" || a == "--pdf");
                 if code != ExitCode::SUCCESS || !writes {
                     return code;
                 }
             }
-            match (positional(&args), views) {
+            match (positional(args), views) {
                 (Some(path), Some(v)) => draw(
                     path,
                     v,
-                    flag(&args, "-o"),
+                    flag(args, "-o"),
                     other.unwrap_or(picture),
-                    Pages::of(&args),
+                    Pages::of(args),
                     Wishes {
-                        converter: flag(&args, "--converter"),
-                        paper: flag(&args, "--paper"),
-                        cover: flag(&args, "--cover"),
-                        since: flag(&args, "--since"),
+                        converter: flag(args, "--converter"),
+                        paper: flag(args, "--paper"),
+                        cover: flag(args, "--cover"),
+                        since: flag(args, "--since"),
                     },
                 ),
                 _ => {
@@ -580,10 +603,10 @@ fn main() -> ExitCode {
                 }
             }
         }
-        Some("qto") => match positional(&args) {
+        Some("qto") => match positional(args) {
             Some(path) => qto(
                 path,
-                flag(&args, "--by").unwrap_or("type"),
+                flag(args, "--by").unwrap_or("type"),
                 args.iter().any(|a| a == "--json"),
             ),
             None => {
@@ -593,7 +616,7 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
-        Some("facade") => match positional(&args) {
+        Some("facade") => match positional(args) {
             Some(path) => facade(path, args.iter().any(|a| a == "--json")),
             None => {
                 eprintln!(
@@ -602,12 +625,12 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
-        Some("cost") => match (positional(&args), flag(&args, "--prices")) {
+        Some("cost") => match (positional(args), flag(args, "--prices")) {
             (Some(path), Some(book)) => cost(
                 path,
                 book,
                 args.iter().any(|a| a == "--json"),
-                (flag(&args, "--csv"), flag(&args, "--xlsx")),
+                (flag(args, "--csv"), flag(args, "--xlsx")),
             ),
             _ => {
                 eprintln!(
@@ -616,12 +639,12 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
-        Some("schedule") => match (positional(&args), flag(&args, "--prices")) {
+        Some("schedule") => match (positional(args), flag(args, "--prices")) {
             (Some(path), Some(book)) => schedule(
                 path,
                 book,
                 args.iter().any(|a| a == "--json"),
-                flag(&args, "-o"),
+                flag(args, "-o"),
             ),
             _ => {
                 eprintln!(
@@ -630,10 +653,10 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
-        Some("test") => match positional(&args) {
+        Some("test") => match positional(args) {
             Some(path) => test(
                 path,
-                flag(&args, "--brief"),
+                flag(args, "--brief"),
                 args.iter().any(|a| a == "--json"),
                 args.iter().any(|a| a == "--final"),
             ),
@@ -642,7 +665,7 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
-        Some("clash") => match positional(&args) {
+        Some("clash") => match positional(args) {
             Some(path) => clash(path, args.iter().any(|a| a == "--json")),
             None => {
                 eprintln!(
@@ -652,7 +675,7 @@ fn main() -> ExitCode {
             }
         },
         Some("compare") => {
-            let models = positionals(&args);
+            let models = positionals(args);
             if models.is_empty() {
                 eprintln!(
                     "bimowl compare: missing <file|dir>\n  hint: bimowl compare examples/tower-30 --options wide-bay,short"
@@ -661,17 +684,17 @@ fn main() -> ExitCode {
             }
             compare::run(
                 &models,
-                flag(&args, "--options"),
-                flag(&args, "--prices"),
-                flag(&args, "--brief"),
+                flag(args, "--options"),
+                flag(args, "--prices"),
+                flag(args, "--brief"),
                 args.iter().any(|a| a == "--json"),
             )
         }
-        Some("changes") => match positionals(&args)[..] {
+        Some("changes") => match positionals(args)[..] {
             [old, new] => changes::run(
                 old,
                 new,
-                flag(&args, "--prices"),
+                flag(args, "--prices"),
                 args.iter().any(|a| a == "--all"),
                 args.iter().any(|a| a == "--json"),
             ),
@@ -682,10 +705,10 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
-        Some("works") => match positional(&args) {
+        Some("works") => match positional(args) {
             Some(path) => works::run(
                 path,
-                flag(&args, "--prices"),
+                flag(args, "--prices"),
                 args.iter().any(|a| a == "--all"),
                 args.iter().any(|a| a == "--json"),
             ),
@@ -694,7 +717,7 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
-        Some("show") => match (positional(&args), positionals(&args).get(1).copied()) {
+        Some("show") => match (positional(args), positionals(args).get(1).copied()) {
             (Some(path), Some(pat)) if pat != path => {
                 show(path, pat, args.iter().any(|a| a == "--json"))
             }
@@ -714,14 +737,14 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
-        Some("furnish") => match positionals(&args).split_first() {
+        Some("furnish") => match positionals(args).split_first() {
             Some((path, rooms)) => furnish::run(&furnish::Ask {
                 path,
                 rooms,
-                sets: flag(&args, "--as"),
-                count: flag(&args, "--for"),
-                with: flag(&args, "--with"),
-                level: flag(&args, "--level"),
+                sets: flag(args, "--as"),
+                count: flag(args, "--for"),
+                with: flag(args, "--with"),
+                level: flag(args, "--level"),
                 dressed: args.iter().any(|a| a == "--dressed"),
                 write: args.iter().any(|a| a == "--write"),
                 pipes: args.iter().any(|a| a == "--pipes"),
@@ -733,10 +756,10 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
-        Some("edit") => match (args.get(1), swaps(&args)) {
+        Some("edit") => match (args.get(1), swaps(args)) {
             (Some(file), Some(swaps)) if !file.starts_with('-') => {
                 let last = args.iter().any(|a| a == "--final");
-                edit(file, &swaps, flag(&args, "--check"), last)
+                edit(file, &swaps, flag(args, "--check"), last)
             }
             _ => {
                 eprintln!(
@@ -745,9 +768,9 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
-        Some("mcp") => mcp(flag(&args, "--root").unwrap_or(".")),
-        Some("render") => match positional(&args) {
-            Some(path) => render(path, &args),
+        Some("mcp") => mcp(flag(args, "--root").unwrap_or(".")),
+        Some("render") => match positional(args) {
+            Some(path) => render(path, args),
             None => {
                 eprintln!(
                     "bimowl render: missing <file|dir>\n  hint: bimowl render examples/house --shot garden --draft"
@@ -755,8 +778,8 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
-        Some("assets") => assets(&args),
-        Some("structure") => match positional(&args) {
+        Some("assets") => assets(args),
+        Some("structure") => match positional(args) {
             Some(path) => {
                 let has = |s: &str| args.iter().any(|a| a == s);
                 match has("--loads") {
@@ -772,8 +795,8 @@ fn main() -> ExitCode {
             }
         },
         Some("rules") => rules(args.iter().skip(1).find(|a| !a.starts_with('-'))),
-        Some("forms") => forms(&positionals(&args)),
-        Some("services") => match positional(&args) {
+        Some("forms") => forms(&positionals(args)),
+        Some("services") => match positional(args) {
             Some(path) => services(path, args.iter().any(|a| a == "--json")),
             None => {
                 eprintln!(
@@ -782,12 +805,12 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
-        Some("board") => match positional(&args) {
+        Some("board") => match positional(args) {
             Some(path) => {
-                let flags = ["--colour", "--by", "--pictures", "-o"].map(|w| flag(&args, w));
+                let flags = ["--colour", "--by", "--pictures", "-o"].map(|w| flag(args, w));
                 let sun = args.iter().any(|a| a == "--sun");
-                let more = (sun, flag(&args, "--prices"));
-                board::run(path, second(&args), flags, more)
+                let more = (sun, flag(args, "--prices"));
+                board::run(path, second(args), flags, more)
             }
             None => {
                 eprintln!(
@@ -796,15 +819,15 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
-        Some("catalogue") => match positional(&args) {
+        Some("catalogue") => match positional(args) {
             Some(path) => {
-                let flags = ["--colour", "--by", "--cover", "-o"].map(|w| flag(&args, w));
+                let flags = ["--colour", "--by", "--cover", "-o"].map(|w| flag(args, w));
                 if args.iter().any(|a| a == "--web") {
-                    let more = ["--prices", "--state"].map(|w| flag(&args, w));
+                    let more = ["--prices", "--state"].map(|w| flag(args, w));
                     return homes::web(path, flags, more);
                 }
                 let sun = args.iter().any(|a| a == "--sun");
-                homes::catalogue(path, flags, (sun, flag(&args, "--prices")))
+                homes::catalogue(path, flags, (sun, flag(args, "--prices")))
             }
             None => {
                 eprintln!(
@@ -813,11 +836,11 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
-        Some("areas") => match positional(&args) {
+        Some("areas") => match positional(args) {
             Some(path) => {
                 let json = args.iter().any(|a| a == "--json");
                 let units = args.iter().any(|a| a == "--units");
-                built::run(path, (json, units), flag(&args, "--csv"))
+                built::run(path, (json, units), flag(args, "--csv"))
             }
             None => {
                 eprintln!(
@@ -826,14 +849,14 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
-        Some("homes") => match positional(&args) {
+        Some("homes") => match positional(args) {
             Some(path) => {
                 let json = args.iter().any(|a| a == "--json");
                 let flags = homes::Flags {
                     json,
-                    csv: flag(&args, "--csv"),
+                    csv: flag(args, "--csv"),
                     sun: args.iter().any(|a| a == "--sun"),
-                    prices: flag(&args, "--prices"),
+                    prices: flag(args, "--prices"),
                 };
                 homes::run(path, flags)
             }
@@ -844,7 +867,7 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
-        Some("people") => match positional(&args) {
+        Some("people") => match positional(args) {
             Some(path) => people(path, args.iter().any(|a| a == "--json")),
             None => {
                 eprintln!(
@@ -853,22 +876,20 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
-        Some("heat") => match positional(&args) {
+        Some("heat") => match positional(args) {
             Some(path) => {
                 let has = |f: &str| args.iter().any(|a| a == f);
                 match has("--pipes") {
-                    _ if flag(&args, "--epanet").is_some() => {
-                        heat::epanet(path, flag(&args, "--epanet").unwrap_or_default())
+                    _ if flag(args, "--epanet").is_some() => {
+                        heat::epanet(path, flag(args, "--epanet").unwrap_or_default())
                     }
                     true => heat::pipes(path, has("--json")),
                     false if path.ends_with(".epw") => year::weather(path),
-                    false if flag(&args, "--idf").or(flag(&args, "--gbxml")).is_some() => {
-                        year::files(path, flag(&args, "--idf"), flag(&args, "--gbxml"))
+                    false if flag(args, "--idf").or(flag(args, "--gbxml")).is_some() => {
+                        year::files(path, flag(args, "--idf"), flag(args, "--gbxml"))
                     }
                     false if has("--year") => year::run(path, has("--json")),
-                    false if has("--areas") => {
-                        areas::run(path, has("--json"), flag(&args, "--csv"))
-                    }
+                    false if has("--areas") => areas::run(path, has("--json"), flag(args, "--csv")),
                     false if has("--cool") => cool::run(path, has("--json")),
                     false if has("--damp") => heat::damp(path, has("--json")),
                     false => heat::run(path, has("--rooms"), has("--json")),
@@ -879,9 +900,9 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
-        Some("light") => match positional(&args) {
-            None if args.iter().any(|a| a == "--file") => match flag(&args, "--file") {
-                Some(path) => light::file(path, flag(&args, "-o")),
+        Some("light") => match positional(args) {
+            None if args.iter().any(|a| a == "--file") => match flag(args, "--file") {
+                Some(path) => light::file(path, flag(args, "-o")),
                 None => {
                     eprintln!(
                         "bimowl light: --file takes the file of a lamp\n  hint: --file lamps/spot.ies"
@@ -890,16 +911,16 @@ fn main() -> ExitCode {
                 }
             },
             Some(path) if args.iter().any(|a| a == "--choose") => {
-                let number = |w: &str| flag(&args, w).map(str::parse::<f64>);
+                let number = |w: &str| flag(args, w).map(str::parse::<f64>);
                 let has = |w: &str| args.iter().any(|a| a == w);
-                let room = match (flag(&args, "--room"), number("--lux")) {
+                let room = match (flag(args, "--room"), number("--lux")) {
                     (Some(room), Some(Ok(lux))) if (1.0..=10_000.0).contains(&lux) => {
                         Some(Some((room, lux)))
                     }
                     (None, None) if !has("--room") && !has("--lux") => Some(None),
                     _ => None,
                 };
-                let wish = flag(&args, "--choose").zip(room);
+                let wish = flag(args, "--choose").zip(room);
                 let limit = |w: &str, most: f64| match number(w) {
                     None => Ok(None),
                     Some(Ok(v)) if (0.0..=most).contains(&v) => Ok(Some(v)),
@@ -924,12 +945,12 @@ fn main() -> ExitCode {
             }
             Some(path) if args.iter().any(|a| a == "--points") => light::points(
                 path,
-                flag(&args, "--points").filter(|r| !r.starts_with('-')),
+                flag(args, "--points").filter(|r| !r.starts_with('-')),
                 args.iter().any(|a| a == "--json"),
             ),
             Some(path) => light::run(
                 path,
-                flag(&args, "--lux"),
+                flag(args, "--lux"),
                 args.iter().any(|a| a == "--lamps"),
                 args.iter().any(|a| a == "--json"),
             ),
@@ -938,7 +959,7 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
-        Some("air") => match positional(&args) {
+        Some("air") => match positional(args) {
             Some(path) if args.iter().any(|a| a == "--shaft") => {
                 air::shaft(path, args.iter().any(|a| a == "--write"))
             }
@@ -948,7 +969,7 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
-        Some("circuits") => match positional(&args) {
+        Some("circuits") => match positional(args) {
             Some(path) => circuits::run(path, args.iter().any(|a| a == "--json")),
             None => {
                 eprintln!(
@@ -957,24 +978,24 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
-        Some("fire") => match positional(&args) {
+        Some("fire") => match positional(args) {
             Some(path) => {
                 let has = |w: &str| args.iter().any(|a| a == w);
-                if let Some(to) = flag(&args, "--fds") {
-                    let (level, cell) = (flag(&args, "--level"), flag(&args, "--cell"));
+                if let Some(to) = flag(args, "--fds") {
+                    let (level, cell) = (flag(args, "--level"), flag(args, "--cell"));
                     return fire::hand_over(path, to, level, cell);
                 }
-                fire::run(path, flag(&args, "--minutes"), has("--all"), has("--json"))
+                fire::run(path, flag(args, "--minutes"), has("--all"), has("--json"))
             }
             None => {
                 eprintln!("bimowl fire: missing <file|dir>\n  hint: bimowl fire examples/office");
                 ExitCode::from(2)
             }
         },
-        Some("sound") => match positional(&args) {
+        Some("sound") => match positional(args) {
             Some(path) => {
                 let has = |w: &str| args.iter().any(|a| a == w);
-                sound::run(path, has("--all"), has("--json"), flag(&args, "--csv"))
+                sound::run(path, has("--all"), has("--json"), flag(args, "--csv"))
             }
             None => {
                 eprintln!(
@@ -983,10 +1004,10 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
-        Some("ways") => match positional(&args) {
+        Some("ways") => match positional(args) {
             Some(path) => {
                 let has = |w: &str| args.iter().any(|a| a == w);
-                if let Some(to) = flag(&args, "--jupedsim") {
+                if let Some(to) = flag(args, "--jupedsim") {
                     return exits::hand_over(path, to);
                 }
                 if has("--people") {
@@ -999,7 +1020,7 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
-        Some("shots") => match positional(&args) {
+        Some("shots") => match positional(args) {
             Some(path) => shots(path),
             None => {
                 eprintln!("bimowl shots: missing <file|dir>\n  hint: bimowl shots examples/house");
@@ -1008,7 +1029,7 @@ fn main() -> ExitCode {
         },
         Some("stats") => {
             let json = args.iter().any(|a| a == "--json");
-            match positional(&args) {
+            match positional(args) {
                 Some(path) => stats(path, json),
                 None => {
                     eprintln!(
@@ -4740,7 +4761,7 @@ fn swaps(args: &[String]) -> Option<Vec<Swap<'_>>> {
                 old: old.take()?,
                 new: value,
             }),
-            "--check" => {}
+            "--check" | "--also" => {}
             _ => return None,
         }
         i += 2;

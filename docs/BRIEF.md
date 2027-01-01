@@ -57,7 +57,7 @@ number or unknown unit, E0304 wrong unit for the subject, E0305 unknown kind, E0
 not available for the kind, E0307 `cost` without `prices`, E0308 `brief`/`prices` given
 twice; W0301 no name.
 
-Running: `bimowl test <file|dir> [--brief <file>] [--final] [--json]` prints one located error per
+Running: `bimowl test <file|dir> [--brief <file>] [--final] [--also "<report>; …"] [--json]` prints one located error per
 failed requirement (`brief.req:7:1 error T0001 space type office area is 45,722.88 m2,
 required >= 50,000 m2`; per-level failures list the levels: `1 on L00; 4 on L15`) and one
 summary line `12 passed, 1 failed`; exit code 1 on any failure. A cost over the budget comes with

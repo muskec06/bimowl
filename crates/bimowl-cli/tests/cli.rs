@@ -3197,3 +3197,38 @@ fn other_programs_go_on_with_fire() {
     );
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+/// One call in place of a row of them: the reports stand under the answer, whose exit code stays.
+#[test]
+fn also_answers_more_questions_in_one_call() {
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
+    let house = format!("{root}/examples/residential-6");
+    let asks = "areas; heat --rooms; draw --level L01;show L01/door/*; forms heat";
+    let out = bimowl(&["test", &house, "--final", "--also", asks]);
+    let text = String::from_utf8_lossy(&out.stdout).into_owned();
+    assert!(out.status.success(), "{text}");
+    let heads: Vec<&str> = text.lines().filter(|l| l.starts_with("== ")).collect();
+    let want = [
+        "== areas",
+        "== heat --rooms",
+        "== draw --level L01 --tell",
+        "== show L01/door/*",
+        "== forms heat",
+    ];
+    assert_eq!(heads, want);
+    assert!(text.find("done: ").unwrap() < text.find("== areas").unwrap());
+    let alone = bimowl(&["areas", &house]);
+    assert!(text.contains(&*String::from_utf8_lossy(&alone.stdout)));
+    let wrong = |args: &[&str]| {
+        let out = bimowl(args);
+        assert_eq!(out.status.code(), Some(2), "{args:?}");
+        String::from_utf8_lossy(&out.stderr).into_owned()
+    };
+    for bad in ["edit main.bimowl", "areas -o x", "draw --all --dwg"] {
+        assert!(wrong(&["check", &house, "--also", bad]).contains("--also"));
+    }
+    let both = ["test", &house, "--json", "--also", "areas"];
+    assert!(wrong(&both).contains("do not go together"));
+    let edit = ["edit", "x", "--old", "a", "--new", "b", "--also", "areas"];
+    assert!(wrong(&edit).contains("--check <model>"));
+}

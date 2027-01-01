@@ -19,18 +19,18 @@ Work in this loop, with the bimowl tools (MCP) or the `bimowl` command:
 2. Write the model whole: grid, levels, types, one template per repeated floor, overrides
    for floors that differ.
 3. `test --final` after every round: check, brief and clash in one answer. It ends with
-   `done: …` (then stop) or what is left. (W05xx are
-   geometry mistakes; `structure` shows the worst member per type;
-   `cost --prices <book>`, `qto`: details; `draw --all --tell`: all sheets in words; `--level L00 -o x.png`: a picture.)
+   `done: …` (then stop) or what is left. Ask all else in the same call:
+   `--also "structure; cost --prices <book>; draw --level L00; show L01/door/*"` (worst member per type,
+   budget, a sheet in words; also `areas`, `heat`, `qto`, `forms`). `draw … -o x.png`: a picture.
 4. Repair everything the answer lists in one `edit`: several places in one call
    (`--line N --old … --new …` for each, the text exactly; a new one may be several lines), with
    `--check . --final` it answers as step 3. `show <id glob>` or `where <file:line>` finds a line.
-Write a number that drives the design once, as `let`; `check --set bay=7000` tries another. Several variants: `option <name>` blocks, then `compare` for one table.
+Write a number that drives the design once, as `let`; `check --set bay=7000` tries another. Variants: `option <name>` blocks, then `compare`.
 A large new building goes in stages, each checked before the next (`check` names the stage; `test`
 lists what it cannot judge yet as `later`): (a) `massing` lines until areas, height and levels
 pass; (b) templates with columns, slabs, core, stairs; (c) one typical floor with spaces, walls,
 doors; (d) the other floors and the roof.
-At `done` report in a few lines.
+At `done` report briefly.
 
 Messages are `file:line:col severity CODE message`, some with a `hint:`; `(×N)`
 means a template line fails on N levels, so fix it once. Fix the first error of a line first.

@@ -9,6 +9,7 @@ use bimowl_core::resolve::{self, Variant};
 use bimowl_geom::Geometry;
 use std::process::ExitCode;
 use std::sync::OnceLock;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 /// What a command works on. `origins` and `labels` are parallel to the elements.
 pub struct Model {
@@ -32,6 +33,14 @@ pub struct Model {
 
 /// Values given with `--set` and `--option`, for every model this process loads.
 static VARIANT: OnceLock<Variant> = OnceLock::new();
+
+/// Whether the warnings of reading the model have been told.
+static QUIET: AtomicBool = AtomicBool::new(false);
+
+/// From now on they are not told again.
+pub fn quiet() {
+    QUIET.store(true, Ordering::Relaxed);
+}
 
 /// Reads `--set bay=8100[,core=9m]` (repeatable; the last value of a name counts). `Err`: what
 /// is wrong with it.
@@ -215,7 +224,8 @@ pub fn load_all(path: &str, json: bool) -> Option<(Project, Geometry, Model)> {
         let _ = m.fail();
         return None;
     };
-    for d in &m.diags {
+    let said = QUIET.load(Ordering::Relaxed);
+    for d in m.diags.iter().filter(|_| !said) {
         if json {
             eprintln!("{d}");
         } else {

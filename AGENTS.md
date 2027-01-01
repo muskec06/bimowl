@@ -55,6 +55,8 @@ Find and change things without reading whole files:
 - `edit` (`bimowl edit main.bimowl --line 29 --old '<line>' --new '<line>' [--line … --old … --new …] --check . --final`):
   replaces lines (by one or several) only if they still read `old`, all places or none, then runs
   check, or with `--final` `test --final`, in one call.
+- `also` of `test`, `check` and `edit` (`--also "areas; heat --rooms; draw --level L00"`): these reports of the same
+  model under the answer, one call in place of a row of them.
 Every tool takes `json: true` where the command has `--json`.
 
 MCP: `bimowl mcp --root <project dir>` (stdio); every path argument is relative to the root.

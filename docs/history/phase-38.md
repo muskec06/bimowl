@@ -49,3 +49,17 @@ Older handoff notes.
 | 06 Where parts meet | 06-where-parts-meet.md | done |
 | 07 Earth, cars and trees | 07-earth-cars-trees.md | done |
 | 08 Phase end | 08-phase-end.md | done |
+
+### phase-38/07-earth-cars-trees — done (bbb5cd9)
+- What exists: `bimowl_areas::sums` (`dug`, `cars`, `trees`, `warnings`), `Project::quotas` (`Quota`, `QuotaOf`), `site.pit` (`Pit`), statements `site pit`, `rule cars`, `rule trees`; `areas` and `draw --areas` end with them; bays may lie on the plot (`parking::Yard`)
+- Next step will use: the phase's reports and the list of what is open
+- Run: `bimowl areas examples/podium-tower`
+- Decision: D-306 (`rules tr` has the trees and no cars)
+- Open: OY annex 1 not read; the pit of a lift, tanks and pools are not dug; trees count by coverage, not by the ground floor
+
+### phase-38/06-where-parts-meet — done (d9ba599)
+- What exists: `detail/joint.rs` (`sheet` = strip through the first pane with the frame parts of `Item`, up to the floor above; `jamb` = the plan, turned and cut to a box), `detail::windows`, `draw --detail <window type>`; `all` draws both kinds
+- Next step will use: nothing of it; 38/07 is earth, cars and trees: `section.rs`, `outside.rs`
+- Run: `bimowl draw examples/villa --detail W18 --png`
+- Decision: none (D-305 holds: a note says what is usual and what is missing)
+- Open: skylights and windows in leaning walls have no sheet; no sizes on the joints

@@ -100,6 +100,13 @@ const BEFORE: Arg = switch(
     "The state before the `works` line of a building that is worked on",
 );
 
+const ALSO: Arg = opt(
+    "also",
+    "--also",
+    "More reports of the same model under the answer, e.g. \"areas; heat --rooms; draw --level L00; show L01/door/*\"",
+    false,
+);
+
 struct Tool {
     name: &'static str,
     about: &'static str,
@@ -116,6 +123,7 @@ const TOOLS: &[Tool] = &[
             SET,
             OPTION,
             switch("no_lint", "--no-lint", "Skip the geometric lint (W05xx)"),
+            ALSO,
         ],
     },
     Tool {
@@ -132,6 +140,7 @@ const TOOLS: &[Tool] = &[
                 "--final",
                 "Is the design finished? Also runs check and clash; ends with `done: …`, or what is left",
             ),
+            ALSO,
             JSON,
         ],
     },
@@ -421,6 +430,7 @@ const TOOLS: &[Tool] = &[
             },
             opt("check", "--check", "Model to check after the edit", true),
             switch("final", "--final", "Run test --final instead of check"),
+            ALSO,
         ],
     },
     Tool {
@@ -716,6 +726,16 @@ fn command(t: &Tool, args: &Json) -> Result<Vec<String>, String> {
                         a.name
                     ));
                 }
+                // a price book outside the root
+                let out =
+                    |w: &&str| !w.is_empty() && !inside_root(w.trim_matches(['"', '\'', '`']));
+                if a.name == ALSO.name
+                    && let Some(w) = s.split([' ', '\t', '\n', ';']).find(out)
+                {
+                    return Err(format!(
+                        "\"also\": \"{w}\" must be relative and stay inside the project root"
+                    ));
+                }
                 if let Some(f) = a.flag {
                     line.push(f.to_string());
                 }
@@ -968,6 +988,11 @@ mod tests {
             );
         }
         assert!(call("qto", r#"{"model":"m","by":"--json"}"#).contains("may not start with -"));
+        let also = |w: &str| call("test", &format!(r#"{{"model":"m","also":"{w}"}}"#));
+        for bad in ["cost --prices /etc/x", "areas;cost --prices ../x"] {
+            assert!(also(bad).contains("inside the project root"), "{bad}");
+        }
+        assert!(!also("areas; show L00..L02/door/*").contains("inside"));
         assert!(call("check", r#"{"model":"m","x":1}"#).contains("unknown argument"));
         assert!(call("check", "{}").contains("missing argument"));
         assert!(call("nope", "{}").contains(r#""code":-32602"#));
