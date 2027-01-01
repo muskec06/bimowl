@@ -170,6 +170,7 @@ fn near(a: &[Mm; 4], b: &[Mm; 4]) -> bool {
 }
 
 /// A door, a window or an opening to walk through.
+#[derive(Clone)]
 struct Hole {
     of: usize,
     ring: Vec<Point2>,
@@ -655,96 +656,220 @@ fn swings(p: &Project, g: &Geometry, on: &Level, warn: &mut Warn) {
         if !door && !h.way {
             continue;
         }
-        let columns = on
-            .built
-            .iter()
-            .filter(|b| p.elements[b.of].kind() == Kind::Column);
-        // what one cannot move: columns, and steps or a landing lower than one's head
-        let columns = columns.chain(&on.stairs).map(|b| (b.of, &b.ring));
-        let pieces = on.pieces.iter().filter(|x| door && !flat(x.shape));
-        // only what its leaves or a step through it can reach
-        let w = 2.0 * h.wide() + h.half + STEP;
-        let (m, w) = (h.middle, w.max(2.0 * STEP));
-        let zone = [m.x - w, m.y - w, m.x + w, m.y + w];
-        let all: Vec<_> = (columns.chain(pieces.map(|x| (x.at, &x.ring))))
-            .filter(|b| near(&zone, &extent(b.1)))
-            .collect();
-        let hit = |r: &[Point2], columns: bool| {
-            let me = extent(r);
-            let column = |of: usize| p.elements[of].kind() != Kind::Piece;
-            let mut all = all.iter().filter(|b| columns || !column(b.0));
-            all.find(|(_, b)| near(&me, &extent(b)) && overlap(r, b))
-                .map(|b| b.0)
-        };
-        let tall = g.items[h.of].solids.iter().fold(on.z, |a, s| a.max(s.z1)) - on.z;
-        let under = |r: &[Point2]| {
-            let mut low = on.high.iter().filter(|x| x.1 < tall - SKIN);
-            low.find(|x| overlap(r, &x.0.ring)).map(|x| x.0.of)
-        };
-        let leaf = |l: &Leaf| {
-            let r = l.sweep(20.0);
-            hit(&r, true).or_else(|| under(&r))
-        };
-        let swing = turned[k].iter().find_map(leaf);
         // of two doors the second one is named
-        let other = || {
-            let mut rest = on.holes[..k].iter().zip(&turned);
-            let meet = |a: &Leaf, b: &Leaf| overlap(&a.sweep(MEET), &b.sweep(MEET));
-            rest.find(|(_, o)| turned[k].iter().any(|a| o.iter().any(|b| meet(a, b))))
-                .map(|(o, _)| o.of)
-        };
-        // what leaves no part of it free that is wide enough
-        let blocked = |pass: Mm, columns: bool| {
-            let w = h.wide();
-            let need = pass.min(2.0 * w - SLIT);
-            let n = ((2.0 * w - need) / CELL).ceil() as usize;
-            let from = |k: usize| -w + (2.0 * w - need) * k as f64 / n as f64;
-            let part = |k: usize| h.strip(STEP, (from(k), from(k) + need));
-            (0..=n)
-                .map(|k| hit(&part(k), columns))
-                .reduce(Option::and)
-                .flatten()
-        };
-        let over = || {
-            let r: Vec<_> = turned[k].iter().map(|l| l.sweep(MEET)).collect();
-            let mut all = wells.iter();
-            all.find(|w| r.iter().any(|r| overlap(r, &w.1)))
-                .map(|w| w.0)
-        };
-        let shaft = || {
-            let r: Vec<_> = turned[k].iter().map(|l| l.sweep(20.0)).collect();
-            let mut all = on.shafts.iter();
-            all.find(|s| r.iter().any(|r| overlap(r, &s.1)))
-                .map(|s| s.0)
+        let Some(bad) = against(p, g, on, &wells, (h, &turned[k]), (&turned, 0..k)) else {
+            continue;
         };
         let id = |i: usize| p.elements[i].id();
-        let (of, msg) = if let Some(of) = swing.or_else(other) {
-            (of, format!("{} opens against {}", id(h.of), id(of)))
-        } else if let Some(of) = blocked(PASS, false).or_else(|| blocked(WALK - CELL / 2.0, true)) {
-            (of, format!("{} stands in the way of {}", id(of), id(h.of)))
-        } else if let Some(s) = shaft() {
-            let msg = format!("{} opens against shaft {}", id(h.of), p.shafts[s].name);
-            let hint = "move the door (`at <mm>`) or the shaft, or let it open to the other side: `into <room>`";
-            warn(h.of, "W0542", msg, hint);
-            continue;
-        } else if let Some(of) = over() {
-            (
-                of,
-                format!("{} opens over the way down {}", id(h.of), id(of)),
-            )
-        } else {
-            continue;
+        let msg = match bad {
+            Bad::Opens(of) => format!("{} opens against {}", id(h.of), id(of)),
+            Bad::Stands(of) => format!("{} stands in the way of {}", id(of), id(h.of)),
+            Bad::Shaft(s) => format!("{} opens against shaft {}", id(h.of), p.shafts[s].name),
+            Bad::Down(of) => format!("{} opens over the way down {}", id(h.of), id(of)),
         };
-        let hint = match p.elements[of].kind() {
-            Kind::Piece => "move the door (`at <mm>`) or what stands in its way",
-            _ => "move the door (`at <mm>`), or let it open to the other side: `into <room>`",
+        let piece = match bad {
+            Bad::Opens(of) | Bad::Stands(of) | Bad::Down(of) => Some(of),
+            Bad::Shaft(_) => None,
+        };
+        let piece = piece.filter(|of| p.elements[*of].kind() == Kind::Piece);
+        let free = |h: &Hole, l: &[Leaf]| {
+            let rest = (&turned[..], 0..on.holes.len());
+            against(p, g, on, &wells, (h, l), rest).is_none()
+        };
+        let hint = match better(p, g, on, (h, &turned[k]), free) {
+            Some(words) => format!("the door is free {words}"),
+            None if piece.is_some() => "move the door (`at <mm>`) or what stands in its way".into(),
+            None if matches!(bad, Bad::Shaft(_)) => {
+                "move the door (`at <mm>`) or the shaft, or a larger room".into()
+            }
+            None => {
+                "move the door (`at <mm>`), or let it open to the other side: `into <room>`".into()
+            }
         };
         // the piece is what one moves, if it is one
-        let at = match p.elements[of].kind() {
-            Kind::Piece => of,
-            _ => h.of,
+        warn(piece.unwrap_or(h.of), "W0542", msg, &hint);
+    }
+}
+
+/// What is wrong with a door, by the element or the shaft it is wrong with.
+enum Bad {
+    Opens(usize),
+    Stands(usize),
+    Shaft(usize),
+    Down(usize),
+}
+
+/// What the leaves of a door meet, or what stands before it. `rest`: the leaves of all doors and
+/// those of them it may meet.
+fn against(
+    p: &Project,
+    g: &Geometry,
+    on: &Level,
+    wells: &[(usize, Vec<Point2>)],
+    (h, own): (&Hole, &[Leaf]),
+    (turned, rest): (&[Vec<Leaf>], std::ops::Range<usize>),
+) -> Option<Bad> {
+    let door = p.elements[h.of].kind() == Kind::Door;
+    let columns = on
+        .built
+        .iter()
+        .filter(|b| p.elements[b.of].kind() == Kind::Column);
+    // what one cannot move: columns, and steps or a landing lower than one's head
+    let columns = columns.chain(&on.stairs).map(|b| (b.of, &b.ring));
+    let pieces = on.pieces.iter().filter(|x| door && !flat(x.shape));
+    // only what its leaves or a step through it can reach
+    let w = 2.0 * h.wide() + h.half + STEP;
+    let (m, w) = (h.middle, w.max(2.0 * STEP));
+    let zone = [m.x - w, m.y - w, m.x + w, m.y + w];
+    let all: Vec<_> = (columns.chain(pieces.map(|x| (x.at, &x.ring))))
+        .filter(|b| near(&zone, &extent(b.1)))
+        .collect();
+    let hit = |r: &[Point2], columns: bool| {
+        let me = extent(r);
+        let column = |of: usize| p.elements[of].kind() != Kind::Piece;
+        let mut all = all.iter().filter(|b| columns || !column(b.0));
+        all.find(|(_, b)| near(&me, &extent(b)) && overlap(r, b))
+            .map(|b| b.0)
+    };
+    let tall = g.items[h.of].solids.iter().fold(on.z, |a, s| a.max(s.z1)) - on.z;
+    let under = |r: &[Point2]| {
+        let mut low = on.high.iter().filter(|x| x.1 < tall - SKIN);
+        low.find(|x| overlap(r, &x.0.ring)).map(|x| x.0.of)
+    };
+    let leaf = |l: &Leaf| {
+        let r = l.sweep(20.0);
+        hit(&r, true).or_else(|| under(&r))
+    };
+    let swing = own.iter().find_map(leaf);
+    let other = || {
+        let mut rest = on.holes[rest.clone()].iter().zip(&turned[rest]);
+        let meet = |a: &Leaf, b: &Leaf| overlap(&a.sweep(MEET), &b.sweep(MEET));
+        rest.find(|(o, l)| o.of != h.of && own.iter().any(|a| l.iter().any(|b| meet(a, b))))
+            .map(|(o, _)| o.of)
+    };
+    // what leaves no part of it free that is wide enough
+    let blocked = |pass: Mm, columns: bool| {
+        let w = h.wide();
+        let need = pass.min(2.0 * w - SLIT);
+        let n = ((2.0 * w - need) / CELL).ceil() as usize;
+        let from = |k: usize| -w + (2.0 * w - need) * k as f64 / n as f64;
+        let part = |k: usize| h.strip(STEP, (from(k), from(k) + need));
+        (0..=n)
+            .map(|k| hit(&part(k), columns))
+            .reduce(Option::and)
+            .flatten()
+    };
+    let over = || {
+        let r: Vec<_> = own.iter().map(|l| l.sweep(MEET)).collect();
+        let mut all = wells.iter();
+        all.find(|w| r.iter().any(|r| overlap(r, &w.1)))
+            .map(|w| w.0)
+    };
+    let shaft = || {
+        let r: Vec<_> = own.iter().map(|l| l.sweep(20.0)).collect();
+        let mut all = on.shafts.iter();
+        all.find(|s| r.iter().any(|r| overlap(r, &s.1)))
+            .map(|s| s.0)
+    };
+    (swing.or_else(other).map(Bad::Opens))
+        .or_else(|| {
+            let of = blocked(PASS, false).or_else(|| blocked(WALK - CELL / 2.0, true));
+            of.map(Bad::Stands)
+        })
+        .or_else(|| shaft().map(Bad::Shaft))
+        .or_else(|| over().map(Bad::Down))
+}
+
+/// How far a door is moved in search of a place for it (mm), and in what steps.
+const MOVED: Mm = 800.0;
+const MOVE: Mm = 100.0;
+
+/// What one may write for a door of one leaf so that it is `free`, the least change first: the
+/// other jamb, a place nearby in its wall, the other side.
+fn better(
+    p: &Project,
+    g: &Geometry,
+    on: &Level,
+    (h, leaves): (&Hole, &[Leaf]),
+    free: impl Fn(&Hole, &[Leaf]) -> bool,
+) -> Option<String> {
+    let [l] = leaves else {
+        return None;
+    };
+    let ElementData::Door(d) = &p.elements[h.of].data else {
+        return None;
+    };
+    let level = &p.elements[h.of].level;
+    let jamb = |l: &Leaf| Leaf {
+        hinge: go(l.hinge, l.shut, l.width),
+        shut: Point2::new(-l.shut.x, -l.shut.y),
+        ..*l
+    };
+    let side = |l: &Leaf| Leaf {
+        hinge: go(l.hinge, l.open, -2.0 * h.half),
+        open: Point2::new(-l.open.x, -l.open.y),
+        ..*l
+    };
+    // the jamb a leaf hangs on is the one it does not lie towards
+    let hinge = |l: &Leaf| format!("`hinge {}`", towards(Point2::new(-l.shut.x, -l.shut.y)));
+    if free(h, &[jamb(l)]) {
+        return Some(format!("with {}", hinge(&jamb(l))));
+    }
+    let (host, w) = p.numbered_on(level).find_map(|(i, e)| match &e.data {
+        ElementData::Wall(w) if e.name == d.wall => Some((i, w)),
+        _ => None,
+    })?;
+    let line = p.wall_track(&w.path)?;
+    let moved = |s: Mm| {
+        let to = |q: Point2| go(q, l.shut, s);
+        let x = Hole {
+            ring: h.ring.iter().map(|q| to(*q)).collect(),
+            middle: to(h.middle),
+            ..h.clone()
         };
-        warn(at, "W0542", msg, hint);
+        let u = x.ring.iter().map(|q| line.local(*q).0);
+        let (a, b) = u.fold((Mm::MAX, Mm::MIN), |(a, b), x| (a.min(x), b.max(x)));
+        let stays = line.arc.is_none() && a >= 0.0 && b <= line.length();
+        let reach = x.strip(STEP, (-x.wide(), x.wide()));
+        let mut walls = on.built.iter().filter(|b| b.of != host);
+        let mut holes = on.holes.iter().filter(|o| o.of != h.of);
+        let clear =
+            !walls.any(|b| overlap(&b.ring, &reach)) && !holes.any(|o| overlap(&o.ring, &x.ring));
+        (stays && clear).then_some(x)
+    };
+    for k in 1..=(MOVED / MOVE) as i32 {
+        for s in [f64::from(k) * MOVE, -f64::from(k) * MOVE] {
+            let here = Leaf {
+                hinge: go(l.hinge, l.shut, s),
+                ..*l
+            };
+            if moved(s).is_some_and(|x| free(&x, &[here])) {
+                let to = Point2::new(l.shut.x * s, l.shut.y * s);
+                return Some(format!("{:.0} mm further {}", s.abs(), towards(to)));
+            }
+        }
+    }
+    let over = side(l);
+    let q = go(h.middle, over.open, h.half + STEP);
+    let room = p.numbered_on(level).find(|(i, e)| {
+        matches!(&e.data, ElementData::Space(s) if !s.massing)
+            && (g.items[*i].solids.first()).is_some_and(|s| inside(q, &ring(s)))
+    });
+    let room = &room?.1.name;
+    if free(h, &[over]) {
+        return Some(format!("with `into {room}`"));
+    }
+    let both = jamb(&over);
+    free(h, &[both]).then(|| format!("with `into {room}` and {}", hinge(&both)))
+}
+
+/// The side a direction goes to most.
+fn towards(d: Point2) -> &'static str {
+    match (d.x.abs() > d.y.abs(), d.x > 0.0, d.y > 0.0) {
+        (true, true, _) => "east",
+        (true, false, _) => "west",
+        (false, _, true) => "north",
+        (false, _, false) => "south",
     }
 }
 

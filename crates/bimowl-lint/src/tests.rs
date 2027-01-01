@@ -1601,6 +1601,57 @@ fn a_leaf_opens_to_the_room_one_names() {
     assert_eq!(rooms(" into hall"), [meet]);
 }
 
+/// What the hint of W0542 says holds: written into the line, or the door moved so far, it is gone.
+#[test]
+fn a_door_is_told_how_it_would_be_free() {
+    // a room of 5800 x 4800 with what stands in it, and a door in its south wall
+    let says = |door: &str, more: &str| -> Option<String> {
+        let all = run(&format!(
+            "grid x A B C at 0 6000 12000\ngrid y 1 2 at 0 5000\nlevel L at 0\nlevel U at 3000\n\
+             type wall W thickness 200 material masonry\ntype door D size 900x2100\n\
+             type column C section 300x300 material concrete\n\
+             override L\n  wall W loop A/1 C/1 C/2 A/2 as out\n  wall W along B from 1 to 2 as mid\n\
+             \x20 space living within A/1 .. B/2 as r\n  space hall within B/1 .. C/2 as h\n\
+             \x20 door D in mid {door}\n  {more}\n"
+        ));
+        let mut all = all.into_iter().filter(|d| d.code == "W0542");
+        all.next().map(|d| d.hint.unwrap_or_default())
+    };
+    let mut seen = Vec::new();
+    for column in [
+        "+(-700,1000)",
+        "+(-700,1700)",
+        "+(-700,2000)",
+        "+(700,1000)",
+        "+(700,2000)",
+    ] {
+        for near in ["", " hinge south", " hinge north"] {
+            let more = format!("column C at B/1{column} as x");
+            let Some(hint) = says(&format!("at 1000 as d{near}"), &more) else {
+                continue;
+            };
+            let words = hint.strip_prefix("the door is free ").expect(&hint);
+            let right = match words.strip_prefix("with ") {
+                Some(w) => {
+                    let w = w.replace(" and ", " ").replace('`', "");
+                    let hung = if w.contains("hinge") { "" } else { near };
+                    format!("at 1000 as d {w}{hung}")
+                }
+                None => {
+                    let by: i32 = words.split(' ').next().unwrap().parse().unwrap();
+                    let by = if words.ends_with("north") { by } else { -by };
+                    format!("at {} as d{near}", 1000 + by)
+                }
+            };
+            assert_eq!(says(&right, &more), None, "{column} {near}: {hint}");
+            seen.push(words.split(' ').nth(1).unwrap_or_default().to_string());
+        }
+    }
+    for word in ["`hinge", "mm"] {
+        assert!(seen.iter().any(|w| w == word), "{word}: {seen:?}");
+    }
+}
+
 #[test]
 fn walls_do_not_end_at_glass() {
     let well = "A/1 .. B/2 inset 300x1200";

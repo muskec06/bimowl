@@ -1086,14 +1086,15 @@ Meaning of the clauses:
 - Slab tops are at the level elevation. A beam belongs to the level it carries; its top is
   at the level elevation minus `drop`.
 - `on` takes exactly one axis (write one line per facade).
-- Doors, windows and openings sit in a wall: `on 1 between A and B` finds the wall on axis 1
+- Doors, windows and openings sit in a wall: `on 1 between A and B` finds the wall on axis 1 (or the side of a `loop` up to 500 beside it)
   covering that span, also a side of a `loop`; `in <wall>` names it (without `as` the door or window has the name of the wall). `at` is the distance from the axis named first (here A)
   to the near jamb, whichever way the wall runs; `at 1200 from B` counts from the other one. With `in <wall>` or between
   two rooms it counts from the wall's start, or from the end you name: `at 300 from north`. Without `at` the element
   is centred. `each bay` repeats per bay (`at` then counts in every bay), `count n` puts n evenly spaced per bay (or span).
 - A door leaf opens to the side the plan draws, the same for all doors of a wall; `into <room>` names the room it opens to,
   one of the two beside it. `hinge west` (or north, south, east) says on which side of the door the leaf hangs. IFC tells both
-  (`OperationType`, seen from the door's own placement). A bath off a narrow hall opens into the bath. W0542 says where a leaf meets something.
+  (`OperationType`, seen from the door's own placement). A bath off a narrow hall opens into the bath. W0542 says where a leaf meets something, and with which jamb (`hinge`),
+  how much further or to which side the door is free; that has been tried against all else on the level.
 - `void` cuts the slab that contains it, or the slab named with `in`. Voids and wall
   openings are both counted as `openings` in the summary.
 - Overlapping solids are reported by `bimowl clash`; a door over a window is not checked yet.
