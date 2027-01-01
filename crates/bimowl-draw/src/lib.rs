@@ -1459,6 +1459,11 @@ fn drawn(
             d.push("A-STAIR", Some(&id), Shape::Line(w[0], w[1]));
         }
         let l = r.length().max(1e-9);
+        // where it turns from gentle to steep and back
+        for at in [r.ease, l - r.ease].into_iter().filter(|_| r.ease > 0.0) {
+            let side = |k: f64| r.line.at(at, k * r.width / 2.0).0;
+            d.push("A-STAIR", Some(&id), Shape::Line(side(-1.0), side(1.0)));
+        }
         let (tip, u) = r.line.at(l, 0.0);
         let head = (r.width / 4.0).min(l / 4.0);
         for side in [1.0, -1.0] {

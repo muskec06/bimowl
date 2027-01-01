@@ -782,6 +782,8 @@ pub enum Clause {
     Loop(Vec<AnchorPat>, Vec<(usize, f64)>),
     /// Bows the way to the next `to`.
     Arc(f64),
+    /// Of a ramp: half as steep so far at both ends.
+    Ease(f64),
     On(Name),
     /// `at A, C`: the axes the downpipes of a roof stand at
     AtAxes(Vec<Name>),
@@ -879,6 +881,7 @@ impl Clause {
             Clause::Circle(..) => "circle",
             Clause::Loop(..) => "loop",
             Clause::Arc(_) => "arc",
+            Clause::Ease(_) => "ease",
             Clause::On(_) => "on",
             Clause::ToSides(_) => "to",
             Clause::IntoShafts(_) => "into",
@@ -1045,6 +1048,7 @@ impl Display for Clause {
             }
             Clause::Circle(p, r) => write!(f, "circle {p} radius {r}"),
             Clause::Arc(rise) => write!(f, "arc {rise}"),
+            Clause::Ease(v) => write!(f, "ease {v}"),
             Clause::On(n) => write!(f, "on {n}"),
             Clause::ToSides(v) | Clause::Overflow(v) => {
                 write!(f, "{} ", self.keyword())?;

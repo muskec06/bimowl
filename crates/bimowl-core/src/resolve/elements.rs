@@ -1987,12 +1987,29 @@ impl B<'_, '_> {
                             "a car needs far more; put the ends further apart or make it flatter",
                         );
                     }
+                    let ease = e.clauses.iter().find_map(|c| match c {
+                        Clause::Ease(v) => Some(*v),
+                        _ => None,
+                    });
+                    let ease = ease.unwrap_or(0.0);
+                    let long =
+                        apart.map_or(0.0, |(a, b)| crate::model::Track::bow(a, b, rise).length());
+                    if 2.0 * ease > long {
+                        return combo(
+                            self,
+                            &format!(
+                                "a ramp {long:.0} mm long has no room for two eases of {ease}"
+                            ),
+                            "`ease 3000` is the stretch at each end that climbs half as steep",
+                        );
+                    }
                     ElementData::Ramp(Ramp {
                         start,
                         end,
                         rise,
                         width,
                         thickness,
+                        ease,
                         to_level,
                     })
                 } else {
@@ -3870,12 +3887,16 @@ pub(super) fn dump(p: &Project) -> String {
                 )
             }
             ElementData::Ramp(r) => format!(
-                "{}-{}{} width {} thickness {} to {}",
+                "{}-{}{} width {} thickness {}{} to {}",
                 pt(g.resolve(&r.start)),
                 pt(g.resolve(&r.end)),
                 arc(r.rise),
                 r.width,
                 r.thickness,
+                match r.ease > 0.0 {
+                    true => format!(" ease {}", r.ease),
+                    false => String::new(),
+                },
                 r.to_level
             ),
             ElementData::Stair(st) => {

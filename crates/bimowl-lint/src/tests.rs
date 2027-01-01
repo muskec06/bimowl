@@ -375,6 +375,41 @@ fn a_ramp_needs_height_and_a_gentle_slope() {
     assert_eq!(got, ["11 W0520 ramp B1/ramp/car climbs 12.5 %, max 12"]);
 }
 
+/// 3200 up on 19 m, half as steep for 3 m at both ends: 20 % between them, 10 % there, so 300 after
+/// 3 m and 1000 after 6.5 m; under a slab 250 thick whose hole begins just behind that, 1950 are left.
+#[test]
+fn a_ramp_with_an_ease_breaks_less() {
+    let said = |ease: &str, more: &str| {
+        let src = format!(
+            "building \"R\"\ngrid x A..D every 8000\ngrid y 1..2 at 0 8000\nlevel B1 at -3200\nlevel L00 at 0\n\
+             rule ramp slope max 20\ntype slab S25 thickness 250 material concrete\n{more}\n\
+             override B1\n  slab S25 within A/1 .. D/2\n  ramp width 3500 from A/1+(0,4000) to C/1+(3000,4000) {ease} as car\n\
+             override L00\n  slab S25 within A/1 .. D/2\n  void within A/1+(6510,2000) .. C/1+(3000,6000) as car\n"
+        );
+        let l = MemLoader([("m.bimowl".to_string(), src)].into());
+        let m = load_sources("m.bimowl", &l);
+        let p = m.project.expect("resolves");
+        let all = lint(&p, &bimowl_geom::build(&p), &m.origins);
+        let all = all
+            .iter()
+            .filter(|d| ["W0520", "W0521", "W0626"].contains(&d.code));
+        all.map(|d| format!("{} {}", d.code, d.message))
+            .collect::<Vec<_>>()
+    };
+    let low = "W0521 ramp B1/ramp/car has 1950 mm under L00/slab/A-1.D-2, min 2100";
+    assert_eq!(said("ease 3000", ""), [low]);
+    assert_eq!(
+        said("ease 3000", "rule ramp headroom min 1950"),
+        Vec::<String>::new()
+    );
+    let bare = "rule ramp headroom min 1000\nrule ramp break max 16";
+    assert_eq!(
+        said("", bare),
+        ["W0626 ramp B1/ramp/car breaks by 16.8 % at its ends, max 16"]
+    );
+    assert_eq!(said("ease 3000", bare), Vec::<String>::new());
+}
+
 /// A 32 x 18 m floor with walls on 1 and A, columns 600x600 every 8 m, and `more` lines.
 /// Bays of every row, and what the lint says about them.
 fn park(more: &str) -> (Vec<usize>, Vec<String>) {

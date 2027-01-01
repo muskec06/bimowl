@@ -2219,7 +2219,7 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
     let form = match kind {
         Kind::Beam => "rule beam span/depth max 14 [min 5] [for B50], rule beam bending max 2.4",
         Kind::Ramp => {
-            "rule ramp slope max 15, rule ramp headroom min 2100, rule ramp width min 2750"
+            "rule ramp slope max 15, rule ramp headroom min 2100, rule ramp width min 2750, rule ramp break max 17"
         }
         Kind::Parking => {
             "rule parking aisle min 5000, rule parking width min 2400, rule parking depth min 4900"
@@ -3598,6 +3598,7 @@ fn elem_rules(
                 "arc",
                 "width",
                 "thickness",
+                "ease",
                 "up",
                 "railing",
                 "as",
@@ -4143,6 +4144,7 @@ fn clause(c: &mut Cursor, kind: ElemKind, w: &str) -> R<Clause> {
             false => return Err(c.expected("`left` or `right`, as one walks up")),
         },
         "thickness" => Clause::Thickness(c.number("a thickness")?),
+        "ease" => Clause::Ease(between(c, "ease", 500.0, 10000.0)?),
         "fall" => {
             let from = c.span();
             let percent = c.number("how steep it is, in percent")?;

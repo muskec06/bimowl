@@ -31,6 +31,7 @@
 //! - W0514 tree grows into the building
 //!
 //! - W0520 ramp steeper than its rule
+//! - W0626 ramp for cars that breaks too sharply at its ends
 //! - W0521 too little height above a ramp: a slab without a void, or a beam
 //! - W0522 parking aisle narrower than its row asks for
 //! - W0523 parking row without a bay
@@ -58,6 +59,10 @@ use std::collections::{HashMap, HashSet};
 
 /// A ramp is steep above this (per cent), and low under less than this (mm), unless a `rule`
 /// says otherwise.
+/// Where a slope changes by more, the belly of a car touches: 120 mm of air under 2700 mm between its
+/// axles are 4 x 120 / 2700 = 17.8 %. Only on ramps as wide as a car needs.
+const KINK: f64 = 17.8;
+const LANE: Mm = 2200.0;
 const MAX_SLOPE: f64 = 15.0;
 const HEADROOM: Mm = 2100.0;
 /// The same over the steps of a stair.
@@ -815,6 +820,17 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
             );
             warn(i, "W0520", msg, &hint);
         }
+        let most = rule("break").map_or(KINK, |r| r.max.unwrap_or(f64::MAX));
+        if r.width >= LANE && r.kink() > most + 0.01 {
+            let msg = format!(
+                "ramp {} breaks by {:.1} % at its ends, max {}",
+                it.id,
+                r.kink(),
+                most
+            );
+            let hint = "a car touches the ground there: `ease 3000` makes 3 m at both ends half as steep (the rest gets steeper), or make the ramp longer";
+            warn(i, "W0626", msg, hint);
+        }
         let need = rule("headroom").map_or(HEADROOM, |r| r.min.unwrap_or(0.0));
         if let Some((free, j)) = headroom(g, r).filter(|f| f.0 < need - 1.0) {
             let over = &g.items[j];
@@ -828,7 +844,7 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
                     over.id.level()
                 ),
                 _ => format!(
-                    "move the ramp or the beam; or set: rule ramp headroom min …{}",
+                    "move the ramp or what hangs over it; or set: rule ramp headroom min …{}",
                     p.by("ramp headroom", "")
                 ),
             };
@@ -1804,7 +1820,7 @@ fn headroom(g: &Geometry, r: &Slope) -> Option<(Mm, usize)> {
     }
     let mut best: Option<(Mm, usize)> = None;
     for (j, it) in g.items.iter().enumerate() {
-        if !matches!(it.kind, Kind::Slab | Kind::Beam) {
+        if !matches!(it.kind, Kind::Slab | Kind::Beam) && !it.kind.is_run() {
             continue;
         }
         for s in it

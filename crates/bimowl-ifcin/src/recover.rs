@@ -415,6 +415,32 @@ fn uneven(q: &[Point2]) -> Option<(Track, Mm)> {
     })
 }
 
+/// How long a ramp is half as steep at its ends, if that is no more than a third of it: the middle is steeper
+/// than from end to end.
+fn ease(solids: &[Prism], line: &Track, up: Mm) -> Mm {
+    let length = line.length();
+    // the middle of a slice and its height
+    let at = |s: &Prism| {
+        let q = points(&s.profile);
+        let n = q.len().max(1) as f64;
+        let of = |f: fn(&Point2) -> Mm| q.iter().map(f).sum::<f64>() / n;
+        (line.local(Point2::new(of(|q| q.x), of(|q| q.y))).0, s.z1)
+    };
+    let inner = |x: &(Mm, Mm)| x.0 > length / 3.0 && x.0 < length / 1.5;
+    let mut all: Vec<(Mm, Mm)> = solids.iter().map(at).filter(inner).collect();
+    all.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let (Some(a), Some(b)) = (all.first(), all.last()) else {
+        return 0.0;
+    };
+    let steep = (b.1 - a.1) / (b.0 - a.0).max(1.0);
+    let ease = ((length - up / steep.max(1e-6)) / 100.0).round() * 100.0;
+    if (500.0..length / 3.0).contains(&ease) {
+        ease
+    } else {
+        0.0
+    }
+}
+
 /// Centre line and width of a ramp that goes up along an arc: its corners lie on two circles
 /// around one centre. `plan` is its area in plan.
 fn winding(solids: &[Prism], plan: f64) -> Option<(Track, Mm)> {
@@ -1408,12 +1434,14 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                     let area = it.net_volume() / thickness.max(1.0);
                     let wound = winding(&it.solids, area);
                     let (start, end) = wound.map_or((start, end), |(t, _)| (t.a, t.b));
+                    let line = wound.map_or(Track::line(start, end), |w| w.0);
                     ElementData::Ramp(Ramp {
                         start: anchor(start),
                         end: anchor(end),
                         rise: wound.and_then(|(t, _)| t.arc).map_or(0.0, |x| x.rise()),
                         width: wound.map_or(b.width(), |w| w.1),
                         thickness,
+                        ease: ease(&it.solids, &line, up),
                         to_level,
                     })
                 } else {

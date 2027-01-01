@@ -606,7 +606,7 @@ pub fn rule_measures(kind: Kind) -> &'static [&'static str] {
     match kind {
         Kind::Beam => &["span/depth", "bending"],
         Kind::Slab => &["span/thickness", "punching"],
-        Kind::Ramp => &["slope", "headroom", "width"],
+        Kind::Ramp => &["slope", "headroom", "width", "break"],
         Kind::Parking => &["aisle", "width", "depth", "turn"],
         Kind::Stair => &[
             "width", "riser", "tread", "step", "landing", "flight", "rise", "headroom",

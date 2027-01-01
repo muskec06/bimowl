@@ -332,7 +332,23 @@ pub struct Ramp {
     pub width: Mm,
     /// Of the leaning slab, measured upright.
     pub thickness: Mm,
+    /// So long it climbs only half as steep at both ends, for the belly of a car; 0: nowhere.
+    pub ease: Mm,
     pub to_level: String,
+}
+
+impl Ramp {
+    /// How high a ramp of this length that climbs `up` is after `u`, with an `ease` at both ends.
+    pub fn climb((length, up, ease): (Mm, Mm, Mm), u: Mm) -> Mm {
+        let steep = up / (length - ease).max(1e-9);
+        if u < ease {
+            steep / 2.0 * u
+        } else if u > length - ease {
+            up - steep / 2.0 * (length - u)
+        } else {
+            steep * (u - ease / 2.0)
+        }
+    }
 }
 
 /// A row of parking bays side by side along a line, open to an aisle on one side. How many

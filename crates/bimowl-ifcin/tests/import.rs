@@ -255,9 +255,12 @@ fn ramp_round_trip() {
             [q.x.round(), q.y.round()]
         };
         let size = [r.width, r.thickness].map(f64::round);
-        (at(&r.start), at(&r.end), size, r.to_level.clone())
+        (at(&r.start), at(&r.end), size, r.ease, r.to_level.clone())
     };
     assert_eq!(ramp(&m.project), ramp(&p));
+    let (q, _, n) = round_trip("../tests/fixtures/eased");
+    assert_eq!(ramp(&n.project), ramp(&q));
+    assert_eq!(ramp(&q).3, 3000.0);
     assert_eq!(ramp(&p).0, [32000.0, 14000.0]);
 }
 
@@ -326,6 +329,8 @@ fn roofs_round_trip() {
 /// A ramp along an arc comes back as one.
 #[test]
 fn a_winding_ramp_round_trips() {
+    check("../tests/fixtures/eased");
+    same_takeoff("../tests/fixtures/eased");
     check("../tests/fixtures/winding");
     check("../tests/fixtures/wing");
     same_takeoff("../tests/fixtures/wing");

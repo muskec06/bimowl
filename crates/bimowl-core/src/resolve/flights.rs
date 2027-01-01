@@ -61,20 +61,30 @@ fn of_stair(s: &Stair, (a, b): (Point2, Point2), up: Mm, side: f64) -> Vec<Leg> 
 fn of_ramp(r: &Ramp, (a, b): (Point2, Point2), up: Mm, side: f64) -> Vec<Leg> {
     let line = Track::bow(a, b, r.rise);
     let (l, v) = (line.length(), -side * (r.width / 2.0 - INSET));
-    let [a, m, b] = [0.0, l / 2.0, l].map(|x| line.at(x, v).0);
-    let rise = match r.rise == 0.0 {
-        true => 0.0,
-        false => {
-            let way = (b.x - a.x).hypotenuse(b.y - a.y).max(1e-9);
-            ((m.x - a.x) * (b.y - a.y) - (m.y - a.y) * (b.x - a.x)) / way
+    let piece = |from: Mm, to: Mm| {
+        let [a, m, b] = [from, f64::midpoint(from, to), to].map(|x| line.at(x, v).0);
+        let rise = match r.rise == 0.0 {
+            true => 0.0,
+            false => {
+                let way = (b.x - a.x).hypotenuse(b.y - a.y).max(1e-9);
+                ((m.x - a.x) * (b.y - a.y) - (m.y - a.y) * (b.x - a.x)) / way
+            }
+        };
+        Leg {
+            a,
+            b,
+            rise,
+            foot: [from, to].map(|u| Ramp::climb((l, up, r.ease), u)),
         }
     };
-    vec![Leg {
-        a,
-        b,
-        rise,
-        foot: [0.0, up],
-    }]
+    match r.ease > 0.0 {
+        true => vec![
+            piece(0.0, r.ease),
+            piece(r.ease, l - r.ease),
+            piece(l - r.ease, l),
+        ],
+        false => vec![piece(0.0, l)],
+    }
 }
 
 impl B<'_, '_> {

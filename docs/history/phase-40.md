@@ -16,6 +16,13 @@
 
 ## Handoff notes
 
+### phase-40/05b-the-way-back — done (HASH136)
+- What exists: `bimowl_air::Sort` (Extract, Supply, Back) in `Floor`, `Stack`, `Part`, `Fan`; what a unit brings comes back from the hall before the rooms (`back`, `before`), three ducts side by side in a shaft (`slot`) and on a level (`Cables::beside`); layer M-HVAC-RETN; `bimowl forms air`; no note about ducts in sight in plant rooms, stores, garages
+- Next step will use: task `office-air`, its two live runs again
+- Run: `bimowl air tests/fixtures/supply`
+- Decision: D-314: air goes back from the hall, not from each room
+- Open: openings over doors, intake and outlet of the unit
+
 ### phase-40/05-what-the-fan-must-press — done (HASH134)
 - What exists: `Fan::watts` (half of the power reaches the air: assumed), `a fan of 201 Pa and 231 W` and JSON `W` in `bimowl air`, for extract and supply; the way from the unit along its level, the shaft and to the farthest grille
 - Next step will use: nothing of it

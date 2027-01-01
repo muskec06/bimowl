@@ -5,6 +5,7 @@
 
 use crate::roof::{Face, Foot, Pitched};
 use crate::{Arc, Mm, Point2, Prism, Profile, Track, band};
+use bimowl_core::model::Ramp;
 
 /// A slice climbs at most this much.
 const STEP: Mm = 50.0;
@@ -18,6 +19,8 @@ pub struct Slope {
     pub zb: Mm,
     /// Measured upright.
     pub thickness: Mm,
+    /// So long it is half as steep at both ends.
+    pub ease: Mm,
 }
 
 impl Slope {
@@ -26,9 +29,18 @@ impl Slope {
         self.line.length()
     }
 
-    /// Climb by 100 along the plan, on the centre line.
+    /// Climb by 100 along the plan, on the centre line, where it is steepest.
     pub fn percent(&self) -> f64 {
-        (self.zb - self.za) / self.length().max(1e-9) * 100.0
+        (self.zb - self.za) / (self.length() - self.ease).max(1e-9) * 100.0
+    }
+
+    /// The largest change of the climb by 100 on the way from floor to floor.
+    pub fn kink(&self) -> f64 {
+        self.percent() / if self.ease > 0.0 { 2.0 } else { 1.0 }
+    }
+
+    fn height(&self, u: Mm) -> Mm {
+        self.za + Ramp::climb((self.length(), self.zb - self.za, self.ease), u)
     }
 
     /// Rise per millimetre to the east and to the north, of a straight one.
@@ -41,11 +53,18 @@ impl Slope {
     /// Height of the top at `q`.
     pub fn top(&self, q: Point2) -> Mm {
         let u = self.line.local(q).0;
-        self.za + (self.zb - self.za) * u / self.length().max(1e-9)
+        self.height(u)
     }
 
     fn strip(&self) -> (Vec<Point2>, Vec<Arc>) {
         let half = self.width / 2.0;
+        if self.line.arc.is_none() && self.ease > 0.0 {
+            let l = self.length();
+            let along = [0.0, self.ease, l - self.ease, l];
+            let right = along.iter().map(|u| self.line.at(*u, -half).0);
+            let left = along.iter().rev().map(|u| self.line.at(*u, half).0);
+            return (right.chain(left).collect(), Vec::new());
+        }
         self.line.strip((-half, half), 0.0, self.length())
     }
 
@@ -67,13 +86,17 @@ impl Slope {
         [right, left]
     }
 
-    /// The body of a curved ramp in triangles, `None` for a straight one: level across, its top
-    /// is no plane.
+    /// The body of a curved ramp or one with an ease in triangles, `None` for one that is a plane.
     pub fn winding(&self) -> Option<Pitched> {
-        self.line.arc?;
+        if self.line.arc.is_none() && self.ease <= 0.0 {
+            return None;
+        }
         let [right, left] = self.sides();
         let n = right.len() - 1;
-        let up = |i: usize| self.za + (self.zb - self.za) * i as f64 / n as f64;
+        let up = |i: usize| match self.line.arc {
+            Some(_) => self.height(self.length() * i as f64 / n as f64),
+            None => self.top(right[i]),
+        };
         let face = |p: [(Point2, Mm); 3]| {
             let d = |i: usize| (p[i].0.x - p[0].0.x, p[i].0.y - p[0].0.y, p[i].1 - p[0].1);
             let (e, f) = (d(1), d(2));

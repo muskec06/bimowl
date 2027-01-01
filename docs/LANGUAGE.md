@@ -873,7 +873,7 @@ and kind and must not contain `/`.
 | `space office within A/1 .. H/3 as open-s` | `A-1.H-3` |
 | `stair [width 1200] within well from south turn right [tread 280] [riser 175] [up to L02 or up half] [railing R11] as st` | two flights and a landing, needs `as` |
 | `stair [width 1200] from C/4+(400,-2000) to D/4+(-400,-2000) [riser 175] [up to L02 or up half] [railing R11 left] as st` | needs `as` |
-| `ramp width 3500 from E/2+(0,2500) [arc 7000] to B/2+(0,2500) [thickness 200] [up to L02] [railing R11 both] as car` | needs `as` |
+| `ramp width 3500 from E/2+(0,2500) [arc 7000] to B/2+(0,2500) [thickness 200] [ease 3000] [up to L02] [railing R11 both] as car` | needs `as` |
 | `dormer W15 on house to south at B, C width 1900 height 1700 window F12 [gable 60 or fall 15] [inset 1200] [offset 2000] [eaves 150] [as wide]` | `house.dormer-B.roof`, `.front`, `.east`, `.west`, `.window`, `.hole`; with `as`: `wide-B.roof` |
 | `drain R100 on house [at A, C]` (gutters and downpipes of a slab with `fall` or `vault`) | `house.gutter-north`, `house.pipe-north-A` |
 | `drain R100 on plate to north [at B, D] [overflow south] [fall 2]`, `… into riser-1, riser-2 …` (a flat slab) | `plate.outlet-north-B`, `plate.pipe-riser-1`, `plate.overflow-south` |
@@ -1122,7 +1122,11 @@ Meaning of the clauses:
   above it until a car fits under the slab, and no beam across that is too low. Limits:
   `rule ramp slope max 15` (per cent, W0520; the Turkish parking regulation, as changed in 2021,
   allows 15 in public car parks and 20 in a building's own) and `rule ramp headroom min 2100` (mm
-  above the ramp, W0521; bimowl's own value). Look up your local rule.
+  above the ramp, W0521; bimowl's own value; under slabs, beams, ducts, pipes and trays). Look up your local rule.
+- `ease 3000` makes a ramp half as steep for 3 m at both ends, and the rest steeper. Where a slope
+  begins or ends by more than 17.8 % at once the belly of a car touches: 120 mm of air under 2700 mm
+  between its axles, 4 x 120 / 2700 (W0626; bimowl's own car; `rule ramp break max 15`), on ramps 2200
+  wide or more.
 - `arc 2000` after a corner of an `outline` bows the edge to the next corner: its middle is 2000 mm
   outside the straight edge (`arc -500`: inside). `circle <point> radius <n>` is a whole circle.
   IFC and DXF get true arcs. Everything else works with chords at most 10 mm off that enclose the
@@ -1162,7 +1166,7 @@ rule stair flight max 17                        # risers without a landing; `ris
 rule stair headroom min 2100                    # over the steps, under the floor above: 2000 without a rule (W0554)
 rule stair riser max 160 without lift           # only if the building has none; also `from 4 storeys`
 rule railing height min 1100 [for R11]
-rule ramp width min 2750                        # also slope, headroom
+rule ramp width min 2750                        # also slope, headroom, break
 rule parking width min 2400                     # also depth, aisle, turn (radius of the car that is driven in)
 rule ratio not stairs, lift, shaft, balcony max 20 percent of home   # what does not count for the floor ratio: docs/RULES.md
 rule cars 1 for 3 homes up to 80 m2            # m2 gross; `rule cars 1 for 40 m2 of shop, office`: against the bays drawn (W0622)
@@ -1190,7 +1194,7 @@ walls or columns), W0503 door/window/opening past a joined wall end, W0504 colum
 column, bearing wall or held beam, W0505 spaces overlap, W0506 stair without a slab void above, W0507 element more
 than 1 m outside the grid, W0508 railing without a floor beside it,
 W0509 balcony without a door to it, W0557 balcony behind doors without glass from a room with no window to that side and no skylight, W0559 skylight over a ridge, a hip or the edge of its roof, W0560 columns on the highest level that carry nothing, W0561 doors, windows or openings of a wall that overlap, W0562 no way from outside to a stair on the ground floor but through a home (a balcony is no entrance; in a model of one home any outer door will do), W0563 bedroom one reaches only through another bedroom or any room only through a bath (what lies behind a bath: another bath, a sauna, a dressing room, a plant room), W0564 hole with nothing over it above a room (a stair or ramp through it, or walls on two sides, are a reason for it), W0565 door or window of an outer wall under ground that falls, W0566 stair without floor to stand on before its first or after its last step (800 mm, or its width if that is less; a wall, a railing, another flight or the edge of the floor is there), W0567 wall that ends at the glass of a window (one of three panes or more has a post to end at), W0568 stair with steps higher than 220 mm or less than 200 deep, unless a `rule stair riser` or `tread` says what is allowed, W0571 door that leads over the hole of a stair or into the air (one falls more than 600 mm; not at a lift or a shaft for pipes, nor where a railing stands before it), W0572 more than 400 mm of the edge of a hole in the floor of a room where one falls as deep and no wall, railing or flight stands within 500 mm (beside the last flight of a stair as well), W0577 the same along the side of a flight or ramp (not its landing), where one falls as deep on what lies beside it, W0573 no way on foot from a `site street` to any door, or to one that looks at the street: a step of more than 200 mm, a wall or a guard is in the way (ground steeper than 1 in 5 is no path, but for its last metre at the street), W0574 window that begins lower than the kitchen, wardrobe, shelf or washer before it, or than a desk where the sill is above 300 mm, W0575 point without a place, W0576 socket or switch near a bath or shower (both only of `points` lines), W0510 element beyond the plot,
-W0511 to W0513 shots, W0514 trees, W0520 ramp too steep, W0521 too low above a ramp, W0522 parking aisle too narrow, W0523 row without a bay, W0625 bay no car gets into, W0525 window or door cut off by the roof,
+W0511 to W0513 shots, W0514 trees, W0520 ramp too steep, W0626 ramp that breaks too sharply at its ends, W0521 too low above a ramp, W0522 parking aisle too narrow, W0523 row without a bay, W0625 bay no car gets into, W0525 window or door cut off by the roof,
 W0527 outer glass wall that stops short of the slab above, W0528 something in a shaft, W0529 no way into a shaft, W0530 room without a shaft near, W0531 wet room over a dry one, W0532 run with nothing over it, W0533 run through a ceiling, W0534 room lower than the rule, W0535 run through a bearing wall, W0536 column or wall ending above the ground on nothing, W0537 column a few mm proud of an outer wall, W0538 beam far wider than its column, W0540 piece of furniture without a place, W0541 to W0544 rooms that cannot be used (see Furniture), W0539 room nobody can enter: no way through doors, `opening`s down to the floor or open sides to a stair, a ramp, a stair well or lift, or the ground outside (rooms with no wall between them count as one; walls round a stair need a door too), W0526 ceiling below a door or window head or above a beam underside, W0515 beam end on nothing, W0516 slab side free for more than
 a bay, W0517 bearing wall on nothing (a parapet may stand on a floor), W0518 slim and W0519 thick members (pre-sizing), W0550 footing that presses the soil too hard, W0551 column or bearing wall on the ground without a footing, in a model that has some, W0558 footing that presses on the soil beside a deeper one, W0579 more rain than a gutter, an outlet or a downpipe takes, W0580 downpipe before something that opens, W0581 flat roof in a parapet without an outlet, W0582 without an overflow, W0553 corridor one reaches only through an office, a bedroom or another room of somebody, W0554 too little height over the steps of a stair, W0555 homes of one type that differ, W0556 room of no home.
 
