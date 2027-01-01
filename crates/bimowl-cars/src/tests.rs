@@ -87,3 +87,29 @@ fn a_ramp_too_narrow_shuts_the_level() {
         "m.bimowl:1:1 warning W0625 no car gets to B1: 12 bays\n  hint: ramp B1/ramp/car is 2000 mm wide, a car needs 2200"
     );
 }
+
+/// A column 300 mm before one side of the car in a bay, just out of the bay.
+#[test]
+fn a_column_at_the_mouth_is_named_with_what_lacks() {
+    let post = "  column C50 at C/1+(300,5400) as post\n";
+    let said = told(&format!("{post}{ROW}"));
+    assert_eq!(
+        said,
+        [
+            "m.bimowl:1:1 warning W0625 no car gets into 1 of 12 bays of B1/parking/row: 7\n  hint: B1/column/post keeps a car out of bay 7; it lacks about 200 mm: tried without it, one turns in; move the row by `offset`, or the bay away from it"
+        ]
+    );
+}
+
+/// Two walls 2600 apart leave 400 on both sides of a car 1800 wide.
+#[test]
+fn a_door_needs_room() {
+    let walls = "  wall W20 from C/1+(1000,100) to C/1+(1000,4000) as a\n  wall W20 from C/1+(3800,100) to C/1+(3800,4000) as b\n";
+    let said = told(&format!("{walls}{ROW}"));
+    assert_eq!(
+        said,
+        [
+            "m.bimowl:1:1 warning W0627 no door of a car opens in bay 7 of B1/parking/row: 400 mm beside it, needs 500\n  hint: walls or columns stand close on both sides: wider bays (`size 2900x5000`), or no bay there"
+        ]
+    );
+}

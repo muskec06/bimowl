@@ -29,6 +29,8 @@ const KERB: Mm = 300.0;
 const GATE: Mm = 2300.0;
 /// So far round the building the ground is looked at.
 const ROUND: Mm = 12000.0;
+/// What a door needs to let one out: bimowl's own.
+const DOOR: Mm = 500.0;
 /// Free on both sides of a car on a ramp.
 const SIDE: Mm = 200.0;
 
@@ -38,15 +40,16 @@ pub enum Way {
     In(u8),
     /// Only if it goes back and forth on the way there.
     Hard,
-    /// A car passes in front of it, but has no room to turn in.
-    Tight,
+    /// A car passes in front of it, but has no room to turn in: so much is lacking on one side, if that
+    /// is all.
+    Tight(Option<Mm>),
     /// No car comes in front of it. The narrowest place of the widest way there and where it is, if any.
     Cut(Option<(Mm, Point2)>),
 }
 
 impl Way {
     pub fn lost(&self) -> bool {
-        matches!(self, Way::Tight | Way::Cut(_))
+        matches!(self, Way::Tight(_) | Way::Cut(_))
     }
 }
 
@@ -66,6 +69,11 @@ pub struct Ramp {
 pub struct Cars {
     pub turn: Mm,
     pub rows: Vec<Row>,
+    /// Bays (row, number) no car turns into, and what it would without: found by trying.
+    pub blocked: Vec<(usize, usize, usize)>,
+    /// Bays (row, number) where a car stands between things so close that no door opens, and the free
+    /// millimetres on the better side.
+    pub shut_in: Vec<(usize, usize, Mm)>,
     pub ramps: Vec<Ramp>,
     /// Levels with bays no car gets to.
     pub shut: Vec<usize>,
@@ -116,7 +124,7 @@ pub fn cars(p: &Project, g: &Geometry) -> Cars {
     let mut floors: Vec<Option<Floor>> = (0..p.levels.len())
         .map(|l| {
             let used = rows.iter().any(|r| r.1 == l) || ramps.iter().any(|r| r.1 == l || r.2 == l);
-            used.then(|| floor(p, g, l, turn, outside.contains(&l)))
+            used.then(|| floor(p, g, l, turn, outside.contains(&l), None))
         })
         .collect();
     let mut open: Vec<(usize, usize, usize)> = Vec::new();
@@ -162,7 +170,59 @@ pub fn cars(p: &Project, g: &Geometry) -> Cars {
             break;
         }
     }
+    blocked(p, g, &floors, &mut out);
+    for (row, l) in &rows {
+        let level = &p.levels[*l];
+        let things = standing(g, &level.name, level.elevation);
+        for (k, b) in bays(p, g, *row).iter().enumerate() {
+            let free = b.beside(&things);
+            let gets = out.rows.iter().find(|r| r.row == *row);
+            let gets = gets.is_some_and(|r| r.bays.get(k).is_some_and(|w| !w.lost()));
+            if gets && free < DOOR {
+                out.shut_in.push((*row, k, free));
+            }
+        }
+    }
     out
+}
+
+/// What stands in the way of the first bay of each row a car passes but does not turn into: each
+/// column and wall near its mouth is taken away for a try.
+fn blocked(p: &Project, g: &Geometry, floors: &[Option<Floor>], out: &mut Cars) {
+    for r in &out.rows {
+        let Some(k) = r.bays.iter().position(|w| matches!(w, Way::Tight(_))) else {
+            continue;
+        };
+        let e = &p.elements[r.row];
+        let Some(l) = p.levels.iter().position(|l| l.name == e.level) else {
+            continue;
+        };
+        let Some((f, reached)) = floors[l]
+            .as_ref()
+            .and_then(|f| Some((f, f.reached.as_ref()?)))
+        else {
+            continue;
+        };
+        let b = &bays(p, g, r.row)[k];
+        let mouth = b.at(b.depth, 0.0);
+        let mut near: Vec<(Mm, usize)> = standing(g, &e.level, p.levels[l].elevation)
+            .iter()
+            .filter(|(i, _)| matches!(g.items[*i].kind, Kind::Column | Kind::Wall))
+            .map(|(i, ring)| (ground::from(mouth, ring), *i))
+            .filter(|x| x.0 < 7000.0)
+            .collect();
+        near.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+        near.dedup_by_key(|x| x.1);
+        let rest = f.car.rests(b.back, b.out);
+        let found = near.iter().take(6).find(|(_, i)| {
+            let bare = floor(p, g, l, out.turn, f.street > 0, Some(*i));
+            let free = bare.ground.but(&b.car());
+            f.car.enters(&free, reached, &rest, 8000.0).is_some()
+        });
+        if let Some((_, i)) = found {
+            out.blocked.push((r.row, k, *i));
+        }
+    }
 }
 
 /// From the street inwards, a ramp at a time.
@@ -234,7 +294,14 @@ fn narrow(p: &Project, i: usize, bend: Mm) -> Option<String> {
 }
 
 /// The floor of a level with what stands on it, and where cars come in from outside.
-fn floor(p: &Project, g: &Geometry, l: usize, turn: Mm, outside: bool) -> Floor {
+fn floor(
+    p: &Project,
+    g: &Geometry,
+    l: usize,
+    turn: Mm,
+    outside: bool,
+    but: Option<usize>,
+) -> Floor {
     let level = &p.levels[l];
     let here = || g.items.iter().filter(|it| it.id.level() == level.name);
     let mut floors: Vec<Vec<Point2>> = here()
@@ -318,8 +385,10 @@ fn floor(p: &Project, g: &Geometry, l: usize, turn: Mm, outside: bool) -> Floor 
         ]);
     }
     let mut ground = Ground::new(&floors);
-    for r in standing(g, &level.name, level.elevation) {
-        ground.stand(&r);
+    for (i, r) in standing(g, &level.name, level.elevation) {
+        if Some(i) != but {
+            ground.stand(&r);
+        }
     }
     if outside {
         for (a, b) in p
@@ -382,9 +451,10 @@ fn along(p: &Project, level: &str) -> Point2 {
 }
 
 /// What is in the way of a car on a level, but for other cars.
-fn standing(g: &Geometry, level: &str, z: Mm) -> Vec<Vec<Point2>> {
+fn standing(g: &Geometry, level: &str, z: Mm) -> Vec<(usize, Vec<Point2>)> {
     let mut out = Vec::new();
-    for it in g.items.iter().filter(|it| it.id.level() == level) {
+    let here = g.items.iter().enumerate();
+    for (i, it) in here.filter(|(_, it)| it.id.level() == level) {
         let known = matches!(
             it.kind,
             Kind::Wall | Kind::Column | Kind::Stair | Kind::Ramp | Kind::Opening | Kind::Railing
@@ -409,7 +479,7 @@ fn standing(g: &Geometry, level: &str, z: Mm) -> Vec<Vec<Point2>> {
                     left = left.iter().flat_map(|r| without(r, &hole)).collect();
                 }
             }
-            out.extend(left);
+            out.extend(left.into_iter().map(|r| (i, r)));
         }
     }
     out
@@ -465,6 +535,25 @@ fn parked(p: &Project, g: &Geometry, level: &str) -> Vec<Vec<Point2>> {
 }
 
 impl Bay {
+    /// The free millimetres beside a car in it where its doors are, on the better side. Cars in the bays
+    /// beside it are not looked at: they share the room with it.
+    fn beside(&self, things: &[(usize, Vec<Point2>)]) -> Mm {
+        let half = WIDE / 2.0;
+        let side = |k: f64| {
+            (1..=12)
+                .map(|n| f64::from(n) * 50.0)
+                .find(|by| {
+                    // the strip along the doors, 1.2 to 3.4 m from either end
+                    (0..=9).any(|m| {
+                        let q = self.at(1300.0 + f64::from(m) * 250.0, k * (half + by));
+                        things.iter().any(|t| bimowl_geom::poly::inside(q, &t.1))
+                    })
+                })
+                .map_or(Mm::MAX, |by| by - 50.0)
+        };
+        side(1.0).max(side(-1.0))
+    }
+
     fn at(&self, u: Mm, v: Mm) -> Point2 {
         let (o, d) = (self.back, self.out);
         Point2::new(o.x + d.x * u - d.y * v, o.y + d.y * u + d.x * v)
@@ -484,15 +573,26 @@ fn into(f: &Floor, reached: &Reached, b: &Bay) -> Way {
     if let Some(n) = f.car.enters(&free, reached, &rest, 8000.0) {
         return Way::In(n);
     }
-    // in front of it: does anybody come by?
+    // does anybody come by, in front of it or of the bays beside it?
     let front = b.at(b.depth + 1200.0, 0.0);
-    if f.ground.cell(front).is_some_and(|c| reached.comes(c)) {
-        return Way::Tight;
+    let from: Vec<Point2> = f.from.iter().map(|p| p.at).collect();
+    let widest = f.ground.widest(&from, front);
+    let by = [-b.width, 0.0, b.width];
+    let comes = by.iter().any(|v| {
+        [1200.0, 2500.0, 4000.0].iter().any(|u| {
+            let cell = f.ground.cell(b.at(b.depth + u, *v));
+            cell.is_some_and(|c| reached.comes(c))
+        })
+    });
+    if comes && widest.is_some() {
+        let less = (1..=12).map(|k| f64::from(k) * 50.0);
+        let enters = |m: &Mm| {
+            let car = f.car.less(*m);
+            car.enters(&free, reached, &rest, 8000.0).is_some()
+        };
+        return Way::Tight(less.into_iter().find(enters));
     }
-    Way::Cut(
-        f.ground
-            .widest(&f.from.iter().map(|p| p.at).collect::<Vec<_>>(), front),
-    )
+    Way::Cut(widest)
 }
 
 /// The crossing of axes nearest to a place, in the words of the model.
@@ -508,7 +608,7 @@ pub fn place(p: &Project, q: Point2) -> Option<String> {
     best.map(|b| b.1)
 }
 
-/// W0625: bays no car gets to, one line for each row.
+/// W0625: bays no car gets to, and W0627: bays where no door opens; one line for each row.
 pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
     let c = cars(p, g);
     let mut out = Vec::new();
@@ -553,6 +653,24 @@ pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Ve
         };
         out.push(Diagnostic::warning(file, *line, *col, "W0625", msg).with_hint(&hint));
     }
+    for r in &c.rows {
+        let here: Vec<_> = c.shut_in.iter().filter(|x| x.0 == r.row).collect();
+        let (Some(first), Some((file, line, col))) = (here.first(), origins.get(r.row)) else {
+            continue;
+        };
+        let more = match here.len() {
+            1 => String::new(),
+            n => format!(" (and {} more)", n - 1),
+        };
+        let msg = format!(
+            "no door of a car opens in bay {} of {}{more}: {:.0} mm beside it, needs {DOOR:.0}",
+            first.1 + 1,
+            p.elements[r.row].id(),
+            first.2
+        );
+        let hint = "walls or columns stand close on both sides: wider bays (`size 2900x5000`), or no bay there";
+        out.push(Diagnostic::warning(file, *line, *col, "W0627", msg).with_hint(hint));
+    }
     out
 }
 
@@ -591,10 +709,25 @@ fn tight(p: &Project, c: &Cars, r: &Row) -> String {
             )
         }
         Some(None) => "walls close it off: leave a gap or an `opening` 2300 wide".into(),
-        _ => format!(
-            "a car passes, but has no room to turn in (it turns within {:.0} mm: `rule parking turn min …`): a wider aisle, or no bay there",
-            c.turn
-        ),
+        _ => {
+            let lacks = r.bays.iter().find_map(|w| match w {
+                Way::Tight(x) => *x,
+                _ => None,
+            });
+            let lacks = lacks.map_or(String::new(), |mm| format!("; it lacks about {mm:.0} mm"));
+            let blocked = c.blocked.iter().find(|b| b.0 == r.row);
+            if let Some((_, k, i)) = blocked {
+                return format!(
+                    "{} keeps a car out of bay {}{lacks}: tried without it, one turns in; move the row by `offset`, or the bay away from it",
+                    p.elements[*i].id(),
+                    k + 1
+                );
+            }
+            format!(
+                "a car passes, but has no room to turn in{lacks} (it turns within {:.0} mm: `rule parking turn min …`): a wider aisle, or no bay there",
+                c.turn
+            )
+        }
     }
 }
 

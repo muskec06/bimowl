@@ -156,6 +156,7 @@ stops nothing.
 | W0624 | units for air (`air-unit`) that move less than the rooms they bring air to ask for, by the `demand … air` lines |
 | W0625 | parking bays no car gets into, or a whole level of them: no way from the street down the ramps and along the aisles, or no room to turn in (`bimowl cars`) |
 | W0626 | ramp as wide as a car needs that changes its slope at its ends by more than `rule ramp break max` (17.8 % without one): its belly touches; `ease 3000` |
+| W0627 | parking bay where no door of a car opens: less than 500 mm to walls or columns on both sides of it |
 
 ## Warnings about a file (W00 to W03)
 | Code | When |

@@ -16,6 +16,13 @@
 
 ## Handoff notes
 
+### phase-40/06-phase-end — done (HASH135)
+- What exists: task `office-air` (start `evals/start/offices-still`), runs before and after 05b (Opus 20 → 10 calls, Sonnet 13 → 9), report docs/reports/2027-01-01-phase-40-phase-end.md, steps of phase 41
+- Next step will use: docs/steps/phase-41/01-the-way-of-a-car.md; `space parking`, its bays, `site street`, `drive`, `ramp`; the lattice of `bimowl-pipes/src/way.rs` as an example
+- Run: `BIMOWL=target/release/bimowl python3 scripts/eval.py office-air`
+- Decision: D-315: phase 41, cars that reach their bays
+- Open: `heat --year` does not know brought air; intake and outlet of the unit
+
 ### phase-40/05b-the-way-back — done (HASH136)
 - What exists: `bimowl_air::Sort` (Extract, Supply, Back) in `Floor`, `Stack`, `Part`, `Fan`; what a unit brings comes back from the hall before the rooms (`back`, `before`), three ducts side by side in a shaft (`slot`) and on a level (`Cables::beside`); layer M-HVAC-RETN; `bimowl forms air`; no note about ducts in sight in plant rooms, stores, garages
 - Next step will use: task `office-air`, its two live runs again

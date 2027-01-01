@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-41/03 (docs/steps/phase-41/03-turning-into-a-bay.md)
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-41/04 (docs/steps/phase-41/04-the-sheet-of-cars.md)
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-01-phase-40-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40
 
@@ -61,11 +61,17 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | 01 The way of a car | 01-the-way-of-a-car.md | done |
 | 02 Slopes for cars | 02-slopes-for-cars.md | done |
-| 03 Turning into a bay | 03-turning-into-a-bay.md | pending |
+| 03 Turning into a bay | 03-turning-into-a-bay.md | done |
 | 04 The sheet of cars | 04-the-sheet-of-cars.md | pending |
 | 05 Phase end | 05-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-41/03-turning-into-a-bay — done (HASH139)
+- What exists: hint of W0625 that names the column or wall without which a car turns in (each near one tried) and the mm that lack (`Way::Tight(Option<Mm>)`, `Cars.blocked`), W0627 bays where no door opens (`Cars.shut_in`); corners of the body and the middle of an arc are exact
+- Next step will use: `worst(p, g, level)`, a sheet beside `For::Ways` in bimowl-draw
+- Run: `cargo test -p bimowl-cars`
+- Open: bays for people in wheelchairs and their way to the lift: no text of a standard is here (docs/NEEDED.md)
 
 ### phase-41/02-slopes-for-cars — done (HASH138)
 - What exists: `ramp … ease 3000` (`Ramp::climb`, `Slope.ease`, `kink()`; body by `winding`, guards in three pieces, read back from IFC), W0626 and `rule ramp break max`, W0521 also under ducts, pipes and trays; fixture tests/fixtures/eased
@@ -80,13 +86,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl cars examples/podium-tower`, `cargo test -p bimowl-cars`
 - Decision: D-316: the car is bimowl's own (4800 x 1800, turns within 5800), one in every other bay, backing up on the way allowed but told
 - Open: the ground outside counts as free and level; the way out and two cars that meet are not looked at
-
-### phase-40/06-phase-end — done (HASH135)
-- What exists: task `office-air` (start `evals/start/offices-still`), runs before and after 05b (Opus 20 → 10 calls, Sonnet 13 → 9), report docs/reports/2027-01-01-phase-40-phase-end.md, steps of phase 41
-- Next step will use: docs/steps/phase-41/01-the-way-of-a-car.md; `space parking`, its bays, `site street`, `drive`, `ramp`; the lattice of `bimowl-pipes/src/way.rs` as an example
-- Run: `BIMOWL=target/release/bimowl python3 scripts/eval.py office-air`
-- Decision: D-315: phase 41, cars that reach their bays
-- Open: `heat --year` does not know brought air; intake and outlet of the unit
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

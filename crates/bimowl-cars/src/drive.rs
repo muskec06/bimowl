@@ -20,10 +20,10 @@ pub const SHUNTS: u8 = 2;
 
 /// The circles of the body: where along it and beside its middle, and how large.
 const BODY: [(Mm, Mm, Mm); 8] = [
-    (3350.0, -600.0, 380.0),
-    (3350.0, 600.0, 380.0),
-    (-750.0, -600.0, 380.0),
-    (-750.0, 600.0, 380.0),
+    (3520.0, -720.0, 180.0),
+    (3520.0, 720.0, 180.0),
+    (-920.0, -720.0, 180.0),
+    (-920.0, 720.0, 180.0),
     (2718.0, 0.0, 1060.0),
     (-118.0, 0.0, 1060.0),
     (827.0, 0.0, 1060.0),
@@ -51,6 +51,8 @@ pub struct Car {
     looks: [Point2; LOOKS],
     /// Radius of the way of the rear axle with the wheel hard over.
     radius: Mm,
+    /// So much is taken off all round: to ask how much a car lacks.
+    slim: Mm,
 }
 
 impl Car {
@@ -63,7 +65,13 @@ impl Car {
                 Point2::new(first.x * c - first.y * s, first.x * s + first.y * c)
             }),
             radius: inner.max(1000.0),
+            slim: 0.0,
         }
+    }
+
+    /// The same car, so much smaller on every side.
+    pub fn less(&self, slim: Mm) -> Car {
+        Car { slim, ..*self }
     }
 
     /// The least radius of the middle of a lane it can follow.
@@ -78,10 +86,13 @@ impl Car {
     }
 
     fn fits(&self, g: &Ground, p: Pose) -> bool {
-        let d = self.looks[p.look];
+        self.stands(g, p.at, self.looks[p.look])
+    }
+
+    fn stands(&self, g: &Ground, at: Point2, d: Point2) -> bool {
         BODY.iter().all(|(u, v, r)| {
-            let q = Point2::new(p.at.x + d.x * u - d.y * v, p.at.y + d.y * u + d.x * v);
-            g.holds(q, *r)
+            let q = Point2::new(at.x + d.x * u - d.y * v, at.y + d.y * u + d.x * v);
+            g.holds(q, *r - self.slim)
         })
     }
 
@@ -116,14 +127,24 @@ impl Car {
     /// Whether the car fits at the next place, and on an arc also halfway: going straight on its long body
     /// has been over it.
     fn passes(&self, g: &Ground, p: Pose, to: Pose) -> bool {
-        let mid = || Pose {
-            at: Point2::new(
-                f64::midpoint(p.at.x, to.at.x),
-                f64::midpoint(p.at.y, to.at.y),
-            ),
-            look: to.look,
-        };
-        self.fits(g, to) && (p.look == to.look || self.fits(g, mid()))
+        if !self.fits(g, to) {
+            return false;
+        }
+        if p.look == to.look {
+            return true;
+        }
+        // halfway on the arc it looks halfway, and is a little outside the chord
+        let (a, b) = (self.looks[p.look], self.looks[to.look]);
+        let n = (a.x + b.x).hypotenuse(a.y + b.y);
+        let d = Point2::new((a.x + b.x) / n, (a.y + b.y) / n);
+        let (o, way) = (to.at, (a.x * b.y - a.y * b.x).signum());
+        let on = ((o.x - p.at.x) * d.x + (o.y - p.at.y) * d.y).signum();
+        let bow = self.radius * (1.0 - n / 2.0) * way * on;
+        let at = Point2::new(
+            f64::midpoint(p.at.x, o.x) + d.y * bow,
+            f64::midpoint(p.at.y, o.y) - d.x * bow,
+        );
+        self.stands(g, at, d)
     }
 
     /// Every place and look one gets to from some, going backwards on the way only if `back`.

@@ -234,7 +234,7 @@ fn far(a: Point2, b: Point2) -> Mm {
 }
 
 /// How far a place is from a ring; 0 in it.
-fn from(q: Point2, ring: &[Point2]) -> Mm {
+pub fn from(q: Point2, ring: &[Point2]) -> Mm {
     if inside(q, ring) {
         return 0.0;
     }
