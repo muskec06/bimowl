@@ -513,6 +513,9 @@ impl B<'_, '_> {
         {
             hits = here.iter().filter(|s| s.name == *plain).collect();
         }
+        if hits.is_empty() {
+            hits = here.iter().filter(|s| s.uses(&n.text)).collect();
+        }
         if let [one] = hits.as_slice()
             && let Body::Ready(ElementData::Space(s)) = &one.body
         {

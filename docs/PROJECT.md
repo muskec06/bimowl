@@ -109,6 +109,8 @@ File extension `.bimowl` (D-012). Multi-file projects import storey, type and ch
 | 36 | Warmth one can count | Damp inside a wall, what a building needs in a year as a first estimate; files for EnergyPlus and gbXML; a list of what an energy certificate asks |
 | 37 | Pipes one can run | What pressure the farthest radiator, tap and fan ask for, and the pump or booster for it; what each room needs cooled and the size of its unit; litres of tanks and expansion vessels, the kW of a boiler with hot water; loops of a warm floor on the plan; a file for EPANET |
 | 38 | Drawings a permit asks | What is built, level by level and by use; the floor ratio a town counts, by lines one can read; homes with their share of what is common; a sheet of areas; sections through walls and roofs at 1:20, cuts where parts meet; earth dug out, cars and trees asked |
+| 39 | Fewer calls for a model | Where the calls of recorded runs go; several questions in one call; the numbers of the reports in the last answer; hints with a place that was tried and with the line's own numbers |
+| 40 | Air that is brought in | What outside air takes of heating and cooling; a unit that gets heat back; ducts of supply found as those of extract are; sheets, IFC and quantities; what the fan must press |
 Order (D-014): quantities come right after geometry because they are cheap, dependency-free
 and prove the geometry (volumes and areas must add up). Checks and agent tooling come before
 the long-tail phases so the language is measured with real agents while it is still cheap to

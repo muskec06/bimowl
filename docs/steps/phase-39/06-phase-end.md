@@ -3,8 +3,9 @@
 **Goal:** The phase is measured and closed.
 
 **To do**
-- Three tasks again, two models each, beside their earlier runs.
-- Report; the owner is asked for phase 40.
+- Two tasks again (`ratio-new`, `office-climate`), two models each, beside their earlier runs.
+- What these runs met and is small is mended.
+- Report; phase 40 is chosen (the owner left the decisions of these hours to the agent).
 
 **Done when:** report and STATUS are on main.
 

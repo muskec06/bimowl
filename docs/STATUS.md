@@ -3,10 +3,10 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-39/06 (docs/steps/phase-39/06-phase-end.md)
+**Next step:** phase-40/01 (docs/steps/phase-40/01-what-the-air-takes.md)
 **Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-31-phase-38-phase-end.md
-**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38
+**Last report:** docs/reports/2027-01-01-phase-39-phase-end.md
+**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39
 
 ## Phases
 
@@ -51,20 +51,28 @@ Rules: CLAUDE.md → "Session routine".
 | 36 | Warmth one can count (damp inside a wall, what a year needs, files for EnergyPlus and gbXML, what a certificate asks) | done |
 | 37 | Pipes one can run (pressure and pumps, cooling, tanks and boiler, warm floors, a file for EPANET) | done |
 | 38 | Drawings a permit asks (areas, the floor ratio, shares, a sheet, walls at 1:20, earth, cars and trees) | done |
-| 39 | Fewer calls for a model (where calls go, several questions in one, numbers in the answer, doors, errors that show the line) | in progress |
+| 39 | Fewer calls for a model (where calls go, several questions in one, numbers in the answer, doors, errors that show the line) | done |
+| 40 | Air one can bring in (what it takes, a unit that gets heat back, ways of supply, sheets and IFC, the fan) | in progress |
 
-## Phase 39 steps
+## Phase 40 steps
 
 | Step | File | Status |
 | --- | --- | --- |
-| 01 Where calls go | 01-where-calls-go.md | done |
-| 02 Several questions in one call | 02-several-questions-one-call.md | done |
-| 03 The answer has the numbers | 03-the-answer-has-the-numbers.md | done |
-| 04 Doors told where they are free | 04-doors-told-where-they-are-free.md | done |
-| 05 Errors that show the line | 05-errors-that-show-the-line.md | done |
+| 01 What the air takes | 01-what-the-air-takes.md | pending |
+| 02 A unit that gets heat back | 02-a-unit-that-gets-heat-back.md | pending |
+| 03 Ways of supply | 03-ways-of-supply.md | pending |
+| 04 Supply in sheets and IFC | 04-supply-in-sheets-and-ifc.md | pending |
+| 05 What the fan must press | 05-what-the-fan-must-press.md | pending |
 | 06 Phase end | 06-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-39/06-phase-end — done (HASH129)
+- What exists: runs `opus-2`, `sonnet-2` of `ratio-new` and `office-climate`; `Draft::uses` (a room found by its use, in `furnish` and `into`); steps of phase 40
+- Next step will use: `demand … air`, `bimowl_services::loads::takes`, `bimowl_heat::rooms`, `bimowl_plant::plants`
+- Run: `BIMOWL=target/debug/bimowl python3 scripts/eval.py ratio-new office-climate`
+- Decision: D-311 (phase 40 is the air that is brought in)
+- Open: a boiler without `watts` is not told that its size is unknown; `heat --pipes` and `check` differ on the screed where pipes cross
 
 ### phase-39/05-errors-that-show-the-line — done (HASH128)
 - What exists: `ends_beside` in `resolve/elements.rs`, hints of `rule ratio … max` and `out` with their numbers, `told` in the CLI runs the report of a sheet that has one, more names of topics
@@ -79,13 +87,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo test -p bimowl-lint a_door_is_told`
 - Decision: D-310; all 17 warnings of nine recorded runs got a place that was tried
 - Open: doors of two leaves get the general hint
-
-### phase-39/03-the-answer-has-the-numbers — done (HASH126)
-- What exists: `numbers.rs` (`met`, `of`): `measured:`, `areas:`, `heat:`, `cooling:`, `light:`, `sound:` before the last line of `test --final`
-- Next step will use: the same warnings and their hints
-- Run: `bimowl test examples/villa --final`
-- Decision: none
-- Open: not in `--json`
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+# rooms without a name of their own are found by their use: one lobby is found, of two offices the names are asked for
+building "By use"
+grid x A..D every 5000
+grid y 1..2 every 5000
+type wall W20 thickness 200 material masonry
+type door D90 size 900x2100
+level L at 0
+override L
+  wall W20 loop A/1 .. D/2 as out
+  wall W20 along B, C
+  space lobby within A/1 .. B/2
+  space office within B/1 .. C/2
+  space office within C/1 .. D/2
+  door D90 on B between 1 and 2 into lobby
+  furnish lobby: sofa on south
+  furnish office: desk on south

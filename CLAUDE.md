@@ -113,4 +113,4 @@ Before stopping because the context is nearly full or a problem cannot be solved
   `// Copyright (C) 2026 Mustafa Keceli` (`#` comments in scripts). See NOTICE.md (D-004).
 
 ## Current phase
-Phase 39, fewer calls for a model: docs/STATUS.md.
+Phase 40, air that is brought in: docs/STATUS.md.

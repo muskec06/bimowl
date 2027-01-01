@@ -42,6 +42,13 @@ pub(super) struct Draft {
     pub(super) arcs: Vec<ArcEdge>,
 }
 
+impl Draft {
+    /// Whether it is a room of that use.
+    pub(super) fn uses(&self, word: &str) -> bool {
+        matches!(&self.body, Body::Ready(ElementData::Space(s)) if !s.massing && s.usage == word)
+    }
+}
+
 /// Those of one level, by number: `finish` has them level by level.
 pub(super) fn numbered(drafts: &[Draft], level: usize) -> impl Iterator<Item = (usize, &Draft)> {
     debug_assert!(drafts.is_sorted_by_key(|d| d.level));

@@ -604,8 +604,8 @@ furnish bed-1, bed-2: bed on west, nightstand x2 beside bed, wardrobe along east
 furnish bath: bath on north, toilet on east from south 300, basin on west
 ```
 `furnish <room>[, <room>]: <piece> [x<n>] <place> [gap <mm>] [as <name>], …` (in a block) puts pieces
-into rooms: into the space of that name, or the only one that ends in it (`living` finds
-`flat-1.living`). No coordinates: a piece goes by a wall of the room or by a piece written before it.
+into rooms: into the space of that name, the only one that ends in it (`living` finds
+`flat-1.living`), or the only one of that use (`lobby` finds `A-1.B-3` with `space lobby …`; doors `into lobby` too). No coordinates: a piece goes by a wall of the room or by a piece written before it.
 
 | Place | Where it stands |
 | --- | --- |

@@ -1,0 +1,3 @@
+err-room-by-use.bimowl:18:11 error E0111 "office" names 2 rooms on L
+  hint: give the full name: B-1.C-2, C-1.D-2
+1 error

@@ -97,6 +97,18 @@ impl B<'_, '_> {
         if let [one] = hits[..] {
             return Some(one.to_string());
         }
+        // the only room of that use, which has a name of its own or that of its corners
+        let hits = match hits.is_empty() {
+            true => {
+                let here = self.drafts.iter().filter(|d| d.level == li && !d.removed);
+                let here = here.filter(|d| d.uses(&n.text)).map(|d| d.name.as_str());
+                here.collect()
+            }
+            false => hits,
+        };
+        if let [one] = hits[..] {
+            return Some(one.to_string());
+        }
         if self.broken.contains(&li) {
             return None;
         }
