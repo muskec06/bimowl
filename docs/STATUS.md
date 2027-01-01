@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-42/05 (docs/steps/phase-42/05-the-sheet-of-access.md)
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-42/06 (docs/steps/phase-42/06-phase-end.md)
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-01-phase-41-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41
 
@@ -67,10 +67,17 @@ Rules: CLAUDE.md → "Session routine".
 | 03a A ramp to the door | 03a-a-ramp-to-the-door.md | done |
 | 03b Slopes between floors | 03b-slopes-between-floors.md | done |
 | 04 Lifts and bays | 04-lifts-and-bays.md | done |
-| 05 The sheet of access | 05-the-sheet-of-access.md | pending |
+| 05 The sheet of access | 05-the-sheet-of-access.md | done |
 | 06 Phase end | 06-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-42/05-the-sheet-of-access — done (HASH150)
+- What exists: `draw --level L00 --access` and in `--all` where `rule room step` is there; bimowl-access `sheet(p, g, level) -> Sheet` (`Found::rooms_from_entry`, `Tree`), layers `A-ACCS-WAYS|TURN|NONE` in SVG, DXF, DWG; words in en, tr, de
+- Next step will use: `evals/tasks/access-new` (written, not run)
+- Run: `cargo run -q -p bimowl-cli -- draw examples/podium-tower --level B1 --access -o /tmp/a.svg`
+- Report: docs/reports/2027-01-01-phase-42-interim-2.md
+- Open: the sheet does not say why a room is not reached, `bimowl access` does
 
 ### phase-42/04-lifts-and-bays — done (HASH149)
 - What exists: bimowl-access `bays.rs` (`Bay`, `wide`), `rule parking count|width|lift … for chairs` (W0631), metres to the lift over no ramp and no other bay; a lift whose car or door is too small ends the way (`Bar::Lift`)
@@ -86,13 +93,6 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: `ground::Found` of bimowl-access, `rule parking … for chairs`
 - Run: `cargo run -q -p bimowl-cli -- access tests/fixtures/inner-ramp`
 - Open: a ramp of one leg comes back from IFC as one for cars; landings by a pack of rules are not read
-
-### phase-42/03a-a-ramp-to-the-door — done (HASH147)
-- What exists: `site paving … ramp south` (`Descent::{Steps,Drive,Ramp}`, `Project::walked`, `Project::for_people`), `rule ramp slope|rise|landing … for people`; `Sort::Ramp` in IFC and back, plan, section, quantities, price book
-- Next step will use: `for_people`, `WALKED`/`LEG`/`REST`, `Slope` of bimowl-geom (its `ease` becomes a list of knots: u, z)
-- Run: `cargo run -q -p bimowl-cli -- stats tests/fixtures/approach`
-- Decision: D-322
-- Open: a ramp that turns back on itself needs two pavings; its guard is drawn, a second lower handrail is not
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

@@ -28,7 +28,7 @@ LAYERS = {
     BLOCK,
 }
 
-ROOMS = {"A-WALL-PATT", "P-DOMW", "P-SANR", "E-POWR", "E-LITE", "E-LITE-SWCH", "E-DATA", "A-PRKG-WAYS", "A-PRKG-NONE"}  # joints of tiles, points for fitters, the way of a car
+ROOMS = {"A-WALL-PATT", "P-DOMW", "P-SANR", "E-POWR", "E-LITE", "E-LITE-SWCH", "E-DATA", "A-PRKG-WAYS", "A-PRKG-NONE", "A-ACCS-WAYS", "A-ACCS-TURN", "A-ACCS-NONE"}  # joints of tiles, points for fitters, the way of a car
 WORKS = {"A-DEMO", "A-DEMO-HATCH", "A-NEWW", "A-NEWW-HATCH", "P-PIPE-EXST"}
 
 

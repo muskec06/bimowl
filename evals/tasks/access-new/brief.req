@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+brief "Health centre on wheels"
+require levels = 3
+require height <= 9 m
+require elements lift >= 1
+require elements stair >= 1
+require space type office area >= 120 m2
+require space type wc area >= 8 m2
+require structure warnings = 0

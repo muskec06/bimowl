@@ -27,6 +27,8 @@ pub enum View<'a> {
     Ways(&'a str),
     /// The bays and the way of a car into the worst of them.
     Cars(&'a str),
+    /// The ways on wheels.
+    Access(&'a str),
     Foundations(&'a str),
     /// What comes down and what is new on a level.
     Works(&'a str, &'a crate::works::Worked),
@@ -62,6 +64,7 @@ pub fn draw(p: &Project, g: &Geometry, view: &View, paper: &Paper) -> Option<Dra
         View::Sound(l) => crate::sound_on(p, g, l, paper),
         View::Ways(l) => crate::ways_on(p, g, l, paper),
         View::Cars(l) => crate::cars_on(p, g, l, paper),
+        View::Access(l) => crate::access_on(p, g, l, paper),
         View::Foundations(l) => foundations_on(p, g, l, paper),
         View::Works(l, w) => crate::works::plan(p, g, w, l, paper),
         View::WorksPipes(l, w) => crate::works::piped(p, g, w, l, paper),

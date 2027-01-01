@@ -71,7 +71,7 @@ Commands:
                      level and volume per kind. The commands that only read
                      (check, test, clash, qto, cost, show, where, draw,
                      preview, stats) also take the .ifc in place of a model.
-  draw <file|dir> (--level L01 [--services | --power | --ceilings | --lux | --fire | --sound | --ways | --cars | --foundations | --works [--services]] | --section S1 [--works] | --elevation north [--works] | --site [-o file]
+  draw <file|dir> (--level L01 [--services | --power | --ceilings | --lux | --fire | --sound | --ways | --cars | --access | --foundations | --works [--services]] | --section S1 [--works] | --elevation north [--works] | --site [-o file]
                   | --room kitchen | --risers | --boards | --areas | --detail <wall or window type> | --lists [--csv] [-o dir] | --all [--cover picture.jpg] [-o dir]) [--tell] [--since <old>] [--paper A1] [--pdf | --png [--width 1568] | --dxf | --lisp | --dwg [--converter program]]
                      Floor plans cut 1.2 m above the level, a declared section or
                      an elevation (the facade seen from north/south/east/west),
@@ -109,6 +109,7 @@ Commands:
                      --sound: dB its walls and doors keep out, and what rooms hear;
                      --ways: the way out of each room, exits with their people;
                      --cars: the strip a car sweeps into the worst bay (in --all too);
+                     --access: the ways on wheels into the rooms (in --all where the model asks for them);
                      --boards: every board as a diagram. --services: the ducts,
                      pipes and trays of the level over its plan in grey (--all
                      has it for each level with any). --pdf, or -o with a name
@@ -501,6 +502,7 @@ fn run(args: &[String]) -> ExitCode {
                         _ if asks("--sound") => View::Sound(l.to_string()),
                         _ if asks("--ways") => View::Ways(l.to_string()),
                         _ if asks("--cars") => View::Cars(l.to_string()),
+                        _ if asks("--access") => View::Access(l.to_string()),
                         _ if asks("--power") => View::Power(l.to_string()),
                         (true, _) if asks("--works") => View::WorksPipes(l.to_string()),
                         _ if asks("--works") => View::Works(l.to_string()),
@@ -608,7 +610,7 @@ fn run(args: &[String]) -> ExitCode {
                 ),
                 _ => {
                     eprintln!(
-                        "bimowl draw: needs <file|dir> and one of --level <L> [--services | --power | --ceilings | --lux | --fire | --sound | --ways | --cars | --foundations | --works], --section <S> [--works], --elevation <north|south|east|west> [--works], --room <L00/kitchen>, --site, --risers, --boards, --lists or --all\n  hint: bimowl draw examples/house --level L00 -o plan.svg"
+                        "bimowl draw: needs <file|dir> and one of --level <L> [--services | --power | --ceilings | --lux | --fire | --sound | --ways | --cars | --access | --foundations | --works], --section <S> [--works], --elevation <north|south|east|west> [--works], --room <L00/kitchen>, --site, --risers, --boards, --lists or --all\n  hint: bimowl draw examples/house --level L00 -o plan.svg"
                     );
                     ExitCode::from(2)
                 }
@@ -1236,6 +1238,19 @@ fn parked(p: &bimowl_core::model::Project, g: &bimowl_geom::Geometry) -> Vec<Str
     all.filter(|l| bays(l)).collect()
 }
 
+/// The levels with rooms, where a model asks for ways on wheels.
+fn wheeled(p: &bimowl_core::model::Project) -> Vec<String> {
+    if bimowl_access::asked(p).is_none() {
+        return Vec::new();
+    }
+    let room = |l: &str| {
+        let mut all = p.numbered_on(l);
+        all.any(|(_, e)| e.kind() == bimowl_core::model::Kind::Space)
+    };
+    let all = p.levels.iter().map(|l| l.name.clone());
+    all.filter(|l| room(l)).collect()
+}
+
 /// What `check` finds in the geometry of a model that resolves.
 fn lints(
     p: &bimowl_core::model::Project,
@@ -1563,11 +1578,12 @@ fn no_works(command: &str) -> ExitCode {
 }
 
 /// Flags that stand alone; every other one is followed by its value.
-const SWITCHES: [&str; 46] = [
+const SWITCHES: [&str; 47] = [
     "--areas",
     "--units",
     "--ways",
     "--cars",
+    "--access",
     "--people",
     "--fire",
     "--sound",
@@ -5038,6 +5054,8 @@ enum View {
     Ways(String),
     /// The way of a car.
     Cars(String),
+    /// The ways on wheels.
+    Access(String),
     /// The boards as diagrams.
     Boards,
     Foundations(String),
@@ -5365,6 +5383,7 @@ fn told(path: Option<&str>, view: Option<&View>) -> ExitCode {
         Some(View::Sound(_)) => "sound",
         Some(View::Ways(_)) => "ways",
         Some(View::Cars(_)) => "cars",
+        Some(View::Access(_)) => "access",
         Some(View::Areas) => "areas",
         Some(View::Boards) => "circuits",
         Some(View::Works(_)) => "works",
@@ -5673,6 +5692,7 @@ fn draw(
         View::Sound(l) => vec![(l, 19)],
         View::Ways(l) => vec![(l, 18)],
         View::Cars(l) => vec![(l, 20)],
+        View::Access(l) => vec![(l, 21)],
         View::Boards => boards.iter().map(|s| (s.0.clone(), 14)).collect(),
         View::Foundations(l) => vec![(l, 4)],
         View::Works(l) => vec![(l, 7)],
@@ -5696,6 +5716,7 @@ fn draw(
             .chain(served(&p).into_iter().map(|l| (l, 3)))
             .chain(hung.into_iter().map(|l| (l, 15)))
             .chain(parked(&p, &g).into_iter().map(|l| (l, 20)))
+            .chain(wheeled(&p).into_iter().map(|l| (l, 21)))
             .chain(powered.iter().map(|l| (l.clone(), 13)))
             .chain(risers.iter().map(|s| (s.0.clone(), 11)))
             .chain(boards.iter().map(|s| (s.0.clone(), 14)))
@@ -5720,7 +5741,7 @@ fn draw(
     let mut least = 0.0;
     for kinds in [
         &[5][..],
-        &[0, 3, 4, 7, 12, 13, 15, 16, 17, 18, 19, 20],
+        &[0, 3, 4, 7, 12, 13, 15, 16, 17, 18, 19, 20, 21],
         &[1, 2, 9, 10],
     ] {
         let (at, views): (Vec<usize>, Vec<set::View>) = (jobs.iter().enumerate())
@@ -5776,7 +5797,7 @@ fn draw(
                 );
                 return ExitCode::from(1);
             }
-            if matches!(kind, 15 | 18) && p.level(name).is_some() {
+            if matches!(kind, 15 | 18 | 21) && p.level(name).is_some() {
                 println!(
                     "bimowl draw: no rooms on \"{name}\"\n  hint: space living within A/1 .. C/3 as living"
                 );
@@ -5877,6 +5898,7 @@ fn draw(
             17 => &format!("{name}-fire"),
             18 => &format!("{name}-ways"),
             20 => &format!("{name}-cars"),
+            21 => &format!("{name}-access"),
             19 => &format!("{name}-sound"),
             7 | 9 | 10 => &format!("{name}-works"),
             12 => &format!("{name}-works-services"),

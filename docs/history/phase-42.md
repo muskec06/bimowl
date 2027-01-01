@@ -1,5 +1,12 @@
 # Phase 42
 
+### phase-42/03a-a-ramp-to-the-door — done (HASH147)
+- What exists: `site paving … ramp south` (`Descent::{Steps,Drive,Ramp}`, `Project::walked`, `Project::for_people`), `rule ramp slope|rise|landing … for people`; `Sort::Ramp` in IFC and back, plan, section, quantities, price book
+- Next step will use: `for_people`, `WALKED`/`LEG`/`REST`, `Slope` of bimowl-geom (its `ease` becomes a list of knots: u, z)
+- Run: `cargo run -q -p bimowl-cli -- stats tests/fixtures/approach`
+- Decision: D-322
+- Open: a ramp that turns back on itself needs two pavings; its guard is drawn, a second lower handrail is not
+
 ### phase-42/02b-beside-the-handle — done (7a992e9)
 - What exists: bimowl-access `beside.rs` (`cramped(p, g) -> Vec<Cramped>`), `rule door beside min 500 [for D90]` (W0630: what stands there, whether the other `hinge` leaves room)
 - Next step will use: `ElementData::Ramp`, `SLOPE` of bimowl-access, paving with `steps` and `drive` (geom `terraces`)

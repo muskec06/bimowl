@@ -127,6 +127,7 @@ pub struct Found<'a> {
     chains: Chains,
     layers: Best,
     floors: Vec<Layer>,
+    joins: Joins,
 }
 
 const NEVER: u8 = u8::MAX;
@@ -164,17 +165,16 @@ impl Found<'_> {
 }
 
 impl Found<'_> {
-    /// The nearest lift of a level and the metres to it, from one of these rings and over none of the others,
-    /// without a bar on the way.
+    /// The nearest lift of a level, the metres to it and the way, from one of these rings and over none
+    /// of the others, without a bar.
     pub fn to_lift(
         &self,
         level: usize,
         own: &[Point2],
         (shut, me): (&[Vec<Point2>], usize),
-    ) -> Option<(usize, f64)> {
+    ) -> Option<(usize, f64, Vec<Point2>)> {
         let (r, here) = (&self.raster, &self.floors[level + 1]);
-        let n = r.nx * r.ny;
-        let mut open: Vec<bool> = (0..n)
+        let mut open: Vec<bool> = (0..r.nx * r.ny)
             .map(|c| here.free[c] == WIDE && here.mark[c] == 0)
             .collect();
         for (k, s) in shut.iter().enumerate() {
@@ -184,52 +184,138 @@ impl Found<'_> {
                 }
             }
         }
-        let mut goal: HashMap<usize, usize> = HashMap::new();
+        let tree = Tree::from(r, &open, &r.within(own));
         let name = &self.p.levels[level].name;
+        let mut best: Option<(u32, usize, usize)> = None;
         for (i, e) in self.p.elements.iter().enumerate() {
             let ElementData::Lift(x) = &e.data else {
                 continue;
             };
-            let stops = |l: &&String| *l == name && !x.passes.contains(l);
-            if let Some(s) = self
-                .p
-                .shaft(x)
-                .filter(|s| s.levels.iter().any(|l| stops(&l)))
-            {
-                for c in r.within(&s.outline(self.p)) {
-                    goal.entry(c).or_insert(i);
+            let Some(s) = self.p.shaft(x) else { continue };
+            if !s.levels.contains(name) || x.passes.contains(name) {
+                continue;
+            }
+            for c in r.within(&s.outline(self.p)) {
+                let now = (tree.far[c], i, c);
+                if now.0 < u32::MAX && best.is_none_or(|b| now < b) {
+                    best = Some(now);
                 }
             }
         }
-        let mut best = vec![u32::MAX; n];
+        let (far, lift, c) = best?;
+        let metres = f64::from(far) / 1000.0 * r.cell / 1000.0;
+        Some((lift, metres, tree.way(r, c)))
+    }
+
+    /// The ways from where one comes onto a level into each of these rooms.
+    pub fn rooms_from_entry(&self, level: usize, rooms: &[usize]) -> Vec<(usize, Vec<Point2>)> {
+        let (r, l) = (&self.raster, level + 1);
+        let n = r.nx * r.ny;
+        let open: Vec<bool> = (0..n).map(|c| self.layers[l][c].0 == 0).collect();
+        let doors = (0..n).filter(|c| open[*c] && self.floors[l].plot[*c]);
+        let mut from: Vec<usize> = doors.filter(|c| self.layers[0][*c].0 == 0).collect();
+        if from.is_empty() {
+            // by a lift or a ramp
+            let joined = |c: &usize| {
+                let to = self.joins.get(&(l, *c));
+                open[*c] && to.is_some_and(|all| all.iter().any(|m| self.layers[*m][*c].0 == 0))
+            };
+            from = (0..n).filter(joined).collect();
+        }
+        let tree = Tree::from(r, &open, &from);
+        let way = |i: &usize| {
+            let solids = &self.g.items[*i].solids;
+            let m = mean(&ring(&solids.first()?.profile));
+            let far = |c: usize| {
+                let q = r.middle(c);
+                (q.x - m.x).hypotenuse(q.y - m.y)
+            };
+            let cells = solids.iter().flat_map(|s| r.within(&ring(&s.profile)));
+            let at = (cells.filter(|c| tree.far[*c] < u32::MAX))
+                .min_by(|a, b| far(*a).total_cmp(&far(*b)).then(a.cmp(b)))?;
+            Some((*i, tree.way(r, at)))
+        };
+        rooms.iter().filter_map(way).collect()
+    }
+}
+
+/// The shortest ways from some cells to all others, straight on or across.
+struct Tree {
+    /// Thousandths of a cell.
+    far: Vec<u32>,
+    before: Vec<u32>,
+}
+
+impl Tree {
+    fn from(r: &Raster, open: &[bool], starts: &[usize]) -> Tree {
+        let n = open.len();
+        let mut t = Tree {
+            far: vec![u32::MAX; n],
+            before: vec![u32::MAX; n],
+        };
         let mut next = BinaryHeap::new();
-        for c in r.within(own).into_iter().filter(|c| open[*c]) {
-            best[c] = 0;
+        for c in starts.iter().copied().filter(|c| open[*c]) {
+            t.far[c] = 0;
             next.push(Reverse((0u32, c)));
         }
         while let Some(Reverse((far, c))) = next.pop() {
-            if far > best[c] {
+            if far > t.far[c] {
                 continue;
             }
-            if let Some(i) = goal.get(&c) {
-                return Some((*i, f64::from(far) / 1000.0 * r.cell / 1000.0));
-            }
-            for side in r.beside(c) {
-                // straight on, and across from there
+            for side in r.beside(c).filter(|k| open[*k]) {
+                // over a corner only where both cells beside it are free
                 let across = r.beside(side).filter(|k| {
-                    let (a, b) = (c % r.nx, k % r.nx);
-                    a != b && c / r.nx != k / r.nx
+                    let (i, j) = (k % r.nx, k / r.nx);
+                    let other = match side / r.nx == c / r.nx {
+                        true => j * r.nx + c % r.nx,
+                        false => (c / r.nx) * r.nx + i,
+                    };
+                    i != c % r.nx && j != c / r.nx && open[*k] && open[other]
                 });
-                let to = std::iter::once((side, 1000)).chain(across.map(|k| (k, 1414)));
-                for (k, step) in to.filter(|(k, _)| open[*k] && open[side]) {
-                    if far + step < best[k] {
-                        best[k] = far + step;
+                for (k, step) in std::iter::once((side, 1000)).chain(across.map(|k| (k, 1414))) {
+                    if far + step < t.far[k] {
+                        t.far[k] = far + step;
+                        t.before[k] = c as u32;
                         next.push(Reverse((far + step, k)));
                     }
                 }
             }
         }
-        None
+        t
+    }
+
+    /// The way to a cell, without the points that lie nearly in line.
+    fn way(&self, r: &Raster, to: usize) -> Vec<Point2> {
+        let mut all = vec![r.middle(to)];
+        let mut c = to;
+        while self.before[c] != u32::MAX {
+            c = self.before[c] as usize;
+            all.push(r.middle(c));
+        }
+        all.reverse();
+        plain(&all, r.cell)
+    }
+}
+
+/// A line without the points less than `off` beside it.
+fn plain(all: &[Point2], off: Mm) -> Vec<Point2> {
+    let (Some(a), Some(b)) = (all.first(), all.last()) else {
+        return Vec::new();
+    };
+    let l = (b.x - a.x).hypotenuse(b.y - a.y);
+    let beside = |q: &Point2| match l < 1e-6 {
+        true => (q.x - a.x).hypotenuse(q.y - a.y),
+        false => ((q.x - a.x) * (b.y - a.y) - (q.y - a.y) * (b.x - a.x)).abs() / l,
+    };
+    let most = (all.iter().enumerate()).max_by(|x, y| beside(x.1).total_cmp(&beside(y.1)));
+    match most {
+        Some((k, q)) if k > 0 && k + 1 < all.len() && beside(q) > off => {
+            let mut out = plain(&all[..=k], off);
+            out.pop();
+            out.extend(plain(&all[k..], off));
+            out
+        }
+        _ => vec![*a, *b],
     }
 }
 
@@ -300,6 +386,7 @@ pub fn ways<'a>(p: &'a Project, g: &'a Geometry, step: Mm) -> Found<'a> {
         chains,
         layers: best,
         floors: layers,
+        joins,
     }
 }
 

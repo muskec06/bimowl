@@ -29,7 +29,7 @@ fn an_unknown_option_is_not_passed_over() {
     );
     let (code, text) = said(&["draw", &house, "--level", "L00", "--nonsense"]);
     assert_eq!(code, 2);
-    assert!(text.contains("it knows --all, "), "{text}");
+    assert!(text.contains("it knows --access, --all, "), "{text}");
     // a switch before the model does not take the model for its value
     let (code, text) = said(&["heat", "--rooms", &example("villa")]);
     assert_eq!(code, 0, "{text}");

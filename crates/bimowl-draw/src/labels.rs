@@ -212,6 +212,7 @@ impl Field {
                 && x.layer != crate::lux::CURVES
                 && x.layer != crate::flow::LAYERS[0]
                 && x.layer != crate::cars::LAYERS[0]
+                && x.layer != crate::access::LAYERS[1]
         };
         for x in d.prims.iter().filter(own) {
             let ring = match &x.shape {

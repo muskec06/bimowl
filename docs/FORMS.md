@@ -376,7 +376,7 @@ override L02
 ```
 More: `cars 2 P8` (two side by side), `height 2200` in the type. `lifts` says how long people wait and how wide the shaft must be (W0549).
 The stair needs a landing free before it on every floor; beams and columns beside the hole take more `inset`.
-On wheels: `rule room step max 20` asks for a way without steps to each room, `bimowl access` says what ends it. `rule lift turn min 1500` and `rule room turn min 1500 for one wc` ask for a circle to turn in. Bays for chairs: `parking … size 3300x5000`, `rule parking count min 2 for chairs`, `rule parking lift max 30000 for chairs`. The ground lies under the floor? `site paving south size 6000x2000 level 0 steps south at 0 ramp south at 4000` before the door: a ramp at 8 %, with landings. Inside: `ramp width 1500 from … to … for people railing R11 as up`.
+On wheels: `rule room step max 20` asks for a way without steps to each room, `bimowl access` says what ends it, `draw --level L00 --access` draws it. `rule lift turn min 1500` and `rule room turn min 1500 for one wc` ask for a circle to turn in. Bays for chairs: `parking … size 3300x5000`, `rule parking count min 2 for chairs`, `rule parking lift max 30000 for chairs`. The ground lies under the floor? `site paving south size 6000x2000 level 0 steps south at 0 ramp south at 4000` before the door: a ramp at 8 %, with landings. Inside: `ramp width 1500 from … to … for people railing R11 as up`.
 
 ## rules
 ```bimowl

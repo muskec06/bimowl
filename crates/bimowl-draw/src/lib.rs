@@ -22,6 +22,7 @@ use std::fmt::Write;
 
 use labels::{Field, Rect};
 
+mod access;
 mod airs;
 pub mod areas;
 pub mod board;
@@ -958,6 +959,8 @@ enum For {
     Sound,
     Ways,
     Cars,
+    /// On wheels.
+    Access,
 }
 
 /// What one sees looking up on `level`, over its walls; `None` without rooms.
@@ -1020,6 +1023,15 @@ pub(crate) fn cars_on(p: &Project, g: &Geometry, level: &str, paper: &Paper) -> 
         .find(|(i, e)| e.kind() == Kind::Parking && !g.items[*i].solids.is_empty())?;
     let mut d = drawn(p, g, level, CUT, For::Cars, paper)?;
     d.title = say::say(&p.language, "{0} cars {1}", &[&p.name, level]);
+    Some(d)
+}
+
+/// The ways on wheels into the rooms of `level`; `None` without rooms.
+pub(crate) fn access_on(p: &Project, g: &Geometry, level: &str, paper: &Paper) -> Option<Drawing> {
+    p.numbered_on(level)
+        .find(|(_, e)| e.kind() == Kind::Space)?;
+    let mut d = drawn(p, g, level, CUT, For::Access, paper)?;
+    d.title = say::say(&p.language, "{0} access {1}", &[&p.name, level]);
     Some(d)
 }
 
@@ -1622,7 +1634,14 @@ fn drawn(
     let mut n = svg::scale(&d);
     if matches!(
         of,
-        For::Power | For::Ceilings | For::Lux | For::Fire | For::Sound | For::Ways | For::Cars
+        For::Power
+            | For::Ceilings
+            | For::Lux
+            | For::Fire
+            | For::Sound
+            | For::Ways
+            | For::Cars
+            | For::Access
     ) {
         // the rows under the plan may ask for a smaller scale
         let (x, y) = foot(&d);
@@ -1640,11 +1659,11 @@ fn drawn(
     let mut sounds = None;
     if matches!(
         of,
-        For::Ceilings | For::Lux | For::Fire | For::Sound | For::Ways | For::Cars
+        For::Ceilings | For::Lux | For::Fire | For::Sound | For::Ways | For::Cars | For::Access
     ) {
         // what stands on the floor is not seen in it
         let floor = ["A-FURN", "P-FIXT", "A-PRKG", "P-STRM", "A-HRAL"];
-        let bays = |x: &Prim| of == For::Cars && x.layer == "A-PRKG";
+        let bays = |x: &Prim| matches!(of, For::Cars | For::Access) && x.layer == "A-PRKG";
         d.prims.retain(|x| {
             (bays(x) || !floor.contains(&x.layer)) && !matches!(x.shape, Shape::Hatch(..))
         });
@@ -1659,6 +1678,8 @@ fn drawn(
             over = lux::tags(&lit, n);
         } else if of == For::Cars {
             cars::draw(p, g, (level, n), &mut d);
+        } else if of == For::Access {
+            access::draw(p, g, (level, n), &mut d);
         } else if of == For::Ways {
             if let Some(f) = bimowl_lint::flow::floor(p, g, level) {
                 flow::draw(p, &f, n, &mut d);
@@ -1913,13 +1934,20 @@ fn annotate(
     let mut field = Field::of(d);
     if matches!(
         of,
-        For::Ceilings | For::Lux | For::Fire | For::Sound | For::Ways | For::Cars
+        For::Ceilings | For::Lux | For::Fire | For::Sound | For::Ways | For::Cars | For::Access
     ) {
         // its walls are not filled
         field.wall(d);
     }
     match of {
-        For::Power | For::Ceilings | For::Lux | For::Fire | For::Sound | For::Ways | For::Cars => {
+        For::Power
+        | For::Ceilings
+        | For::Lux
+        | For::Fire
+        | For::Sound
+        | For::Ways
+        | For::Cars
+        | For::Access => {
             field.told(d, n);
             field.signs(d);
         }
@@ -1993,7 +2021,13 @@ fn annotate(
             Some(t) => lines.push((t.clone(), TEXT * 0.8)),
             None if matches!(
                 of,
-                For::Ceilings | For::Lux | For::Fire | For::Sound | For::Ways | For::Cars
+                For::Ceilings
+                    | For::Lux
+                    | For::Fire
+                    | For::Sound
+                    | For::Ways
+                    | For::Cars
+                    | For::Access
             ) => {}
             None if net >= 0.05 => lines.push((size_of, TEXT * 0.8)),
             None => {}
@@ -2235,7 +2269,14 @@ fn annotate(
     }
     if matches!(
         of,
-        For::Power | For::Ceilings | For::Lux | For::Fire | For::Sound | For::Ways | For::Cars
+        For::Power
+            | For::Ceilings
+            | For::Lux
+            | For::Fire
+            | For::Sound
+            | For::Ways
+            | For::Cars
+            | For::Access
     ) {
         return;
     }

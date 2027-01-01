@@ -10,10 +10,12 @@
 mod bays;
 mod beside;
 mod ground;
+mod sheet;
 mod turn;
 
 pub use bays::{Bay, wide};
 pub use beside::{Cramped, cramped};
+pub use sheet::{Sheet, sheet};
 pub use turn::{Turn, turns};
 
 use bimowl_core::diag::Diagnostic;

@@ -18,6 +18,8 @@ pub struct Bay {
     pub number: usize,
     /// The lift it is nearest to without a bar, and the metres of the way there. None: no way.
     pub lift: Option<(usize, f64)>,
+    /// That way.
+    pub path: Vec<Point2>,
 }
 
 /// How wide a bay for a chair is at least: `rule parking width min 3500 for chairs`.
@@ -68,10 +70,12 @@ pub(crate) fn bays(p: &Project, g: &Geometry, found: &Found) -> Vec<Bay> {
         }
         for (k, (row, n, own)) in all.iter().enumerate() {
             if rows.iter().any(|r| r.0 == *row && r.1 >= need - 1.0) {
+                let way = found.to_lift(l, own, (&shut, k));
                 out.push(Bay {
                     row: *row,
                     number: n + 1,
-                    lift: found.to_lift(l, own, (&shut, k)),
+                    lift: way.as_ref().map(|w| (w.0, w.1)),
+                    path: way.map_or(Vec::new(), |w| w.2),
                 });
             }
         }

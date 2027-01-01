@@ -1178,6 +1178,8 @@ Meaning of the clauses:
   `rule parking lift max 15000 for chairs` for the way from them to the nearest lift, over no ramp for cars and no other bay
   (W0631). Such a row is a line of its own: `parking along 3 from F to G aisle south size 3700x5000`. `bimowl access` says the metres
   of each row, and whether the car of a lift takes a chair: 800 x 1200 inside, a door of 800.
+- `bimowl draw <model> --level L01 --access` (in `--all` where `rule room step` asks for ways on wheels) draws the shortest way into each room
+  from where one comes onto the floor, the circles to turn in, the bays for chairs with their way to a lift, and a cross on each room without a way.
 - `rule door beside min 500 [for D90]` asks for so much free width beside the handle, 1200 mm deep, where the leaf opens to (W0630),
   so that one in a chair pulls it open; the hint says whether the other `hinge` leaves room. Doors that slide, have two leaves or are lower than 1700 are left out.
 

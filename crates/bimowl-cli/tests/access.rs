@@ -120,7 +120,7 @@ fn bays_for_chairs_lie_near_the_lift() {
     let said = run(&["access", tower]);
     assert!(said.contains("4 bays have room for a chair"), "{said}");
     assert!(
-        said.contains("2 in B1/parking/3.F-G: 6.2 to 10.0 m to B2/lift/lift-e.1"),
+        said.contains("2 in B1/parking/3.F-G: 6.3 to 10.2 m to B2/lift/lift-e.1"),
         "{said}"
     );
     let near = ("lift max 15000", "lift max 8000");
@@ -129,7 +129,7 @@ fn bays_for_chairs_lie_near_the_lift() {
     assert!(said.contains(want), "{said}");
     let alone = ("rule parking count min 4 for chairs", "");
     let said = changed(tower, "far.bimowl", &[near, alone], "check");
-    assert!(said.contains("W0631 10.0 m from bay 2 of B"), "{said}");
+    assert!(said.contains("W0631 10.2 m from bay 2 of B"), "{said}");
     let slim = ("size 3700x5000", "size 3000x5000");
     let said = changed(tower, "slim.bimowl", &[slim], "check");
     assert!(said.contains("within 15 m of a lift: 0, 4 asked"), "{said}");
@@ -148,6 +148,31 @@ fn a_car_too_small_for_a_chair_is_told() {
     let said = changed("tests/fixtures/access", "car.bimowl", &[small], "access");
     let want = "has a car of 1000 x 1100 and a door of 900: a chair needs 800 x 1200 and 800";
     assert!(said.contains(want), "{said}");
+}
+
+/// The sheet has the ways, a circle and crosses; a set has it only where the model asks.
+#[test]
+fn a_sheet_shows_the_ways() {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR"));
+    let sheet = |model: &str, level: &str, name: &str| {
+        let to = dir.join(name);
+        let to = to.to_str().expect("a path");
+        run(&["draw", model, "--level", level, "--access", "-o", to]);
+        std::fs::read_to_string(to).expect("the sheet")
+    };
+    let split = "tests/fixtures/inner-ramp";
+    let free = sheet(split, "L01", "access-free.svg");
+    assert!(free.contains("on wheels into 1 of 1 rooms") && free.contains("A-ACCS-WAYS"));
+    assert!(!free.contains("class=\"A-ACCS-NONE"));
+    let lost = sheet("tests/fixtures/access", "L01", "access-lost.dxf");
+    assert!(lost.contains("into 0 of 3 rooms") && lost.contains("A-ACCS-NONE"));
+    let none = run(&["draw", split, "--level", "RF", "--access"]);
+    assert!(none.contains("no rooms on \"RF\""), "{none}");
+    let set = dir.join("access-set");
+    run(&["draw", split, "--all", "-o", set.to_str().expect("a path")]);
+    let names = std::fs::read_dir(&set).expect("the set");
+    let names = names.filter_map(|f| f.ok()?.file_name().into_string().ok());
+    assert_eq!(names.filter(|n| n.contains("access")).count(), 2);
 }
 
 /// An example that does not ask is not warned; the command tells it all the same.

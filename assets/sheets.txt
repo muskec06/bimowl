@@ -126,6 +126,13 @@ D: how much quieter it is to the loudest neighbour, DnT,w; L: steps from above, 
 # ways out
 {0} ways out {1} | {0} {1} kaçış planı | {0} Rettungswege {1}
 
+# access
+{0} access {1} | {0} {1} erişilebilirlik planı | {0} Barrierefreiheit {1}
+on wheels into {0} of {1} rooms of this floor; a chair of {2} x {3} mm, doors {4} clear, steps to {5}, slopes to {6} % | tekerlekli sandalyeyle bu katın {1} odasının {0} tanesine girilir; sandalye {2} x {3} mm, kapılarda net {4}, basamak en çok {5}, eğim en çok % {6} | im Rollstuhl in {0} von {1} Räumen dieses Geschosses; Stuhl {2} x {3} mm, Türen {4} licht, Stufen bis {5}, Neigung bis {6} %
+crossed: no way without a step, a stair or a place too narrow | çarpı: basamaksız, merdivensiz ve yeterince geniş bir yol yok | Kreuz: kein Weg ohne Stufe, Treppe oder Engstelle
+circles: room to turn, as asked; {0} of {1} are free | daireler: istenen dönüş alanı; {1} dairenin {0} tanesi boş | Kreise: geforderte Wendefläche; {0} von {1} sind frei
+{0} bays with room for a chair, at most {1} m to a lift | tekerlekli sandalyeye yer bırakan {0} park yeri, asansöre en çok {1} m | {0} Stellplätze mit Platz für einen Rollstuhl, höchstens {1} m zum Aufzug
+
 # cars
 {0} cars {1} | {0} {1} otopark ve araç yolu planı | {0} Stellplätze und Fahrwege {1}
 a car of {0} x {1} mm that turns within {2} mm gets into {3} of {4} bays, with cars in all others | {0} x {1} mm boyunda, {2} mm yarıçapta dönen araç {4} park yerinin {3} tanesine girer; diğer yerler dolu sayıldı | ein Auto von {0} x {1} mm mit {2} mm Wenderadius kommt in {3} von {4} Stellplätzen, alle anderen besetzt
