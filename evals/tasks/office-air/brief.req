@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+# What the offices have and keep while they get air.
+brief "Offices"
+require levels = 4
+require elements space type office = 8
+require elements space type meeting = 2
+require elements space type wc = 2
+require elements space type plant = 1
+require height <= 12 m

@@ -272,3 +272,5 @@ Two tasks again at the end of phase 39, each run fresh, calls before → after (
 | office-climate | 55 → 19 | 23 → 15 | 25 |
 
 All four pass; before, the two over the allowed number failed with a right model. Calls count what an agent asked of bimowl, reading files included.
+
+`office-air` (phase 40), before → after the way back was found and `forms air` was there: Opus 20 → 10 calls (the first over the 15 allowed, its model right), Sonnet 13 → 9. One run each.

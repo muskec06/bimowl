@@ -1,4 +1,27 @@
-# Phase 40
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- Copyright (C) 2026 Mustafa Keceli -->
+# Phase 40 — Air that is brought in
+
+## Phase 40 steps
+
+| Step | File | Status |
+| --- | --- | --- |
+| 01 What the air takes | 01-what-the-air-takes.md | done |
+| 02 A unit that gets heat back | 02-a-unit-that-gets-heat-back.md | done |
+| 03 Ways of supply | 03-ways-of-supply.md | done |
+| 04 Supply in sheets and IFC | 04-supply-in-sheets-and-ifc.md | done |
+| 05 What the fan must press | 05-what-the-fan-must-press.md | done |
+| 05b The way back | 05b-the-way-back.md | done |
+| 06 Phase end | 06-phase-end.md | done |
+
+## Handoff notes
+
+### phase-40/04-supply-in-sheets-and-ifc — done (HASH133)
+- What exists: tests/fixtures/supply (an `air-unit`, a shaft for supply and extract) in the IfcOpenShell check; riser diagram with a column for each and the unit's name (`airs.rs`), look `duct supply` in 3D, `supply-…` rows in `qto` and `cost`
+- Next step will use: `bimowl_air::fans(p, &w)`
+- Run: `cargo test -p bimowl-draw --test risers supply`
+- Decision: no example has it, the fixture does: the ducts of examples/office are written and stay
+- Open: the unit has no connection drawn between its stubs and the duct over it
 
 ### phase-40/03-ways-of-supply — done (HASH132)
 - What exists: `bimowl_air::ways` finds supply beside extract (`Floor.supply`, `.takes`, `Stack.supply`, `.total`, `.unit`, `.at`), `Part.supply`, `Fan.supply`, `fans(p, &w)`; from an `air-unit` through the shaft, or from over the roof; layer M-HVAC-SPLY, IFC system VENTILATION

@@ -1,0 +1,12 @@
+{
+  "start": "evals/start/offices-still",
+  "model": ".",
+  "max_calls": 15,
+  "expect": [
+    ["check", "^ok(?![\\s\\S]*(?:warning|note:))"],
+    ["air", "80 m3/h of extract, 2,074 m3/h of supply"],
+    ["air", "^(?![\\s\\S]*no way)[\\s\\S]* brought by L02/piece/\\S+,"],
+    ["air", "80 m3/h out over RF"],
+    ["heat --rooms", "gets 75 % back"]
+  ]
+}

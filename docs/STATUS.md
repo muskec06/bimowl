@@ -3,10 +3,10 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-40/06 (docs/steps/phase-40/06-phase-end.md)
-**Report counter:** 6 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2027-01-01-phase-39-phase-end.md
-**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39
+**Next step:** phase-41/01 (docs/steps/phase-41/01-the-way-of-a-car.md)
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2027-01-01-phase-40-phase-end.md
+**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40
 
 ## Phases
 
@@ -52,21 +52,27 @@ Rules: CLAUDE.md → "Session routine".
 | 37 | Pipes one can run (pressure and pumps, cooling, tanks and boiler, warm floors, a file for EPANET) | done |
 | 38 | Drawings a permit asks (areas, the floor ratio, shares, a sheet, walls at 1:20, earth, cars and trees) | done |
 | 39 | Fewer calls for a model (where calls go, several questions in one, numbers in the answer, doors, errors that show the line) | done |
-| 40 | Air one can bring in (what it takes, a unit that gets heat back, ways of supply, sheets and IFC, the fan) | in progress |
+| 40 | Air one can bring in (what it takes, a unit that gets heat back, ways of supply, sheets and IFC, the fan) | done |
+| 41 | Cars that reach their bays (a way, slopes, turning, a sheet) | in progress |
 
-## Phase 40 steps
+## Phase 41 steps
 
 | Step | File | Status |
 | --- | --- | --- |
-| 01 What the air takes | 01-what-the-air-takes.md | done |
-| 02 A unit that gets heat back | 02-a-unit-that-gets-heat-back.md | done |
-| 03 Ways of supply | 03-ways-of-supply.md | done |
-| 04 Supply in sheets and IFC | 04-supply-in-sheets-and-ifc.md | done |
-| 05 What the fan must press | 05-what-the-fan-must-press.md | done |
-| 05b The way back | 05b-the-way-back.md | done |
-| 06 Phase end | 06-phase-end.md | pending |
+| 01 The way of a car | 01-the-way-of-a-car.md | pending |
+| 02 Slopes for cars | 02-slopes-for-cars.md | pending |
+| 03 Turning into a bay | 03-turning-into-a-bay.md | pending |
+| 04 The sheet of cars | 04-the-sheet-of-cars.md | pending |
+| 05 Phase end | 05-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-40/06-phase-end — done (HASH135)
+- What exists: task `office-air` (start `evals/start/offices-still`), runs before and after 05b (Opus 20 → 10 calls, Sonnet 13 → 9), report docs/reports/2027-01-01-phase-40-phase-end.md, steps of phase 41
+- Next step will use: docs/steps/phase-41/01-the-way-of-a-car.md; `space parking`, its bays, `site street`, `drive`, `ramp`; the lattice of `bimowl-pipes/src/way.rs` as an example
+- Run: `BIMOWL=target/release/bimowl python3 scripts/eval.py office-air`
+- Decision: D-315: phase 41, cars that reach their bays
+- Open: `heat --year` does not know brought air; intake and outlet of the unit
 
 ### phase-40/05b-the-way-back — done (HASH136)
 - What exists: `bimowl_air::Sort` (Extract, Supply, Back) in `Floor`, `Stack`, `Part`, `Fan`; what a unit brings comes back from the hall before the rooms (`back`, `before`), three ducts side by side in a shaft (`slot`) and on a level (`Cables::beside`); layer M-HVAC-RETN; `bimowl forms air`; no note about ducts in sight in plant rooms, stores, garages
@@ -81,13 +87,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo test -p bimowl-air by_hand`
 - Decision: none lasting
 - Open: what filters and the exchanger of the unit take; the way back from offices
-
-### phase-40/04-supply-in-sheets-and-ifc — done (HASH133)
-- What exists: tests/fixtures/supply (an `air-unit`, a shaft for supply and extract) in the IfcOpenShell check; riser diagram with a column for each and the unit's name (`airs.rs`), look `duct supply` in 3D, `supply-…` rows in `qto` and `cost`
-- Next step will use: `bimowl_air::fans(p, &w)`
-- Run: `cargo test -p bimowl-draw --test risers supply`
-- Decision: no example has it, the fixture does: the ducts of examples/office are written and stay
-- Open: the unit has no connection drawn between its stubs and the duct over it
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).
