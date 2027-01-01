@@ -952,12 +952,29 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
                 hidden * 100.0,
                 shot.name
             );
-            warn(
-                i,
-                "W0635",
-                msg,
-                "look from another side or from higher up (`eye`), or move the row with `gap`",
-            );
+            // the lowest eye, by half metres, that sees over the rows
+            let over = (1..=16)
+                .map(|k| shot.lens.eye + 500.0 * f64::from(k))
+                .find(|eye| {
+                    let high = bimowl_core::model::Shot {
+                        lens: bimowl_core::model::Lens {
+                            eye: *eye,
+                            ..shot.lens
+                        },
+                        ..shot.clone()
+                    };
+                    shots::camera(p, g, &high)
+                        .is_some_and(|c| shots::behind_trees(p, g, &c) <= 1.0 / 3.0)
+                });
+            let hint = match over {
+                Some(eye) => {
+                    format!(
+                        "look from higher up (`eye {eye:.0}`) or from another side, or move the row with `gap`"
+                    )
+                }
+                None => "look from another side, or move the row with `gap`".to_string(),
+            };
+            warn(i, "W0635", msg, &hint);
         }
         if c.mood == Mood::Day && c.sun.is_some_and(|s| s.altitude <= 0.0) {
             let msg = format!("the sun is below the horizon in {}", shot.name);

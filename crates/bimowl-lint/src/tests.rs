@@ -353,6 +353,8 @@ fn trees_before_the_building_are_told() {
         "{}",
         d.message
     );
+    let hint = d.hint.unwrap();
+    assert!(hint.contains("(`eye "), "{hint}");
     assert_eq!(told("north every 2500 height 5000 gap 5000"), None);
 }
 

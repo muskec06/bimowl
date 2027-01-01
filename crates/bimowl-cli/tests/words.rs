@@ -47,6 +47,11 @@ fn forms_know_what_else_a_topic_is_called() {
     for word in ["wheelchairs", "barrier"] {
         assert_eq!(said(&["forms", word]), said(&["forms", "access"]), "{word}");
     }
+    for word in ["stairs", "facades"] {
+        assert_eq!(said(&["forms", word]), said(&["forms", "layers"]), "{word}");
+    }
+    let (_, text) = said(&["draw", &example("house"), "--view", "south"]);
+    assert!(text.contains("--elevation south"), "{text}");
 }
 
 const HOUSE: &str = "building \"T\"

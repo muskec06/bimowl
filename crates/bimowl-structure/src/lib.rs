@@ -7,6 +7,7 @@
 //! - W0515 beam end rests on nothing
 //! - W0516 slab side is free for more than a bay
 //! - W0517 bearing wall stands on nothing
+//! - W0637 wall of masonry goes over a gap in the walls and beams below
 //!
 //! Bearing walls are concrete ones, and masonry in storeys without columns; elsewhere masonry is
 //! infill. Curtain walls and other materials never bear.
@@ -52,6 +53,11 @@ pub struct Free {
     pub length: Mm,
 }
 
+/// A wall goes over a gap as wide as this by the strength of the floor under it.
+const LEAP: Mm = 2000.0;
+/// Masonry thinner than this is a partition: a floor carries it.
+const PARTITION: Mm = 150.0;
+
 /// What a slab rests on, and where its outline is free for more than a bay.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SlabPath {
@@ -69,6 +75,8 @@ const PLINTH: Mm = 1000.0;
 pub struct Path {
     pub columns: Vec<(usize, Vec<On>)>,
     pub walls: Vec<(usize, Vec<On>)>,
+    /// Bearing walls of masonry with the widest stretch that has nothing under it.
+    pub leaps: Vec<(usize, Free)>,
     /// Start and end of each beam.
     pub beams: Vec<(usize, [Vec<On>; 2])>,
     /// Balconies hang on their floor and are left out.
@@ -531,6 +539,23 @@ pub fn path(p: &Project, g: &Geometry) -> Path {
                 on.extend(found.into_iter().flatten().map(|o| On::Element(o.i)));
                 on.dedup();
             }
+            // what bends breaks masonry; concrete and massive timber span as a beam
+            let brick = (p.types.wall.get(&w.wall_type))
+                .is_some_and(|t| kin(&t.material) == "masonry" && t.core() >= PARTITION);
+            let carries = || {
+                let mut all = slabs.iter().chain(&beams).chain(&posts);
+                all.any(|o| bears(&o))
+            };
+            if !on.is_empty() && brick && carries() {
+                let held = |q: Point2| {
+                    !under(q, b.z0, SEAT).is_empty()
+                        || earth.holds(q, b.z0)
+                        || beams.iter().any(|o| {
+                            o.z0 < b.z0 - TOUCH && o.z1 >= b.z0 - SEAT && o.near(q, BESIDE)
+                        })
+                };
+                out.leaps.extend(leap(&line, held).map(|f| (b.i, f)));
+            }
             out.walls.push((b.i, on));
         }
     }
@@ -624,6 +649,31 @@ pub(crate) fn host(p: &Project, slab: usize) -> Option<usize> {
         o.level == e.level && o.name == d.roof && matches!(o.data, ElementData::Slab(_))
     };
     p.elements.iter().position(is)
+}
+
+/// The widest stretch of a line over [`LEAP`] where `held` is false.
+fn leap(line: &bimowl_core::model::Track, held: impl Fn(Point2) -> bool) -> Option<Free> {
+    let l = line.length();
+    let n = (l / STEP).ceil().max(1.0) as usize;
+    let at = |k: usize| line.at(l * k as f64 / n as f64, 0.0).0;
+    let mut best: Option<(usize, usize)> = None;
+    let mut begin = None;
+    for k in 0..=n + 1 {
+        if k <= n && !held(at(k)) {
+            begin.get_or_insert(k);
+        } else if let Some(a) = begin.take()
+            && best.is_none_or(|(x, y)| k - 1 - a > y - x)
+        {
+            best = Some((a, k - 1));
+        }
+    }
+    let (a, b) = best?;
+    let length = l * (b - a) as f64 / n as f64;
+    (length > LEAP).then(|| Free {
+        from: at(a),
+        to: at(b),
+        length,
+    })
 }
 
 /// Stretches of the closed outline longer than `bay` where `held` is false.
@@ -858,6 +908,23 @@ pub fn findings(p: &Project, path: &Path, origins: &[(String, u32, u32)]) -> Vec
                 "add the wall below; if it carries nothing, say `bears no` on its type",
             );
         }
+    }
+    for (i, f) in &path.leaps {
+        warn(
+            *i,
+            "W0637",
+            format!(
+                "bearing wall {} has nothing under it for {:.1} m from {} to {}",
+                id(*i),
+                f.length / 1000.0,
+                place(p, f.from),
+                place(p, f.to)
+            ),
+            &format!(
+                "put a beam under it, in the template of {}: its top is at the level it is written on; or a wall or columns below",
+                p.elements[*i].level
+            ),
+        );
     }
     for s in &path.slabs {
         // one per slab, with its longest free stretch

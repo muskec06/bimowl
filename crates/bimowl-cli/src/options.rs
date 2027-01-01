@@ -51,6 +51,9 @@ pub fn unknown(args: &[String]) -> Option<String> {
             _ if a == "--furniture" && command == "draw" => {
                 "furniture is on every plan; --room <name> has one room with its sides".to_string()
             }
+            _ if a == "--view" && command == "draw" => {
+                "a side of the building is --elevation south".to_string()
+            }
             Some(n) => format!("did you mean {n}?"),
             None => {
                 let mut all: Vec<&str> = all.filter(|w| !ALWAYS.contains(w)).collect();

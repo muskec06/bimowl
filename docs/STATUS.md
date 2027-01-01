@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-47/00 (docs/steps/phase-47/00-what-the-runs-met.md)
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-47/01 (docs/steps/phase-47/01-doors-that-slide.md)
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-01-phase-46-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46
 
@@ -65,7 +65,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | File | Status |
 | --- | --- | --- |
-| 00 What the runs met | 00-what-the-runs-met.md | pending |
+| 00 What the runs met | 00-what-the-runs-met.md | done |
 | 01 Doors that slide, gates | 01-doors-that-slide.md | pending |
 | 02 A garden by night | 02-a-garden-by-night.md | pending |
 | 03 A planting plan | 03-a-planting-plan.md | pending |
@@ -73,26 +73,26 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-46/04-phase-end — done (9f7adee)
+### phase-47/00-what-the-runs-met — done (HASH178)
+- What exists: W0637, a wall of masonry from 150 mm on that carries and goes over more than 2 m with neither wall nor beam below (`structure::Path::leaps`, `leap`); concrete and massive timber span as beams, thinner masonry is a partition; W0635 names the `eye` that sees over the row; a missing home with a `study` says that it counts as a room; `forms stairs|facades|terrace|hedge …`; `draw --view` names `--elevation`
+- Next step will use: `openings` of `type door` (`opens slide`), `model::Edging::gates`
+- Run: `bimowl check` of a house with a wall over an open kitchen
+- Decision: D-342
+- Open: furniture before a door to the garden was told already (W0542, W0543); before a window it is not
+
+### phase-46/04-phase-end — done (HASH176)
 - What exists: live task `evals/tasks/garden-new`, one run each of opus (43 of 40 calls, counts as failed, its house right) and sonnet (32, passes); phase report; phase 47 planned
 - Next step will use: `garden-new/opus-1`: its first ground floor had a wall of the storey above over 3.4 m of nothing, and `structure` said "no warnings"
 - Run: `python3 scripts/eval.py garden-new`
 - Decision: D-341
 - Open: what the runs met is the list of docs/steps/phase-47/00-what-the-runs-met.md
 
-### phase-46/03b-furniture-outdoors — done (a9e560d)
+### phase-46/03b-furniture-outdoors — done (HASH177)
 - What exists: `site paving … as patio` is a region; a `space terrace|garden|patio|court` beside all floors stands on the paving or ground there (`furniture::in_garden`, `site::surface`), its pieces too, no W0507, no m2 in `areas`, no screed in `cost`, drawn on layer L-FURN under the sizes (`furniture::garden`); pieces `lounger`, `parasol` (over a table), `bench`; villa with a table, loungers by the pool, timber house with a bench on its veranda
 - Next step will use: docs/steps/phase-46/04-phase-end.md; frozen binary for live runs
 - Run: `bimowl render examples/villa --shot pool --draft`
 - Decision: D-340
 - Open: `layout` does not furnish terraces; on ground that falls a room of the garden is level; paving is not read back from IFC, so what stood on it then stands on its level
-
-### phase-46/03a-hedges-fences-beds — done (667ef71)
-- What exists: `site hedge|fence|bed <side> [gap … [from house]] [at … length …] [gate …]` (`model::Edging`, `geom::borders`: `parts`, `shut`, `blocks`, `sprigs`), open where paving goes through, on falling ground, on the site plan, in `tell`, `stats`, `qto`, `cost` (`map … hedge`), IFC and back, leaves in `render`; W0636 no way in, W0635 counts hedges; a shot `at` a point beside all floors is one from outside (`shots::outside`); a path up to the street no longer closes the holes of pools and floors in the ground
-- Next step will use: `Site.patches`, `patch_top`, `PIECES` (core types.rs), W0507 in lint
-- Run: `bimowl render examples/villa --shot garden --draft`
-- Decision: D-339
-- Open: a gate is an opening without a leaf; a hedge through a tree or a street's corner is not told
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

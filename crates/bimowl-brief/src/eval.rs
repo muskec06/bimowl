@@ -299,7 +299,16 @@ fn halves(p: &Project, homes: &[(Home, Size)]) -> String {
             h.name, h.levels[0]
         )
     });
-    format!(" (there is {}{join})", is.join(", "))
+    let study = |h: &&&Home| {
+        h.rooms
+            .iter()
+            .any(|i| matches!(&p.elements[*i].data, ElementData::Space(s) if s.usage == "study"))
+    };
+    let study = match all.iter().take(3).find(study) {
+        Some(_) => "; a `study` counts as a room, an `office` does not",
+        None => "",
+    };
+    format!(" (there is {}{join}{study})", is.join(", "))
 }
 
 /// The area of every home that is meant; those that miss are named.

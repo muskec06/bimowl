@@ -4106,9 +4106,10 @@ fn forms(asked: &[&str]) -> ExitCode {
         let topic = match word {
             "home" | "board" | "sales" | "catalogue" => "homes",
             "energy" | "insulation" | "warmth" | "thermal" | "conducts" | "lambda" => "heat",
-            "look" | "looks" | "treads" | "strings" | "facade" | "cladding" | "boards"
-            | "panels" | "joints" | "walls" | "wall" | "slab" | "slabs" | "floors" | "layer"
-            | "stud" | "studs" | "partition" | "partitions" | "material" | "materials" => "layers",
+            "stair" | "stairs" | "facades" | "look" | "looks" | "treads" | "strings" | "facade"
+            | "cladding" | "boards" | "panels" | "joints" | "walls" | "wall" | "slab" | "slabs"
+            | "floors" | "layer" | "stud" | "studs" | "partition" | "partitions" | "material"
+            | "materials" => "layers",
             "radiator" | "radiators" | "heating" | "boiler" | "water" | "plumbing" | "pipes"
             | "pipe" | "waste" | "meter" | "manifold" | "damp" | "mould" | "cooling" | "warm"
             | "year" | "bridges" => "heat",
@@ -4130,7 +4131,9 @@ fn forms(asked: &[&str]) -> ExitCode {
             "roof" | "dormer" | "dormers" | "attic" | "gutter" | "drain" => "roofs",
             "furnish" | "piece" | "pieces" => "furniture",
             "paving" | "plot" | "garden" | "sun" | "shot" | "shots" => "site",
-            "stair" | "stairs" | "door" | "doors" => "rules",
+            "door" | "doors" => "rules",
+            "terrace" | "pool" | "hedge" | "hedges" | "fence" | "bed" | "beds" | "parasol"
+            | "lounger" => "site",
             "drawings" | "draw" | "section" | "sections" | "title" | "language" => "sheets",
             t => t,
         };

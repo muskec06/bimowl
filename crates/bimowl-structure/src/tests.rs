@@ -63,6 +63,31 @@ fn a_sound_frame_has_no_gaps() {
 }
 
 #[test]
+fn masonry_goes_over_no_wide_gap() {
+    let house = |wall: &str, more: &str| {
+        let text = format!(
+            "building \"T\"\ngrid x A B C at 0 4000 8000\ngrid y 1 2 3 at 0 4000 8000\nlevel L00 at 0\nlevel L01 at 3000\n\
+             level RF at 6000\ntype wall W {wall}\ntype wall E thickness 200 material concrete\n\
+             type slab S thickness 200 material concrete\ntype beam B section 250x400 material concrete\n\
+             override L00\n  wall E loop A/1 .. C/3 as o\n  wall E along 2 from A to B\n\
+             override L01\n  slab S within A/1 .. C/3\n  wall E loop A/1 .. C/3 as o\n  wall W along 2 as mid\n{more}\
+             override RF\n  slab S within A/1 .. C/3\n"
+        );
+        let mut all = read(&text).2;
+        all.retain(|d| d.starts_with("W0637"));
+        all
+    };
+    let brick = "thickness 200 material masonry";
+    assert_eq!(
+        house(brick, ""),
+        ["W0637 bearing wall L01/wall/mid has nothing under it for 3.5 m from B/2 to C/2"]
+    );
+    assert!(house(brick, "  beam B along 2 from B to C\n").is_empty());
+    assert!(house("thickness 120 material masonry", "").is_empty());
+    assert!(house("thickness 200 material concrete", "").is_empty());
+}
+
+#[test]
 fn a_missing_column_is_one_finding() {
     // the column above and the four beams there miss the same one
     assert_eq!(
