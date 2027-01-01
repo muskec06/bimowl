@@ -19,6 +19,7 @@ use bimowl_core::model::{
 use skylight::Skylight;
 use std::collections::{BTreeMap, HashMap};
 
+pub mod borders;
 pub mod doors;
 mod drains;
 pub mod dress;

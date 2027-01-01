@@ -25,6 +25,9 @@ item DOWNPIPE   "Gutters and downpipes, with outlets" unit m price 600
 item TERR-WALL  "Retaining walls of terraces"      unit m3  price 4500
 item TERR-GUARD "Guards on terraces"               unit m   price 3000
 item TERR-WAY   "Steps and drives, laid"           unit m2  price 1500
+item HEDGE      "Hedges, planted"                  unit m   price 900
+item FENCE      "Fences"                           unit m   price 2200
+item BED        "Beds with shrubs"                 unit m2  price 800
 item DIG        "Earth dug and carted"             unit m3  price 250
 item FILL       "Earth filled and compacted"       unit m3  price 180
 
@@ -57,6 +60,9 @@ map TERR-GUARD terrace guard measure length
 map TERR-WAY   terrace steps measure area
 map TERR-WAY   terrace drive measure area
 map TERR-WAY   terrace ramp measure area
+map HEDGE      hedge measure length
+map FENCE      fence measure length
+map BED        bed measure area
 map DIG        terrace cut   measure volume
 map FILL       terrace fill  measure volume
 
@@ -79,5 +85,5 @@ work frame     DIG 200, FILL 150, TERR-WALL 15, CONC-FOOT 400, CONC-BEAM 60, CON
 work walls     MAS-WALL 60, GYP-WALL 90   after frame gap 2
 work facade    CURTAIN 110, WINDOW 40     after frame gap 3
 work services  DUCT 60, PIPE 80, TRAY 80, DOWNPIPE 40  after walls
-work finishes  DOOR 12, SCREED 300, RAILING 40, TERR-GUARD 40, TERR-WAY 20  after walls after facade after services
+work finishes  DOOR 12, SCREED 300, RAILING 40, TERR-GUARD 40, TERR-WAY 20, HEDGE 30, FENCE 20, BED 25  after walls after facade after services
 work lifts     LIFT 0.2                   after frame all

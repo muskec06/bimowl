@@ -79,6 +79,47 @@ pub struct Trees {
     pub gap: Mm,
 }
 
+/// What stands in a row in the garden.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EdgingKind {
+    Hedge,
+    Fence,
+    /// Earth with plants.
+    Bed,
+}
+
+impl EdgingKind {
+    pub const ALL: [EdgingKind; 3] = [EdgingKind::Hedge, EdgingKind::Fence, EdgingKind::Bed];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            EdgingKind::Hedge => "hedge",
+            EdgingKind::Fence => "fence",
+            EdgingKind::Bed => "bed",
+        }
+    }
+}
+
+/// A hedge, a fence or a bed along one side. Paving, pools and ways go through it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Edging {
+    pub kind: EdgingKind,
+    pub side: Look,
+    pub height: Mm,
+    pub thick: Mm,
+    /// Inwards from the edge of the plot, or away from the outer axis of the building.
+    pub gap: Mm,
+    pub by_house: bool,
+    /// From the west or south end of that side, and how far; `None`: all of it.
+    pub at: Option<Mm>,
+    pub length: Option<Mm>,
+    /// Width, and where it begins as `at`; `None`: in the middle.
+    pub gates: Vec<(Mm, Option<Mm>)>,
+    pub look: String,
+    /// File, line and column of its line.
+    pub from: (String, u32, u32),
+}
+
 /// A pool or a paved place in the plot.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Patch {
@@ -288,6 +329,7 @@ pub struct Site {
     pub streets: Vec<Street>,
     pub neighbours: Vec<Neighbour>,
     pub trees: Vec<Trees>,
+    pub edgings: Vec<Edging>,
     pub patches: Vec<Patch>,
 }
 
@@ -304,6 +346,11 @@ impl Project {
     /// South-west and north-east corner of the plot; `None` without ground or grid.
     pub fn plot(&self) -> Option<(Point2, Point2)> {
         self.site.plot(&self.grid)
+    }
+
+    /// The outer axes: south-west and north-east corner.
+    pub fn axes(&self) -> Option<(Point2, Point2)> {
+        extent(&self.grid)
     }
 
     /// Top of the ground at `q`; 0 without ground.

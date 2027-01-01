@@ -56,7 +56,8 @@ LENGTHS = {"length", "height", "perimeter"}
 
 
 # what stands on the plot, by the kinds `bimowl qto --by element` gives parts of terraces
-PLOT = {"wall": "IfcWall", "guard": "IfcRailing", "steps": "IfcStair", "drive": "IfcRamp", "ramp": "IfcRamp"}
+PLOT = {"wall": "IfcWall", "guard": "IfcRailing", "steps": "IfcStair", "drive": "IfcRamp", "ramp": "IfcRamp",
+        "hedge": "IfcGeographicElement", "fence": "IfcRailing", "bed": "IfcGeographicElement"}
 PLOT_NAMES = {"length": "Length", "area": "NetArea", "volume": "NetVolume", "risers": "NumberOfRiser"}
 
 
@@ -73,7 +74,8 @@ def terraces(f, site):
     import ifcopenshell.util.shape
     settings = ifcopenshell.geom.settings()
     by_tag = {e.Tag: e for e in f.by_type("IfcElement") if on_plot(e)}
-    land = [t for t, e in by_tag.items() if e.is_a("IfcGeographicElement")]
+    counted = {x["id"] for x in site}
+    land = [t for t, e in by_tag.items() if e.is_a("IfcGeographicElement") and t not in counted]
     earth = ifcopenshell.util.element.get_psets(f.by_type("IfcSite")[0], qtos_only=True)
     earth = earth.get("Bimowl_EarthQuantities", {})
     errs = []

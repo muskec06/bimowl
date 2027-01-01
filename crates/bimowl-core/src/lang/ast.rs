@@ -4,8 +4,8 @@
 //! which the golden tests compare and a later `bimowl fmt` can reuse.
 
 use crate::model::{
-    AxisDir, Compass, Curve, Finish, Ground, Hang, Kind, Layer, Lens, Look, Mood, Neighbour, Patch,
-    Per, Place, RoomFinish, Street, Trees,
+    AxisDir, Compass, Curve, Edging, Finish, Ground, Hang, Kind, Layer, Lens, Look, Mood,
+    Neighbour, Patch, Per, Place, RoomFinish, Street, Trees,
 };
 use std::fmt::{self, Display, Formatter};
 
@@ -186,6 +186,7 @@ pub enum SiteStmt {
     Neighbour(Neighbour),
     Patch(Patch),
     Trees(Trees),
+    Edging(Edging),
 }
 
 /// The buildings a rule is for: `from 4 storeys`, `from 21500 high`, `without lift`.
@@ -1837,6 +1838,31 @@ impl Display for StmtKind {
                     }
                 }
                 Ok(())
+            }
+            StmtKind::Site(SiteStmt::Edging(x)) => {
+                let (kind, side) = (x.kind.name(), x.side.name());
+                write!(
+                    f,
+                    "site {kind} {side} height {} thick {}",
+                    x.height, x.thick
+                )?;
+                write!(f, " gap {}", x.gap)?;
+                if x.by_house {
+                    write!(f, " from house")?;
+                }
+                if let Some(at) = x.at {
+                    write!(f, " at {at}")?;
+                }
+                if let Some(l) = x.length {
+                    write!(f, " length {l}")?;
+                }
+                for (w, at) in &x.gates {
+                    write!(f, " gate {w}")?;
+                    if let Some(at) = at {
+                        write!(f, " at {at}")?;
+                    }
+                }
+                write!(f, " look {}", x.look)
             }
             StmtKind::Site(SiteStmt::Trees(t)) => write!(
                 f,

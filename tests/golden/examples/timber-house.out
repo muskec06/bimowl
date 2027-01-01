@@ -3,7 +3,7 @@ ok: 3 levels, 16 walls, 5 slabs, 5 columns, 14 beams, 1 opening, 10 doors, 13 wi
 note: rules of fire not judged, no type says how long it holds: `type column … fire R 60 by "…"`
 note: rules of sound not judged, no type says its dB: `type wall … sound Rw 55 C -2 by "…"`
 $ bimowl stats
-House of timber: 3 levels, 143 elements, 149 source lines in 1 file, resolved in <t> ms
+House of timber: 3 levels, 143 elements, 153 source lines in 1 file, resolved in <t> ms
   wall              16
   slab               5
   column             5
@@ -16,13 +16,13 @@ House of timber: 3 levels, 143 elements, 149 source lines in 1 file, resolved in
   railing            9
   piece             47
   footing           12
-  site: ground 633 m2, 0 streets, 0 neighbours, 17 trees, 1 terrace
+  site: ground 633 m2, 0 streets, 0 neighbours, 17 trees, 1 terrace, 1 hedge, 1 fence, 2 beds
   plot: 131.3 m2 covered (20.8 %), 239.2 m2 of floor in 2 storeys (ratio 0.36 by the 229.4 m2 that count), free north 5.83, south 9.93, east 5.70, west 5.70 m
   L00               77
   L01               65
   RF                 1
 $ bimowl qto
-House of timber: quantities by type, 143 elements (58 lines)
+House of timber: quantities by type, 143 elements (61 lines)
 wall EW x8: length 79.200 m, gross_side_area 211.975 m2, net_side_area 173.135 m2, volume 57.827 m3, core_volume 24.239 m3
 wall IW x7: length 39.184 m, gross_side_area 119.145 m2, net_side_area 102.425 m2, volume 14.339 m3
 wall ST x1: length 2.363 m, gross_side_area 6.805 m2, net_side_area 6.805 m2, volume 0.681 m3
@@ -81,8 +81,11 @@ footing S5 x7: count 7, length 55.200 m, area 27.600 m2, volume 8.280 m3
 cable lights x3: length 64.455 m
 cable machines x3: length 27.185 m
 cable sockets x9: length 113.712 m
+hedge x1: length 26.900 m
+fence x1: length 21.100 m
+bed x2: length 18.600 m, area 14.880 m2
 $ bimowl cost --prices examples/sample.prices
-House of timber: cost from sample.prices, 8 items, total TRY 481,333.00
+House of timber: cost from sample.prices, 11 items, total TRY 563,867.00
 GYP-WALL            6.805 m2  x       600.00 =         4,083.00  Gypsum board partitions
 CONC-FOOT           8.865 m3  x     3,600.00 =        31,914.00  Foundations, reinforced concrete
 CONC-SLAB          14.520 m3  x     3,800.00 =        55,176.00  Reinforced concrete slabs
@@ -91,6 +94,10 @@ WINDOW             27.640 m2  x     3,500.00 =        96,740.00  Windows, supply
 STAIR               1.000 pcs x    60,000.00 =        60,000.00  Stair flight, concrete
 SCREED            193.600 m2  x       700.00 =       135,520.00  Floor screed and finish
 RAILING            19.160 m   x     2,500.00 =        47,900.00  Steel railings
+HEDGE              26.900 m   x       900.00 =        24,210.00  Hedges, planted (site)
+FENCE              21.100 m   x     2,200.00 =        46,420.00  Fences (site)
+BED                14.880 m2  x       800.00 =        11,904.00  Beds with shrubs (site)
+of it TRY 82,534.00 on the plot, 481,333.00 the building
 examples/sample.prices:1:1 warning W0201 no price for 8 walls of type EW
   hint: map <item> wall type EW measure <...>
 examples/sample.prices:1:1 warning W0201 no price for 7 walls of type IW
@@ -187,16 +194,16 @@ examples/sample.prices:1:1 warning W0201 no price for wool on slab in 1 elements
   hint: map <item> layer on slab material wool measure area
 examples/sample.prices:1:1 warning W0201 no price for xps on slab in 1 elements
   hint: map <item> layer on slab material xps measure area
-examples/sample.prices:35:1 warning W0202 map CONC-WALL wall matches no element
-examples/sample.prices:36:1 warning W0202 map MAS-WALL wall matches no element
-examples/sample.prices:38:1 warning W0202 map CURTAIN wall matches no element
-examples/sample.prices:41:1 warning W0202 map CONC-COL column matches no element
-examples/sample.prices:42:1 warning W0202 map CONC-BEAM beam matches no element
-examples/sample.prices:45:1 warning W0202 map RAMP ramp matches no element
-examples/sample.prices:47:1 warning W0202 map LIFT lift matches no element
-examples/sample.prices:48:1 warning W0202 map LAMP lamp matches no element
-examples/sample.prices:50:1 warning W0202 map DUCT duct matches no element
-examples/sample.prices:51:1 warning W0202 map PIPE pipe matches no element
-examples/sample.prices:52:1 warning W0202 map TRAY tray matches no element
-examples/sample.prices:53:1 warning W0202 map DOWNPIPE drain matches no element
+examples/sample.prices:38:1 warning W0202 map CONC-WALL wall matches no element
+examples/sample.prices:39:1 warning W0202 map MAS-WALL wall matches no element
+examples/sample.prices:41:1 warning W0202 map CURTAIN wall matches no element
+examples/sample.prices:44:1 warning W0202 map CONC-COL column matches no element
+examples/sample.prices:45:1 warning W0202 map CONC-BEAM beam matches no element
+examples/sample.prices:48:1 warning W0202 map RAMP ramp matches no element
+examples/sample.prices:50:1 warning W0202 map LIFT lift matches no element
+examples/sample.prices:51:1 warning W0202 map LAMP lamp matches no element
+examples/sample.prices:53:1 warning W0202 map DUCT duct matches no element
+examples/sample.prices:54:1 warning W0202 map PIPE pipe matches no element
+examples/sample.prices:55:1 warning W0202 map TRAY tray matches no element
+examples/sample.prices:56:1 warning W0202 map DOWNPIPE drain matches no element
 60 warnings

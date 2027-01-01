@@ -1797,9 +1797,7 @@ fn terraces_agree_everywhere() {
     assert_eq!(walls(&slope), walls(&ifc));
 
     let cost = text(&["cost", &slope, "--prices", &prices, "--xlsx", &xlsx]);
-    assert!(
-        cost.contains("\nof it TRY 223,917.75 on the plot (terraces), 552,374.00 the building")
-    );
+    assert!(cost.contains("\nof it TRY 223,917.75 on the plot, 552,374.00 the building"));
     let sheet = std::fs::read(&xlsx).unwrap();
     let sheet = String::from_utf8_lossy(&sheet);
     for part in parts.split("{\"id\":\"").skip(1) {

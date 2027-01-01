@@ -1572,8 +1572,15 @@ fn stats(path: &str, json: bool) -> ExitCode {
                 .filter(|x| x.rim.is_some() == pool)
                 .count()
         };
+        let garden: String = bimowl_core::model::EdgingKind::ALL
+            .iter()
+            .map(|k| {
+                let all = p.site.edgings.iter().filter(|x| x.kind == *k);
+                laid(all.count(), k.name())
+            })
+            .collect();
         println!(
-            "  site: ground {} m2{}, {}, {}, {}{}{}",
+            "  site: ground {} m2{}, {}, {}, {}{}{}{garden}",
             thousands(((b.x - a.x) * (b.y - a.y) / 1e6).round() as usize),
             falling(&p),
             count(p.site.streets.len(), "street"),
@@ -2205,9 +2212,9 @@ fn finished_shot(
     let (Some(picture), Some(things)) = (given.or(made), things) else {
         return Err("Blender wrote no picture".into());
     };
-    let kind = match shot.stand {
-        bimowl_core::model::Stand::Around { .. } => Kind::Outside,
-        _ => Kind::Room,
+    let kind = match bimowl_geom::shots::outside(p, g, shot) {
+        true => Kind::Outside,
+        false => Kind::Room,
     };
     finished(m, (there.unwrap_or(out), true), |file| {
         let f = bimowl_finish::finish(&picture, &things, kind, [255; 3], m, blender)?;
@@ -2663,7 +2670,8 @@ fn qto(path: &str, by: &str, json: bool) -> ExitCode {
     }
     // of the plot, not of the building: in JSON apart from its rows
     let terraces = bimowl_geom::terraces::terraces(&p);
-    let mut numbers: Vec<&str> = t.site.iter().map(|x| x.number()).collect();
+    let own = t.site.iter().filter(|x| !x.sort.garden());
+    let mut numbers: Vec<&str> = own.map(|x| x.number()).collect();
     numbers.dedup();
     let mut site: Vec<String> = Vec::new();
     for n in numbers.iter().filter(|_| by == "type") {
@@ -2674,7 +2682,8 @@ fn qto(path: &str, by: &str, json: bool) -> ExitCode {
         }
         // of an IFC only the parts are known
         let sum = |sort: Sort, m: Measure| {
-            let parts = t.site.iter().filter(|x| x.number() == *n && x.sort == sort);
+            let own = |x: &&bimowl_qto::Ground| x.number() == *n && x.sort == sort;
+            let parts = t.site.iter().filter(own);
             fmt3(parts.filter_map(|x| x.get(m)).sum())
         };
         let (length, volume) = (
@@ -2692,6 +2701,24 @@ fn qto(path: &str, by: &str, json: bool) -> ExitCode {
             false => lines.push(format!(
                 "terrace {n}: walls {length} m, {volume} m3; guard {guard} m; earth {cut} m3 dug, {fill} m3 filled"
             )),
+        }
+    }
+    for sort in Sort::ALL.iter().filter(|s| by == "type" && s.garden()) {
+        let parts = || t.site.iter().filter(|x| x.sort == *sort);
+        let sum = |m: Measure| parts().filter_map(|x| x.get(m)).sum::<f64>();
+        let q: Vec<_> = (bimowl_qto::Ground::measures(*sort).iter())
+            .map(|m| (*m, sum(*m)))
+            .collect();
+        let n = parts().count();
+        let q = q.iter().map(|(m, v)| (m, v));
+        match json {
+            _ if n == 0 => {}
+            true => site.push(format!(
+                "{{\"kind\":\"{}\",\"type\":\"\",\"count\":{n},\"q\":{{{}}}}}",
+                sort.name(),
+                q_json(&mut q.into_iter())
+            )),
+            false => lines.push(format!("{} x{n}: {}", sort.name(), describe(q))),
         }
     }
     if by == "element" && !t.site.is_empty() {
@@ -2998,7 +3025,7 @@ fn cost(path: &str, prices: &str, json: bool, files: (Option<&str>, Option<&str>
     }
     if c.site() != 0 {
         println!(
-            "of it {} {} on the plot (terraces), {} the building",
+            "of it {} {} on the plot, {} the building",
             c.currency,
             money(c.site()),
             money(c.total - c.site())

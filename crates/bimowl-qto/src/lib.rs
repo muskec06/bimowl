@@ -269,7 +269,8 @@ impl Ground {
         use Measure::*;
         match sort {
             Sort::Wall => &[Length, Volume],
-            Sort::Guard => &[Length],
+            Sort::Guard | Sort::Hedge | Sort::Fence => &[Length],
+            Sort::Bed => &[Length, Area],
             Sort::Steps => &[Count, Risers, Length, Area],
             Sort::Drive | Sort::Ramp => &[Count, Length, Area],
             Sort::Cut | Sort::Fill => &[Volume],

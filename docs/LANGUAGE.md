@@ -1022,6 +1022,11 @@ Meaning of the clauses:
   side of the street there, `at` from the west or south end of the side (default: its middle).
   `site trees south every 8000 height 7000 gap 2000` (these are the defaults) is a row inside the
   plot, `gap` from its edge (a side may have several rows, each with a `gap` of its own; of two trees less than 1500 apart, as at a corner, one stands); W0514 when it reaches into the building.
+  `site hedge west [height 1800] [thick 600] [gap 300 [from house]] [at 0] [length 8000] [gate 1200 [at 3000]] [look hedge]`, `site fence …` (1200 high,
+  80 thick, gap 50, posts and boards, look `timber`) and `site bed …` (earth with shrubs 500 high, 800 wide, gap 300, look `shrubs`) are rows along a side:
+  `gap` is from the edge of the plot, with `from house` from the outer axis; `at` from the west or south end of the plot (or building) on that side, `length`
+  alone stands in the middle. Paving, pools and ways go through a row, a `gate` opens it (without `at` in the middle); several gates are several `gate`s. They follow ground that
+  falls. W0636 when hedges and fences leave no opening of 900 mm to any street. Their lengths are in `qto` and `cost` (`map … hedge`), not elements.
   `site pool south gap 7000 size 10000x4000 [at 2000] [rim 500] [depth 1400] [look pool]` and `site paving south [gap 0] size 15000x5000
   [at 0] [level -3000] [wall 250] [guard 1000] [look paving] [steps east] [drive west] [ramp south]` lie beside the building: `gap` from its outer axis, `size` along that side by away from it, `at` from the
   west or south end of that side (default: before its middle). A pool stands whole in a paving or beside it, both in the plot (else E0031).

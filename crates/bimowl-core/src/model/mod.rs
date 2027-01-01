@@ -48,8 +48,8 @@ pub use id::{ElementId, ifc_global_id, ifc_global_id_path};
 pub use project::{Level, Look, MARCH, Project, SectionCut, Stage};
 pub use shot::{Compass, Lens, Mood, Shot, Stand, SunTime, Tour};
 pub use site::{
-    Beside, CHAIRS, Descent, FALL, Fall, Ground, LEG, Neighbour, PEOPLE, Patch, Path, Pit, Place,
-    REST, Site, Street, Tread, Trees, WALKED, Way,
+    Beside, CHAIRS, Descent, Edging, EdgingKind, FALL, Fall, Ground, LEG, Neighbour, PEOPLE, Patch,
+    Path, Pit, Place, REST, Site, Street, Tread, Trees, WALKED, Way,
 };
 pub use types::{
     BeamType, Blades, ColumnType, Curtain, DoorType, Finish, Fire, FootingType, Frame, Infill,

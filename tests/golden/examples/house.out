@@ -46,15 +46,15 @@ WINDOW             14.520 m2  x     3,500.00 =        50,820.00  Windows, supply
 STAIR               1.000 pcs x    60,000.00 =        60,000.00  Stair flight, concrete
 SCREED            144.000 m2  x       700.00 =       100,800.00  Floor screed and finish
 RAILING            17.956 m   x     2,500.00 =        44,890.00  Steel railings
-examples/sample.prices:35:1 warning W0202 map CONC-WALL wall matches no element
-examples/sample.prices:38:1 warning W0202 map CURTAIN wall matches no element
-examples/sample.prices:41:1 warning W0202 map CONC-COL column matches no element
-examples/sample.prices:42:1 warning W0202 map CONC-BEAM beam matches no element
-examples/sample.prices:45:1 warning W0202 map RAMP ramp matches no element
-examples/sample.prices:47:1 warning W0202 map LIFT lift matches no element
-examples/sample.prices:48:1 warning W0202 map LAMP lamp matches no element
-examples/sample.prices:50:1 warning W0202 map DUCT duct matches no element
-examples/sample.prices:51:1 warning W0202 map PIPE pipe matches no element
-examples/sample.prices:52:1 warning W0202 map TRAY tray matches no element
-examples/sample.prices:53:1 warning W0202 map DOWNPIPE drain matches no element
+examples/sample.prices:38:1 warning W0202 map CONC-WALL wall matches no element
+examples/sample.prices:41:1 warning W0202 map CURTAIN wall matches no element
+examples/sample.prices:44:1 warning W0202 map CONC-COL column matches no element
+examples/sample.prices:45:1 warning W0202 map CONC-BEAM beam matches no element
+examples/sample.prices:48:1 warning W0202 map RAMP ramp matches no element
+examples/sample.prices:50:1 warning W0202 map LIFT lift matches no element
+examples/sample.prices:51:1 warning W0202 map LAMP lamp matches no element
+examples/sample.prices:53:1 warning W0202 map DUCT duct matches no element
+examples/sample.prices:54:1 warning W0202 map PIPE pipe matches no element
+examples/sample.prices:55:1 warning W0202 map TRAY tray matches no element
+examples/sample.prices:56:1 warning W0202 map DOWNPIPE drain matches no element
 11 warnings

@@ -17,7 +17,7 @@ mod things;
 
 pub use things::{Things, Want};
 
-use bimowl_core::model::{Finish, Mood, Project, Shot, Stand, TEXTURES};
+use bimowl_core::model::{Finish, Mood, Project, Shot, TEXTURES};
 use bimowl_geom::Geometry;
 use bimowl_geom::shots::{Camera, camera};
 use bimowl_geom::sun::Sun;
@@ -258,6 +258,13 @@ fn job(
         .iter()
         .map(|t| list([t.at.x, t.at.y, t.z, t.height].map(|v| v / 1000.0)));
     let trees = trees.collect::<Vec<_>>().join(",");
+    let planted = bimowl_geom::borders::sprigs(p).into_iter().map(|s| {
+        let yes = |b: bool| if b { 1.0 } else { 0.0 };
+        let (long, thick, high) = s.size;
+        let m = [s.at.x, s.at.y, s.z, long, thick, high].map(|v| v / 1000.0);
+        list(m.into_iter().chain([yes(s.flat), yes(s.hedge)]))
+    });
+    let planted = planted.collect::<Vec<_>>().join(",");
     let skies = assets::skies().into_iter().filter(assets::Sky::cached);
     let skies = skies.filter_map(|s| {
         let file = text(&s.file()?.to_string_lossy());
@@ -283,7 +290,7 @@ fn job(
     format!(
         "{{\"glb\":{},\"size\":[{w},{h}],\"samples\":{samples},\"noise\":{noise},\
          \"sky_strength\":0.12,\"skies\":{{{}}},\"lamps\":[{}],\"edges\":[{}],\
-         \"glass\":[{}],\"patterns\":[{}],\"joints\":[{}],\"trees\":[{trees}],\"products\":[{}],{scene},\"frames\":[{}]}}",
+         \"glass\":[{}],\"patterns\":[{}],\"joints\":[{}],\"trees\":[{trees}],\"planted\":[{planted}],\"products\":[{}],{scene},\"frames\":[{}]}}",
         text(glb),
         skies.collect::<Vec<_>>().join(","),
         lamps.collect::<Vec<_>>().join(","),
@@ -420,7 +427,7 @@ pub fn take(
     let tmp = Scratch::new("render")?;
     let glb = tmp.write("model.glb", &bimowl_glb::glb::write(p, None))?;
     let png = tmp.name("shot.png");
-    let inside = !matches!(shot.stand, Stand::Around { .. });
+    let inside = !bimowl_geom::shots::outside(p, g, shot);
     let lamps = lit(p, g, [c.mood]);
     let room = inside.then(|| room::room(p, g, &c, bare));
     let around = (!bare).then(|| around::around(p, g, &[&c], inside));

@@ -411,7 +411,8 @@ fn draw(
             Some("street") => "C-ROAD",
             Some("neighbour") if more.is_some() => "C-BLDG",
             Some("paving" | "steps" | "drive" | "ramp") => "L-PVMT",
-            Some("terrace") => "L-WALL",
+            Some("terrace" | "fence") => "L-WALL",
+            Some("hedge" | "bed") => "L-TREE",
             // its walls and floor are under the rim and the water
             Some("pool") if !b.name.ends_with("basin") => "L-POOL",
             _ => continue,
@@ -419,7 +420,7 @@ fn draw(
         let Profile::Polygon { outer, .. } = &b.solid.profile else {
             continue;
         };
-        if ["L-PVMT", "L-POOL", "L-WALL"].contains(&layer) {
+        if ["L-PVMT", "L-POOL", "L-WALL", "L-TREE"].contains(&layer) {
             for r in parts(b, outer) {
                 ring(&mut d, layer, None, &r, floors);
             }
@@ -502,7 +503,7 @@ pub(crate) fn parts(b: &Body, whole: &[Point2]) -> Vec<Vec<Point2>> {
         _ if b.pieces.is_empty() => vec![whole.to_vec()],
         Some("steps" | "ramp") => apart(),
         // one rail, however many steps it goes along
-        Some("terrace") => {
+        Some("terrace" | "hedge" | "fence" | "bed") => {
             bimowl_geom::poly::union(&own().collect::<Vec<_>>()).unwrap_or_else(apart)
         }
         _ => vec![whole.to_vec()],
@@ -836,7 +837,12 @@ fn notes(p: &Project, all: &[Body], (a, b): Area, d: &mut Drawing) -> Option<Pla
         );
         (a, b)
     };
-    let trees: Vec<Area> = bimowl_geom::site::trees(p).into_iter().map(crown).collect();
+    let mut trees: Vec<Area> = bimowl_geom::site::trees(p).into_iter().map(crown).collect();
+    let rows = all.iter().filter(|x| {
+        let first = x.name.split('.').next();
+        matches!(first, Some("hedge" | "fence" | "bed"))
+    });
+    trees.extend(rows.filter_map(|x| Some(extent(outline_of(x)?.iter()))));
     let mut put = |at: Point2, t: String| d.push("A-ANNO", None, Shape::Text(at, size, t));
     for x in all {
         let Some(own) = outline_of(x).map(|r| extent(r.iter())) else {

@@ -356,6 +356,33 @@ fn trees_before_the_building_are_told() {
     assert_eq!(told("north every 2500 height 5000 gap 5000"), None);
 }
 
+#[test]
+fn a_plot_closed_by_hedges_has_a_way_in() {
+    let told = |more: &str| {
+        let src = format!(
+            "grid x A..B every 6000\ngrid y 1..2 every 5000\nlevel L at 0 use t\nlevel R at 6000\n\
+             site ground 8000\nsite street south width 7000\n{more}\n\
+             type wall W thickness 200 material concrete\ntemplate t\n  wall W along *\n"
+        );
+        let all = run(&src);
+        let d = all.into_iter().find(|d| d.code == "W0636");
+        d.map(|d| d.line)
+    };
+    assert_eq!(told("site hedge south"), Some(7));
+    assert_eq!(told("site hedge south gate 800"), Some(7));
+    assert_eq!(told("site hedge south gate 1000"), None);
+    assert_eq!(told("site hedge south length 9000"), None);
+    assert_eq!(told("site hedge north"), None);
+    assert_eq!(told("site bed south"), None);
+    // the path to the door goes through, and a fence behind the gate closes it again
+    let path = "site paving south size 1500x8000";
+    assert_eq!(told(&format!("site hedge south\n{path}")), None);
+    assert_eq!(
+        told("site hedge south gate 1000 at 2000\nsite fence south gap 1500"),
+        Some(7)
+    );
+}
+
 /// One basement with a ramp of 24 m up 3 m, `void` over it and `more` lines.
 fn ramp(void: &str, more: &str) -> Vec<String> {
     let src = format!(

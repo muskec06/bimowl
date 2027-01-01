@@ -1409,6 +1409,7 @@ impl<'a> Ctx<'a> {
             SiteStmt::Street(s) => Some(&s.look),
             SiteStmt::Neighbour(n) => Some(&n.look),
             SiteStmt::Patch(x) => Some(&x.look),
+            SiteStmt::Edging(x) => Some(&x.look),
         };
         if let Some(w) = look {
             self.look_refs.push((Some(loc), w.clone()));
@@ -1440,6 +1441,13 @@ impl<'a> Ctx<'a> {
                 self.site.trees.push(t.clone());
                 old.then_some("row of trees on this side with this `gap`")
             }
+            SiteStmt::Edging(x) => {
+                let from = (self.files[loc.file].clone(), loc.span.line, loc.span.col);
+                self.site
+                    .edgings
+                    .push(crate::model::Edging { from, ..x.clone() });
+                None
+            }
             SiteStmt::Patch(x) => {
                 self.site.patches.push(x.clone());
                 self.patches_at.push(loc);
@@ -1470,7 +1478,7 @@ impl<'a> Ctx<'a> {
     fn check_site(&mut self) {
         let Some(l) = self.site_at else { return };
         if self.site.ground.is_none() {
-            let msg = "a street, neighbour, tree, pool, paving or pit without `site ground`";
+            let msg = "a street, neighbour, tree, hedge, fence, bed, pool, paving or pit without `site ground`";
             let hint = "say how far the plot reaches beyond the outer axes: site ground 8000";
             self.error(l, "E0130", msg, Some(hint.into()));
         } else if self.grid.x.is_empty() || self.grid.y.is_empty() {

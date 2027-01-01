@@ -432,6 +432,25 @@ pub fn site(p: &Project, g: &Geometry) -> Vec<String> {
         }
         out.push(s);
     }
+    for x in bimowl_geom::borders::parts(p) {
+        let s = p
+            .site
+            .edgings
+            .iter()
+            .filter(|e| e.kind.name() == x.sort.name());
+        let number = x
+            .name
+            .split('.')
+            .nth(1)
+            .and_then(|n| n.parse::<usize>().ok());
+        let Some(e) = number.and_then(|n| s.clone().nth(n - 1)) else {
+            continue;
+        };
+        let by = if e.by_house { " by the house" } else { "" };
+        let what = e.kind.name();
+        let t = format!("{}: {what}{by}, {:.1} m long", e.side.name(), x.length);
+        out.push(format!("{t}, {} m high", m(e.height)));
+    }
     for (n, what) in [
         (p.site.neighbours.len(), "neighbour"),
         (bimowl_geom::site::trees(p).len(), "tree"),

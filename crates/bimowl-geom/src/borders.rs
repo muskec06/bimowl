@@ -1,0 +1,377 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+
+//! Hedges, fences and beds: rows along a side of the plot or of the building, open where paving,
+//! a pool or a way goes through and at their gates.
+
+use bimowl_core::model::{Edging, EdgingKind, Look, Mm, Point2, Project};
+
+use crate::site::{Body, PROUD, Piece, ends, outer, rect};
+use crate::terraces::{Part, Sort};
+use crate::{Prism, Profile};
+
+/// No piece of a row is shorter.
+const LEAST: Mm = 200.0;
+/// From post to post of a fence, and their side.
+const EVERY: Mm = 2000.0;
+const POST: Mm = 80.0;
+/// Its boards: how high, how far from each other, how thick.
+const BOARD: (Mm, Mm, Mm) = (120.0, 20.0, 22.0);
+
+/// A row: where it stands across its side, and its pieces along it.
+struct Row {
+    /// Its side runs to the east, not to the north.
+    flat: bool,
+    across: (Mm, Mm),
+    /// All of it, gates too.
+    whole: (Mm, Mm),
+    runs: Vec<(Mm, Mm)>,
+}
+
+impl Row {
+    fn ring(&self, along: (Mm, Mm), across: (Mm, Mm)) -> Vec<Point2> {
+        let at = |u: Mm, v: Mm| match self.flat {
+            true => Point2::new(u, v),
+            false => Point2::new(v, u),
+        };
+        rect(at(along.0, across.0), at(along.1, across.1))
+    }
+}
+
+fn row(p: &Project, x: &Edging) -> Option<Row> {
+    let (a, b) = match x.by_house {
+        true => p.axes()?,
+        false => p.plot()?,
+    };
+    let flat = matches!(x.side, Look::South | Look::North);
+    let ((lo, hi), (near, far)) = match flat {
+        true => ((a.x, b.x), (a.y, b.y)),
+        false => ((a.y, b.y), (a.x, b.x)),
+    };
+    let low = matches!(x.side, Look::South | Look::West);
+    // inwards from the edge of the plot, outwards from the building
+    let across = match low != x.by_house {
+        true if low => (near + x.gap, near + x.gap + x.thick),
+        true => (far + x.gap, far + x.gap + x.thick),
+        false if low => (near - x.gap - x.thick, near - x.gap),
+        false => (far - x.gap - x.thick, far - x.gap),
+    };
+    // rows of two sides meet at the corner
+    let inset = if x.by_house { 0.0 } else { x.gap };
+    let (lo, hi) = match (x.at, x.length) {
+        (Some(at), Some(l)) => (lo + at, lo + at + l),
+        (Some(at), None) => (lo + at, hi - inset),
+        (None, Some(l)) => ((lo + hi - l) / 2.0, (lo + hi + l) / 2.0),
+        (None, None) => (lo + inset, hi - inset),
+    };
+    let start = if flat { a.x } else { a.y };
+    let gate = |(w, at): &(Mm, Option<Mm>)| {
+        let from = at.map_or((lo + hi - w) / 2.0, |at| start + at);
+        (from, from + w)
+    };
+    let mut cuts: Vec<(Mm, Mm)> = x.gates.iter().map(gate).collect();
+    let mut through = |ring: &[Point2]| {
+        let (w, e) = ends(ring.iter().map(|q| q.x));
+        let (s, n) = ends(ring.iter().map(|q| q.y));
+        let (on, by) = if flat {
+            ((w, e), (s, n))
+        } else {
+            ((s, n), (w, e))
+        };
+        if by.0 < across.1 - 1.0 && by.1 > across.0 + 1.0 {
+            cuts.push(on);
+        }
+    };
+    for x in &p.site.patches {
+        if let Some(ring) = outer(p, x) {
+            through(&ring);
+        }
+        for (.., way) in crate::terraces::paths(p, x) {
+            through(&way.ring((0.0, way.width), (0.0, way.reach())));
+        }
+    }
+    cuts.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let (mut runs, mut from) = (Vec::new(), lo);
+    for (s, e) in cuts {
+        runs.push((from, s.min(hi)));
+        from = from.max(e);
+    }
+    runs.push((from, hi));
+    runs.retain(|(s, e)| e - s > LEAST);
+    Some(Row {
+        flat,
+        across,
+        whole: (lo, hi),
+        runs,
+    })
+}
+
+/// A box that follows the ground from `z0` to `z1` above it.
+fn on_ground(p: &Project, ring: Vec<Point2>, z0: Mm, z1: Mm) -> Piece {
+    let at = p.lie().map_or(ring[0], |l| l.0);
+    let z = p.earth(at);
+    Piece {
+        solid: Prism {
+            profile: Profile::poly(ring),
+            z0: z + z0,
+            z1: z + z1,
+        },
+        lean: p.lie(),
+        band: true,
+    }
+}
+
+fn pieces(p: &Project, x: &Edging, r: &Row) -> Vec<Piece> {
+    let mut out = Vec::new();
+    for &(s, e) in &r.runs {
+        match x.kind {
+            EdgingKind::Hedge => out.push(on_ground(p, r.ring((s, e), r.across), 0.0, x.height)),
+            EdgingKind::Bed => out.push(on_ground(p, r.ring((s, e), r.across), 0.0, 2.0 * PROUD)),
+            EdgingKind::Fence => {
+                let mid = f64::midpoint(r.across.0, r.across.1);
+                let n = ((e - s - POST) / EVERY).ceil().max(1.0);
+                for i in 0..=n as usize {
+                    let u = s + (e - s - POST) * i as Mm / n;
+                    let ring = r.ring((u, u + POST), (mid - POST / 2.0, mid + POST / 2.0));
+                    out.push(on_ground(p, ring, 0.0, x.height));
+                }
+                let (high, slit, thick) = BOARD;
+                let mut z = 2.0 * slit;
+                while z + high <= x.height {
+                    // outside of the posts
+                    let v = match x.side {
+                        Look::South | Look::West => mid - POST / 2.0 - thick,
+                        Look::North | Look::East => mid + POST / 2.0,
+                    };
+                    out.push(on_ground(p, r.ring((s, e), (v, v + thick)), z, z + high));
+                    z += high + slit;
+                }
+            }
+        }
+    }
+    out
+}
+
+/// Every row as something that is built or planted: `hedge.1`, `fence.1`, `bed.1`.
+pub fn parts(p: &Project) -> Vec<Part> {
+    let mut count = [0; 3];
+    let mut out = Vec::new();
+    for x in &p.site.edgings {
+        count[x.kind as usize] += 1;
+        let Some(r) = row(p, x) else { continue };
+        let length = r.runs.iter().map(|(s, e)| e - s).sum::<Mm>() / 1000.0;
+        let (sort, look) = match x.kind {
+            EdgingKind::Hedge => (Sort::Hedge, x.look.as_str()),
+            EdgingKind::Fence => (Sort::Fence, x.look.as_str()),
+            EdgingKind::Bed => (Sort::Bed, "earth"),
+        };
+        out.push(Part {
+            name: format!("{}.{}", x.kind.name(), count[x.kind as usize]),
+            sort,
+            look: look.to_string(),
+            strip: r.ring(r.whole, r.across),
+            pieces: pieces(p, x, &r),
+            length,
+            area: match x.kind {
+                EdgingKind::Bed => length * x.thick / 1000.0,
+                _ => 0.0,
+            },
+            volume: 0.0,
+            risers: 0,
+        });
+    }
+    out.retain(|x| !x.pieces.is_empty());
+    out
+}
+
+/// What of them one sees: the rows, and the plants in the beds.
+pub fn bodies(p: &Project) -> Vec<Body> {
+    let mut out = crate::terraces::standing(parts(p));
+    let mut plants = Vec::new();
+    let beds = p.site.edgings.iter().filter(|x| x.kind == EdgingKind::Bed);
+    for (i, x) in beds.enumerate() {
+        let Some(r) = row(p, x) else { continue };
+        // the plants stand a little inside their bed
+        let by = (x.thick / 8.0).min(100.0);
+        let across = (r.across.0 + by, r.across.1 - by);
+        let runs = r.runs.iter().filter(|(s, e)| e - s > 4.0 * by);
+        let all = runs.map(|(s, e)| {
+            let ring = r.ring((s + by, e - by), across);
+            on_ground(p, ring, 2.0 * PROUD, x.height)
+        });
+        plants.push(Part {
+            name: format!("plants.{}", i + 1),
+            sort: Sort::Bed,
+            look: x.look.clone(),
+            strip: r.ring(r.whole, across),
+            pieces: all.collect(),
+            length: 0.0,
+            area: 0.0,
+            volume: 0.0,
+            risers: 0,
+        });
+    }
+    out.extend(crate::terraces::standing(plants));
+    out
+}
+
+/// The narrowest way in.
+const WAY: Mm = 900.0;
+
+/// The first hedge or fence of a plot that one cannot enter from any of its streets, by its place
+/// among `site.edgings`.
+pub fn shut(p: &Project) -> Option<usize> {
+    let (a, b) = p.plot()?;
+    let mut first = None;
+    for s in &p.site.streets {
+        let (from, to) = match s.side {
+            Look::South | Look::North => (a.x, b.x),
+            Look::West | Look::East => (a.y, b.y),
+        };
+        let rows = p.site.edgings.iter().enumerate();
+        let rows = rows.filter(|(_, x)| {
+            x.side == s.side && !x.by_house && x.kind != EdgingKind::Bed && x.height > 300.0
+        });
+        let mut runs: Vec<(Mm, Mm)> = Vec::new();
+        for (i, x) in rows {
+            first.get_or_insert(i);
+            runs.extend(row(p, x)?.runs);
+        }
+        runs.sort_by(|x, y| x.0.total_cmp(&y.0));
+        let mut at = from;
+        for (s, e) in runs {
+            if s - at >= WAY {
+                return None;
+            }
+            at = at.max(e);
+        }
+        if to - at >= WAY {
+            return None;
+        }
+    }
+    first
+}
+
+/// The boxes hedges and fences fill: south-west corner below, north-east above.
+pub fn blocks(p: &Project) -> Vec<([Mm; 3], [Mm; 3])> {
+    let rows = p.site.edgings.iter().filter(|x| x.kind != EdgingKind::Bed);
+    let all = rows.filter_map(|x| {
+        let r = row(p, x)?;
+        let of = |run: &(Mm, Mm)| {
+            let ring = r.ring(*run, r.across);
+            let (a, b) = (ring[0], ring[2]);
+            let z = p.earth(Point2::new(
+                f64::midpoint(a.x, b.x),
+                f64::midpoint(a.y, b.y),
+            ));
+            ([a.x, a.y, z], [b.x, b.y, z + x.height])
+        };
+        Some(r.runs.iter().map(of).collect::<Vec<_>>())
+    });
+    all.flatten().collect()
+}
+
+/// About a metre of a hedge or of the plants in a bed, as a picture shows it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Sprig {
+    /// Its middle on the ground.
+    pub at: Point2,
+    pub z: Mm,
+    /// It runs to the east, not to the north.
+    pub flat: bool,
+    pub size: (Mm, Mm, Mm),
+    pub hedge: bool,
+}
+
+/// Hedges and beds by the metre, those with a look of their own left out.
+pub fn sprigs(p: &Project) -> Vec<Sprig> {
+    let mut out = Vec::new();
+    for x in &p.site.edgings {
+        let hedge = x.kind == EdgingKind::Hedge;
+        if x.look != "hedge" && x.look != "shrubs" || x.kind == EdgingKind::Fence {
+            continue;
+        }
+        let Some(r) = row(p, x) else { continue };
+        for &(s, e) in &r.runs {
+            let n = ((e - s) / 1000.0).round().max(1.0);
+            let one = (e - s) / n;
+            for i in 0..n as usize {
+                let (u, v) = (
+                    s + (i as Mm + 0.5) * one,
+                    f64::midpoint(r.across.0, r.across.1),
+                );
+                let at = match r.flat {
+                    true => Point2::new(u, v),
+                    false => Point2::new(v, u),
+                };
+                out.push(Sprig {
+                    at,
+                    z: p.earth(at),
+                    flat: r.flat,
+                    size: (one, x.thick, x.height),
+                    hedge,
+                });
+            }
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use bimowl_core::resolve::{MemLoader, load};
+
+    /// A plot from -4000 to 10000 and from -4000 to 9000.
+    fn rows(lines: &str) -> (Project, Vec<Part>) {
+        let src = format!(
+            "grid x A..B every 6000\ngrid y 1..2 every 5000\nlevel L at 0 use t\n{lines}\n\
+             type slab S thickness 200 material concrete\ntemplate t\n  slab S within A/1 .. B/2\n"
+        );
+        let l = MemLoader([("t.bimowl".to_string(), src)].into());
+        let (p, d) = load("t.bimowl", &l);
+        let p = p.unwrap_or_else(|| panic!("{d:?}"));
+        let all = parts(&p);
+        (p, all)
+    }
+
+    #[test]
+    fn a_row_is_open_at_gates_and_where_paving_goes_through() {
+        let (_, all) = rows(
+            "site ground 4000 at -100\nsite hedge west gate 1200 at 2000\n\
+             site paving north size 1500x4000\nsite fence north height 1000\n\
+             site bed south gap 300 from house thick 1000 length 4000",
+        );
+        let told: Vec<_> = (all.iter())
+            .map(|x| (x.name.as_str(), (x.length * 1000.0).round()))
+            .collect();
+        // 13 m less 300 at both ends and the gate; 14 m less 50 at both ends and the path
+        let asked = [
+            ("hedge.1", 11200.0),
+            ("fence.1", 12400.0),
+            ("bed.1", 4000.0),
+        ];
+        assert_eq!(told, asked);
+        assert!((all[2].area - 4.0).abs() < 1e-9);
+        // the gate is measured from the corner of the plot
+        let first = crate::site::ends(match &all[0].pieces[0].solid.profile {
+            Profile::Polygon { outer, .. } => outer.iter().map(|q| q.y),
+            Profile::Circle { .. } => panic!(),
+        });
+        assert_eq!(first, (-3700.0, -2000.0));
+        // the bed lies before the house, in its middle
+        let bed = crate::site::ends(all[2].strip.iter().map(|q| q.y));
+        let wide = crate::site::ends(all[2].strip.iter().map(|q| q.x));
+        assert_eq!((bed, wide), ((-1300.0, -300.0), (1000.0, 5000.0)));
+    }
+
+    #[test]
+    fn a_row_follows_ground_that_falls() {
+        let (p, all) = rows("site ground 4000 at 0 falls 1400 east\nsite hedge south height 1500");
+        let x = &all[0].pieces[0];
+        for q in &all[0].strip {
+            assert!((x.foot(*q) - p.earth(*q)).abs() < 1e-6);
+            assert!((x.top(*q) - p.earth(*q) - 1500.0).abs() < 1e-6);
+        }
+    }
+}

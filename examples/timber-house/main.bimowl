@@ -10,6 +10,10 @@ site ground 6000 south 10000 at -150 look grass
 site trees west every 2400 height 7500 gap 2000
 site trees north every 2900 height 9000 gap 2000
 site paving north size 1800x6000 at 3000              # the path to the door
+site hedge east height 1600
+site fence north height 1100 look oiled-oak             # open where the path goes through
+site bed west gap 500 from house at 3200 length 7600 height 600
+site bed south gap 500 from house at 0 length 11000 height 400
 style japandi
 let storey = 2880                    # 18 risers of 160
 let knee = 2180
@@ -142,7 +146,7 @@ template upper
 template roof
   slab RT within A/2 .. E/4 fall 30 north south eaves 600 as roof
 
-shot garden from se sun 06-21 11:00 size 2400x1200
+shot garden at E/1+(4300,-8500) level L00 look nw sun 06-21 11:00 size 2400x1200
 shot evening from s mood dusk size 2400x1200
 shot living in L00/space/house.living look nw
 shot table in L00/space/house.living look ne mood dusk

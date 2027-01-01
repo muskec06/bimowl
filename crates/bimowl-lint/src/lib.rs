@@ -26,7 +26,8 @@
 //!   W0587 landing across a window (`fit`), W0588 room mostly too low under a slope (`limits`)
 //! - W0510 element reaches beyond the plot (`site ground`)
 //! - W0511 camera stands inside something or outside its room
-//! - W0635 trees hide the building in a shot
+//! - W0635 trees or hedges hide the building in a shot
+//! - W0636 hedges and fences leave no way in from a street
 //! - W0512 shot does not show the building
 //! - W0513 sun below the horizon in a shot
 //! - W0514 tree grows into the building
@@ -207,6 +208,7 @@ fn straight(ring: &[Point2], arcs: &[Arc]) -> Vec<Point2> {
 /// locations from `resolve::load_sources` (parallel to `p.elements`).
 pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
     let mut out = Vec::new();
+    let mut shut = None;
     let mut warn = |i: usize, code: &'static str, msg: String, hint: &str| {
         let (f, l, c) = origins.get(i).cloned().unwrap_or_default();
         out.push(Diagnostic::warning(f, l, c, code, msg).with_hint(hint));
@@ -946,7 +948,7 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
         let hidden = shots::behind_trees(p, g, &c);
         if hidden > 1.0 / 3.0 {
             let msg = format!(
-                "trees hide {:.0} % of the building in {}",
+                "trees or hedges hide {:.0} % of the building in {}",
                 hidden * 100.0,
                 shot.name
             );
@@ -954,13 +956,24 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
                 i,
                 "W0635",
                 msg,
-                "look from another side, or move the row with `gap` or take a longer `every`",
+                "look from another side or from higher up (`eye`), or move the row with `gap`",
             );
         }
         if c.mood == Mood::Day && c.sun.is_some_and(|s| s.altitude <= 0.0) {
             let msg = format!("the sun is below the horizon in {}", shot.name);
             warn(i, "W0513", msg, "pick another time after `sun`");
         }
+    }
+    // W0636: no way in
+    if let Some(x) = bimowl_geom::borders::shut(p) {
+        let x = &p.site.edgings[x];
+        let (f, l, c) = x.from.clone();
+        let msg = format!(
+            "no way in from a street: the {} leaves no opening of 900 mm",
+            x.kind.name()
+        );
+        let hint = "`gate 1200` in it, or `site paving` that goes through";
+        shut = Some(Diagnostic::warning(f, l, c, "W0636", msg).with_hint(hint));
     }
     // W0510: outside the plot
     if let Some((a, b)) = p.plot() {
@@ -1115,6 +1128,7 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
             }
         }
     }
+    out.extend(shut);
     bimowl_core::resolve::finish_diags(out)
 }
 

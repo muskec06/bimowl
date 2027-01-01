@@ -9,9 +9,9 @@ use super::params::{Params, allowed};
 use crate::diag::Diagnostic;
 use crate::model::Way;
 use crate::model::{
-    Along, AxisDir, Border, Compass, Curve, Fall, Finish, Ground, Hang, Infill, Joints, Kind,
-    LANGUAGES, Layer, Lens, Look, Mood, Neighbour, PIECES, Patch, Per, PieceType, Place,
-    RoomFinish, STYLED, Street, SunTime, TEXTURES, Trees, rule_measures, styled,
+    Along, AxisDir, Border, Compass, Curve, Edging, EdgingKind, Fall, Finish, Ground, Hang, Infill,
+    Joints, Kind, LANGUAGES, Layer, Lens, Look, Mood, Neighbour, PIECES, Patch, Per, PieceType,
+    Place, RoomFinish, STYLED, Street, SunTime, TEXTURES, Trees, rule_measures, styled,
 };
 
 /// A parse error before the file name is attached.
@@ -1710,13 +1710,14 @@ fn twelve(c: &mut Cursor, what: &str, lo: f64, hi: f64) -> R<[f64; 12]> {
 /// site street south width 12000 [look asphalt]
 /// site neighbour west gap 3000 size 15000x20000 height 18000 [at 2000] [look massing]
 /// site trees south [every 8000] [height 7000] [gap 2000]
+/// site hedge west [height 1800] [thick 600] [gap 300 [from house]] [at 0] [length 8000] [gate 1200 [at 3000]] [look hedge]
 /// site pool south gap 5000 size 9000x4000 [at 1000] [rim 500] [depth 1400] [look pool]
 /// site paving south [gap 0] size 15000x4000 [at 0] [look paving]
 /// ```
 fn site(c: &mut Cursor) -> R<SiteStmt> {
     const MM: f64 = f64::MAX;
     let (w, span) = c.ident(
-        "latitude, climate, cold, hot, months, sun, ground, street, neighbour, trees, pool or paving",
+        "latitude, climate, cold, hot, months, sun, ground, street, neighbour, trees, hedge, fence, bed, pool or paving",
     )?;
     let look = |c: &mut Cursor| Ok(c.name("a look or material name")?.text);
     let unknown = |c: &Cursor, clauses: &str| {
@@ -1817,6 +1818,55 @@ fn site(c: &mut Cursor) -> R<SiteStmt> {
                 }
             }
             Ok(SiteStmt::Trees(t))
+        }
+        "hedge" | "fence" | "bed" => {
+            let (kind, height, thick, gap, own) = match w.as_str() {
+                "hedge" => (EdgingKind::Hedge, 1800.0, 600.0, 300.0, "hedge"),
+                "fence" => (EdgingKind::Fence, 1200.0, 80.0, 50.0, "timber"),
+                _ => (EdgingKind::Bed, 500.0, 800.0, 300.0, "shrubs"),
+            };
+            let mut x = Edging {
+                kind,
+                side: side(c)?,
+                height,
+                thick,
+                gap,
+                by_house: false,
+                at: None,
+                length: None,
+                gates: Vec::new(),
+                look: own.into(),
+                from: Default::default(),
+            };
+            while c.peek().is_some() {
+                if c.eat_word("height") {
+                    x.height = between(c, "height", 100.0, 5000.0)?;
+                } else if c.eat_word("thick") {
+                    x.thick = between(c, "thick", 20.0, 10_000.0)?;
+                } else if c.eat_word("gap") {
+                    x.gap = between(c, "gap", 0.0, MM)?;
+                } else if c.eat_word("from") {
+                    c.word("house")?;
+                    x.by_house = true;
+                } else if c.eat_word("length") {
+                    x.length = Some(between(c, "length", 100.0, MM)?);
+                } else if c.eat_word("gate") {
+                    x.gates.push((between(c, "gate", 500.0, 20_000.0)?, None));
+                } else if c.eat_word("at") {
+                    let at = c.number("a distance from the west or south end of that side")?;
+                    // after `gate` it is where that begins
+                    match x.gates.last_mut() {
+                        Some(g) if g.1.is_none() => g.1 = Some(at),
+                        _ => x.at = Some(at),
+                    }
+                } else if c.eat_word("look") {
+                    x.look = look(c)?;
+                } else {
+                    let all = "height, thick, gap … [from house], at, length, gate … [at …], look";
+                    return Err(unknown(c, all));
+                }
+            }
+            Ok(SiteStmt::Edging(x))
         }
         "pool" | "paving" => {
             let pool = w == "pool";
@@ -1934,7 +1984,7 @@ fn site(c: &mut Cursor) -> R<SiteStmt> {
             Ok(SiteStmt::Neighbour(n))
         }
         _ => Err(err(span, "E0031", format!("unknown `site` line \"{w}\""))
-            .hint("site latitude …, site climate …, site cold …, site hot …, site months …, site sun …, site ground …, site pit …, site street …, site neighbour …, site trees …, site pool …, site paving …")),
+            .hint("site latitude …, site climate …, site cold …, site hot …, site months …, site sun …, site ground …, site pit …, site street …, site neighbour …, site trees …, site hedge …, site fence …, site bed …, site pool …, site paving …")),
     }
 }
 

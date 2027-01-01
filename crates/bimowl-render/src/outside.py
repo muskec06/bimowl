@@ -168,6 +168,72 @@ def plant(rows, first):
 kept = {}
 
 
+def leafy(rng, at, face, size, material):
+    """Leaves at points, about square to a way."""
+    face = face + rng.normal(scale=0.6, size=face.shape)
+    face /= numpy.linalg.norm(face, axis=1)[:, None]
+    side = numpy.cross(face, rng.normal(size=face.shape))
+    side /= numpy.linalg.norm(side, axis=1)[:, None]
+    long = numpy.cross(face, side)
+    s = rng.uniform(0.7 * size, 1.2 * size, len(at))[:, None]
+    points = numpy.stack([at - long * s, at + side * s * 0.6, at + long * s, at - side * s * 0.6], axis=1)
+    return grown(rng, "leafy", material, points.reshape(-1, 3), numpy.arange(4 * len(at)).reshape(-1, 4))
+
+
+def clipped(rng, thick, high):
+    """A metre of a hedge: leaves on its two sides and its top; its body stands in the model."""
+    n = int(4500 * (2 * high + thick))
+    which = rng.random(n) * (2 * high + thick)
+    along, out = rng.uniform(-0.52, 0.52, n), numpy.abs(rng.normal(0.0, 0.02, n)) + 0.005
+    top = which > 2 * high
+    way = numpy.where(which < high, 1.0, -1.0)
+    y = numpy.where(top, rng.uniform(-0.5, 0.5, n) * thick, way * (thick / 2 + out))
+    z = numpy.where(top, high + out, rng.random(n) * high)
+    face = numpy.c_[numpy.zeros(n), numpy.where(top, 0.0, way), numpy.where(top, 1.0, 0.3)]
+    return [leafy(rng, numpy.c_[along, y, z], face, 0.02, kept["hedge"])]
+
+
+def clumps(rng, thick, high):
+    """A metre of a bed: low round shrubs of unlike size, some in flower."""
+    out = []
+    for k in range(max(4, int(9 * thick))):
+        r = high * rng.uniform(0.38, 0.62)
+        middle = numpy.array([rng.uniform(-0.45, 0.45), rng.uniform(-0.5, 0.5) * max(thick - 0.3, 0.05), r * 0.75])
+        n = int(2600 * r)
+        way = rng.normal(size=(n, 3))
+        way /= numpy.linalg.norm(way, axis=1)[:, None]
+        way[:, 2] = numpy.abs(way[:, 2]) * 1.1 - 0.35
+        at = middle + way * r * rng.uniform(0.55, 1.0, n)[:, None]
+        at[:, 2] = numpy.maximum(at[:, 2], 0.03)
+        out.append(leafy(rng, at, way, 0.022, kept["shrubs"]))
+        if k % 3 == 0:
+            top = rng.choice(n, n // 9)
+            out.append(leafy(rng, at[top] + way[top] * 0.03, way[top] + (0, 0, 0.6), 0.013, kept["bloom"]))
+    return out
+
+
+def bedded(rows):
+    """Hedges and beds by the metre: [x, y, z, long, thick, high, runs east, is a hedge]."""
+    if not rows:
+        return
+    kept["hedge"] = green("hedge leaves", (0.07, 0.125, 0.03), 0.9)
+    kept["shrubs"] = green("shrub leaves", (0.12, 0.19, 0.06), 1.4)
+    kept["bloom"] = stuff("bloom", (0.45, 0.33, 0.62), 0.7)
+    for thing in [o for o in bpy.data.objects if o.name.startswith("site/space/plants.")]:
+        if thing.data and thing.data.materials[0].name != "shrubs":
+            continue
+        bpy.data.objects.remove(thing)
+    made = {}
+    for i, (x, y, z, long, thick, high, flat, hedge) in enumerate(rows):
+        key = (thick, high, hedge, i % 3)
+        if key not in made:
+            made[key] = (clipped if hedge else clumps)(numpy.random.default_rng(len(made)), thick, high)
+        turn = (0.0 if flat else math.pi / 2) + (math.pi if i % 2 else 0.0)
+        put = Matrix.Translation((x, y, z)) @ Matrix.Rotation(turn, 4, "Z") @ Matrix.Diagonal((long, 1.0, 1.0, 1.0))
+        for mesh in made[key]:
+            stand(mesh, put)
+
+
 def within(x, y, ring):
     """Which points are inside a ring."""
     odd = numpy.zeros(len(x), dtype=bool)

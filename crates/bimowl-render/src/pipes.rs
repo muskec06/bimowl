@@ -5,7 +5,7 @@
 
 use crate::{Quality, Scratch, blender, list, size, text, untitled};
 use bimowl_core::math::Exact;
-use bimowl_core::model::{Mm, Project, Shot, Stand};
+use bimowl_core::model::{Mm, Project, Shot};
 use bimowl_geom::{
     Geometry,
     shots::{Camera, camera},
@@ -49,7 +49,7 @@ pub fn render(
     program: &Path,
     out: &Path,
 ) -> Result<(), String> {
-    if !matches!(shot.stand, Stand::Around { .. }) {
+    if !bimowl_geom::shots::outside(p, g, shot) {
         return Err(format!(
             "shot \"{}\" stands in a room\n  hint: --services looks through the building from outside: shot street from sw",
             shot.name

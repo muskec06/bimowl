@@ -77,10 +77,19 @@ pub enum Sort {
     /// Earth dug away and filled in.
     Cut,
     Fill,
+    Hedge,
+    Fence,
+    /// A bed of plants.
+    Bed,
 }
 
 impl Sort {
-    pub const ALL: [Sort; 7] = [
+    /// Stands in the garden, not at a terrace.
+    pub fn garden(self) -> bool {
+        matches!(self, Sort::Hedge | Sort::Fence | Sort::Bed)
+    }
+
+    pub const ALL: [Sort; 10] = [
         Sort::Wall,
         Sort::Guard,
         Sort::Steps,
@@ -88,6 +97,9 @@ impl Sort {
         Sort::Ramp,
         Sort::Cut,
         Sort::Fill,
+        Sort::Hedge,
+        Sort::Fence,
+        Sort::Bed,
     ];
 
     pub fn name(self) -> &'static str {
@@ -99,6 +111,9 @@ impl Sort {
             Sort::Ramp => "ramp",
             Sort::Cut => "cut",
             Sort::Fill => "fill",
+            Sort::Hedge => "hedge",
+            Sort::Fence => "fence",
+            Sort::Bed => "bed",
         }
     }
 
@@ -129,7 +144,9 @@ pub struct Part {
 pub fn parts(p: &Project) -> Vec<Part> {
     let paving = p.site.patches.iter().filter(|x| x.rim.is_none());
     let all = paving.enumerate().filter(|(_, x)| own(x));
-    all.flat_map(|(i, x)| made(p, x, i + 1)).collect()
+    let mut all: Vec<Part> = all.flat_map(|(i, x)| made(p, x, i + 1)).collect();
+    all.extend(crate::borders::parts(p));
+    all
 }
 
 fn own(x: &Patch) -> bool {
@@ -260,6 +277,7 @@ fn terrace(p: &Project, x: &Patch, number: usize) -> Option<Terrace> {
             Sort::Cut => t.cut += s.volume,
             Sort::Fill => t.fill += s.volume,
             Sort::Steps | Sort::Drive | Sort::Ramp => {}
+            Sort::Hedge | Sort::Fence | Sort::Bed => {}
         }
     }
     for s in walls(p, x) {

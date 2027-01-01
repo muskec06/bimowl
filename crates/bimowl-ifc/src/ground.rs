@@ -40,6 +40,22 @@ impl Ifc<'_> {
                     ".GUARDRAIL.",
                     "Qto_RailingBaseQuantities",
                 ),
+                Sort::Fence => (
+                    "IFCRAILING",
+                    "'FENCE'",
+                    ".USERDEFINED.",
+                    "Qto_RailingBaseQuantities",
+                ),
+                Sort::Hedge | Sort::Bed => (
+                    "IFCGEOGRAPHICELEMENT",
+                    if x.sort == Sort::Bed {
+                        "'BED'"
+                    } else {
+                        "'HEDGE'"
+                    },
+                    ".USERDEFINED.",
+                    "Bimowl_PlantingQuantities",
+                ),
                 Sort::Steps => (
                     "IFCSTAIR",
                     "$",
@@ -77,12 +93,14 @@ impl Ifc<'_> {
             self.wears(&x.look, r);
             standing.push(r);
             let common = match x.sort {
-                Sort::Guard => "Pset_RailingCommon",
+                Sort::Guard | Sort::Fence => "Pset_RailingCommon",
                 Sort::Steps => "Pset_StairCommon",
                 Sort::Drive | Sort::Ramp => "Pset_RampCommon",
                 _ => "Pset_WallCommon",
             };
-            self.terraces.push((x.name.clone(), common, r));
+            if !matches!(x.sort, Sort::Hedge | Sort::Bed) {
+                self.terraces.push((x.name.clone(), common, r));
+            }
             let q = own.q.iter().filter_map(|(m, v)| {
                 Some(match m {
                     Measure::Length => ("IFCQUANTITYLENGTH", "Length", v * 1000.0),

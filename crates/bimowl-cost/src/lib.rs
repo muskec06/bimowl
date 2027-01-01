@@ -360,16 +360,25 @@ pub fn cost(book: &Book, t: &Takeoff) -> (Cost, Vec<Diagnostic>) {
         let (word, down) = (sort.name(), if *down { "down " } else { "" });
         let of = if down.is_empty() { "" } else { "taking down " };
         let s = if *n == 1 { "" } else { "s" };
-        let msg = format!("no price for {of}terrace {word} ({n} part{s})");
+        let word = match sort.garden() {
+            true => word.to_string(),
+            false => format!("terrace {word}"),
+        };
+        let msg = format!("no price for {of}{word} ({n} part{s})");
         let hint = format!(
-            "map <item> {down}terrace {word} measure {}",
+            "map <item> {down}{word} measure {}",
             Ground::measures(*sort)[0].name()
         );
         diags.push(Diagnostic::warning(&book.file, 1, 1, "W0201", msg).with_hint(hint));
     }
     for (m, u) in book.maps.iter().zip(&used) {
         // a book for many buildings: those without a terrace need no price for one
-        if m.site.is_some() && t.site.is_empty() {
+        if let Some(s) = m.site
+            && !t
+                .site
+                .iter()
+                .any(|x| x.sort == s || !s.garden() && !x.sort.garden())
+        {
             continue;
         }
         // prices of taking down wait for a building with works

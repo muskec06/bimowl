@@ -458,6 +458,7 @@ for thing in [o for o in bpy.data.objects if o.name.startswith("site/space/tree.
     bpy.data.objects.remove(thing)
 around = job["around"]
 plant(job["trees"], 0)
+bedded(job["planted"])
 if around:
     surround()
 

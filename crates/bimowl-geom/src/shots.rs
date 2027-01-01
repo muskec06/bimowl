@@ -326,6 +326,23 @@ pub fn camera(p: &Project, g: &Geometry, shot: &Shot) -> Option<Camera> {
     Some(c)
 }
 
+/// Whether it looks at the building from outside: from around it, or from a point of the grid that no
+/// floor lies over or under.
+pub fn outside(p: &Project, g: &Geometry, shot: &Shot) -> bool {
+    let Stand::Grid { at, .. } = &shot.stand else {
+        return matches!(shot.stand, Stand::Around { .. });
+    };
+    let Some(q) = p.grid.resolve(at) else {
+        return false;
+    };
+    let floors = g.items.iter().filter(|i| i.kind == Kind::Slab);
+    let over = |s: &Prism| match &s.profile {
+        Profile::Polygon { outer, .. } => poly::inside(q, outer),
+        Profile::Circle { center, radius } => crate::dist(q, *center) < *radius,
+    };
+    !floors.flat_map(|i| &i.solids).any(over)
+}
+
 /// Whether the camera stands where nobody can: inside something solid, or outside its room.
 pub fn blocked(g: &Geometry, shot: &Shot, c: &Camera) -> Option<String> {
     let q = Point2::new(c.eye[0], c.eye[1]);
@@ -368,13 +385,30 @@ pub fn sees_building(p: &Project, g: &Geometry, c: &Camera) -> bool {
     (0..=N).any(|i| (0..=N).any(|j| (0..=N).any(|k| c.sees([at(0, i), at(1, j), at(2, k)]))))
 }
 
-/// How much of what a camera sees of the building stands behind the crowns of the plot's trees: 0 to 1.
+/// How much of what a camera sees of the building stands behind trees, hedges and fences of the plot: 0 to 1.
 pub fn behind_trees(p: &Project, g: &Geometry, c: &Camera) -> f64 {
     let Some(b) = bounds(p, g) else { return 0.0 };
-    let trees = crate::site::trees(p);
-    if trees.is_empty() {
+    let (trees, rows) = (crate::site::trees(p), crate::borders::blocks(p));
+    if trees.is_empty() && rows.is_empty() {
         return 0.0;
     }
+    // the way from the eye to a point goes through a box
+    let through = |(a, b): &(P3, P3), q: P3| {
+        let mut part: (f64, f64) = (0.0, 1.0);
+        for k in 0..3 {
+            let way = q[k] - c.eye[k];
+            let (s, e) = (a[k] - c.eye[k], b[k] - c.eye[k]);
+            if way.abs() < 1e-9 {
+                if s > 0.0 || e < 0.0 {
+                    return false;
+                }
+                continue;
+            }
+            let (s, e) = (s / way, e / way);
+            part = (part.0.max(s.min(e)), part.1.min(s.max(e)));
+        }
+        part.0 < part.1
+    };
     // a crown is an egg; the way from the eye to a point, measured in its radii
     let hides = |t: &crate::site::Tree, q: P3| {
         let (wide, tall) = (t.crown(), (t.z + t.height - t.stem()) / 2.0);
@@ -393,7 +427,9 @@ pub fn behind_trees(p: &Project, g: &Geometry, c: &Camera) -> f64 {
         .map(|(i, j, k)| [at(0, i), at(1, j), at(2, k)])
         .filter(|q| c.sees(*q))
         .collect();
-    let hidden = seen.iter().filter(|q| trees.iter().any(|t| hides(t, **q)));
+    let hidden = seen
+        .iter()
+        .filter(|q| trees.iter().any(|t| hides(t, **q)) || rows.iter().any(|x| through(x, **q)));
     hidden.count() as f64 / seen.len().max(1) as f64
 }
 
@@ -415,6 +451,19 @@ mod tests {
         let g = crate::build(&p);
         let c = p.shots.iter().map(|s| camera(&p, &g, s).unwrap()).collect();
         (p, g, c)
+    }
+
+    #[test]
+    fn a_point_beside_the_floors_is_outside() {
+        let src = "grid x A..C every 6000\ngrid y 1..2 every 5000\nlevel L at 0 use t\n\
+                   shot a at A/1+(-4000,-4000) level L look ne\nshot b at B/1+(0,2000) level L look n\n\
+                   shot c from s\ntype slab S thickness 200 material concrete\n\
+                   template t\n  slab S within A/1 .. C/2\n";
+        let l = MemLoader([("t.bimowl".to_string(), src.to_string())].into());
+        let p = load("t.bimowl", &l).0.unwrap();
+        let g = crate::build(&p);
+        let all: Vec<bool> = p.shots.iter().map(|s| outside(&p, &g, s)).collect();
+        assert_eq!(all, [true, false, true]);
     }
 
     #[test]

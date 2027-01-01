@@ -217,8 +217,8 @@ pub(crate) fn outer(p: &Project, x: &Patch) -> Option<Vec<Point2>> {
     Some(rect(a, b))
 }
 
-/// Where floors, pools and paving pass through the ground: their outlines, together; none if they would reach the
-/// plot's edge.
+/// Where floors, pools and paving pass through the ground: their outlines, together. What reaches the
+/// edge of the plot, as a path to the street does, ends just before it.
 fn holes(p: &Project, g: &Geometry, plot: (Point2, Point2), top: Mm) -> Vec<Vec<Point2>> {
     let sunk = match p.lie() {
         Some(_) => under(p, g),
@@ -240,8 +240,30 @@ fn holes(p: &Project, g: &Geometry, plot: (Point2, Point2), top: Mm) -> Vec<Vec<
     let dug = p.site.patches.iter();
     let dug: Vec<_> = dug.flat_map(|x| crate::terraces::dug(p, x)).collect();
     through.extend(laid.iter().chain(&dug).map(Vec::as_slice));
-    let outlines = match through.as_slice() {
-        [] => return Vec::new(),
+    let (a, b) = plot;
+    const INSET: Mm = 1.0;
+    let inside = |ring: &&[Point2]| {
+        let ring = clip(ring, |q| q.x - a.x - INSET);
+        let ring = clip(&ring, |q| b.x - INSET - q.x);
+        let ring = clip(&ring, |q| q.y - a.y - INSET);
+        clip(&ring, |q| b.y - INSET - q.y)
+    };
+    let within = |q: &Point2| q.x > a.x && q.x < b.x && q.y > a.y && q.y < b.y;
+    let cut: Vec<Vec<Point2>> = match through.iter().copied().flatten().all(within) {
+        true => Vec::new(),
+        false => through.iter().map(inside).filter(|r| r.len() > 2).collect(),
+    };
+    if !cut.is_empty() {
+        through = cut.iter().map(Vec::as_slice).collect();
+    }
+    // nothing is left of ground that lies under one of them whole
+    let plot = Profile::poly(rect(a, b)).area();
+    let whole = |r: &&[Point2]| Profile::poly(r.to_vec()).area() > 0.99 * plot;
+    if through.iter().any(whole) {
+        return Vec::new();
+    }
+    match through.as_slice() {
+        [] => Vec::new(),
         [one] => vec![one.to_vec()],
         many => crate::poly::union(many).unwrap_or_else(|| {
             let q = || many.iter().flat_map(|o| o.iter());
@@ -252,12 +274,6 @@ fn holes(p: &Project, g: &Geometry, plot: (Point2, Point2), top: Mm) -> Vec<Vec<
                 Point2::new(hi(|q| q.x), hi(|q| q.y)),
             )]
         }),
-    };
-    let (a, b) = plot;
-    let within = |q: &Point2| q.x > a.x && q.x < b.x && q.y > a.y && q.y < b.y;
-    match outlines.iter().flatten().all(within) {
-        true => outlines,
-        false => Vec::new(),
     }
 }
 
@@ -633,6 +649,7 @@ pub fn site(p: &Project, g: &Geometry) -> Vec<Body> {
         out.push(plate);
         out.extend(crate::terraces::bodies(p, x, places));
     }
+    out.extend(crate::borders::bodies(p));
     for t in trees(p) {
         out.extend(t.bodies());
     }
@@ -679,6 +696,25 @@ mod tests {
         // the first pool stands in the paving, the second in the grass: that and the terrace are out of it
         assert_eq!((holes("paving.1"), holes("pool.1.rim")), (1, 1));
         assert_eq!(holes("ground"), 2);
+    }
+
+    /// The path ends at the edge of the plot, and the pool is still a hole in the ground.
+    #[test]
+    fn a_path_to_the_street_leaves_the_pool_open() {
+        let all = bodies(
+            "site ground 9000 at -200\nsite paving north size 1500x9000\n\
+             site pool south gap 1000 size 3000x2000\n",
+        );
+        let ground = all.iter().find(|b| b.name == "ground").unwrap();
+        let Profile::Polygon { holes, .. } = &ground.solid.profile else {
+            panic!()
+        };
+        let mut area: Vec<f64> = (holes.iter())
+            .map(|h| (Profile::poly(h.clone()).area() / 1e4).round() / 100.0)
+            .collect();
+        area.sort_by(f64::total_cmp);
+        // the pool with its rim of 500; 1.5 x 9 m less a millimetre
+        assert_eq!(area, [12.0, 13.5]);
     }
 
     /// 3 x 2 m of water, 1.4 m deep, in walls and on a floor of 200 mm.

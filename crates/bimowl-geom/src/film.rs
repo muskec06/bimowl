@@ -194,7 +194,7 @@ pub fn film(p: &Project, g: &Geometry, tour: &Tour, fps: f64) -> (Vec<Frame>, Ve
         found.push((s, c));
     }
     let o = Obstacles::new(p, g);
-    let inside = |s: &Shot| !matches!(s.stand, Stand::Around { .. });
+    let inside = |s: &Shot| !crate::shots::outside(p, g, s);
     let mut runs: Vec<Vec<(Shot, Camera)>> = Vec::new();
     for (s, c) in found {
         match runs.last_mut() {
