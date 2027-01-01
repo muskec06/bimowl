@@ -322,6 +322,19 @@ pub fn stamped(d: &Drawing, subtitle: &str, stamp: &Stamp) -> String {
     if !d.prims.iter().any(outside) && d.prims.iter().any(round) {
         site += "\n.A-ANNO circle,.A-ANNO line{stroke-width:.25}";
     }
+    // timber with its grain, where there is some
+    let grain = d.prims.iter().any(|x| match &x.shape {
+        Shape::Hatch(_, m) => ["timber", "wood", "stud"].contains(&m.as_str()),
+        _ => false,
+    });
+    let grain = match grain {
+        true => {
+            site += "\n.f-timber{fill:url(#timber)}";
+            "<pattern id=\"timber\" width=\"1\" height=\"1\" patternUnits=\"userSpaceOnUse\" patternTransform=\"rotate(-45)\">\
+             <rect width=\"1\" height=\"1\" fill=\"#ecd0a0\"/><line x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\" stroke=\"#a06a28\" stroke-width=\".12\"/></pattern>"
+        }
+        false => "",
+    };
     let on_list = [
         "A-ANNO",
         "A-DIMS",
@@ -345,7 +358,7 @@ pub fn stamped(d: &Drawing, subtitle: &str, stamp: &Stamp) -> String {
         "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{w}mm\" height=\"{h}mm\" viewBox=\"0 0 {w} {h}\">\n\
          <title>{t}</title>\n<style>\n{STYLE}{more}{site}{list}\n</style>\n\
          <defs><pattern id=\"masonry\" width=\"1.2\" height=\"1.2\" patternUnits=\"userSpaceOnUse\" patternTransform=\"rotate(45)\">\
-         <rect width=\"1.2\" height=\"1.2\" fill=\"#efe3d8\"/><line x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1.2\" stroke=\"#8a5a3c\" stroke-width=\".15\"/></pattern></defs>\n\
+         <rect width=\"1.2\" height=\"1.2\" fill=\"#efe3d8\"/><line x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1.2\" stroke=\"#8a5a3c\" stroke-width=\".15\"/></pattern>{grain}</defs>\n\
          <rect width=\"{w}\" height=\"{h}\" fill=\"#fff\"/>\n",
         w = d.paper.size.0,
         h = d.paper.size.1,
@@ -406,6 +419,7 @@ pub fn stamped(d: &Drawing, subtitle: &str, stamp: &Stamp) -> String {
                 Shape::Hatch(v, class) => {
                     let c = match class.as_str() {
                         "concrete" | "masonry" => class.as_str(),
+                        "timber" | "wood" | "stud" => "timber",
                         "wool" | "eps" | "xps" => "soft",
                         _ => "other",
                     };

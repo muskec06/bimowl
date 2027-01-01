@@ -862,7 +862,7 @@ pub fn findings(p: &Project, path: &Path, origins: &[(String, u32, u32)]) -> Vec
                 place(p, f.from),
                 place(p, f.to)
             ),
-            "carry the edge with columns, a beam or a bearing wall on the level below",
+            "carry the edge with columns, a beam or a bearing wall (`bears` on its type) on the level below",
         );
     }
     bimowl_core::resolve::finish_diags(out)

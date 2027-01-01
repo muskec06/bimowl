@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-45/03 (docs/steps/phase-45/03-timber-one-sees.md)
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2027-01-01-phase-44-phase-end.md
+**Next step:** phase-45/03b (docs/steps/phase-45/03b-what-the-timber-runs-met.md)
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2027-01-01-phase-45-interim-1.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44
 
 ## Phases
@@ -66,10 +66,18 @@ Rules: CLAUDE.md → "Session routine".
 | 00 What the carbon runs met | 00-what-the-carbon-runs-met.md | done |
 | 01 Walls that carry | 01-walls-that-carry.md | done |
 | 02 Sizes of timber | 02-sizes-of-timber.md | done |
-| 03 Timber one sees | 03-timber-one-sees.md | pending |
+| 03a Timber on plans | 03a-timber-on-plans.md | done |
+| 03b What the timber runs met | 03b-what-the-timber-runs-met.md | pending |
+| 03c A house of timber | 03c-a-house-of-timber.md | pending |
 | 04 Phase end | 04-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-45/03a-timber-on-plans — done (HASH168)
+- What exists: a grain for timber and studs on plans, sections and details (SVG pattern `timber`, DXF colour 31), walls of timber that carry are dark on sales plans (`colour::heavy` by `bearing_walls`), `-o plan.dxf|dwg|lsp` tells the format (`Format::named`)
+- Next step will use: `evals/tasks/timber-new`, an example house of timber
+- Run: `bimowl draw <model> --detail <wall type>`
+- Open: a detail is taken where an inner wall runs along the cut, if that is the middle of the wall
 
 ### phase-45/02-sizes-of-timber — done (HASH167)
 - What exists: limits by material (`Default.of`), timber beams 13, floors 28, columns 6 N/mm2, walls 3 N/mm2 and 25 times as high as thick, masonry walls 1 N/mm2 and 27 (`presize.rs`), `rule wall stress|height/thickness`, `between_holes` (what doors and windows leave of a wall)
@@ -84,12 +92,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl structure evals/tasks/carbon-less/start`
 - Decision: studs and brick carry only if their type says so, as most are partitions or facings (D-332)
 - Open: `bears` is not read back from an IFC; no wind bracing of walls of timber
-
-### phase-45/00-what-the-carbon-runs-met — done (HASH165)
-- What exists: W0634 (`held_by_nothing` in crates/bimowl-structure/src/lib.rs: a slab over rooms and nothing that carries), topics `structure` and `carbon` in docs/FORMS.md, `wood` = `timber` in maps of a book (`of_material`)
-- Next step will use: `bearing_walls`, `type_props` in lang/parser.rs, `types.density` as a pattern for `bears`
-- Run: `bimowl forms structure`
-- Open: walls of timber do not carry yet; W0634 is silent as soon as one wall or column carries
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

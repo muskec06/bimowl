@@ -79,7 +79,7 @@ Commands:
                      Floor plans cut 1.2 m above the level, a declared section or
                      an elevation (the facade seen from north/south/east/west),
                      dimensioned, on an A3 sheet at the smallest standard scale
-                     that fits, as SVG (or layered DXF R2000 with --dxf, or DWG
+                     that fits, as SVG (or layered DXF R2000 with --dxf or -o plan.dxf, or DWG
                      with --dwg by a converter you have installed: ODA File
                      Converter or LibreDWG). --lisp: an AutoLISP file whose
                      command BIMOWL draws it into the open AutoCAD drawing and
@@ -610,7 +610,9 @@ fn run(args: &[String]) -> ExitCode {
                     );
                 }
             };
+            let named = flag(args, "-o").and_then(Format::named);
             let other = args.iter().map(String::as_str).find_map(Format::of);
+            let other = other.or(named);
             if args.iter().any(|a| a == "--tell") {
                 let code = told(positional(args), views.as_ref());
                 // with the name of a file or a format the sheet is written too
@@ -5241,6 +5243,13 @@ impl Format {
             "--csv" => Some(Format::Csv),
             _ => None,
         }
+    }
+
+    /// By the name of the file; pictures and PDFs are looked at elsewhere.
+    fn named(file: &str) -> Option<Format> {
+        [Format::Dxf, Format::Dwg, Format::Lisp]
+            .into_iter()
+            .find(|f| file.ends_with(&format!(".{}", f.ending())))
     }
 
     fn ending(self) -> &'static str {

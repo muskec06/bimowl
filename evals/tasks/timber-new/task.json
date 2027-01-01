@@ -1,0 +1,9 @@
+{"start": null, "model": ".", "max_calls": 40,
+ "expect": [
+  ["check", "^ok(?![\\s\\S]*warning)"],
+  ["structure", "(?m)^  bearing walls +[1-9]"],
+  ["structure", "(?m)^  beam \\S+ +\\d+: span/depth"],
+  ["shots", "(?m)^  garden +from s?e?: "],
+  ["shots", "(?m)^  living "],
+  ["clash", " 0 clashes"]
+ ]}

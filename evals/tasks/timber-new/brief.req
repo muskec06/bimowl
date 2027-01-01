@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+brief "House of timber"
+require home 3+1 count = 1
+require home 3+1 net >= 110 m2
+require home 3+1 gross <= 220 m2
+require space type living area >= 30 m2
+require space type bath area >= 5 m2
+require elements space type bedroom >= 3
+require elements beam >= 2
+require elements footing >= 1
+require structure warnings = 0
+require wall material timber net_side_area >= 120 m2
+require slab material timber area >= 60 m2

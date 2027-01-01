@@ -858,3 +858,37 @@ override RF
     };
     assert!(d.prims.iter().any(window));
 }
+
+/// Timber and studs are drawn with their grain, and only where there is some.
+#[test]
+fn timber_has_its_grain() {
+    let drawn = |wall: &str| {
+        let src = format!(
+            "building \"T\"\ngrid x A B at 0 6000\ngrid y 1 2 at 0 5000\nlevel L00 at 0 use t\nlevel RF at 3000 use r\n\
+             type wall W {wall}\ntype slab S thickness 200 material concrete\ntemplate t\n  wall W loop A/1 .. B/2 as out\n\
+             template r\n  slab S within A/1 .. B/2\n"
+        );
+        let l = MemLoader([("m.bimowl".to_string(), src)].into());
+        let loaded = load_sources("m.bimowl", &l);
+        let p = loaded
+            .project
+            .unwrap_or_else(|| panic!("{:?}", loaded.diags));
+        let g = bimowl_geom::build(&p);
+        let warm = &bimowl_draw::colour::palettes()[0];
+        let by = bimowl_draw::colour::By::Home;
+        let cut = bimowl_draw::colour::plan_svg(&p, &g, "L00", warm, by).unwrap();
+        let d = plan(&p, &g, "L00", CUT).unwrap();
+        (bimowl_draw::svg::svg(&d, ""), cut)
+    };
+    let (sheet, _) = drawn("layers wool 100, timber 120, board 15");
+    assert!(sheet.contains("<pattern id=\"timber\"") && sheet.contains("class=\"f-timber\""));
+    assert!(
+        drawn("layers board 15, stud 70, board 15")
+            .0
+            .contains("class=\"f-timber\"")
+    );
+    assert!(!drawn("thickness 200 material masonry").0.contains("timber"));
+    // and on a coloured plan what carries is darker than what does not
+    let bare = "thickness 120 material timber";
+    assert_ne!(drawn(bare).1, drawn(&format!("{bare} bears no")).1);
+}

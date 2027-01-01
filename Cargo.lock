@@ -177,6 +177,7 @@ dependencies = [
  "bimowl-power",
  "bimowl-qto",
  "bimowl-sound",
+ "bimowl-structure",
 ]
 
 [[package]]

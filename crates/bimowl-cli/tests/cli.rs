@@ -1947,6 +1947,15 @@ fn rooms_from_inside_are_sheets() {
     let one = run(&["--room", "L00/kitchen", "--paper", "A1", "--dxf", "-o", to]);
     assert!(one.contains("villa-room-L00-villa.kitchen.dxf"), "{one}");
     assert_eq!(one.lines().count(), 1, "{one}");
+    // the name of the file tells its format
+    let file = dir.join("kitchen.dxf");
+    run(&["--level", "L00", "-o", file.to_str().unwrap()]);
+    let made = std::fs::read_to_string(&file).unwrap();
+    assert!(
+        made.starts_with("  0\n") || made.starts_with("999"),
+        "{}",
+        &made[..40]
+    );
     let none = run(&["--room", "pantry", "-o", to]);
     assert!(
         none.contains("pantry") && none.contains("kitchen"),

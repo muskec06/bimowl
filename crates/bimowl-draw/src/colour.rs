@@ -746,24 +746,26 @@ fn laid(ring: &[Point2]) -> (f64, Point2) {
     (turn.rem_euclid(180.0), best.1)
 }
 
-/// What carries, by the layer, stuff and element of a hatch: columns and concrete; brick from
-/// 190 mm where the level has neither.
+/// What carries, by the layer, stuff and element of a hatch: columns and bearing walls by their core; brick
+/// from 190 mm where the level has no frame.
 fn heavy(p: &Project, level: &str) -> impl Fn(&str, &str, &str) -> bool {
-    let on = || p.elements.iter().filter(move |e| e.level == level);
-    let concrete = |e: &bimowl_core::model::Element| {
+    let frame = p.elements.iter().any(|e| {
         let t = e.type_name().and_then(|t| p.types.wall.get(t));
-        e.kind() == Kind::Wall && t.is_some_and(|t| t.material == "concrete")
-    };
-    let frame = on().any(|e| e.kind() == Kind::Column || concrete(e));
-    let brick = on().filter(|e| {
-        let t = e.type_name().and_then(|t| p.types.wall.get(t));
-        e.kind() == Kind::Wall
-            && !frame
-            && t.is_some_and(|t| t.material == "masonry" && t.thickness >= 190.0)
+        let concrete = e.kind() == Kind::Wall && t.is_some_and(|t| t.material == "concrete");
+        e.level == level && (e.kind() == Kind::Column || concrete)
     });
-    let brick: BTreeSet<String> = brick.map(|e| e.id().to_string()).collect();
+    let mut walls: BTreeMap<String, String> = BTreeMap::new();
+    for i in bimowl_structure::bearing_walls(p) {
+        let e = &p.elements[i];
+        let t = e.type_name().and_then(|t| p.types.wall.get(t));
+        if let Some(t) = t.filter(|_| e.level == level)
+            && (t.material != "masonry" || !frame && t.thickness >= 190.0)
+        {
+            walls.insert(e.id().to_string(), t.material.clone());
+        }
+    }
     move |layer, stuff, id| {
-        let carries = stuff == "concrete" || stuff == "masonry" && brick.contains(id);
+        let carries = stuff == "concrete" || walls.get(id).is_some_and(|m| m == stuff);
         layer == "S-COLS-HATCH" || carries
     }
 }

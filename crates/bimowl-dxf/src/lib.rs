@@ -565,6 +565,7 @@ pub fn stamped(d: &Drawing, subtitle: &str, marks: &[Mark]) -> String {
                 if class != "masonry" && !works(p) {
                     let colour = match class.as_str() {
                         "concrete" => 252,
+                        "timber" | "wood" | "stud" => 31,
                         "wool" | "eps" | "xps" => 51,
                         _ => 254,
                     };
