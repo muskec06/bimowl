@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 START, END = "<!-- numbers:start -->", "<!-- numbers:end -->"
-EXAMPLES = ["house", "office", "residential-6", "courtyard", "podium-tower", "round-tower", "school", "bend", "villa", "tower-30"]
+EXAMPLES = ["house", "office", "residential-6", "courtyard", "podium-tower", "round-tower", "school", "bend", "villa", "timber-house", "tower-30"]
 
 
 LARGE = ["examples/tower-30", "tests/fixtures/flats-40"]

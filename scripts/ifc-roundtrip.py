@@ -24,6 +24,13 @@ KNOWN = {
     # a room under a slope is read as high as it is on the average
     ("dormers", "space", "living"): ["high_area"],
     ("dormers", "space", "bath"): ["high_area"],
+    ("timber-house", "space", "bath"): ["high_area"],
+    ("timber-house", "space", "bedroom"): ["high_area"],
+    ("timber-house", "space", "hall"): ["high_area"],
+    # cables go over the doors and up the walls by the heights of these rooms
+    ("timber-house", "cable", "lights"): ["length"],
+    ("timber-house", "cable", "machines"): ["length"],
+    ("timber-house", "cable", "sockets"): ["length"],
     # the faces of domes and vaults: the area read is that on the plan
     ("hall", "slab", "V15"): ["area"],
     ("skylights", "slab", "V20"): ["area"],

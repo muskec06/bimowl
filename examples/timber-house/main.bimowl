@@ -1,0 +1,147 @@
+# A house of massive timber for a family of four, written by an agent from a brief (evals/tasks/timber-new) and
+# worked over: walls and floors of cross-laminated timber carry, beams one sees span the living room, and only
+# what touches the ground is concrete. `bimowl structure examples/timber-house` shows what carries what.
+building "House of timber"
+rules tr
+site latitude 40.73 longitude 31.60 zone 4
+site climate 4
+site cold -15
+site ground 6000 south 10000 at -150 look grass
+site trees west every 2400 height 7500 gap 2000
+site trees north every 2900 height 9000 gap 2000
+site paving north size 1800x6000 at 3000              # the path to the door
+style japandi
+let storey = 2880                    # 18 risers of 160
+let knee = 2180
+let clt = 140                       # the walls: a 25th of their height
+
+grid x A B C D E at 0 2600 5200 7800 11000
+grid y 1 2 3 4 at 0 2700 7100 11500       # 1: posts of the terrace, 2 to 4: the house, ridge over 3
+level L00 at 0 use ground
+level L01 at storey use upper
+level RF at (storey + knee) use roof
+
+look boards colour "8f7660" rough 0.8 texture wood
+look pale colour "dcc39a" rough 0.7 texture wood
+look oiled-oak colour "c39a6b" rough 0.5 texture wood
+look slate colour "3c4043" rough 0.6
+type wall   EW layers larch 24, air 30, wool 140, clt clt outside boards inside pale
+type wall   IW thickness clt material clt look pale
+type wall   ST thickness 100 material gypsum
+type slab   GF layers wood 15, screed 60, xps 120, concrete 150
+type slab   FL layers wood 15, screed 50, clt 120 look pale
+type slab   RT layers tile 30, air 40, wool 200, clt 160 look slate
+type slab   DECK thickness 60 material larch look boards
+type slab   CAN thickness 110 material larch look boards
+type beam   GL section 140x340 material glulam look pale
+type beam   EB section 120x260 material glulam look pale
+type column P14 section 140x140 material glulam look pale
+type footing S5 width 500 thickness 300 material concrete
+type footing P6 size 600x600 thickness 300 material concrete
+type door   ENT size 1000x2200 u 1.1
+type door   D90 size 1000x2200
+type door   GD size 1600x2200 infill glass
+type door   SL size 2000x2250 infill glass u 1.1
+type window FX size 2000x1950 sill 300 u 1.1
+type window F16 size 1600x1350 sill 800 u 1.1
+type window F12 size 1200x1300 sill 800 u 1.1
+type window F8 size 800x800 sill 1400 u 1.1
+type railing R10 height 1100 infill bars material timber
+type piece HALLCUP shape wardrobe size 1200x450
+finish living, kitchen, hall, bedroom floor oiled-oak
+load * live 2.0 dead 1.5
+
+region house within A/2 .. E/4
+region flight within C/4+(70,-3440) .. D/4+(-70,-190)
+region porch within A/1 .. E/2 south 2500
+region shade within A/1 .. E/2 south 2200        # the eaves of 300 go round it
+home house type D joins L00..L01
+
+template ground
+  slab GF within A/2 .. E/4
+  slab DECK within porch as deck
+  wall EW loop A/2 .. E/4 as out
+  wall IW along 3 from A to D
+  wall IW along B, D from 3 to 4
+  column P14 at */1
+  footing S5 under wall EW, IW
+  footing P6 under column P14 deep 800
+  wall ST from A/3+(0,2550) to B/3+(0,2550) as wet
+  space utility within A/3 .. B/3+(0,2550) as house.utility
+  space wc within A/3+(0,2550) .. B/4 as house.wc
+  stair within flight from south turn right width 1000 riser 160 tread 280 railing R10 both as st
+  space living within A/2 .. E/3 as house.living
+  space kitchen within D/3 .. E/4 as house.kitchen
+  space hall within B/3 .. D/4 as house.hall
+  door ENT on 4 between B and C as entrance
+  door GD on 3 between B and C
+  door D90 on B between 3 and 4 at 400 as utility
+  door D90 on B between 3 and 4 at 2900 as wc
+  door SL on 2 between B and D each bay
+  window FX on 2 between A and B
+  window FX on 2 between D and E
+  window F12 on A between 2 and 3
+  window F16 on E between 2 and 3
+  window F12 on E between 3 and 4
+  window F8 on A between 3 and 4 at 2900
+  furnish house.living: sofa on east from south 600, rug before sofa gap 100, coffee-table before sofa, armchair x2 beside coffee-table
+  furnish house.living: lowboard on north from east 2700
+  furnish house.living: table centre look south, chair x5 around table
+  furnish house.living: curtain along south, curtain along west as curtain-2, floor-lamp beside sofa north, plant on west from north 200, pendant over table, art on north
+  furnish house.kitchen: kitchen along north
+  furnish house.wc: toilet on north
+  furnish house.utility: washer on south from west 300, boiler on west from south 900, fuseboard on north
+  furnish house.hall: HALLCUP on west from south 1450 as coats
+  furnish house.wc: basin on north from west 100
+template upper
+  slab FL within A/2 .. E/4
+  slab CAN within shade fall 3 south eaves 300 as canopy
+  beam EB along 1
+  beam EB along A..E from 1 to 2
+  beam GL along B, C, D from 2 to 3
+  beam GL along C from 3 to 4
+  beam GL along 3 from D to E
+  void within flight as shaft
+  wall EW along 2, 4                        # eaves
+  wall EW along A, E from 2 to 4 under roof  # gables
+  wall IW along 3 under roof from A to E
+  wall IW along B, D from 3 to 4 under roof
+  wall IW along C from 2 to 3 under roof
+  railing R10 from flight.nw to flight.sw as guard
+  railing R10 from flight.sw to flight.s as guard-2
+  space bedroom within A/2 .. C/3 as house.bedroom
+  space bedroom within C/2 .. E/3 as house.bedroom-2
+  space bedroom within D/3 .. E/4 as house.bedroom-3
+  space bath within A/3 .. B/4 as house.bath
+  space hall within B/3 .. D/4 as house.landing
+  door D90 on 3 between B and C at 300 as bed-1
+  door D90 on 3 between C and D at 1200 into house.bedroom-2 as bed-2
+  door D90 on D between 3 and 4 at 150 into house.bedroom-3 as bed-3
+  door D90 on B between 3 and 4 at 500 as bath
+  window F16 on 2 between A and B
+  window F16 on 2 between B and C
+  window F16 on 2 between C and D
+  window F16 on 2 between D and E
+  window F16 on E between 3 and 4
+  window F12 on A between 3 and 4
+  window F12 on 4 between B and C
+  furnish house.bedroom: bed on east, nightstand x2 beside bed
+  furnish house.bedroom: wardrobe on north from west 150
+  furnish house.bedroom: curtain along south, art on east
+  furnish house.landing: shelf on west from north 100
+  furnish house.bath: bath on north from west 0
+  furnish house.bath: toilet on west from north 1000
+  furnish house.bath: basin on west from south 900
+  furnish house.bedroom-2: bed on east from south 900, nightstand x2 beside bed
+  furnish house.bedroom-2: wardrobe on north from east 100
+  furnish house.bedroom-2: curtain along south, art on east
+  furnish house.bedroom-3: bed on north, nightstand x2 beside bed
+  furnish house.bedroom-3: wardrobe on south from east 0
+  furnish house.bedroom-3: curtain along east, art on north
+template roof
+  slab RT within A/2 .. E/4 fall 30 north south eaves 600 as roof
+
+shot garden from se sun 06-21 11:00 size 2400x1200
+shot evening from s mood dusk size 2400x1200
+shot living in L00/space/house.living look nw
+shot table in L00/space/house.living look ne mood dusk

@@ -444,17 +444,20 @@ def check_example(d, tmp):
         errs += serrs
         note += f"; before{status[1:]}"
     if stats["elements"] <= VOLUME_MAX_ELEMENTS:
-        totals = {}
+        totals, counts = {}, {}
         for r in rows:
             kind = r["id"].split("/")[1]
             for m in ("volume", "area"):
                 if m in r["q"]:
                     totals[(kind, m)] = totals.get((kind, m), 0.0) + r["q"][m]
+                    counts[(kind, m)] = counts.get((kind, m), 0) + 1
         kinds_here = [k for k in ("wall", "slab", "column", "beam", "space", "ramp", "footing") if kinds.get(k)]
         got = kernel(f, kinds_here)
         for key, v in sorted(got.items()):
             ref = totals.get(key, 0.0)
-            if abs(v - ref) > VOLUME_TOLERANCE * max(ref, 1e-9):
+            # each element's quantity is rounded to a litre
+            rounded = 0.0005 * counts.get(key, 0)
+            if abs(v - ref) > max(VOLUME_TOLERANCE * max(ref, 1e-9), rounded):
                 errs.append(f"{key[0]} {key[1]}: {v:.3f} in IFC kernel, {ref:.3f} in qto")
         cerrs, ceilings = coverings(f, d)
         rerrs, _ = runs(f)

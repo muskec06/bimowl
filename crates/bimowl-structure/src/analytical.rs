@@ -172,14 +172,15 @@ pub fn analytical(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> An
         let z1 = if z1 > z0 { z1 } else { b.z1 };
         // up to a roof: its top there, so that both share their nodes
         if let Some(r) = &g.items[*i].pitched {
-            let over = p
-                .elements
-                .iter()
-                .zip(&g.items)
-                .filter(|(e, _)| e.level == p.elements[*i].level && e.kind() == Kind::Slab)
+            // on its own level or on one of its own over it
+            let middle = line.at(line.length() / 2.0, 0.0).0;
+            let over = (p.elements.iter().zip(&g.items))
+                .filter(|(e, _)| e.kind() == Kind::Slab)
                 .filter_map(|(_, it)| it.pitched.as_ref())
-                .find(|o| away(line.at(line.length() / 2.0, 0.0).0, &o.plan) < TOUCH);
-            let Some(over) = over else { continue };
+                .filter(|o| away(middle, &o.plan) < TOUCH)
+                .filter_map(|o| Some((o, o.underside(middle).filter(|z| *z > b.z0)?)))
+                .min_by(|x, y| x.1.total_cmp(&y.1));
+            let Some((over, _)) = over else { continue };
             let top = |q: Point2| over.underside(q).unwrap_or(z0);
             let mut us: Vec<Mm> = vec![0.0, line.length()];
             us.extend(r.faces.iter().map(|f| line.local(f.at).0));

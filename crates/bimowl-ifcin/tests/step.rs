@@ -21,6 +21,7 @@ fn reads_our_examples() {
         "house",
         "bend",
         "villa",
+        "timber-house",
         "podium-tower",
         "residential-6",
         "round-tower",

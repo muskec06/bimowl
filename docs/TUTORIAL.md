@@ -234,4 +234,4 @@ From here on you may change what you like: `test` tells whether it is still that
 - Furniture, looks and pictures: `bimowl forms interiors`, `bimowl forms site`.
 - The whole language: docs/LANGUAGE.md. Every message: docs/CODES.md.
 - Bigger buildings to read: examples/residential-6, examples/courtyard, examples/round-tower;
-  one with a wing at an angle: examples/school.
+  one with a wing at an angle: examples/school; one of massive timber: examples/timber-house.

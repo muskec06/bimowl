@@ -50,6 +50,11 @@
     "shots": ["garden", "evening", "living", "garden-pipes"], "plan": "L00", "board": "sales"
   },
   {
+    "name": "timber-house", "title": "A house of timber", "model": "examples/timber-house",
+    "about": "Walls and floors of cross-laminated timber, glued beams one sees, larch outside. An agent wrote it from a brief; it was worked over by hand.",
+    "shots": ["garden", "evening", "living", "table"], "plan": "L00"
+  },
+  {
     "name": "bend", "title": "Flats on the bend", "model": "examples/bend",
     "about": "Four storeys of flats that turn with the street, six types of home. The sales catalogue and the board come from the same text with one command each.",
     "shots": ["street"], "plan": "L00", "catalogue": "L00/flat-4", "board": "sales"

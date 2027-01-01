@@ -244,6 +244,7 @@ fn no_text_lies_on_another() {
     for ex in [
         "bend",
         "villa",
+        "timber-house",
         "office",
         "../tests/fixtures/guggenheim",
         "../tests/fixtures/savoye",

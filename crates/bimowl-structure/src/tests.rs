@@ -150,6 +150,7 @@ fn floors_and_loads_add_up() {
         "house",
         "bend",
         "villa",
+        "timber-house",
         "podium-tower",
         "residential-6",
         "round-tower",
@@ -168,7 +169,12 @@ fn floors_and_loads_add_up() {
         };
         let slabs: f64 = (0..g.items.len())
             .filter(|&i| g.items[i].kind == Kind::Slab && !on_ground(i))
-            .map(|i| g.items[i].solids[0].profile.area() / 1e6)
+            // a roof that falls lies in slices side by side
+            .flat_map(|i| match g.items[i].pitched {
+                Some(_) => &g.items[i].solids[..],
+                None => &g.items[i].solids[..1],
+            })
+            .map(|s| s.profile.area() / 1e6)
             .sum();
         let feet: f64 = t.feet.iter().map(|f| f.area).sum();
         assert!((feet / slabs - 1.0).abs() < 1e-6, "{name}: {feet} {slabs}");

@@ -1,0 +1,202 @@
+$ bimowl check
+ok: 3 levels, 16 walls, 5 slabs, 5 columns, 14 beams, 1 opening, 10 doors, 13 windows, 10 spaces, 1 stair, 9 railings, 47 pieces, 12 footings
+note: rules of fire not judged, no type says how long it holds: `type column … fire R 60 by "…"`
+note: rules of sound not judged, no type says its dB: `type wall … sound Rw 55 C -2 by "…"`
+$ bimowl stats
+House of timber: 3 levels, 143 elements, 147 source lines in 1 file, resolved in <t> ms
+  wall              16
+  slab               5
+  column             5
+  beam              14
+  opening            1
+  door              10
+  window            13
+  space             10
+  stair              1
+  railing            9
+  piece             47
+  footing           12
+  site: ground 633 m2, 0 streets, 0 neighbours, 17 trees, 1 terrace
+  plot: 131.3 m2 covered (20.8 %), 239.2 m2 of floor in 2 storeys (ratio 0.36 by the 229.4 m2 that count), free north 5.83, south 9.93, east 5.70, west 5.70 m
+  L00               77
+  L01               65
+  RF                 1
+$ bimowl qto
+House of timber: quantities by type, 143 elements (58 lines)
+wall EW x8: length 79.200 m, gross_side_area 211.975 m2, net_side_area 173.135 m2, volume 57.827 m3, core_volume 24.239 m3
+wall IW x7: length 39.184 m, gross_side_area 119.145 m2, net_side_area 102.425 m2, volume 14.339 m3
+wall ST x1: length 2.363 m, gross_side_area 6.805 m2, net_side_area 6.805 m2, volume 0.681 m3
+slab CAN x1: area 32.495 m2, volume 3.574 m3
+slab DECK x1: area 27.500 m2, perimeter 27.000 m, volume 1.650 m3
+slab FL x1: area 88.805 m2, perimeter 39.600 m, volume 16.429 m3, core_volume 10.657 m3
+slab GF x1: area 96.800 m2, perimeter 39.600 m, volume 33.396 m3, core_volume 14.520 m3
+slab RT x1: area 127.372 m2, volume 54.770 m3, core_volume 20.379 m3
+column P14 x5: count 5, length 14.400 m, volume 0.282 m3
+beam EB x9: count 9, length 24.500 m, volume 0.764 m3
+beam GL x5: count 5, length 20.800 m, volume 0.990 m3
+opening - x1: count 1, area 7.995 m2
+door D90 x6: count 6, area 13.200 m2
+door ENT x1: count 1, area 2.200 m2
+door GD x1: count 1, area 3.520 m2, glass_area 2.806 m2
+door SL x2: count 2, area 9.000 m2, glass_area 7.474 m2
+window F12 x4: count 4, area 6.240 m2, glass_area 5.098 m2
+window F16 x6: count 6, area 12.960 m2, glass_area 10.480 m2
+window F8 x1: count 1, area 0.640 m2, glass_area 0.462 m2
+window FX x2: count 2, area 7.800 m2, glass_area 6.661 m2
+space bath x1: area 11.440 m2, net_area 9.837 m2, high_area 9.837 m2, perimeter 14.000 m, volume 32.490 m3
+space bedroom x3: area 62.480 m2, net_area 56.155 m2, high_area 56.155 m2, perimeter 54.800 m, volume 177.443 m3
+space hall x2: area 45.760 m2, net_area 34.135 m2, high_area 13.070 m2, perimeter 38.400 m, volume 130.874 m3
+space kitchen x1: area 14.080 m2, net_area 12.542 m2, perimeter 15.200 m, volume 40.550 m3
+space living x1: area 48.400 m2, net_area 44.610 m2, perimeter 30.800 m, volume 139.392 m3
+space utility x1: area 6.630 m2, net_area 5.742 m2, perimeter 10.300 m, volume 19.094 m3
+space wc x1: area 4.810 m2, net_area 3.859 m2, perimeter 8.900 m, volume 13.853 m3
+stair - x1: count 1, length 6.950 m, risers 18
+railing R10 x9: length 19.160 m
+piece HALLCUP x1: count 1
+piece armchair x2: count 2
+piece art x4: count 4
+piece basin x2: count 2
+piece bath x1: count 1
+piece bed x3: count 3
+piece boiler x1: count 1
+piece chair x5: count 5
+piece coffee-table x1: count 1
+piece curtain x5: count 5
+piece floor-lamp x1: count 1
+piece fuseboard x1: count 1
+piece kitchen x1: count 1
+piece lowboard x1: count 1
+piece nightstand x6: count 6
+piece pendant x1: count 1
+piece plant x1: count 1
+piece rug x1: count 1
+piece shelf x1: count 1
+piece sofa x1: count 1
+piece table x1: count 1
+piece toilet x2: count 2
+piece wardrobe x3: count 3
+piece washer x1: count 1
+footing P6 x5: count 5, area 1.800 m2, volume 0.583 m3
+footing S5 x7: count 7, length 55.200 m, area 27.600 m2, volume 8.280 m3
+cable lights x3: length 64.455 m
+cable machines x3: length 27.185 m
+cable sockets x9: length 113.712 m
+$ bimowl cost --prices examples/sample.prices
+House of timber: cost from sample.prices, 8 items, total TRY 481,333.00
+GYP-WALL            6.805 m2  x       600.00 =         4,083.00  Gypsum board partitions
+CONC-FOOT           8.865 m3  x     3,600.00 =        31,914.00  Foundations, reinforced concrete
+CONC-SLAB          14.520 m3  x     3,800.00 =        55,176.00  Reinforced concrete slabs
+DOOR               10.000 pcs x     5,000.00 =        50,000.00  Doors, supply and fit
+WINDOW             27.640 m2  x     3,500.00 =        96,740.00  Windows, supply and fit
+STAIR               1.000 pcs x    60,000.00 =        60,000.00  Stair flight, concrete
+SCREED            193.600 m2  x       700.00 =       135,520.00  Floor screed and finish
+RAILING            19.160 m   x     2,500.00 =        47,900.00  Steel railings
+examples/sample.prices:1:1 warning W0201 no price for 8 walls of type EW
+  hint: map <item> wall type EW measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 7 walls of type IW
+  hint: map <item> wall type IW measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 1 slab of type CAN
+  hint: map <item> slab type CAN measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 1 slab of type DECK
+  hint: map <item> slab type DECK measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 1 slab of type FL
+  hint: map <item> slab type FL measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 1 slab of type RT
+  hint: map <item> slab type RT measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 5 columns of type P14
+  hint: map <item> column type P14 measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 9 beams of type EB
+  hint: map <item> beam type EB measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 5 beams of type GL
+  hint: map <item> beam type GL measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 1 piece of type HALLCUP
+  hint: map <item> piece type HALLCUP measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 2 pieces of type armchair
+  hint: map <item> piece type armchair measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 4 pieces of type art
+  hint: map <item> piece type art measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 2 pieces of type basin
+  hint: map <item> piece type basin measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 1 piece of type bath
+  hint: map <item> piece type bath measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 3 pieces of type bed
+  hint: map <item> piece type bed measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 1 piece of type boiler
+  hint: map <item> piece type boiler measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 5 pieces of type chair
+  hint: map <item> piece type chair measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 1 piece of type coffee-table
+  hint: map <item> piece type coffee-table measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 5 pieces of type curtain
+  hint: map <item> piece type curtain measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 1 piece of type floor-lamp
+  hint: map <item> piece type floor-lamp measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 1 piece of type fuseboard
+  hint: map <item> piece type fuseboard measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 1 piece of type kitchen
+  hint: map <item> piece type kitchen measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 1 piece of type lowboard
+  hint: map <item> piece type lowboard measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 6 pieces of type nightstand
+  hint: map <item> piece type nightstand measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 1 piece of type pendant
+  hint: map <item> piece type pendant measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 1 piece of type plant
+  hint: map <item> piece type plant measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 1 piece of type rug
+  hint: map <item> piece type rug measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 1 piece of type shelf
+  hint: map <item> piece type shelf measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 1 piece of type sofa
+  hint: map <item> piece type sofa measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 1 piece of type table
+  hint: map <item> piece type table measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 2 pieces of type toilet
+  hint: map <item> piece type toilet measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 3 pieces of type wardrobe
+  hint: map <item> piece type wardrobe measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 1 piece of type washer
+  hint: map <item> piece type washer measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 3 cables of type lights
+  hint: map <item> cable type lights measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 3 cables of type machines
+  hint: map <item> cable type machines measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 9 cables of type sockets
+  hint: map <item> cable type sockets measure <...>
+examples/sample.prices:1:1 warning W0201 no price for larch on wall in 8 elements
+  hint: map <item> layer on wall material larch measure area
+examples/sample.prices:1:1 warning W0201 no price for lime-wash on walls in 7 elements
+  hint: map <item> layer on walls material lime-wash measure area
+examples/sample.prices:1:1 warning W0201 no price for lime-wash on skirting in 7 elements
+  hint: map <item> layer on skirting material lime-wash measure area
+examples/sample.prices:1:1 warning W0201 no price for oiled-oak on floor in 7 elements
+  hint: map <item> layer on floor material oiled-oak measure area
+examples/sample.prices:1:1 warning W0201 no price for screed on slab in 2 elements
+  hint: map <item> layer on slab material screed measure area
+examples/sample.prices:1:1 warning W0201 no price for slate-tile on floor in 2 elements
+  hint: map <item> layer on floor material slate-tile measure area
+examples/sample.prices:1:1 warning W0201 no price for slate-tile on walls in 2 elements
+  hint: map <item> layer on walls material slate-tile measure area
+examples/sample.prices:1:1 warning W0201 no price for tile on slab in 1 elements
+  hint: map <item> layer on slab material tile measure area
+examples/sample.prices:1:1 warning W0201 no price for wood on slab in 2 elements
+  hint: map <item> layer on slab material wood measure area
+examples/sample.prices:1:1 warning W0201 no price for wool on wall in 8 elements
+  hint: map <item> layer on wall material wool measure area
+examples/sample.prices:1:1 warning W0201 no price for wool on slab in 1 elements
+  hint: map <item> layer on slab material wool measure area
+examples/sample.prices:1:1 warning W0201 no price for xps on slab in 1 elements
+  hint: map <item> layer on slab material xps measure area
+examples/sample.prices:35:1 warning W0202 map CONC-WALL wall matches no element
+examples/sample.prices:36:1 warning W0202 map MAS-WALL wall matches no element
+examples/sample.prices:38:1 warning W0202 map CURTAIN wall matches no element
+examples/sample.prices:41:1 warning W0202 map CONC-COL column matches no element
+examples/sample.prices:42:1 warning W0202 map CONC-BEAM beam matches no element
+examples/sample.prices:45:1 warning W0202 map RAMP ramp matches no element
+examples/sample.prices:47:1 warning W0202 map LIFT lift matches no element
+examples/sample.prices:48:1 warning W0202 map LAMP lamp matches no element
+examples/sample.prices:50:1 warning W0202 map DUCT duct matches no element
+examples/sample.prices:51:1 warning W0202 map PIPE pipe matches no element
+examples/sample.prices:52:1 warning W0202 map TRAY tray matches no element
+examples/sample.prices:53:1 warning W0202 map DOWNPIPE drain matches no element
+60 warnings

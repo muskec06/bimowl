@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-45/03c (docs/steps/phase-45/03c-a-house-of-timber.md)
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-45/04 (docs/steps/phase-45/04-phase-end.md)
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-01-phase-45-interim-1.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44
 
@@ -68,10 +68,16 @@ Rules: CLAUDE.md → "Session routine".
 | 02 Sizes of timber | 02-sizes-of-timber.md | done |
 | 03a Timber on plans | 03a-timber-on-plans.md | done |
 | 03b What the timber runs met | 03b-what-the-timber-runs-met.md | done |
-| 03c A house of timber | 03c-a-house-of-timber.md | pending |
+| 03c A house of timber | 03c-a-house-of-timber.md | done |
 | 04 Phase end | 04-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-45/03c-a-house-of-timber — done (HASH171)
+- What exists: examples/timber-house (walls and floors of CLT, glued beams and posts, four shots), in the gallery, the README's table and every check that walks the examples
+- Next step will use: `carbon-less` with timber that is sized
+- Run: `bimowl structure examples/timber-house`; `bimowl test examples/timber-house --final`
+- Open: the style's paint covers walls of timber inside, a `finish … walls` shows them; stairs have no material
 
 ### phase-45/03b-what-the-timber-runs-met — done (HASH170)
 - What exists: `model::kin` (glulam, clt, lvl, larch, spruce, pine, fir are timber to sizes, heat, damp, weight, cost, hatches and briefs), timber from 60 mm carries beside columns too, a wall under a slope counts with its mean height, W0635 trees before a shot (`shots::behind_trees`)
@@ -85,13 +91,6 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: `evals/tasks/timber-new`, an example house of timber
 - Run: `bimowl draw <model> --detail <wall type>`
 - Open: a detail is taken where an inner wall runs along the cut, if that is the middle of the wall
-
-### phase-45/02-sizes-of-timber — done (HASH167)
-- What exists: limits by material (`Default.of`), timber beams 13, floors 28, columns 6 N/mm2, walls 3 N/mm2 and 25 times as high as thick, masonry walls 1 N/mm2 and 27 (`presize.rs`), `rule wall stress|height/thickness`, `between_holes` (what doors and windows leave of a wall)
-- Next step will use: `bimowl_draw::detail`, hatches of materials, looks (`types.rs`), `bears`
-- Run: `bimowl structure examples/villa`
-- Decision: rules without types are for concrete and only tighten others (D-333)
-- Open: studs are asked for height only; no vibration, no fire of timber; villa says 1.4 N/mm2 for its piers
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).
