@@ -5,6 +5,7 @@
 //! (1/100), rounded half away from zero once per item. No floating-point sums of money.
 
 pub mod book;
+pub mod carbon;
 pub mod export;
 pub mod sale;
 
@@ -113,7 +114,9 @@ pub fn with_products(book: &Book, p: &Project, t: &Takeoff) -> Book {
             code: code.clone(),
             description: format!("{name}{}", maker.collect::<String>()),
             unit: "pcs",
-            price: (price * 100.0).round() as i64,
+            price: Some((price * 100.0).round() as i64),
+            carbon: None,
+            from: None,
             file: x.at.0.clone(),
             line: x.at.1,
         });
@@ -248,10 +251,17 @@ pub fn cost(book: &Book, t: &Takeoff) -> (Cost, Vec<Diagnostic>) {
         }
     }
     let plot = site_shares(book, t);
-    let mut lines = Vec::new();
+    let (mut lines, mut silent) = (Vec::new(), Vec::new());
     for (all, site) in [(&qty, false), (&plot, true)] {
         for it in &book.items {
             let Some(&(q, n)) = all.get(it.code.as_str()) else {
+                continue;
+            };
+            let Some(price) = it.price else {
+                let msg = format!("item {} has no price", it.code);
+                let d = Diagnostic::warning(&it.file, it.line, 1, "W0207", msg);
+                let hint = format!("item {} \"…\" unit {} price 100", it.code, it.unit);
+                silent.push(d.with_hint(hint));
                 continue;
             };
             lines.push(Line {
@@ -262,8 +272,8 @@ pub fn cost(book: &Book, t: &Takeoff) -> (Cost, Vec<Diagnostic>) {
                 },
                 unit: it.unit,
                 quantity: q,
-                price: it.price,
-                amount: mul_div(q, it.price, 1000),
+                price,
+                amount: mul_div(q, price, 1000),
                 elements: n,
                 site,
             });
@@ -359,6 +369,8 @@ pub fn cost(book: &Book, t: &Takeoff) -> (Cost, Vec<Diagnostic>) {
             ));
         }
     }
+    silent.dedup();
+    diags.extend(silent);
     let total = lines.iter().map(|l| l.amount).sum();
     (
         Cost {

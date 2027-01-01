@@ -129,7 +129,7 @@ pub fn schedule(
     let mut costs: BTreeMap<(&str, usize), i64> = BTreeMap::new();
     let (mut done, mut spent) = (BTreeMap::new(), BTreeMap::new());
     for ((code, level), q) in &sums {
-        let price = book.item(code).map_or(0, |i| i.price);
+        let price = book.item(code).and_then(|i| i.price).unwrap_or(0);
         let so_far: &mut i64 = done.entry(*code).or_insert(0);
         *so_far += q;
         let paid: &mut i64 = spent.entry(*code).or_insert(0);
@@ -141,7 +141,7 @@ pub fn schedule(
     // terraces are done with the lowest level, each item rounded once there too
     let mut plot: BTreeMap<&str, (i64, i64)> = BTreeMap::new();
     for (code, (q, _)) in site_shares(book, t) {
-        let price = book.item(code).map_or(0, |i| i.price);
+        let price = book.item(code).and_then(|i| i.price).unwrap_or(0);
         plot.insert(code, (q, amount(q, price)));
     }
 

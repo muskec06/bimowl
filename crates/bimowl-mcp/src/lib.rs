@@ -210,6 +210,25 @@ const TOOLS: &[Tool] = &[
         args: &[model(), SET, OPTION, JSON],
     },
     Tool {
+        name: "carbon",
+        about: "Kilograms of CO2 of what is built, from the `carbon` of the items of a book like that of prices: \
+                by item, for a m2, and what has no value.",
+        args: &[
+            model(),
+            SET,
+            OPTION,
+            Arg {
+                name: "prices",
+                kind: "string",
+                about: "Price book, relative to the root",
+                required: true,
+                flag: Some("--prices"),
+                path: true,
+            },
+            JSON,
+        ],
+    },
+    Tool {
         name: "cost",
         about: "Budget from a price book: quantity, unit price and amount per item, total, \
                 unpriced elements; optional CSV/XLSX files.",

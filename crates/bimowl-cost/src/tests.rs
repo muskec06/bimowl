@@ -246,3 +246,53 @@ fn homes_by_hand() {
     assert_eq!((s.total, d.len()), (0, 2));
     assert_eq!((d[0].code, d[1].code), ("W0204", "W0205"));
 }
+
+/// Items may have a price, kg of CO2 or both; what no value covers is told.
+#[test]
+fn carbon_by_hand() {
+    let (b, d) = mem(concat!(
+        "item C \"Concrete\" unit m3 carbon 250.5 from \"EPD 1\"\n",
+        "item W \"Wood\" unit m3 carbon -700\n",
+        "item P \"Plaster\" unit m2\n",
+        "item Q \"Paint\" unit m2 carbon x\n",
+        "item R \"Tiles\" unit m2 carbon 5 from\n",
+    ));
+    let codes: Vec<String> = d
+        .iter()
+        .map(|d| format!("{}:{} {}", d.line, d.col, d.code))
+        .collect();
+    assert_eq!(codes, ["3:1 E0201", "4:31 E0201", "5:1 E0201"]);
+    assert_eq!(
+        (b.items[0].carbon, b.items[1].carbon),
+        (Some(25050), Some(-70000))
+    );
+    assert_eq!(b.items[0].from.as_deref(), Some("EPD 1"));
+    let src = "building \"T\"\ngrid x A B at 0 5000\ngrid y 1 2 at 0 5000\nlevel L at 0 use t\nlevel R at 3000\n\
+               type wall W20 thickness 200 material concrete\ntype door D size 1000x2000\n\
+               template t\n  wall W20 along 1\n  door D on 1 between A and B\n";
+    let l = MemLoader([("m.bimowl".to_string(), src.to_string())].into());
+    let (p, d) = load("m.bimowl", &l);
+    let p = p.unwrap_or_else(|| panic!("{d:?}"));
+    let t = bimowl_qto::takeoff(&p, &bimowl_geom::build(&p));
+    let (b, d) = mem(concat!(
+        "currency TRY\n",
+        "item C \"Concrete\" unit m3 carbon 250\n",
+        "item F \"Formwork\" unit m2 price 300\n",
+        "map C wall measure volume\n",
+        "map F wall measure net_side_area\n",
+    ));
+    assert!(d.is_empty(), "{d:?}");
+    let c = carbon::carbon(&b, &t);
+    // 5.0 x 3.0 m less the door of 1.0 x 2.0, 0.2 m thick: 2.6 m3
+    assert_eq!((c.of.total, c.of.lines.len()), (65_000, 1));
+    assert_eq!(c.silent, [("F".into(), "Formwork".into(), 13_000, "m2")]);
+    assert!(
+        matches!(&c.of.unpriced[..], [(Kind::Door, _, 1)]),
+        "{:?}",
+        c.of.unpriced
+    );
+    // the same book as prices: the other item, and what it lacks is told
+    let (c, d) = cost(&b, &t);
+    assert_eq!(c.total, 390_000);
+    assert!(d.iter().any(|d| d.code == "W0207" && d.line == 2), "{d:?}");
+}

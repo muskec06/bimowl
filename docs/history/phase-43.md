@@ -12,6 +12,13 @@
 | 05 Lamps by day | 05-lamps-by-day.md | done |
 | 06 Phase end | 06-phase-end.md | done |
 
+### phase-43/05-lamps-by-day — done (HASH157)
+- What exists: `bimowl_day::lamps::{year, Lamps, Lacks, HOURS, LUMENS}`, `bimowl_heat::{sky_at, LONG}`, `light --year [--hours 8-18] [--json]`
+- Next step will use: `light --day`, `--sun`, `--year` in a live task
+- Run: `bimowl light <model with site sun> --year`
+- Decision: D-328, a report of its own; `power` and `heat --year` keep their numbers
+- Open: middling days only, all lamps of a room on or off at once; no blinds, no sun straight in
+
 ### phase-43/04-daylight-on-a-sheet — done (HASH156)
 - What exists: `draw --level L00 --day` (`set::View::Day`, `lux_on`/`day_on`, layer A-LITE-DAYL, job 22), `build --glb x.glb --day` (`glb::lux::{Of, BY_DAY}`), `bimowl_day::{nets, ROUND}`, `bimowl_lux::finer`, `Net::within`; words in en, tr and de
 - Next step will use: `bimowl_day::days`, `bimowl_light::Room.watts`, `site sun`

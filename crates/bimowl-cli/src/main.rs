@@ -10,6 +10,7 @@ mod areas;
 mod between;
 mod board;
 mod built;
+mod carbon;
 mod cars;
 mod changes;
 mod choose;
@@ -160,6 +161,9 @@ Commands:
                      Budget from a price book (docs/PRICEBOOK.md): quantity,
                      unit price and amount per item, total, unpriced elements;
                      also as CSV and as XLSX (Budget and Takeoff sheets).
+  carbon <file|dir> --prices <book> [--json]
+                     Kilograms of CO2 of what is built, from the `carbon` of each item
+                     of the book: by item, for a m2, and what has no value.
   test <file|dir> [--brief brief.req] [--final] [--also \"…\"] [--json]
                      Check the model against its brief (docs/BRIEF.md; default
                      <dir>/brief.req): failures located on the brief, a pass/fail
@@ -650,6 +654,17 @@ fn run(args: &[String]) -> ExitCode {
             None => {
                 eprintln!(
                     "bimowl facade: missing <file|dir>\n  hint: bimowl facade examples/office"
+                );
+                ExitCode::from(2)
+            }
+        },
+        Some("carbon") => match (positional(args), flag(args, "--prices")) {
+            (Some(path), Some(book)) => {
+                carbon::carbon(path, book, args.iter().any(|a| a == "--json"))
+            }
+            _ => {
+                eprintln!(
+                    "bimowl carbon: needs <file|dir> and --prices <book>\n  hint: bimowl carbon tower.bimowl --prices sample.prices"
                 );
                 ExitCode::from(2)
             }

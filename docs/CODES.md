@@ -179,6 +179,7 @@ stops nothing.
 | W0204 | a home that no `price home` line has a price for a m2 of |
 | W0205 | a `price home` line that fits no home |
 | W0206 | a line of `homes.state` for a home that is not there |
+| W0207 | an item that counts something and has no price |
 | W0301 | a brief without a name |
 
 ## How the building fits together (W05, C00)

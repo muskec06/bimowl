@@ -13,6 +13,9 @@ map  PLASTER   wall type W2* level L0* measure net_side_area
 ```
 - `item <code> "<description>" unit <m|m2|m3|pcs> price <number>`: price per unit, at most
   two decimals. Codes are unique.
+- `item <code> "<description>" unit <…> [price <number>] carbon <kg> [from "<source>"]`: kg of CO2 (equivalent) for
+  one unit, as the user read it in a declaration of a maker or a database; less than nothing for what has taken some in.
+  A book of carbon alone needs neither prices nor a currency. bimowl ships no values (D-329); those of the sample are made up.
 - `map <code> <kind> [type <pat>] [level <pat>] [material <pat>] measure <measure>`: every
   element of that kind whose type, level and material match adds its measure to the item.
   Patterns use `*` for any text. An element may count toward several items (concrete and
@@ -99,8 +102,12 @@ holidays, weather, curing or cranes.
 Diagnostics: E0209 no `work` line, W0203 items that no work does; E0201 syntax, E0202 duplicate item, E0203 unknown item, E0204 unknown kind,
 E0205 measure not available for the kind, E0206 unit mismatch or unknown unit, E0207
 currency missing or conflicting, E0208 unreadable file; W0201 elements no map prices (one
-per kind and type, or layer, with a count), W0202 a map that matches no element, W0204 homes without a price
+per kind and type, or layer, with a count), W0207 an item without a price, W0202 a map that matches no element, W0204 homes without a price
 for a m2, W0205 a `price home` line that fits no home.
+
+`bimowl carbon <model> --prices <book> [--json]` adds up the kg by the same `map` lines: by item, for a m2 gross, and what is not
+in it: items without a value, elements no item with a value takes. It is a sum of what the sources say and no certificate: whether
+a value holds the making alone or a whole life is for the book.
 
 Export: `bimowl cost <model> --prices <book> --csv budget.csv --xlsx budget.xlsx`. The CSV
 is UTF-8 with a byte-order mark and CRLF line ends (one row per item and a TOTAL row); the

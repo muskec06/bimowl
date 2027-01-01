@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-44/01 (docs/steps/phase-44/01-a-book-of-carbon.md)
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-44/02 (docs/steps/phase-44/02-what-a-year-gives-off.md)
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-01-phase-43-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42
 
@@ -63,13 +63,20 @@ Rules: CLAUDE.md → "Session routine".
 | Step | File | Status |
 | --- | --- | --- |
 | 00 What the daylight runs met | 00-what-the-daylight-runs-met.md | done |
-| 01 A book of carbon | 01-a-book-of-carbon.md | pending |
+| 01 A book of carbon | 01-a-book-of-carbon.md | done |
 | 02 What a year gives off | 02-what-a-year-gives-off.md | pending |
 | 03 Two ways to build | 03-two-ways-to-build.md | pending |
 | 04 A limit and a sheet | 04-a-limit-and-a-sheet.md | pending |
 | 05 Phase end | 05-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-44/01-a-book-of-carbon — done (HASH160)
+- What exists: `item … carbon 250 from "EPD …"` in a price book (`Item.{price: Option, carbon, from}`), `bimowl_cost::carbon::carbon`, `bimowl carbon <model> --prices <book> [--json]`, W0207, in `--also` and MCP
+- Next step will use: crates/bimowl-cli/src/carbon.rs, `heat::year`, `services::fresh`, `air::fans`, `day::lamps::year`
+- Run: `bimowl carbon examples/house --prices examples/sample.prices`
+- Decision: D-329, D-330, one book for both
+- Open: a `type piece … price` has no `carbon` word; the values of the sample are made up
 
 ### phase-44/00-what-the-daylight-runs-met — done (HASH159)
 - What exists: the hint of E0145 names the floor a stair needs before its first step, the agent card shows the name of a room split again, `light --year` tells of rooms without `rule room light min` (`Lamps.asked`)
@@ -84,13 +91,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `python3 scripts/eval.py daylight-new`
 - Decision: D-329, phase 44 is carbon one can count
 - Open: E0111 has no hint for a room split from a split one (44/00)
-
-### phase-43/05-lamps-by-day — done (HASH157)
-- What exists: `bimowl_day::lamps::{year, Lamps, Lacks, HOURS, LUMENS}`, `bimowl_heat::{sky_at, LONG}`, `light --year [--hours 8-18] [--json]`
-- Next step will use: `light --day`, `--sun`, `--year` in a live task
-- Run: `bimowl light <model with site sun> --year`
-- Decision: D-328, a report of its own; `power` and `heat --year` keep their numbers
-- Open: middling days only, all lamps of a room on or off at once; no blinds, no sun straight in
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

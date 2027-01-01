@@ -1,25 +1,25 @@
 # Sample price book for the examples. SAMPLE DATA: made-up round numbers, not real or
-# official prices. Format: docs/PRICEBOOK.md. Use: bimowl cost examples/house --prices examples/sample.prices
+# official prices; the kg of CO2 after `carbon` are made up too. Format: docs/PRICEBOOK.md. Use: bimowl cost examples/house --prices examples/sample.prices
 currency TRY
 
-item CONC-WALL  "Reinforced concrete walls"        unit m3  price 4000
-item MAS-WALL   "Masonry walls (one face area)"    unit m2  price 900
-item GYP-WALL   "Gypsum board partitions"          unit m2  price 600
-item CURTAIN    "Curtain wall, glazed"             unit m2  price 6000
-item CONC-FOOT  "Foundations, reinforced concrete" unit m3  price 3600
-item CONC-SLAB  "Reinforced concrete slabs"        unit m3  price 3800
-item CONC-COL   "Reinforced concrete columns"      unit m3  price 4200
-item CONC-BEAM  "Reinforced concrete beams"        unit m3  price 4100
-item DOOR       "Doors, supply and fit"            unit pcs price 5000
-item WINDOW     "Windows, supply and fit"          unit m2  price 3500
-item RAMP       "Car ramp, concrete slab"          unit m3  price 5000
-item STAIR      "Stair flight, concrete"           unit pcs price 60000
-item LIFT       "Lift, installed (whatever its stops)" unit pcs price 900000
-item LAMP       "Lamps with their type, hung"      unit pcs price 1500
-item SCREED     "Floor screed and finish"          unit m2  price 700
-item RAILING    "Steel railings"                   unit m   price 2500
-item DUCT       "Sheet steel ducts (surface)"      unit m2  price 1800
-item PIPE       "Pipes, hung"                      unit m   price 450
+item CONC-WALL  "Reinforced concrete walls"        unit m3  price 4000 carbon 250
+item MAS-WALL   "Masonry walls (one face area)"    unit m2  price 900 carbon 40
+item GYP-WALL   "Gypsum board partitions"          unit m2  price 600 carbon 12
+item CURTAIN    "Curtain wall, glazed"             unit m2  price 6000 carbon 110
+item CONC-FOOT  "Foundations, reinforced concrete" unit m3  price 3600 carbon 220
+item CONC-SLAB  "Reinforced concrete slabs"        unit m3  price 3800 carbon 260
+item CONC-COL   "Reinforced concrete columns"      unit m3  price 4200 carbon 280
+item CONC-BEAM  "Reinforced concrete beams"        unit m3  price 4100 carbon 280
+item DOOR       "Doors, supply and fit"            unit pcs price 5000 carbon 60
+item WINDOW     "Windows, supply and fit"          unit m2  price 3500 carbon 90
+item RAMP       "Car ramp, concrete slab"          unit m3  price 5000 carbon 250
+item STAIR      "Stair flight, concrete"           unit pcs price 60000 carbon 900
+item LIFT       "Lift, installed (whatever its stops)" unit pcs price 900000 carbon 9000
+item LAMP       "Lamps with their type, hung"      unit pcs price 1500 carbon 8
+item SCREED     "Floor screed and finish"          unit m2  price 700 carbon 15
+item RAILING    "Steel railings"                   unit m   price 2500 carbon 30
+item DUCT       "Sheet steel ducts (surface)"      unit m2  price 1800 carbon 25
+item PIPE       "Pipes, hung"                      unit m   price 450 carbon 4
 item TRAY       "Cable trays, hung"                unit m   price 900
 item DOWNPIPE   "Gutters and downpipes, with outlets" unit m price 600
 item TERR-WALL  "Retaining walls of terraces"      unit m3  price 4500

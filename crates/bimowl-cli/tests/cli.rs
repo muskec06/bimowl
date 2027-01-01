@@ -2928,6 +2928,39 @@ fn sun_by_room() {
     );
 }
 
+/// `carbon`: the lines add up to the whole, and a book without values says what to write.
+#[test]
+fn carbon_of_a_house() {
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
+    let run = |args: &[&str]| {
+        let mut c = Command::new(env!("CARGO_BIN_EXE_bimowl"));
+        let out = c.args(args).current_dir(root).output().unwrap();
+        (out.status.success(), String::from_utf8(out.stdout).unwrap())
+    };
+    let book = ["--prices", "examples/sample.prices"];
+    let (ok, said) = run(&["carbon", "examples/house", book[0], book[1]]);
+    assert!(
+        ok && said.starts_with("House: what is built gives off ") && said.contains(" kg/m2 of "),
+        "{said}"
+    );
+    let (ok, json) = run(&["carbon", "examples/house", book[0], book[1], "--json"]);
+    let all: Vec<f64> = (json.split("\"kg\":").skip(1))
+        .map(|t| t[..t.find([',', '}']).unwrap()].parse().unwrap())
+        .collect();
+    assert!(ok && all.len() > 5, "{json}");
+    assert!(
+        (all[0] - all[1..].iter().sum::<f64>()).abs() < 0.01,
+        "{json}"
+    );
+    let (ok, said) = run(&[
+        "carbon",
+        "examples/house",
+        book[0],
+        "tests/fixtures/refit/refit.prices",
+    ]);
+    assert!(!ok && said.contains("carbon 250 from"), "{said}");
+}
+
 /// `light --year`: what lamps take and daylight saves, and what it asks for where the model is silent.
 #[test]
 fn lamps_through_a_year() {

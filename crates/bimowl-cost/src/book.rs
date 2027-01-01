@@ -22,8 +22,12 @@ pub struct Item {
     pub code: String,
     pub description: String,
     pub unit: &'static str,
-    /// Price per unit in minor units (1/100).
-    pub price: i64,
+    /// Price per unit in minor units (1/100); a book of carbon alone has none.
+    pub price: Option<i64>,
+    /// Hundredths of a kg of CO2 (equivalent) per unit; less than nothing for what has taken some in.
+    pub carbon: Option<i64>,
+    /// Who says so: `from "EPD 1234"`.
+    pub from: Option<String>,
     pub file: String,
     pub line: u32,
 }
@@ -256,13 +260,24 @@ impl Parser<'_> {
                 ),
             },
             "item" => {
-                // item <code> "<description>" unit <u> price <p>
-                let ok = w.len() == 7 && arg(3) == Some("unit") && arg(5) == Some("price");
-                if !ok {
-                    self.diags.push(
-                        err(*c0, "E0201", "malformed item".into())
-                            .with_hint("item CONC-WALL \"Concrete walls\" unit m3 price 4000"),
-                    );
+                // item <code> "<description>" unit <u> [price <p>] [carbon <kg> [from "<source>"]]
+                let hint = "item CONC-WALL \"Concrete walls\" unit m3 price 4000 [carbon 250 from \"EPD …\"]";
+                let more = w.get(5..).unwrap_or_default();
+                let words: Vec<&str> = more.iter().map(|x| x.1.as_str()).collect();
+                let (price_at, rest) = match words[..] {
+                    ["price", _, ..] => (Some(6), 2),
+                    _ => (None, 0),
+                };
+                let (carbon_at, from) = match words[rest..] {
+                    [] if price_at.is_some() => (None, None),
+                    ["carbon", _] => (Some(6 + rest), None),
+                    ["carbon", _, "from", x] => (Some(6 + rest), Some(x.to_string())),
+                    _ => (None, None),
+                };
+                let read = rest + carbon_at.map_or(0, |_| 2) + from.iter().len() * 2;
+                if arg(3) != Some("unit") || words.is_empty() || read != words.len() {
+                    self.diags
+                        .push(err(*c0, "E0201", "malformed item".into()).with_hint(hint));
                     return;
                 }
                 let code = arg(1).unwrap_or_default().to_string();
@@ -277,16 +292,25 @@ impl Parser<'_> {
                     );
                     return;
                 };
-                let Some(price) = hundredths(arg(6).unwrap_or_default()) else {
-                    self.diags.push(
-                        err(
-                            col(6),
-                            "E0201",
-                            format!("bad price {}", arg(6).unwrap_or("")),
-                        )
-                        .with_hint("a number with at most two decimals, e.g. 4200.50"),
-                    );
-                    return;
+                let value = |at: Option<usize>, signed: bool| -> Result<Option<i64>, usize> {
+                    let Some(i) = at else { return Ok(None) };
+                    let t = arg(i).unwrap_or_default();
+                    let (sign, t) = match t.strip_prefix('-') {
+                        Some(t) if signed => (-1, t),
+                        _ => (1, t),
+                    };
+                    hundredths(t).map(|v| Some(sign * v)).ok_or(i)
+                };
+                let (price, carbon) = match (value(price_at, false), value(carbon_at, true)) {
+                    (Ok(a), Ok(b)) => (a, b),
+                    (Err(i), _) | (_, Err(i)) => {
+                        let (what, t) = (arg(i - 1).unwrap_or(""), arg(i).unwrap_or(""));
+                        self.diags.push(
+                            err(col(i), "E0201", format!("bad {what} {t}"))
+                                .with_hint("a number with at most two decimals, e.g. 4200.50"),
+                        );
+                        return;
+                    }
                 };
                 if !self.codes.insert(code.clone()) {
                     self.diags.push(err(
@@ -301,6 +325,8 @@ impl Parser<'_> {
                     description: arg(2).unwrap_or_default().to_string(),
                     unit: u,
                     price,
+                    carbon,
+                    from,
                     file: file.to_string(),
                     line: ln,
                 });
@@ -580,7 +606,8 @@ pub fn parse(entry: &str, loader: &dyn Loader) -> (Book, Vec<Diagnostic>) {
     };
     p.file(entry, None);
     let (mut book, mut diags) = (p.book, p.diags);
-    if book.currency.is_empty() && !diags.iter().any(|d| d.code == "E0208") {
+    let priced = book.items.is_empty() || book.items.iter().any(|i| i.price.is_some());
+    if priced && book.currency.is_empty() && !diags.iter().any(|d| d.code == "E0208") {
         diags.push(
             Diagnostic::error(entry, 1, 1, "E0207", "price book has no currency")
                 .with_hint("add a first line: currency TRY"),
