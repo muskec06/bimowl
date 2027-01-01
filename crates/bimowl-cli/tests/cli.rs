@@ -3232,3 +3232,45 @@ fn also_answers_more_questions_in_one_call() {
     let edit = ["edit", "x", "--old", "a", "--new", "b", "--also", "areas"];
     assert!(wrong(&edit).contains("--check <model>"));
 }
+
+/// What one would ask `areas`, `heat` and `sound` for stands before the last line, only where the model asks.
+#[test]
+fn a_finished_design_tells_its_numbers() {
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
+    let last = |dir: &str| {
+        let out = bimowl(&["test", dir, "--final"]);
+        String::from_utf8_lossy(&out.stdout).into_owned()
+    };
+    let text = last(&format!("{root}/examples/residential-6"));
+    assert!(text.contains("\nmeasured: height 19 m (<= "), "{text}");
+    assert!(!text.contains("\nheat: "), "no `site cold` there: {text}");
+    assert!(
+        text.trim_end()
+            .lines()
+            .last()
+            .unwrap()
+            .starts_with("done: ")
+    );
+
+    let brief = std::env::temp_dir().join(format!("bimowl-{}.req", std::process::id()));
+    std::fs::write(&brief, "brief \"V\"\nrequire levels >= 1\n").unwrap();
+    let villa = format!("{root}/examples/villa");
+    let out = bimowl(&[
+        "test",
+        &villa,
+        "--final",
+        "--brief",
+        brief.to_str().unwrap(),
+    ]);
+    let text = String::from_utf8_lossy(&out.stdout).into_owned();
+    std::fs::remove_file(&brief).unwrap();
+    for word in [
+        "\nheat: ",
+        " kW needed at 0 C in ",
+        "\ncooling: ",
+        " at 36 C outside",
+    ] {
+        assert!(text.contains(word), "{word}: {text}");
+    }
+    assert!(!text.contains("measured:"), "{text}");
+}

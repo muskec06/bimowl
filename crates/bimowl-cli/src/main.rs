@@ -21,6 +21,7 @@ mod heat;
 mod homes;
 mod light;
 mod load;
+mod numbers;
 mod options;
 mod over;
 mod places;
@@ -3170,6 +3171,13 @@ fn test(path: &str, brief: Option<&str>, json: bool, last: bool) -> ExitCode {
             "{}: {met} passed, {failed} failed{rest}{spent}",
             if b.name.is_empty() { &p.name } else { &b.name },
         );
+        // what one would ask the reports for, before the last line
+        if last {
+            let met = numbers::met(&b, &out);
+            for l in met.into_iter().chain(numbers::of(&p, &g)) {
+                println!("{l}");
+            }
+        }
         if let Some((_, line)) = &verdict {
             println!("{line}");
         }
@@ -3874,10 +3882,12 @@ fn forms(asked: &[&str]) -> ExitCode {
             "energy" | "insulation" | "warmth" | "thermal" | "conducts" | "lambda" | "layers"
             | "materials" => "heat",
             "radiator" | "radiators" | "heating" | "boiler" | "water" | "plumbing" | "pipes"
-            | "pipe" | "waste" | "meter" | "manifold" => "heat",
+            | "pipe" | "waste" | "meter" | "manifold" | "damp" | "mould" | "cooling" | "warm"
+            | "year" | "bridges" => "heat",
             "ceiling" | "border" | "cove" | "strip" | "drop" => "ceilings",
             "points" | "finish" | "finishes" | "circuits" | "electricity" | "fuseboard"
-            | "socket" | "sockets" | "power" | "circuit" | "cable" => "interiors",
+            | "socket" | "sockets" | "power" | "circuit" | "cable" | "rooms" | "room"
+            | "electric" => "interiors",
             "lights" | "lamp" | "lamps" | "lux" => "light",
             "air" | "ventilation" | "extract" | "fan" | "shaft" | "shafts" | "duct" | "ducts" => {
                 "services"
@@ -3886,6 +3896,7 @@ fn forms(asked: &[&str]) -> ExitCode {
             | "shares" => "areas",
             "roof" | "dormer" | "dormers" | "attic" | "gutter" | "drain" => "roofs",
             "furnish" | "piece" | "pieces" => "furniture",
+            "paving" | "plot" | "garden" | "sun" | "shot" | "shots" => "site",
             "stair" | "stairs" | "door" | "doors" => "rules",
             "drawings" | "draw" | "section" | "sections" | "title" | "language" => "sheets",
             t => t,
@@ -5297,6 +5308,22 @@ fn cover(
 /// Writes drawings.
 /// A sheet in words.
 fn told(path: Option<&str>, view: Option<&View>) -> ExitCode {
+    // sheets that have a report of their own: what it says is what is on them
+    let report = match view {
+        Some(View::Services(_) | View::Risers) => "services",
+        Some(View::Lux(_)) => "light",
+        Some(View::Fire(_)) => "fire",
+        Some(View::Sound(_)) => "sound",
+        Some(View::Ways(_)) => "ways",
+        Some(View::Areas) => "areas",
+        Some(View::Boards) => "circuits",
+        Some(View::Works(_)) => "works",
+        _ => "",
+    };
+    if let (Some(path), false) = (path, report.is_empty()) {
+        println!("in words this sheet is `bimowl {report}`:");
+        return run(&[report.to_string(), path.to_string()]);
+    }
     let (
         Some(path),
         Some(
@@ -5310,7 +5337,7 @@ fn told(path: Option<&str>, view: Option<&View>) -> ExitCode {
     ) = (path, view)
     else {
         println!(
-            "bimowl draw: --tell is for the plan of a level (--power and --ceilings too), a room, the plot (--site) and --all\n  hint: bimowl draw examples/house --level L00 --tell; other sheets: --png"
+            "bimowl draw: --tell is for the plan of a level (--power and --ceilings too), a room, the plot (--site), --all, and sheets with a report (--services, --fire, --sound, --areas, …)\n  hint: bimowl draw examples/house --level L00 --tell; sections and elevations: --png"
         );
         return ExitCode::from(2);
     };

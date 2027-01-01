@@ -63,4 +63,5 @@ required >= 50,000 m2`; per-level failures list the levels: `1 on L00; 4 on L15`
 summary line `12 passed, 1 failed`; exit code 1 on any failure. A cost over the budget comes with
 `hint: 936 m2 of floor for 280 m2 of rooms asked for; consulting has 324 of 100, …`: the gross floor against the sum of the
 `space type … area >=` lines, then the uses more than a quarter over theirs. The price book path is
-relative to the brief (E0309 if it has errors). CI runs it on every example.
+relative to the brief (E0309 if it has errors). With `--final` the numbers of the reports stand before the last line, a line each, where
+the model asks for them: `measured:` (what is held against a limit), `areas:`, `heat:`, `cooling:`, `light:`, `sound:`, `air:`, `power:`. CI runs it on every example.
