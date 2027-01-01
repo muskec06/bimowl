@@ -1,0 +1,20 @@
+[package]
+name = "bimowl-day"
+description = "How much daylight comes to each place of a room of a bimowl model. No external dependencies."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+bimowl-core = { path = "../bimowl-core" }
+bimowl-geom = { path = "../bimowl-geom" }
+bimowl-homes = { path = "../bimowl-homes" }
+bimowl-light = { path = "../bimowl-light" }
+bimowl-lux = { path = "../bimowl-lux" }
+
+[lints]
+workspace = true

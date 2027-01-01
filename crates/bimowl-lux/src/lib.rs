@@ -92,6 +92,18 @@ pub fn nets(p: &Project, g: &Geometry, wanted: impl Fn(usize) -> bool) -> Vec<(F
     all.into_iter().filter_map(|x| Some((x.0, x.1?))).collect()
 }
 
+/// The places of a room where light is looked at, away from its walls and columns, and how far apart they
+/// are, `most` in a large one; `ring` is its outline between the walls.
+pub fn places(
+    p: &Project,
+    g: &Geometry,
+    room: usize,
+    ring: &[Point2],
+    most: Mm,
+) -> (Vec<Point2>, Mm) {
+    room::net(ring, &room::posts(p, g, room, ring), most)
+}
+
 fn found(
     p: &Project,
     g: &Geometry,

@@ -1,0 +1,117 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+
+use super::*;
+use bimowl_core::resolve::{MemLoader, load};
+
+fn built(src: &str) -> (Project, Geometry) {
+    let files = MemLoader([("m.bimowl".to_string(), src.to_string())].into());
+    let (p, d) = load("m.bimowl", &files);
+    let p = p.unwrap_or_else(|| panic!("{d:?}"));
+    let g = bimowl_geom::build(&p);
+    (p, g)
+}
+
+fn model(more: &str, wide: u32) -> (Project, Geometry) {
+    let src = format!(
+        "grid x A B at 0 6000\ngrid y 1 2 at 0 5000\nlevel L at 0 use t\nlevel R at 3000 use r\n\
+         type wall W thickness 100 material concrete\ntype slab S thickness 200 material concrete\n\
+         type window F size {wide}x1500 sill 750 frame 1 panes 1x1\n{more}\ntemplate t\n  \
+         wall W along A, B from 1 to 2\n  wall W along 1, 2\n  window F on 1 between A and B as south\n  \
+         space office within A/1 .. B/2 as office\n"
+    );
+    let src = match more.contains("template r") {
+        true => src,
+        false => src + "template r\n  slab S within A/1 .. B/2\n",
+    };
+    built(&src)
+}
+
+fn day(more: &str, wide: u32) -> Day {
+    let (p, g) = model(more, wide);
+    days(&p, &g, |_| true).remove(0)
+}
+
+/// What comes through a hole `wide` to one side and `high` over the table, seen from `far` before its corner,
+/// in percent: the sum up its height is a formula, that along it is done in fine steps.
+fn corner(wide: f64, high: f64, far: f64) -> f64 {
+    let n = 2000;
+    let of = |i: usize| {
+        let x = wide * (i as f64 + 0.5) / f64::from(n);
+        let a = x * x + far * far;
+        let r = a + high * high;
+        // sin and 2 sin² of the height over the ground, times the piece of the sky, from 0 to `high`
+        let even = far * (1.0 / a - 1.0 / r) / 2.0;
+        let more = 2.0 * far * high * high * high / (3.0 * a * r * r.sqrt());
+        (even + more) / 3.0 * wide / f64::from(n)
+    };
+    100.0 * (0..n as usize).map(of).sum::<f64>() / (7.0 / 9.0 * PI)
+}
+
+/// The middle of the room, 2.45 m before the inner face, a hole in a wall that is nearly no wall.
+#[test]
+fn the_sky_in_a_window_by_hand() {
+    let d = day("", 2000);
+    let mid = d
+        .points
+        .iter()
+        .find(|x| (x.0.x - 3000.0).abs() < 1.0 && (x.0.y - 2500.0).abs() < 1.0);
+    let got = mid.expect("a place in the middle").1;
+    // the sides and the head of the hole are seen at the outer face
+    let (out, glass) = (2.55, 0.7 * (1998.0 * 1498.0) / (2000.0 * 1500.0));
+    let hand = 2.0 * corner(1.0, 1.5, out) * glass;
+    assert!((got - hand).abs() < 0.03 * hand, "{got}, by hand {hand}");
+    assert!((d.glass - 3.0).abs() < 1e-9);
+    assert!(d.least() < d.median() && d.median() < 100.0 * d.over(0.0));
+}
+
+/// A neighbour as high as the window seems to be takes the sky, a roof over the window its upper part, and a
+/// skylight gives most right under it.
+#[test]
+fn what_stands_in_the_way() {
+    let free = day("", 2000);
+    let wall = day(
+        "site ground 20000 at 0\nsite neighbour south gap 1000 size 90000x5000 height 60000",
+        2000,
+    );
+    assert!(
+        wall.median() < 0.2 * free.median(),
+        "{} {}",
+        wall.median(),
+        free.median()
+    );
+    let roof = day("template r\n  slab S within A/1+(0,-2000) .. B/2", 2000);
+    assert!(roof.median() < free.median() && roof.median() > 0.2 * free.median());
+    let over = day(
+        "type window K size 1000x1000\ntemplate r\n  slab S within A/1 .. B/2\n  window K at A/1+(3000,3500)",
+        2000,
+    );
+    let more = over.points.iter().zip(&free.points);
+    let more = more.map(|(a, b)| (a.0, a.1 - b.1));
+    let best = more.max_by(|a, b| a.1.total_cmp(&b.1)).unwrap().0;
+    assert!(
+        (best.x - 3000.0).abs() < 501.0 && (best.y - 3500.0).abs() < 501.0,
+        "{best:?}"
+    );
+}
+
+/// A wall of glass gives more the less of it is frame, and nothing where it is shut.
+#[test]
+fn walls_of_glass() {
+    let wall = |words: &str| {
+        let more = format!("type wall CW thickness 100 material glass {words}");
+        let (p, g) = built(&format!(
+            "grid x A B at 0 6000\ngrid y 1 2 at 0 5000\nlevel L at 0 use t\nlevel R at 3000\n\
+                 type wall W thickness 100 material concrete\n{more}\ntemplate t\n  wall W along A, B, 2\n  \
+                 wall CW along 1\n  space office within A/1 .. B/2 as office\n"
+        ));
+        days(&p, &g, |_| true).first().map_or(0.0, Day::median)
+    };
+    let (thin, thick) = (
+        wall("mullion 50 every 1500"),
+        wall("mullion 300 every 1500"),
+    );
+    assert!(thin > 4.0 && thick < 0.9 * thin, "{thin} {thick}");
+    let head = wall("mullion 50 every 1500 spandrel 700");
+    assert!(head < thin, "{head} {thin}");
+}

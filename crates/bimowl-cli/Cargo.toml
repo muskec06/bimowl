@@ -31,6 +31,7 @@ bimowl-pipes = { path = "../bimowl-pipes" }
 bimowl-points = { path = "../bimowl-points" }
 bimowl-areas = { path = "../bimowl-areas" }
 bimowl-epanet = { path = "../bimowl-epanet" }
+bimowl-day = { path = "../bimowl-day" }
 bimowl-fds = { path = "../bimowl-fds" }
 bimowl-escape = { path = "../bimowl-escape" }
 bimowl-air = { path = "../bimowl-air" }

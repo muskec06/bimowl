@@ -83,7 +83,7 @@ pub(super) fn field(
             });
         }
     }
-    let (points, step) = net(&ring, &posts);
+    let (points, step) = net(&ring, &posts, STEP.1);
     let mut room = Closed::new(&ring, high, r.shape.back, &posts);
     room.light(&lamps, r.up);
     let lux = |q: Point2| {
@@ -159,7 +159,7 @@ fn pieces(shape: &str, size: Mm, z: Mm) -> Vec<(Mm, Mm)> {
 }
 
 /// Columns that stand in the room, away from its walls or not.
-fn posts(p: &Project, g: &Geometry, room: usize, ring: &[Point2]) -> Vec<Vec<Point2>> {
+pub(super) fn posts(p: &Project, g: &Geometry, room: usize, ring: &[Point2]) -> Vec<Vec<Point2>> {
     let on = p.numbered_on(&p.elements[room].level);
     let columns = on.filter(|(_, e)| e.kind() == Kind::Column);
     let solids = columns.filter_map(|(i, _)| g.items[i].solids.first());
@@ -180,10 +180,10 @@ fn posts(p: &Project, g: &Geometry, room: usize, ring: &[Point2]) -> Vec<Vec<Poi
 }
 
 /// Points in even steps, away from walls and columns; nearer to them where the room is too narrow.
-fn net(ring: &[Point2], posts: &[Vec<Point2>]) -> (Vec<Point2>, Mm) {
+pub(super) fn net(ring: &[Point2], posts: &[Vec<Point2>], most: Mm) -> (Vec<Point2>, Mm) {
     let (xs, ys) = (range(ring, |q| q.x), range(ring, |q| q.y));
     let long = (xs.1 - xs.0).max(ys.1 - ys.0);
-    let step = (long / ALONG).clamp(STEP.0, STEP.1).round();
+    let step = (long / ALONG).clamp(STEP.0, most).round();
     let edges = |r: &[Point2], q: Point2| {
         let near = (0..r.len()).map(|i| off(q, r[i], r[(i + 1) % r.len()]));
         near.fold(f64::INFINITY, f64::min)

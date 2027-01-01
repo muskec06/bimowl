@@ -3,7 +3,7 @@
 //! `bimowl light`: how bright the lights of a room make it.
 
 use crate::load;
-use bimowl_core::model::{ElementData, Project};
+use bimowl_core::model::{ElementData, Point2, Project};
 use bimowl_light::{KEPT, Room, TABLE, USUAL};
 use std::process::ExitCode;
 
@@ -190,13 +190,35 @@ fn field_line(p: &Project, f: &bimowl_lux::Field) -> String {
     )
 }
 
+/// Whether a room goes by this word: its name, the last part of it, with its level, or its id.
+pub(crate) fn called(p: &Project, i: usize, word: &str) -> bool {
+    let e = &p.elements[i];
+    let last = e.name.rsplit('.').next();
+    e.name == word
+        || last == Some(word)
+        || e.id().to_string() == word
+        || format!("{}/{}", e.level, e.name) == word
+}
+
+/// The corner of a room in the south-west, from which its map counts.
+pub(crate) fn corner(p: &Project, g: &bimowl_geom::Geometry, room: usize) -> Point2 {
+    let ring = bimowl_geom::furniture::clear(p, &g.items, &g.items[room]);
+    let low = |v: fn(&Point2) -> f64| ring.iter().map(v).fold(f64::INFINITY, f64::min);
+    Point2::new(low(|q| q.x), low(|q| q.y))
+}
+
 /// The numbers where they are, north above; every second or third place of a large room.
-fn map(f: &bimowl_lux::Field, corner: bimowl_core::model::Point2) -> Vec<String> {
-    let place = |v: f64| (v / f.step).round() as i64;
-    let Some((first, _)) = f.points.first() else {
+pub(crate) fn map(
+    points: &[(Point2, f64)],
+    step: f64,
+    corner: Point2,
+    digits: usize,
+) -> Vec<String> {
+    let place = |v: f64| (v / step).round() as i64;
+    let Some((first, _)) = points.first() else {
         return Vec::new();
     };
-    let at: Vec<(i64, i64, f64)> = (f.points.iter())
+    let at: Vec<(i64, i64, f64)> = (points.iter())
         .map(|(q, v)| (place(q.x - first.x), place(q.y - first.y), *v))
         .collect();
     let range = |g: fn(&(i64, i64, f64)) -> i64| {
@@ -206,7 +228,7 @@ fn map(f: &bimowl_lux::Field, corner: bimowl_core::model::Point2) -> Vec<String>
     let (xs, ys) = (range(|a| a.0), range(|a| a.1));
     let wide = (xs.1 - xs.0).max(ys.1 - ys.0) as usize + 1;
     let every = wide.div_ceil(ACROSS);
-    let from = |k: i64, first: f64, corner: f64| first + k as f64 * f.step - corner;
+    let from = |k: i64, first: f64, corner: f64| first + k as f64 * step - corner;
     let cols: Vec<i64> = (xs.0..=xs.1).step_by(every).collect();
     let rows: Vec<i64> = (ys.0..=ys.1).step_by(every).collect();
     let head = cols
@@ -215,7 +237,7 @@ fn map(f: &bimowl_lux::Field, corner: bimowl_core::model::Point2) -> Vec<String>
     let mut out = vec![format!("  from west {}", head.collect::<String>())];
     for y in rows.iter().rev() {
         let one = |x: &i64| match at.iter().find(|a| (a.0, a.1) == (*x, *y)) {
-            Some(a) => format!("{:>6.0}", a.2),
+            Some(a) => format!("{:>6.digits$}", a.2),
             None => format!("{:>6}", "."),
         };
         let line: String = cols.iter().map(one).collect();
@@ -237,15 +259,7 @@ pub fn points(path: &str, room: Option<&str>, as_json: bool) -> ExitCode {
         return m.fail();
     };
     let g = m.geometry(&p);
-    let of = |i: usize, r: &str| {
-        let e = &p.elements[i];
-        let last = e.name.rsplit('.').next();
-        e.name == r
-            || last == Some(r)
-            || e.id().to_string() == r
-            || format!("{}/{}", e.level, e.name) == r
-    };
-    let all = bimowl_lux::fields(&p, &g, |i| room.is_none_or(|r| of(i, r)));
+    let all = bimowl_lux::fields(&p, &g, |i| room.is_none_or(|r| called(&p, i, r)));
     if as_json {
         let one = |f: &bimowl_lux::Field| {
             let at = |x: &(bimowl_core::model::Point2, f64)| {
@@ -291,12 +305,7 @@ pub fn points(path: &str, room: Option<&str>, as_json: bool) -> ExitCode {
         for f in here.iter().take(SHOWN) {
             println!("  {}", field_line(&p, f));
             if room.is_some() && all.len() == 1 {
-                let ring = bimowl_geom::furniture::clear(&p, &g.items, &g.items[f.room]);
-                let low = |v: fn(&bimowl_core::model::Point2) -> f64| {
-                    ring.iter().map(v).fold(f64::INFINITY, f64::min)
-                };
-                let corner = bimowl_core::model::Point2::new(low(|q| q.x), low(|q| q.y));
-                for row in map(f, corner) {
+                for row in map(&f.points, f.step, corner(&p, &g, f.room), 0) {
                     println!("  {row}");
                 }
             }

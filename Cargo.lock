@@ -87,6 +87,7 @@ dependencies = [
  "bimowl-changes",
  "bimowl-core",
  "bimowl-cost",
+ "bimowl-day",
  "bimowl-draw",
  "bimowl-dwg",
  "bimowl-dxf",
@@ -140,6 +141,17 @@ dependencies = [
  "bimowl-core",
  "bimowl-geom",
  "bimowl-qto",
+]
+
+[[package]]
+name = "bimowl-day"
+version = "0.1.0"
+dependencies = [
+ "bimowl-core",
+ "bimowl-geom",
+ "bimowl-homes",
+ "bimowl-light",
+ "bimowl-lux",
 ]
 
 [[package]]

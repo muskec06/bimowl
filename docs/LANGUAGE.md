@@ -739,6 +739,10 @@ A lamp is a `spot` in the ceiling (90 mm) unless its type says `shape ring size 
 (`Bimowl_Lamp`: flux, power, shape and size of each light) and brings them back.
 `file` takes IES LM-63 and EULUMDAT (.ldt) files, which makers offer for each lamp; what the line says itself counts more, and W0606 tells where it is more than a tenth off or the candela of
 a file do not make its lumens. E0150 names a file that is not there, or its line that cannot be read. `bimowl light --file lamps/down.ies` tells what one holds: lumens, watts, beam, size.
+`bimowl light <model> --day [<room>]` tells how much daylight comes to the table: percent of the light outside under the overcast sky of the CIE,
+straight from it, through windows, doors and walls of glass and skylights; of a room a map of percent. Glass lets 70 % through, what is frame is taken off; walls,
+roofs, balconies and `site neighbour` stand in the way. Light thrown back, trees, screens of blades, curtains and furniture are left out.
+
 `bimowl light <model> --points [<room>]` tells how bright it is from place to place: least, mean, most and how even in each room, and a map of numbers of one. Each lamp shines as its file says, one without by the cosine;
 lines and panels are cut into small pieces, walls and columns stand in the way, and floor, walls and ceiling throw light back in patches, by their colours. The points lie at the height of a table, 500 mm and more from walls.
 `bimowl draw <model> --level L00 --lux` draws it: curves of 100, 200, 300 … lux over the plan, the mean (least-most) under the name of each room; also as DXF (layer `E-LITE-LUXX`) and PDF. `bimowl build <model> --glb light.glb --lux`, and `Light` on the web page, colour the floors in eight steps from dark violet (under 50 lux) to yellow (1000 and more); a click on a room says how bright it is.

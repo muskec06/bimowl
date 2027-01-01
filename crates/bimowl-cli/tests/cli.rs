@@ -2829,6 +2829,41 @@ fn a_file_of_a_lamp_is_told_in_a_few_lines() {
     );
 }
 
+/// `light --day`: each room with a window, the map of one, and a room that has none.
+#[test]
+fn daylight_by_room() {
+    let run = |args: &[&str]| {
+        let out = Command::new(env!("CARGO_BIN_EXE_bimowl"))
+            .args(args)
+            .current_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples"))
+            .output()
+            .unwrap();
+        (out.status.success(), String::from_utf8(out.stdout).unwrap())
+    };
+    let (ok, said) = run(&["light", "villa", "--day"]);
+    assert!(
+        ok && said.contains("villa.living (living): half of it has "),
+        "{said}"
+    );
+    assert!(said.contains("No light thrown back"), "{said}");
+    let (ok, said) = run(&["light", "villa", "--day", "living"]);
+    assert!(
+        ok && said.contains("from west") && !said.contains("kitchen"),
+        "{said}"
+    );
+    let (ok, said) = run(&["light", "villa", "--day", "attic"]);
+    assert!(
+        !ok && said.contains("no room attic with a window to the open air"),
+        "{said}"
+    );
+    let (ok, said) = run(&["light", "villa", "--day", "--json"]);
+    assert!(
+        ok && said.starts_with("{\"rooms\":[{\"room\":\"L00/space/"),
+        "{said}"
+    );
+    assert!(said.contains("\"median\":"), "{said}");
+}
+
 /// `light --choose`: of the files in a folder the one that does with the fewest watts, and into the model.
 #[test]
 fn a_lamp_is_chosen_from_a_folder() {

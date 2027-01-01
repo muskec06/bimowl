@@ -8,6 +8,7 @@
 | Is there enough light in each room? | `bimowl light <model> --lux 300` | lumens, size and surfaces of the room |
 | How bright is it here and there? | `bimowl light <model> --points office` | each lamp by its file, and what ceiling, walls and floor give back |
 | The same as a sheet, or in 3D | `bimowl draw <model> --level L00 --lux`, `bimowl build <model> --glb light.glb --lux` | the same |
+| How much daylight is there? | `bimowl light <model> --day`, `--day office` | the sky one sees through the glass |
 | Which lamp should I take? | `bimowl light <model> --choose lamps --room office --lux 500 --even 0.6 --glare 20` | the same, for each file in a folder |
 
 Makers of lamps offer a file for each (IES or LDT); put it beside the model and write `type lamp SPOT file "lamps/spot.ies"`.
@@ -37,8 +38,22 @@ And one room against Radiance 6.0a, the program of the Lawrence Berkeley Nationa
 That is one empty box of a room with lamps of formulas. Glare was not compared, nor a room with corners or columns, nor a
 measured one, and no conformity to a standard is claimed.
 
+### Daylight
+One case is worked by hand: a hole in a thin wall, seen from the middle of the room (within 3 %). And four rooms of 6 x 5 m were held against
+Radiance 6.0a (2027-01-01, `scripts/day-check.py`), surfaces black, so that only the sky counts:
+
+| Case | Mean percent, bimowl and Radiance | Places apart, on the mean and at most |
+|---|---|---|
+| A window of 2 m | 1.57, 1.53 | 0.04, 0.31 |
+| A window of 5 m | 3.65, 3.61 | 0.04, 0.24 |
+| A roof that comes out 1.5 m over it | 0.84, 0.80 | 0.04, 0.18 |
+| A house of 9 m, 10 m away | 1.27, 1.33 | 0.06, 0.47 |
+
+Farthest apart are the places right behind the window, where there is 4 to 14 %.
+
 ## What the numbers leave out
-- Furniture, people and curtains; daylight; light through open doors and glass.
+- Furniture, people and curtains; light through open doors and glass.
+- Of daylight all that is not straight from the sky: what ceiling, walls, ground and houses throw back; so a real room has more, above all far from the window. Trees and the sun are left out too.
 - The table is 750 mm up, over the whole room; what lies below it counts as one surface.
 - Lamps grow old and dusty: all lux are told as they are after some years, 0.8 of new ones. How fast that goes is the user's to know.
 - Surfaces give back light evenly; none shines like a mirror.

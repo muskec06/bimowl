@@ -183,6 +183,53 @@ fn blocks(p: &Project, g: &Geometry) -> Vec<Block> {
     own.chain(around).collect()
 }
 
+/// What stands in the way of light: the building, without what is clear, and its neighbours.
+pub struct Shade(Vec<Block>);
+
+/// What of it can stand between the places of a room and the sky in one window.
+pub struct Near<'a>(Vec<&'a Block>);
+
+impl Shade {
+    pub fn new(p: &Project, g: &Geometry) -> Shade {
+        Shade(blocks(p, g))
+    }
+
+    /// For looks upward from height `z` in the room with outline `ring`, out through a window: what stands
+    /// in the room and its walls no higher than the window, and what is before the outer face.
+    pub fn near(&self, ring: &[Point2], z: Mm, l: &Light) -> Near<'_> {
+        let of = |f: fn(&Point2) -> Mm, by: fn(Mm, Mm) -> Mm, from: Mm| {
+            ring.iter().map(f).fold(from, by)
+        };
+        let by = l.deep + 1.0;
+        let lo = [
+            of(|q| q.x, f64::min, f64::MAX) - by,
+            of(|q| q.y, f64::min, f64::MAX) - by,
+        ];
+        let hi = [
+            of(|q| q.x, f64::max, f64::MIN) + by,
+            of(|q| q.y, f64::max, f64::MIN) + by,
+        ];
+        let eye = [l.at.x + l.out.x * l.deep, l.at.y + l.out.y * l.deep, z];
+        let near = |s: &Solid| {
+            let inside = (0..2).all(|k| s.lo[k] < hi[k] && s.hi[k] > lo[k]);
+            s.hi[2] > z && ((inside && s.lo[2] < l.z1) || s.before(eye, (l.out, l.up)))
+        };
+        Near(
+            self.0
+                .iter()
+                .filter(|b| b.solids.iter().any(near))
+                .collect(),
+        )
+    }
+}
+
+impl Near<'_> {
+    /// Whether something stops the light that comes to `eye` from `d`.
+    pub fn stops(&self, eye: [Mm; 3], d: [f64; 3]) -> bool {
+        self.0.iter().any(|b| b.stops(eye, d))
+    }
+}
+
 /// The way to the sun at each look, minutes after midnight, while it is up.
 fn day(p: &Project, (month, day): (u32, u32)) -> Option<Vec<[f64; 3]>> {
     let at = p.site.place?;

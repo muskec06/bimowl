@@ -1,5 +1,12 @@
 # Phase 42
 
+### phase-42/05-the-sheet-of-access — done (HASH150)
+- What exists: `draw --level L00 --access` and in `--all` where `rule room step` is there; bimowl-access `sheet(p, g, level) -> Sheet` (`Found::rooms_from_entry`, `Tree`), layers `A-ACCS-WAYS|TURN|NONE` in SVG, DXF, DWG; words in en, tr, de
+- Next step will use: `evals/tasks/access-new` (written, not run)
+- Run: `cargo run -q -p bimowl-cli -- draw examples/podium-tower --level B1 --access -o /tmp/a.svg`
+- Report: docs/reports/2027-01-01-phase-42-interim-2.md
+- Open: the sheet does not say why a room is not reached, `bimowl access` does
+
 ### phase-42/04-lifts-and-bays — done (HASH149)
 - What exists: bimowl-access `bays.rs` (`Bay`, `wide`), `rule parking count|width|lift … for chairs` (W0631), metres to the lift over no ramp and no other bay; a lift whose car or door is too small ends the way (`Bar::Lift`)
 - podium-tower has four such bays, 6.2 to 10.0 m from a lift

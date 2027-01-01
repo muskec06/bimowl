@@ -59,6 +59,13 @@ pub struct Light {
     pub z1: Mm,
     /// A door without a pane lets no light in.
     pub glass: bool,
+    /// How wide this piece is, and the window, door or wall it is a piece of (a place in
+    /// `Project::elements`) and how wide that is; of a skylight the side of a square as large.
+    pub wide: Mm,
+    pub item: usize,
+    pub whole: Mm,
+    /// From the inner to the outer face.
+    pub deep: Mm,
 }
 
 type Ring = Vec<Point2>;
@@ -816,7 +823,7 @@ fn balconies(p: &Project, g: &Geometry, name: &str, parts: &[Part], out: &mut [S
 fn looks(p: &Project, g: &Geometry, name: &str, (f, parts): (&Floor, &[Part]), glass: &mut [Seen]) {
     let north = p.site.place.map_or(0.0, |x| x.north);
     let near: Vec<&Part> = parts.iter().collect();
-    for (e, it) in p.elements.iter().zip(&g.items) {
+    for (i, (e, it)) in p.elements.iter().zip(&g.items).enumerate() {
         let clear = match e.kind() {
             Kind::Window | Kind::Door => true,
             Kind::Wall => it.material == "glass" && !p.types.screen(&e.data),
@@ -866,6 +873,10 @@ fn looks(p: &Project, g: &Geometry, name: &str, (f, parts): (&Floor, &[Part]), g
                         z0: s.z0,
                         z1: s.z1,
                         glass: panes,
+                        wide: d(k) / n as f64,
+                        item: i,
+                        whole: d(k),
+                        deep: 2.0 * far,
                     });
                 }
             }
@@ -889,7 +900,8 @@ fn skylights(p: &Project, g: &Geometry, homes: &[Home], glass: &mut [Seen]) {
             continue;
         };
         let steep = face.climb.x.hypotenuse(face.climb.y).hypotenuse(1.0);
-        *glass[h].0.entry(UP).or_default() += pane.plan.area() * steep / 1e6;
+        let area = pane.plan.area() * steep;
+        *glass[h].0.entry(UP).or_default() += area / 1e6;
         glass[h].1.push(Light {
             room,
             at,
@@ -898,6 +910,10 @@ fn skylights(p: &Project, g: &Geometry, homes: &[Home], glass: &mut [Seen]) {
             z0: face.bottom(at),
             z1: face.top(at),
             glass: crate::sun::clear(p, &p.elements[i], &it.material),
+            wide: area.sqrt(),
+            item: i,
+            whole: area.sqrt(),
+            deep: 0.0,
         });
     }
 }
@@ -933,7 +949,7 @@ fn aloft(p: &Project, g: &Geometry, homes: &[Home], glass: &mut [Seen]) {
         let (it, mut all) = (&g.items[i], g.items[i].loft.iter());
         it.solids[0].z0 < z && all.any(|f| f.top(q) > z && inside(q, &f.ring))
     };
-    for (e, it) in p.elements.iter().zip(&g.items) {
+    for (i, (e, it)) in p.elements.iter().zip(&g.items).enumerate() {
         let Some((wall, s)) = host(p, e).zip(it.solids.first()) else {
             continue;
         };
@@ -992,6 +1008,10 @@ fn aloft(p: &Project, g: &Geometry, homes: &[Home], glass: &mut [Seen]) {
                     z0: s.z0,
                     z1: s.z1,
                     glass: crate::sun::clear(p, e, &it.material),
+                    wide: wide / n as f64,
+                    item: i,
+                    whole: wide,
+                    deep: thick,
                 });
             }
         }

@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-43/01 (docs/steps/phase-43/01-sky-through-a-window.md)
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-43/02 (docs/steps/phase-43/02-light-thrown-back.md)
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-01-phase-42-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42
 
@@ -62,7 +62,7 @@ Rules: CLAUDE.md → "Session routine".
 | Step | File | Status |
 | --- | --- | --- |
 | 00 What the access runs met | 00-what-the-access-runs-met.md | done |
-| 01 The sky through a window | 01-sky-through-a-window.md | pending |
+| 01 The sky through a window | 01-sky-through-a-window.md | done |
 | 02 Light thrown back | 02-light-thrown-back.md | pending |
 | 03 Hours of sun | 03-hours-of-sun.md | pending |
 | 04 The sheet of daylight | 04-daylight-on-a-sheet.md | pending |
@@ -70,6 +70,13 @@ Rules: CLAUDE.md → "Session routine".
 | 06 Phase end | 06-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-43/01-sky-through-a-window — done (HASH153)
+- What exists: crate `bimowl-day` (`days(p, g, wanted) -> Vec<Day>`, `Pane::gives`), `light --day [room] [--json]`, `homes::sun::Shade`/`Near` (what stands in the way), `Light.wide|item|whole|deep`, `bimowl_lux::places`, scripts/day-check.py against Radiance (means within 6 %)
+- Next step will use: `Closed` of bimowl-lux back.rs with what falls through the windows; `rule room daylight`
+- Run: `bimowl light examples/villa --day living`
+- Decision: D-325
+- Open: tower-30 takes long in a debug build (half a minute); every pane is a flat rectangle
 
 ### phase-43/00-what-the-access-runs-met — done (HASH152)
 - What exists: W0005 also for a `rule ramp` that speaks of none of the ramps (`unmet` in resolve/mod.rs); `forms access`; hints for `slope` on the ramp of a paving, `on A, D`, a room split twice; `draw --site --tell` says length and slope of ramps and drives
@@ -83,13 +90,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `BIMOWL=target/release/bimowl python3 scripts/eval.py access-new`
 - Decision: D-324: phase 43, daylight
 - Open: a rule that meets nothing says nothing, for other rules too
-
-### phase-42/05-the-sheet-of-access — done (HASH150)
-- What exists: `draw --level L00 --access` and in `--all` where `rule room step` is there; bimowl-access `sheet(p, g, level) -> Sheet` (`Found::rooms_from_entry`, `Tree`), layers `A-ACCS-WAYS|TURN|NONE` in SVG, DXF, DWG; words in en, tr, de
-- Next step will use: `evals/tasks/access-new` (written, not run)
-- Run: `cargo run -q -p bimowl-cli -- draw examples/podium-tower --level B1 --access -o /tmp/a.svg`
-- Report: docs/reports/2027-01-01-phase-42-interim-2.md
-- Open: the sheet does not say why a room is not reached, `bimowl access` does
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).
