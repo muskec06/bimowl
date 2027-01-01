@@ -3,10 +3,10 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-47/04 (docs/steps/phase-47/04-phase-end.md)
+**Next step:** phase-48/00 (docs/steps/phase-48/00-what-the-runs-met.md)
 **Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2027-01-01-phase-47-interim.md
-**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46
+**Last report:** docs/reports/2027-01-01-phase-47-phase-end.md
+**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47
 
 ## Phases
 
@@ -59,19 +59,27 @@ Rules: CLAUDE.md → "Session routine".
 | 44 | Carbon one can count (a book of values, what a year gives off, two ways to build, a limit and a sheet) | done |
 | 45 | Timber one can build (what carries is told, walls that carry, sizes, drawings and an example) | done |
 | 46 | Facades, stairs and gardens one can show (studs in every sum, boards and seams, stairs with a material, hedges and furniture outside) | done |
-| 47 | A house that holds on a second look (walls on nothing, doors that slide and gates, a garden by night, a planting plan) | in progress |
+| 47 | A house that holds on a second look (walls on nothing, doors that slide and gates, a garden by night, a planting plan) | done |
+| 48 | From the street to the door (paths named by their door, gates on paths, gardens that leave ways free, halls furnished) | in progress |
 
-## Phase 47 steps
+## Phase 48 steps
 
 | Step | File | Status |
 | --- | --- | --- |
-| 00 What the runs met | 00-what-the-runs-met.md | done |
-| 01 Doors that slide, gates | 01-doors-that-slide.md | done |
-| 02 A garden by night | 02-a-garden-by-night.md | done |
-| 03 A planting plan | 03-a-planting-plan.md | done |
+| 00 What the runs met | 00-what-the-runs-met.md | pending |
+| 01 A path to the door | 01-a-path-to-the-door.md | pending |
+| 02 Nothing in the way outside | 02-nothing-in-the-way-outside.md | pending |
+| 03 Halls and landings furnished | 03-halls-and-landings-furnished.md | pending |
 | 04 Phase end | 04-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-47/04-phase-end — done (HASH182)
+- What exists: `garden-new` again: opus 54 of 40 calls, sonnet 51, both count as failed; phase report; phase 48 planned
+- Next step will use: `garden-new/opus-2` (a `gate` without `at` beside the path) and `sonnet-2` (the path ends at a wall)
+- Run: `python3 scripts/eval.py garden-new`
+- Decision: D-346
+- Open: what the runs met is the list of docs/steps/phase-48/00-what-the-runs-met.md
 
 ### phase-47/03-a-planting-plan — done (HASH181)
 - What exists: `plant "…"` on `site trees`, `hedge` (`3 per m`) and `bed` (`7 per m2`, more than one); `geom::plants` (`planted`, `cover`, `named`), `draw --planting` (`outside::planting`, list `planting` in a set, MCP too); `Measure::Plants`, `Sort::Tree` for named trees, IFC and back; the villa names its plants
@@ -86,13 +94,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl render examples/villa --shot evening --draft`
 - Decision: D-344
 - Open: garden lamps hang on no circuit of a board and have no cable; lumens of the usual ones are a guess; `light` does not count them
-
-### phase-47/01-doors-that-slide — done (HASH179)
-- What exists: `type door … opens slide infill glass panes 3x1` is sashes on two tracks (`Frame::tracks`, `frames::sliding`): every other one slides, `DoorType::passage` is what opens, for `access` and `rule door width`; on plans with an arrow, in schedules, glass in `qto`, pictures and IFC; the `gate` of a fence has leaves (`borders::gates`), counted with its length; garden furniture is left out of elevations and sections; `forms doors` leads to `layers`
-- Next step will use: `geom::borders`, `site paving`, the lamps of `bimowl-light`; `mood dusk` in render
-- Run: `bimowl draw examples/villa --level L00`
-- Decision: D-343
-- Open: the number of sashes does not come back from IFC; no pocket doors, no leaf for a gate in a hedge; a tree on a path is not told (the villa had one)
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

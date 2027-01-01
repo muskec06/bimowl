@@ -34,8 +34,8 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | flat-interior | reference (hand-written) | 1 | 1/1 | 6 | 5 | 5,284 (est.) |
 | garage-new | claude opus (subagent) | 1 | 1/1 | 19 | 18 | 86,427 |
 | garage-new | claude sonnet (subagent) | 1 | 1/1 | 15 | 14 | 85,639 |
-| garden-new | claude opus (subagent) | 1 | 0/1 | 43 | 33 | 138,296 |
-| garden-new | claude sonnet (subagent) | 1 | 1/1 | 32 | 23 | 106,824 |
+| garden-new | claude opus (subagent) | 2 | 0/2 | 48.5 | 36 | 145,792 |
+| garden-new | claude sonnet (subagent) | 2 | 1/2 | 41.5 | 29 | 112,422 |
 | hall-new | claude haiku (subagent) | 1 | 0/1 | 7 | – | 84,808 |
 | hall-new | claude sonnet (subagent) | 1 | 0/1 | 19 | – | 75,721 |
 | hall-new | reference (hand-written) | 1 | 1/1 | 2 | 1 | 3,371 (est.) |
@@ -142,8 +142,8 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | wing-new | reference (hand-written) | 1 | 1/1 | 4 | 1 | 3,395 (est.) |
 
 - claude haiku (subagent): 13/40 runs pass, median 15.5 tool calls, median 101,868 tokens per task.
-- claude opus (subagent): 13/52 runs pass, median 38 tool calls, median 99,075 tokens per task.
-- claude sonnet (subagent): 37/90 runs pass, median 23.5 tool calls, median 85,993 tokens per task.
+- claude opus (subagent): 13/53 runs pass, median 38 tool calls, median 99,339 tokens per task.
+- claude sonnet (subagent): 37/91 runs pass, median 24 tool calls, median 86,028 tokens per task.
 - reference (hand-written): 37/37 runs pass, median 4 tool calls, median 4,357 tokens per task.
 
 … until right: the call after which the design met its brief, without clashes and warnings, for good (median of the runs that got there, by the checks of today); what follows is looking. Runs are replayed with the commands of today: where these write other lines, later edits of a run miss.
@@ -304,4 +304,6 @@ Since phase 45 `check` warns of these walls, so the recorded run of Sonnet count
 `timber-new` (phase 45) is new: a house of massive timber from its brief alone. Sonnet 26 calls, 40 allowed; Opus 51, so it counts as failed, though its house is right and the better one.
 Both met false warnings: five posts of a terrace stopped every wall of timber on that floor from carrying, and no hint named `bears`. Mended in 45/03b.
 `carbon-less` again after 45/03, one run each: Opus 41 → 15 calls, Sonnet 10 → 17, both pass, with floors of 190 to 230 mm and walls of 140 mm in place of 40. Opus first met all requirements at 81 kg/m2 with stud walls whose studs no sum counts, saw it itself and built otherwise; phase 46 starts there.
-`garden-new` (phase 46) is new: a house with its garden, to be shown to a client, from its brief alone. Sonnet 32 calls, 40 allowed; Opus 43, so it counts as failed, though its house is right. Its first ground floor left a wall of the storey above over 3.4 m of nothing; no check said so, it saw it on an elevation. Phase 47 starts there.
+`garden-new` (phase 46) is new: a house with its garden, to be shown to a client, from its brief alone. Sonnet 32 calls, 40 allowed; Opus 43, so it counts as failed, though its house is right. Its first ground floor left a wall of the storey above over 3.4 m of nothing; no check said so, it saw it on an elevation. Phase 47 starts there. In phase 47 both wrote it again: Opus 54 calls, Sonnet 51. Both gardens have
+sliding glass, named plants and lamps, and every check is clean; both count as failed, for the calls and for a mistake no check told: the path ends at a wall 3.9 m beside the
+door, or passes the fence through a hole while the gate stands on the lawn.
