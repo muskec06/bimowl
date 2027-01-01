@@ -1,14 +1,15 @@
 $ compare examples/tower-30
 Tower 30: 4 variants
-                    base              wide-bay            low-floors                  slim
-levels                32                    32                    32                    32
-gross m2          60,668      67,699 (+11.6 %)                60,668       55,981 (-7.7 %)
-net m2            51,846      57,607 (+11.1 %)                51,846       48,006 (-7.4 %)
-facade m2         19,486       20,810 (+6.8 %)       18,410 (-5.5 %)       18,603 (-4.5 %)
-concrete m3       35,484       38,425 (+8.3 %)       35,087 (-1.1 %)       33,523 (-5.5 %)
-cost TRY     316,123,013  339,372,110 (+7.4 %)  307,989,715 (-2.6 %)  300,623,615 (-4.9 %)
-brief              12/12                 10/12                 11/12                  9/12
-clashes                0                     0                     0                     0
+                      base              wide-bay            low-floors                  slim
+levels                  32                    32                    32                    32
+gross m2            60,668      67,699 (+11.6 %)                60,668       55,981 (-7.7 %)
+net m2              51,846      57,607 (+11.1 %)                51,846       48,006 (-7.4 %)
+facade m2           19,486       20,810 (+6.8 %)       18,410 (-5.5 %)       18,603 (-4.5 %)
+concrete m3         35,484       38,425 (+8.3 %)       35,087 (-1.1 %)       33,523 (-5.5 %)
+cost TRY       316,123,013  339,372,110 (+7.4 %)  307,989,715 (-2.6 %)  300,623,615 (-4.9 %)
+CO2 kg, built   12,403,330   13,387,102 (+7.9 %)   12,178,786 (-1.8 %)   11,747,482 (-5.3 %)
+brief                12/12                 10/12                 11/12                  9/12
+clashes                  0                     0                     0                     0
 wide-bay fails: require grid x spacing <= 8.1 m (now 9 m)
 wide-bay fails: require cost <= 320000000 (now 339,372,110.3)
 low-floors fails: require wall type CW gross_side_area >= 19000 m2 (now 18,206.28 m2)
@@ -76,8 +77,8 @@ exit 0
 
 $ compare compare/options.bimowl --options taller --option wide --json
 {"building":"Options","currency":"","variants":[
-{"name":"wide","levels":2,"gross_m2":75.000,"net_m2":75.000,"balcony_m2":0.000,"facade_m2":120.000,"concrete_m3":56.880,"cost":null,"homes":0,"homes_net_m2":0.000,"homes_gross_m2":0.000,"homes_sum":null,"brief":null,"clashes":0,"open":""},
-{"name":"taller","levels":3,"gross_m2":120.000,"net_m2":120.000,"balcony_m2":0.000,"facade_m2":204.000,"concrete_m3":82.560,"cost":null,"homes":0,"homes_net_m2":0.000,"homes_gross_m2":0.000,"homes_sum":null,"brief":null,"clashes":0,"open":""}
+{"name":"wide","levels":2,"gross_m2":75.000,"net_m2":75.000,"balcony_m2":0.000,"facade_m2":120.000,"concrete_m3":56.880,"cost":null,"carbon_kg":null,"heating_kwh":null,"homes":0,"homes_net_m2":0.000,"homes_gross_m2":0.000,"homes_sum":null,"brief":null,"clashes":0,"open":""},
+{"name":"taller","levels":3,"gross_m2":120.000,"net_m2":120.000,"balcony_m2":0.000,"facade_m2":204.000,"concrete_m3":82.560,"cost":null,"carbon_kg":null,"heating_kwh":null,"homes":0,"homes_net_m2":0.000,"homes_gross_m2":0.000,"homes_sum":null,"brief":null,"clashes":0,"open":""}
 ]}
 exit 0
 
@@ -105,6 +106,6 @@ exit 0
 
 $ compare examples/house
 bimowl compare: examples/house has no options
-  hint: add `option <name>` with indented let and level lines, or name a second model
+  hint: add `option <name>` with indented let and level lines, name a second model, or --swap W30=W30T: one type for another
 exit 1
 

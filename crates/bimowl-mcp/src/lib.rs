@@ -308,6 +308,12 @@ const TOOLS: &[Tool] = &[
                 path: true,
             },
             opt("options", "--options", "Only these options: a,b", false),
+            opt(
+                "swap",
+                "--swap",
+                "The model itself with one type for another: W30=W30T[,S20=S22]",
+                false,
+            ),
             SET,
             opt(
                 "prices",

@@ -2928,6 +2928,61 @@ fn sun_by_room() {
     );
 }
 
+/// `compare --swap`: the same numbers as a model written with the other type.
+#[test]
+fn a_type_for_another() {
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
+    let dir = std::env::temp_dir().join(format!("bimowl-swap-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let text = "building \"S\"\ngrid x A B at 0 6000\ngrid y 1 2 at 0 5000\nsite months 0 1 5 10 15 20 23 23 18 13 7 2\n\
+                level L at 0 use t\nlevel R at 3000 use r\ntype slab S thickness 200 material concrete\n\
+                type wall W layers masonry 200, plaster 20\ntype wall WW layers wool 100, masonry 200, plaster 20\n\
+                template t\n  slab S within A/1 .. B/2\n  wall W loop A/1 B/1 B/2 A/2 as O\n  space living within A/1 .. B/2\n\
+                template r\n  slab S within A/1 .. B/2\n";
+    std::fs::write(dir.join("a.bimowl"), text).unwrap();
+    std::fs::write(
+        dir.join("b.bimowl"),
+        text.replace("wall W loop", "wall WW loop"),
+    )
+    .unwrap();
+    let book = format!("{root}/examples/sample.prices");
+    let run = |args: &[&str]| {
+        let mut c = Command::new(env!("CARGO_BIN_EXE_bimowl"));
+        let out = c.args(args).current_dir(&dir).output().unwrap();
+        (out.status.success(), String::from_utf8(out.stdout).unwrap())
+    };
+    let (ok, two) = run(&[
+        "compare", "a.bimowl", "b.bimowl", "--prices", &book, "--json",
+    ]);
+    let (also, swapped) = run(&[
+        "compare", "a.bimowl", "--swap", "W=WW", "--prices", &book, "--json",
+    ]);
+    let last = |said: &str| {
+        said.lines()
+            .nth(2)
+            .unwrap()
+            .split_once(',')
+            .unwrap()
+            .1
+            .to_string()
+    };
+    assert!(
+        ok && also && last(&two) == last(&swapped),
+        "{two}\n{swapped}"
+    );
+    assert!(last(&swapped).contains("\"carbon_kg\":") && !swapped.contains("\"heating_kwh\":null"));
+    let (ok, said) = run(&["compare", "a.bimowl", "--swap", "W=WW", "--prices", &book]);
+    assert!(
+        ok && said.contains(
+            "W=WW: nothing is written; to take it change the word in 1 line, the first a.bimowl:12"
+        ),
+        "{said}"
+    );
+    let (ok, said) = run(&["compare", "a.bimowl", "--swap", "W=S"]);
+    std::fs::remove_dir_all(&dir).unwrap();
+    assert!(!ok && said.contains("W is a wall, S a slab"), "{said}");
+}
+
 /// `heat --year`: what ducts bring, in twelve months as cold as the coldest day, is what that day takes
 /// through all hours of the year.
 #[test]

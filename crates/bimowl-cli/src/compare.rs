@@ -19,6 +19,10 @@ struct Column {
     open: String,
     /// Total in minor units.
     cost: Option<i64>,
+    /// kg of CO2 of what is built, in hundredths, where the book has values.
+    carbon: Option<i64>,
+    /// kWh that heating takes in a year, where the model says how cold the months are.
+    heat: Option<f64>,
     /// How many, their net and gross area.
     homes: Option<(usize, f64, f64)>,
     /// What they are offered for, in minor units.
@@ -88,6 +92,18 @@ fn column(name: &str, path: &str, m: load::Model, rules: &Rules) -> Option<Colum
             let done = bimowl_changes::works::done(&p, &g);
             bimowl_cost::cost(&b, &done).0.total
         }),
+        carbon: book
+            .filter(|b| b.items.iter().any(|i| i.carbon.is_some()))
+            .map(|b| {
+                let done = bimowl_changes::works::done(&p, &g);
+                bimowl_cost::carbon::carbon(b, &done).of.total
+            }),
+        heat: p.site.months.filter(|_| !foreign).and_then(|_| {
+            let e = bimowl_heat::envelope(&p, &g);
+            let nets = bimowl_homes::nets(&p, &g, None);
+            let net = |i: usize| nets.get(&i).copied().unwrap_or(0.0);
+            Some(bimowl_heat::year(&p, &g, &e, net, &[])?.0.needs())
+        }),
         homes: homes.map(|v| {
             let sum = |f: fn(&bimowl_homes::Size) -> f64| v.iter().map(|x| f(&x.1)).sum::<f64>();
             (v.len(), sum(|s| s.net), sum(|s| s.gross))
@@ -148,10 +164,64 @@ fn short(path: &str) -> String {
     name.unwrap_or(path).to_string()
 }
 
-/// `models[0]` against its options, or against the other models.
+/// What `--swap W30=W30T,S20=S22` asks for. `Err`: what is wrong with it, for a model with these types.
+fn swaps(asked: &str, t: &bimowl_core::model::Types) -> Result<Vec<(String, String)>, String> {
+    let kinds = |n: &str| {
+        let has = [
+            ("wall", t.wall.contains_key(n)),
+            ("slab", t.slab.contains_key(n)),
+            ("column", t.column.contains_key(n)),
+            ("beam", t.beam.contains_key(n)),
+            ("door", t.door.contains_key(n)),
+            ("window", t.window.contains_key(n)),
+            ("railing", t.railing.contains_key(n)),
+            ("footing", t.footing.contains_key(n)),
+            ("lift", t.lift.contains_key(n)),
+        ];
+        has.into_iter()
+            .filter(|x| x.1)
+            .map(|x| x.0)
+            .collect::<Vec<_>>()
+    };
+    let one = |pair: &str| {
+        let Some((a, b)) = pair.split_once('=').map(|(a, b)| (a.trim(), b.trim())) else {
+            return Err(format!("--swap needs <type>=<type>, found \"{pair}\""));
+        };
+        let (of, to) = (kinds(a), kinds(b));
+        for (name, k) in [(a, &of), (b, &to)] {
+            if k.is_empty() {
+                return Err(format!(
+                    "no type {name} of a wall, slab, column, beam, door, window, railing, footing or lift"
+                ));
+            }
+        }
+        match of.iter().find(|k| !to.contains(k)) {
+            Some(k) => Err(format!("{a} is a {k}, {b} a {}", to.join(", "))),
+            None => Ok((a.to_string(), b.to_string())),
+        }
+    };
+    asked.split(',').map(one).collect()
+}
+
+/// How many lines of the files name the types to go, and the first of them.
+fn lines(files: &[(String, usize)], words: &[(String, String)]) -> (usize, Option<String>) {
+    let (mut n, mut first) = (0, None);
+    for (file, _) in files {
+        let text = std::fs::read_to_string(file).unwrap_or_default();
+        for (i, l) in text.lines().enumerate() {
+            if bimowl_core::resolve::swap(l, words).1 {
+                n += 1;
+                first.get_or_insert_with(|| format!("{file}:{}", i + 1));
+            }
+        }
+    }
+    (n, first)
+}
+
+/// `models[0]` against its options, against itself with other types, or against the other models.
 pub fn run(
     models: &[&str],
-    options: Option<&str>,
+    (options, swap): (Option<&str>, &[&str]),
     prices: Option<&str>,
     brief: Option<&str>,
     json: bool,
@@ -164,15 +234,15 @@ pub fn run(
     };
     let names: Vec<String> = match options {
         Some(list) => list.split(',').map(|o| o.trim().to_string()).collect(),
-        None if models.len() > 1 => Vec::new(),
+        None if models.len() > 1 || !swap.is_empty() => Vec::new(),
         None => base.options.clone(),
     };
     if base.project.is_none() {
         return base.fail();
     }
-    if names.is_empty() && models.len() == 1 {
+    if names.is_empty() && models.len() == 1 && swap.is_empty() {
         println!(
-            "bimowl compare: {path} has no options\n  hint: add `option <name>` with indented let and level lines, or name a second model"
+            "bimowl compare: {path} has no options\n  hint: add `option <name>` with indented let and level lines, name a second model, or --swap W30=W30T: one type for another"
         );
         return ExitCode::from(1);
     }
@@ -190,11 +260,28 @@ pub fn run(
         _ => short(path),
     };
     let known = base.diags.clone();
+    let mut other: Vec<(String, Vec<(String, String)>)> = Vec::new();
+    for s in swap {
+        match base.project.as_ref().map(|p| swaps(s, &p.types)) {
+            Some(Ok(words)) => other.push((s.to_string(), words)),
+            Some(Err(why)) => {
+                println!(
+                    "bimowl compare: {why}\n  hint: both are `type` lines of the model: --swap W30=W30T; several at once: --swap W30=W30T,S20=S22"
+                );
+                return ExitCode::from(1);
+            }
+            None => {}
+        }
+    }
+    let files = base.files.clone();
     let mut todo = vec![(first, path, base)];
     for o in &names {
         let mut v = given.clone();
         v.option = Some(o.clone());
         todo.push((o.clone(), path, load::variant(path, &v)));
+    }
+    for (name, words) in &other {
+        todo.push((name.clone(), path, load::swapped(path, &given, words)));
     }
     for other in &models[1..] {
         let m = match load::is_ifc(other) {
@@ -233,6 +320,14 @@ pub fn run(
         println!("{}", to_json(&building, currency, &columns));
     } else {
         print!("{}", to_text(&building, currency, &columns));
+        for (name, words) in &other {
+            let (n, first) = lines(&files, words);
+            let many = if n == 1 { "" } else { "s" };
+            println!(
+                "{name}: nothing is written; to take it change the word in {n} line{many}, the first {}",
+                first.unwrap_or_default()
+            );
+        }
     }
     ExitCode::SUCCESS
 }
@@ -289,6 +384,23 @@ fn to_text(building: &str, currency: &str, columns: &[Column]) -> String {
                 _ => "-".into(),
             },
         );
+    }
+    if columns.iter().any(|c| c.carbon.is_some()) {
+        row("CO2 kg, built", &|c| match c.carbon {
+            Some(v) => {
+                let of = base
+                    .carbon
+                    .map_or(String::new(), |b| percent(v as f64, b as f64));
+                whole(v as f64 / 100.0) + &of
+            }
+            None => "-".into(),
+        });
+    }
+    if columns.iter().any(|c| c.heat.is_some()) {
+        row("heating kWh/year", &|c| match c.heat {
+            Some(v) => whole(v) + &base.heat.map_or(String::new(), |b| percent(v, b)),
+            None => "-".into(),
+        });
     }
     if columns.iter().any(|c| c.homes.is_some_and(|h| h.0 > 0)) {
         row("homes", &|c| match (c.homes, base.homes) {
@@ -378,7 +490,7 @@ fn to_json(building: &str, currency: &str, columns: &[Column]) -> String {
                 )
             });
             format!(
-                "{{\"name\":\"{}\",\"levels\":{},\"gross_m2\":{},\"net_m2\":{},\"balcony_m2\":{},\"facade_m2\":{},\"concrete_m3\":{},\"cost\":{},\"homes\":{},\"homes_net_m2\":{},\"homes_gross_m2\":{},\"homes_sum\":{},\"brief\":{brief},\"clashes\":{},\"open\":\"{}\"}}",
+                "{{\"name\":\"{}\",\"levels\":{},\"gross_m2\":{},\"net_m2\":{},\"balcony_m2\":{},\"facade_m2\":{},\"concrete_m3\":{},\"cost\":{},\"carbon_kg\":{},\"heating_kwh\":{},\"homes\":{},\"homes_net_m2\":{},\"homes_gross_m2\":{},\"homes_sum\":{},\"brief\":{brief},\"clashes\":{},\"open\":\"{}\"}}",
                 text(&c.name),
                 c.s.levels,
                 bimowl_qto::fmt3(c.s.gross),
@@ -387,6 +499,8 @@ fn to_json(building: &str, currency: &str, columns: &[Column]) -> String {
                 bimowl_qto::fmt3(c.s.facade),
                 bimowl_qto::fmt3(c.s.concrete),
                 c.cost.map_or_else(null, bimowl_cost::decimal),
+                c.carbon.map_or_else(null, bimowl_cost::decimal),
+                c.heat.map_or_else(null, |v| format!("{v:.1}")),
                 c.homes.map_or_else(null, |h| h.0.to_string()),
                 c.homes.map_or_else(null, |h| bimowl_qto::fmt3(h.1)),
                 c.homes.map_or_else(null, |h| bimowl_qto::fmt3(h.2)),

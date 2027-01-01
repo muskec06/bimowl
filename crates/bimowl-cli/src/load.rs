@@ -178,7 +178,16 @@ pub fn given() -> Variant {
 
 /// Loads a model file or directory with an option and parameter values.
 pub fn variant(path: &str, v: &Variant) -> Model {
-    let l = resolve::load_with(&entry(path), &resolve::FsLoader, v);
+    swapped(path, v, &[])
+}
+
+/// The same with types read as others.
+pub fn swapped(path: &str, v: &Variant, words: &[(String, String)]) -> Model {
+    let files = resolve::Swapped {
+        inner: &resolve::FsLoader,
+        words,
+    };
+    let l = resolve::load_with(&entry(path), &files, v);
     Model {
         project: l.project,
         diags: l.diags,

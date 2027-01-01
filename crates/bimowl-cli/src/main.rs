@@ -277,12 +277,13 @@ Commands:
                      --jupedsim: a file and a script for JuPedSim (docs/FIRE.md)
   rules [<pack>]     The limits of a country that `rules tr` in a model takes, with their articles.
   forms [<topic> …]  Statement forms of topics (services, furniture, interiors, site, rules, heat, homes, …), as a model.
-  compare <file|dir> [<file|dir|file.ifc> ...] [--options a,b] [--prices <book>]
+  compare <file|dir> [<file|dir|file.ifc> ...] [--options a,b] [--swap W30=W30T] [--prices <book>]
           [--brief brief.req] [--json]
                      One column per variant: the model as it is, then its `option`
-                     blocks (all, or those named), or the other models given.
-                     Levels, gross, net and facade area, concrete, cost, brief and
-                     clashes, with the difference from the first column.
+                     blocks (all, or those named), or the other models given, or
+                     with --swap itself with one type for another (as often as one likes).
+                     Levels, gross, net and facade area, concrete, cost, kg of CO2 (a
+                     book with `carbon`), kWh of heating (`site months`), brief and clashes, with the difference from the first column.
   changes <old> <new> [--prices <book>] [--all] [--json]
                      What the new state of a model has that the old one had not:
                      levels, types, elements new, gone, moved, of another size or
@@ -733,7 +734,7 @@ fn run(args: &[String]) -> ExitCode {
             }
             compare::run(
                 &models,
-                flag(args, "--options"),
+                (flag(args, "--options"), &flags(args, "--swap")),
                 flag(args, "--prices"),
                 flag(args, "--brief"),
                 args.iter().any(|a| a == "--json"),
@@ -1622,6 +1623,12 @@ fn stats(path: &str, json: bool) -> ExitCode {
 fn flag<'a>(args: &'a [String], name: &str) -> Option<&'a str> {
     let i = args.iter().position(|a| a == name)?;
     args.get(i + 1).map(String::as_str)
+}
+
+/// What follows each `name`.
+fn flags<'a>(args: &'a [String], name: &str) -> Vec<&'a str> {
+    let all = args.iter().zip(args.iter().skip(1));
+    all.filter(|x| x.0 == name).map(|x| x.1.as_str()).collect()
 }
 
 fn no_works(command: &str) -> ExitCode {

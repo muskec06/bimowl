@@ -19,8 +19,10 @@ mod lifts;
 mod regions;
 mod rooms;
 mod routes;
+mod swap;
 
 pub use files::{FsLoader, Loader, MemLoader, join};
+pub use swap::{Swapped, swap};
 
 use crate::diag::{Diagnostic, Severity};
 use crate::lang::ast::{

@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-44/03 (docs/steps/phase-44/03-two-ways-to-build.md)
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2027-01-01-phase-43-phase-end.md
+**Next step:** phase-44/04 (docs/steps/phase-44/04-a-limit-and-a-sheet.md)
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2027-01-01-phase-44-interim-1.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42
 
 ## Phases
@@ -65,11 +65,17 @@ Rules: CLAUDE.md → "Session routine".
 | 00 What the daylight runs met | 00-what-the-daylight-runs-met.md | done |
 | 01 A book of carbon | 01-a-book-of-carbon.md | done |
 | 02 What a year gives off | 02-what-a-year-gives-off.md | done |
-| 03 Two ways to build | 03-two-ways-to-build.md | pending |
+| 03 Two ways to build | 03-two-ways-to-build.md | done |
 | 04 A limit and a sheet | 04-a-limit-and-a-sheet.md | pending |
 | 05 Phase end | 05-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-44/03-two-ways-to-build — done (HASH162)
+- What exists: `compare --swap W30=W30T[,S20=S22]` (`resolve/swap.rs`: `Swapped` loader, words changed while reading), rows `CO2 kg, built` and `heating kWh/year`, MCP option `swap`, interim report
+- Next step will use: `bimowl_cost::carbon::carbon`, `brief_total`, `bimowl_draw::areas` as a pattern for a sheet
+- Run: `bimowl compare examples/villa --swap EW=IB --prices examples/sample.prices`
+- Open: heating shows only for models with weather; a type of a template in another file is changed there too
 
 ### phase-44/02-what-a-year-gives-off — done (HASH161)
 - What exists: `energy heat|power carbon …` in a book (`Book.energy`), `carbon --years 50 [--hours 8-18]` (`takes` in carbon.rs), `heat --year` tells brought air and fans beside the rooms (`year::brought`)
@@ -84,13 +90,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl carbon examples/house --prices examples/sample.prices`
 - Decision: D-329, D-330, one book for both
 - Open: a `type piece … price` has no `carbon` word; the values of the sample are made up
-
-### phase-44/00-what-the-daylight-runs-met — done (HASH159)
-- What exists: the hint of E0145 names the floor a stair needs before its first step, the agent card shows the name of a room split again, `light --year` tells of rooms without `rule room light min` (`Lamps.asked`)
-- Next step will use: `bimowl_cost::{Book, cost}`, `works::done`
-- Run: `cargo test -p bimowl-day`
-- Decision: E0111 already had the right hint; a wrong name is still an error and not read as meant
-- Open: a neighbour 3 m off its place is seen by no check
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).
