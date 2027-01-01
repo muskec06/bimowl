@@ -897,7 +897,7 @@ fn soil(
         let walled = held.contains(&body.name);
         let ground = body.name == "ground";
         if !ground
-            && !["paving", "pool", "terrace", "steps", "drive"]
+            && !["paving", "pool", "terrace", "steps", "drive", "ramp"]
                 .iter()
                 .any(|k| body.name.starts_with(k))
         {

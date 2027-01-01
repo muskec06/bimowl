@@ -1424,6 +1424,7 @@ fn grounds(o: &mut Sheet, p: &Project, all: &[Body], b: [Mm; 4], z: Mm) {
             "terrace",
             "steps",
             "drive",
+            "ramp",
         ];
         if under || !shown.contains(&kind) {
             continue;
@@ -1433,7 +1434,7 @@ fn grounds(o: &mut Sheet, p: &Project, all: &[Body], b: [Mm; 4], z: Mm) {
         // the ground goes on under the building
         let r: Vec<&[Point2]> = match kind {
             "ground" => vec![r[0].as_slice()],
-            "steps" | "terrace" => parts.iter().map(Vec::as_slice).collect(),
+            "steps" | "ramp" | "terrace" => parts.iter().map(Vec::as_slice).collect(),
             _ => r.iter().map(Vec::as_slice).collect(),
         };
         let c = match kind {

@@ -34,7 +34,7 @@ mod works;
 mod year;
 
 use bimowl_core::diag::Diagnostic;
-use bimowl_core::model::{Look, Stage};
+use bimowl_core::model::{Descent, Look, Stage};
 use load::{entry, load_ok};
 use std::process::ExitCode;
 
@@ -1337,9 +1337,9 @@ fn falling(p: &bimowl_core::model::Project) -> String {
 fn ways_json(t: &bimowl_geom::terraces::Terrace) -> String {
     use bimowl_qto::fmt3;
     let one = |w: &bimowl_geom::terraces::Down| {
-        let own = match w.drive {
-            true => format!("\"slope\":{}", fmt3(w.slope)),
-            false => format!(
+        let own = match w.kind {
+            Descent::Drive | Descent::Ramp => format!("\"slope\":{}", fmt3(w.slope)),
+            Descent::Steps => format!(
                 "\"risers\":{},\"riser\":{},\"going\":{}",
                 w.risers,
                 fmt3(w.riser),
@@ -1348,7 +1348,7 @@ fn ways_json(t: &bimowl_geom::terraces::Terrace) -> String {
         };
         format!(
             "{{\"kind\":\"{}\",\"side\":\"{}\",\"width\":{},\"length\":{},{own}}}",
-            if w.drive { "drive" } else { "steps" },
+            w.kind.name(),
             w.side.name(),
             fmt3(w.width),
             fmt3(w.length)
@@ -1363,15 +1363,16 @@ fn ways_json(t: &bimowl_geom::terraces::Terrace) -> String {
     }
 }
 
-/// Steps or a drive from a terrace.
+/// Steps or a slope from a terrace.
 fn way(w: &bimowl_geom::terraces::Down) -> String {
     let (side, wide, long) = (w.side.name(), w.width, w.length);
-    match w.drive {
-        true => format!(
-            "drive {side} {wide:.1} m wide, {long:.1} m long, {:.1} %; ",
+    match w.kind {
+        Descent::Drive | Descent::Ramp => format!(
+            "{} {side} {wide:.1} m wide, {long:.1} m long, {:.1} %; ",
+            w.kind.name(),
             w.slope
         ),
-        false => format!(
+        Descent::Steps => format!(
             "steps {side} {wide:.1} m wide, {} x {:.0}/{:.0} mm; ",
             w.risers, w.riser, w.going
         ),

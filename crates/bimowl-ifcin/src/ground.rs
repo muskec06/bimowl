@@ -28,6 +28,7 @@ fn sort(e: &Entity) -> Option<(Sort, &str)> {
         ("IFCRAILING", "terrace") => Sort::Guard,
         ("IFCSTAIR", "steps") => Sort::Steps,
         ("IFCRAMP", "drive") => Sort::Drive,
+        ("IFCRAMP", "ramp") => Sort::Ramp,
         _ => return None,
     };
     Some((sort, name))

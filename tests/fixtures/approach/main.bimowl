@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+# A ground floor 600 mm over the street: steps to the door, and beside them a ramp with a landing.
+building "Approach"
+grid x A..C every 6000
+grid y 1..2 every 8000
+
+site ground 15000 at -600
+site street south width 7000
+site paving south size 12000x2400 level 0 wall 200 guard 1000 steps south width 3000 at 1500 ramp south width 1500 at 9000
+
+type slab S20 thickness 200 material concrete
+type wall W20 thickness 200 material masonry
+type door D90 size 900x2100
+
+level L00 at 0
+level RF at 3000 use roof
+
+rule room step max 20
+rule ramp slope max 6 for people
+rule ramp rise max 350 for people
+
+template roof
+  slab S20 within A/1 .. C/2
+
+override L00
+  slab S20 within A/1 .. C/2
+  wall W20 loop A/1 .. C/2 as out
+  wall W20 along B from 1 to 2
+  door D90 on B between 1 and 2 at 2000 as in
+  door D90 on 1 between A and B as entrance
+  space office within A/1 .. B/2 as office
+  space hall within B/1 .. C/2 as hall

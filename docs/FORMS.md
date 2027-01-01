@@ -223,7 +223,7 @@ site neighbour west gap 3000 size 12000x15000 height 9000
 site trees south every 8000 height 7000 gap 2000
 site paving north size 6000x3000            # a terrace along that side of the building; [gap 0] [at 0]
 site paving south size 6000x3000 level -700 wall 250 guard 1000   # a terrace of its own height, e.g. where `site ground … falls 4000 south`: walls hold the earth
-site paving east gap 1000 size 2000x1500 wall 250 guard 1000 steps east width 1200   # steps or `drive`, down or up to the ground, or `steps east to street`: [width] [at], risers counted for you
+site paving east gap 1000 size 2000x1500 wall 250 guard 1000 steps east width 1200   # steps, `drive` or `ramp` (for people), down or up to the ground, or `steps east to street`: [width] [at], risers counted for you
 site pool north gap 3500 size 4000x2000     # [depth 1400]; gap from the outer axis; `size` along that side by away from it
 shot street from sw sun 06-21 17:00         # [eye 1600] [lens 28] [size 1920x1080] [mood dusk | overcast]
 shot room in L00/space/living look nw       # inside, sitting in the opposite corner; or `from <door>`
@@ -376,7 +376,7 @@ override L02
 ```
 More: `cars 2 P8` (two side by side), `height 2200` in the type. `lifts` says how long people wait and how wide the shaft must be (W0549).
 The stair needs a landing free before it on every floor; beams and columns beside the hole take more `inset`.
-On wheels: `rule room step max 20` asks for a way without steps to each room, `bimowl access` says what ends it. `rule lift turn min 1500` and `rule room turn min 1500 for one wc` ask for a circle to turn in. The ground lies under the floor? `site paving south size 6000x2000 level 0 drive south width 1500 to street` before the door.
+On wheels: `rule room step max 20` asks for a way without steps to each room, `bimowl access` says what ends it. `rule lift turn min 1500` and `rule room turn min 1500 for one wc` ask for a circle to turn in. The ground lies under the floor? `site paving south size 6000x2000 level 0 steps south at 0 ramp south at 4000` before the door: a ramp at 8 %, with landings.
 
 ## rules
 ```bimowl

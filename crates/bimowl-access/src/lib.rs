@@ -28,8 +28,11 @@ pub const CLEAR: Mm = 800.0;
 pub const LEAF: Mm = 100.0;
 /// So high a step is got over, unless a `rule room step max` says else.
 pub const STEP: Mm = 20.0;
-/// A ramp, a drive or ground that climbs more (%) is not.
-pub const SLOPE: f64 = 8.0;
+/// A ramp, a drive or ground that climbs more (%) is not: `rule ramp slope max 6 for people`, or 8.
+pub fn slope(p: &Project) -> f64 {
+    p.for_people("slope", true)
+        .unwrap_or(bimowl_core::model::WALKED)
+}
 
 /// What ends a way.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -185,19 +188,22 @@ pub fn told(p: &Project, a: &Access, bar: Option<Bar>) -> (String, &'static str)
                 a.step,
                 door.map_or(String::new(), |i| format!(", before {}", id(i)))
             ),
-            "`site paving` before the door at the `level` of the floor, with a `drive` long enough down to the ground",
+            "`site paving` before the door at the `level` of the floor, with a `ramp` down to the ground",
         ),
         Some(Bar::Stair(i)) => (
             format!("only {} leads there", id(i)),
             "a lift: `bimowl forms lifts`; or the room on a level one reaches",
         ),
         Some(Bar::Ramp(i, k)) => (
-            format!("{} climbs {k:.1} %, {SLOPE:.0} at most", id(i)),
+            format!("{} climbs {k:.1} %, {:.0} at most", id(i), slope(p)),
             "a longer ramp, or a lift",
         ),
         Some(Bar::Steep(k)) => (
-            format!("the ground or a drive climbs {k:.1} %, {SLOPE:.0} at most"),
-            "a longer `drive`, or paving at the level of the street",
+            format!(
+                "the ground or a drive climbs {k:.1} %, {:.0} at most",
+                slope(p)
+            ),
+            "`ramp` instead of `drive`, or paving at the level of the street",
         ),
         Some(Bar::Tight(l, q)) => {
             let near = bimowl_cars::place(p, q).map_or(String::new(), |x| format!(" near {x}"));

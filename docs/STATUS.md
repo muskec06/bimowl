@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-42/03 (docs/steps/phase-42/03-slopes-for-people.md)
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-42/03b (docs/steps/phase-42/03b-slopes-between-floors.md)
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-01-phase-41-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41
 
@@ -64,12 +64,20 @@ Rules: CLAUDE.md → "Session routine".
 | 01 A way without steps | 01-a-way-without-steps.md | done |
 | 02a Room to turn | 02a-room-to-turn.md | done |
 | 02b Beside the handle | 02b-beside-the-handle.md | done |
-| 03 Slopes for people | 03-slopes-for-people.md | pending |
+| 03a A ramp to the door | 03a-a-ramp-to-the-door.md | done |
+| 03b Slopes between floors | 03b-slopes-between-floors.md | pending |
 | 04 Lifts and bays | 04-lifts-and-bays.md | pending |
 | 05 The sheet of access | 05-the-sheet-of-access.md | pending |
 | 06 Phase end | 06-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-42/03a-a-ramp-to-the-door — done (HASH147)
+- What exists: `site paving … ramp south` (`Descent::{Steps,Drive,Ramp}`, `Project::walked`, `Project::for_people`), `rule ramp slope|rise|landing … for people`; `Sort::Ramp` in IFC and back, plan, section, quantities, price book
+- Next step will use: `for_people`, `WALKED`/`LEG`/`REST`, `Slope` of bimowl-geom (its `ease` becomes a list of knots: u, z)
+- Run: `cargo run -q -p bimowl-cli -- stats tests/fixtures/approach`
+- Decision: D-322
+- Open: a ramp that turns back on itself needs two pavings; its guard is drawn, a second lower handrail is not
 
 ### phase-42/02b-beside-the-handle — done (7a992e9)
 - What exists: bimowl-access `beside.rs` (`cramped(p, g) -> Vec<Cramped>`), `rule door beside min 500 [for D90]` (W0630: what stands there, whether the other `hinge` leaves room)
@@ -83,13 +91,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo test -p bimowl-access room_to_turn`
 - Decision: D-321
 - Open: a hole in the floor does not end a circle; the clear room under a basin is not known
-
-### phase-42/01-a-way-without-steps — done (8d7d767)
-- What exists: crate `bimowl-access` (`access`, `Way::Barred(Vec<Bar>)`, `Access::bars`, `told`; `ground.rs`: one raster of the plot and all floors, fewest bars first), `rule room step max 20 [for office]` (W0628), `bimowl access <model> [--json]`
-- Next step will use: `ground::ways` (cells `WIDE`/`SLIM`, `solid`), `bimowl_cars` for the hint that tries without what stands in the way
-- Run: `cargo run -q -p bimowl-cli -- access examples/podium-tower`
-- Decision: D-320; only a model with the rule is warned
-- Open: nearly every example has a step of 150 mm at its door; a curved ramp is one link from end to end; furniture and turning are 02
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

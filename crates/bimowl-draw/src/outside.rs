@@ -7,7 +7,7 @@ use crate::labels::Rect;
 use crate::say;
 use crate::{CUT, Drawing, Prim, Shape, TEXT, drawn, labels, outline};
 use bimowl_core::math::Exact;
-use bimowl_core::model::{ElementData, Kind, Look, Mm, Patch, Point2, Project};
+use bimowl_core::model::{Descent, ElementData, Kind, Look, Mm, Patch, Point2, Project};
 use bimowl_geom::site::{Body, meets, site as bodies, trees};
 use bimowl_geom::{Geometry, Profile};
 
@@ -160,7 +160,10 @@ pub(crate) fn around(p: &Project, g: &Geometry, level: &str) -> Vec<Body> {
     all.retain(|b| {
         // paving with its walls, guards and steps: all of it or nothing
         let mut name = b.name.split('.');
-        let laid = matches!(name.next(), Some("paving" | "terrace" | "steps" | "drive"));
+        let laid = matches!(
+            name.next(),
+            Some("paving" | "terrace" | "steps" | "drive" | "ramp")
+        );
         let number = name.next().and_then(|n| n.parse::<usize>().ok());
         let own = number.filter(|_| laid).and_then(|n| paving.get(n - 1));
         if let Some(x) = own.filter(|x| p.patch_top(x).is_some()) {
@@ -198,7 +201,10 @@ pub(crate) fn attached(
     }
     let laid = |b: &Body| {
         let kind = b.name.split('.').next();
-        matches!(kind, Some("paving" | "terrace" | "steps" | "drive"))
+        matches!(
+            kind,
+            Some("paving" | "terrace" | "steps" | "drive" | "ramp")
+        )
     };
     let all = around(p, g, level);
     let all = all.iter().filter(|b| laid(b)).filter_map(outline_of);
@@ -404,7 +410,7 @@ fn draw(
         let layer = match b.name.split('.').next() {
             Some("street") => "C-ROAD",
             Some("neighbour") if more.is_some() => "C-BLDG",
-            Some("paving" | "steps" | "drive") => "L-PVMT",
+            Some("paving" | "steps" | "drive" | "ramp") => "L-PVMT",
             Some("terrace") => "L-WALL",
             // its walls and floor are under the rim and the water
             Some("pool") if !b.name.ends_with("basin") => "L-POOL",
@@ -494,7 +500,7 @@ pub(crate) fn parts(b: &Body, whole: &[Point2]) -> Vec<Vec<Point2>> {
     let apart = || own().map(<[Point2]>::to_vec).collect();
     match b.name.split('.').next() {
         _ if b.pieces.is_empty() => vec![whole.to_vec()],
-        Some("steps") => apart(),
+        Some("steps" | "ramp") => apart(),
         // one rail, however many steps it goes along
         Some("terrace") => {
             bimowl_geom::poly::union(&own().collect::<Vec<_>>()).unwrap_or_else(apart)
@@ -503,7 +509,7 @@ pub(crate) fn parts(b: &Body, whole: &[Point2]) -> Vec<Vec<Point2>> {
     }
 }
 
-/// An arrow down each flight of steps and up each drive from paving: its foot, a place beside it for
+/// An arrow down each flight of steps and up each drive or ramp from paving: its foot, a place beside it for
 /// its text, and its head.
 fn arrows(
     p: &Project,
@@ -513,7 +519,7 @@ fn arrows(
     let paving = p.site.patches.iter().filter(|x| shown(x));
     let all = paving.flat_map(|x| {
         let all = bimowl_geom::terraces::paths(p, x).into_iter();
-        all.map(move |(drive, _, w)| (x, drive, w))
+        all.map(move |(kind, _, w)| (x, kind != Descent::Steps, w))
     });
     let all = all.filter(|(.., w)| w.reach() - w.sill > 1.0 && w.top != w.end);
     let all = all.map(|(x, drive, w)| {
@@ -937,7 +943,7 @@ fn notes(p: &Project, all: &[Body], (a, b): Area, d: &mut Drawing) -> Option<Pla
     let inside = all.iter().filter(|x| {
         matches!(
             x.name.split('.').next(),
-            Some("pool" | "paving" | "steps" | "drive")
+            Some("pool" | "paving" | "steps" | "drive" | "ramp")
         )
     });
     let mut taken: Vec<Area> = inside

@@ -28,7 +28,7 @@ use crate::lang::ast::{
 };
 use crate::lang::ast::{Prop, PropValue};
 use crate::model::{
-    Asked, Axis, AxisDir, BeamType, Beside, Blades, ColumnType, Curtain, Demand, DoorType,
+    Asked, Axis, AxisDir, BeamType, Beside, Blades, ColumnType, Curtain, Demand, Descent, DoorType,
     DrainType, Element, ElementData, FALL, Finish, Fire, FootingType, Frame, Grid, GridRef,
     HEAT_PARTS, HeatRule, Infill, Kind, Layer, Level, LiftType, Load, Look, Mm, OWN, PartRule,
     People, Per, PieceType, Point2, Product, Project, Quiet, RailingType, Rule, RunType, Section,
@@ -1498,7 +1498,7 @@ impl<'a> Ctx<'a> {
         }
     }
 
-    /// Steps and drives from paving: whether they come down to the ground, and what lies in their way.
+    /// Steps, drives and ramps from paving: whether they come down to the ground, and what lies in their way.
     fn check_ways(&mut self, p: &Project) {
         let mut wrong = Vec::new();
         for (i, x) in p.site.patches.iter().enumerate() {
@@ -1508,11 +1508,14 @@ impl<'a> Ctx<'a> {
                 let path = match p.path(x, w) {
                     Ok(path) => path,
                     Err(why) => {
-                        let hint = match w.drive {
-                            true => {
+                        let hint = match w.kind {
+                            Descent::Ramp => {
+                                "another side, along the building for more length, `at` or `level`; `rule ramp slope max 10 for people` sets another limit"
+                            }
+                            Descent::Drive => {
                                 "another side, `width`, `at` or `level`; `rule ramp slope max 20` sets another limit; or `steps`"
                             }
-                            false => {
+                            Descent::Steps => {
                                 "another side, `width`, `at` or `level`; more ground on this side; or `to street`, from edge to edge"
                             }
                         };
@@ -2376,7 +2379,9 @@ impl<'a> Ctx<'a> {
                 }
             }
             let known = match kind {
-                Kind::Space | Kind::Stair => types.iter().map(|n| n.text.clone()).collect(),
+                Kind::Space | Kind::Stair | Kind::Ramp => {
+                    types.iter().map(|n| n.text.clone()).collect()
+                }
                 _ => known,
             };
             for n in types.iter().filter(|n| !known.contains(&n.text)) {

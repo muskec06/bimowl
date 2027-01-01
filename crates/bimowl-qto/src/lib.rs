@@ -271,7 +271,7 @@ impl Ground {
             Sort::Wall => &[Length, Volume],
             Sort::Guard => &[Length],
             Sort::Steps => &[Count, Risers, Length, Area],
-            Sort::Drive => &[Count, Length, Area],
+            Sort::Drive | Sort::Ramp => &[Count, Length, Area],
             Sort::Cut | Sort::Fill => &[Volume],
         }
     }

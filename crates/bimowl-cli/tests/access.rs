@@ -45,6 +45,29 @@ fn the_command_says_who_is_behind_each() {
     );
 }
 
+/// 600 mm up at 6 %, a rest after 300: two legs of 5 m and one landing; the IFC has it again.
+#[test]
+fn a_ramp_beside_the_steps_leads_to_the_door() {
+    let model = "tests/fixtures/approach";
+    let said = run(&["check", model]);
+    assert!(said.starts_with("ok:"), "{said}");
+    assert!(run(&["access", model]).contains("reaches 2 of 2 rooms"));
+    let ramp = "ramp south 1.5 m wide, 11.5 m long, 6.0 %";
+    assert!(run(&["stats", model]).contains(ramp));
+    let ifc = Path::new(env!("CARGO_TARGET_TMPDIR")).join("approach.ifc");
+    let ifc = ifc.to_str().expect("a path");
+    run(&["build", model, "-o", ifc]);
+    let text = std::fs::read_to_string(ifc).expect("the file");
+    assert!(text.contains("'ramp.1.south.2'"));
+    let [own, back] = [model, ifc].map(|m| run(&["qto", m, "--by", "element"]));
+    let line = |s: &str| {
+        let all = s.lines().find(|l| l.contains("ramp.1.south.2"));
+        all.map(str::to_string)
+    };
+    assert!(line(&own).is_some(), "{own}");
+    assert_eq!(line(&own), line(&back));
+}
+
 /// An example that does not ask is not warned; the command tells it all the same.
 #[test]
 fn a_tower_is_told_when_asked() {

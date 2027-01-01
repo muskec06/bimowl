@@ -3,7 +3,7 @@
 //! `bimowl access`: which rooms one reaches on wheels, and what ends the way to the others.
 
 use crate::load;
-use bimowl_access::{Access, CLEAR, LONG, SLOPE, WIDE, Way, told};
+use bimowl_access::{Access, CLEAR, LONG, WIDE, Way, slope, told};
 use bimowl_core::model::Project;
 use std::process::ExitCode;
 
@@ -50,11 +50,12 @@ pub fn run(path: &str, as_json: bool) -> ExitCode {
     }
     let got = a.places.iter().filter(|x| x.way == Way::Free).count();
     println!(
-        "{}: on wheels one reaches {got} of {} rooms and homes from {}; a chair of {WIDE:.0} x {LONG:.0} mm, doors {CLEAR:.0} clear, steps to {:.0}, slopes to {SLOPE:.0} %",
+        "{}: on wheels one reaches {got} of {} rooms and homes from {}; a chair of {WIDE:.0} x {LONG:.0} mm, doors {CLEAR:.0} clear, steps to {:.0}, slopes to {:.0} %",
         p.name,
         a.places.len(),
         if a.street { "the street" } else { "outside" },
-        a.step
+        a.step,
+        slope(&p)
     );
     for (bar, all) in a.bars() {
         let (why, hint) = told(&p, &a, bar);

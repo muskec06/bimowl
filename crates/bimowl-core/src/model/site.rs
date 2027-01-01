@@ -104,13 +104,34 @@ pub struct Patch {
     pub ways: Vec<Way>,
 }
 
-/// Steps or a drive from the edge of paving to the ground outside it, or on to the edge of the plot.
+/// What a way from paving to the ground is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Descent {
+    Steps,
+    /// A slope for cars.
+    Drive,
+    /// A slope for people, with landings.
+    Ramp,
+}
+
+impl Descent {
+    pub const ALL: [Descent; 3] = [Descent::Steps, Descent::Drive, Descent::Ramp];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Descent::Steps => "steps",
+            Descent::Drive => "drive",
+            Descent::Ramp => "ramp",
+        }
+    }
+}
+
+/// Steps or a slope from the edge of paving to the ground outside it, or on to the edge of the plot.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Way {
     pub side: Look,
-    /// A slope for cars, else steps.
-    pub drive: bool,
-    /// `None`: 1200 for steps, 3500 for a drive.
+    pub kind: Descent,
+    /// `None`: 1200 for steps, 3500 for a drive, 1500 for a ramp.
     pub width: Option<Mm>,
     /// From the west or south end of that side of the paving; `None`: in its middle.
     pub at: Option<Mm>,
@@ -120,12 +141,15 @@ pub struct Way {
 
 impl Way {
     pub fn wide(&self) -> Mm {
-        self.width
-            .unwrap_or(if self.drive { 3500.0 } else { 1200.0 })
+        self.width.unwrap_or(match self.kind {
+            Descent::Steps => 1200.0,
+            Descent::Drive => 3500.0,
+            Descent::Ramp => 1500.0,
+        })
     }
 
     pub fn word(&self) -> &'static str {
-        if self.drive { "drive" } else { "steps" }
+        self.kind.name()
     }
 }
 
@@ -140,6 +164,7 @@ pub struct Tread {
 /// A way as it is built.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Path {
+    pub kind: Descent,
     /// The corner of the paving's edge it starts from, along the edge and away from it.
     pub corner: Point2,
     pub along: Point2,
@@ -171,9 +196,10 @@ impl Path {
         (self.end - self.top).abs() / self.risers.max(1) as Mm
     }
 
-    /// Of a drive, in percent.
+    /// Of a drive or a ramp where it climbs, in percent.
     pub fn slope(&self) -> f64 {
-        (self.end - self.top).abs() / (self.reach() - self.sill).max(1.0) * 100.0
+        let steep = |t: &Tread| (t.z.1 - t.z.0).abs() / (t.to - t.from).max(1.0) * 100.0;
+        self.treads.iter().map(steep).fold(0.0, f64::max)
     }
 
     /// How high one stands so far from the edge.
@@ -209,6 +235,12 @@ const GOING: Mm = 300.0;
 const LANDING: Mm = 1200.0;
 const FLIGHT: usize = 16;
 const DRIVE: f64 = 15.0;
+/// For people, on foot and on wheels: percent, height climbed without a landing, its length.
+pub const WALKED: f64 = 8.0;
+pub const LEG: Mm = 500.0;
+pub const REST: Mm = 1500.0;
+/// The word of `rule ramp slope max 6 for people`.
+pub const PEOPLE: &str = "people";
 
 /// One can fall from here on (mm): where a guard is asked for at the edge of paving. bimowl's own
 /// guess, not your code.
@@ -367,6 +399,7 @@ impl Project {
         let held = self.beside(x).iter().any(|b| b.side == w.side && b.steps());
         let sill = x.wall.filter(|_| held).unwrap_or(0.0);
         let mut path = Path {
+            kind: w.kind,
             corner: Point2::new(corner.x + along.x * at, corner.y + along.y * at),
             along,
             out,
@@ -389,7 +422,36 @@ impl Project {
         let most = |kind: Kind, what: &str, own: f64| self.limit(kind, what, true).unwrap_or(own);
         let least = |what: &str, own: f64| self.limit(Kind::Stair, what, false).unwrap_or(own);
         let far = |by: Mm| format!("reaches {:.0} mm beyond the plot", by.ceil());
-        if w.drive {
+        if w.kind == Descent::Ramp {
+            let (long, n) = self.walked(room, w.to_street, top, &ground)?;
+            if long > room + 1e-6 {
+                return Err(far(long - room));
+            }
+            path.end = ground(long);
+            let rest = self.for_people("landing", false).unwrap_or(REST);
+            let leg = (long - (n - 1) as Mm * rest) / n as Mm;
+            let up = (path.end - top) / n as Mm;
+            let mut from = sill;
+            for i in 0..n {
+                let z = top + up * i as Mm;
+                path.treads.push(Tread {
+                    from,
+                    to: from + leg,
+                    z: (z, z + up),
+                });
+                from += leg;
+                if i + 1 < n {
+                    path.treads.push(Tread {
+                        from,
+                        to: from + rest,
+                        z: (z + up, z + up),
+                    });
+                    from += rest;
+                }
+            }
+            return Ok(path);
+        }
+        if w.kind == Descent::Drive {
             let k = most(Kind::Ramp, "slope", DRIVE) / 100.0;
             let long = if w.to_street {
                 let need = (ground(room) - top).abs() / k;
@@ -486,6 +548,48 @@ impl Project {
         let mut own = self.rules.iter().filter(|r| r.types.is_empty());
         let own = own.find(|r| r.kind == kind && r.measure == measure)?;
         if most { own.max } else { own.min }
+    }
+
+    /// What a `rule ramp … for people` allows; one for all ramps does not speak of these.
+    pub fn for_people(&self, measure: &str, most: bool) -> Option<f64> {
+        let mut own = (self.rules.iter()).filter(|r| r.types.iter().any(|t| t == PEOPLE));
+        let own = own.find(|r| r.kind == Kind::Ramp && r.measure == measure)?;
+        if most { own.max } else { own.min }
+    }
+
+    /// How long a ramp for people is down or up from `top`, landings included, and in how many legs.
+    fn walked(
+        &self,
+        room: Mm,
+        to_street: bool,
+        top: Mm,
+        ground: &dyn Fn(Mm) -> Mm,
+    ) -> Result<(Mm, usize), String> {
+        let k = self.for_people("slope", true).unwrap_or(WALKED) / 100.0;
+        let leg = self.for_people("rise", true).unwrap_or(LEG);
+        let rest = self.for_people("landing", false).unwrap_or(REST);
+        if to_street {
+            let up = (ground(room) - top).abs();
+            let n = ((up / leg - 1e-9).ceil() as usize).max(1);
+            let need = up / k + (n - 1) as Mm * rest;
+            return match need > room + 1e-6 {
+                true => Err(format!(
+                    "{up:.0} mm of height at {:.0} percent take {need:.0} mm, there are {room:.0}",
+                    k * 100.0
+                )),
+                false => Ok((room, n)),
+            };
+        }
+        // both are planes: they meet where the slope has made up for what lies between
+        let (h, climb) = (ground(0.0) - top, ground(1.0) - ground(0.0));
+        let gain = k - climb * h.signum();
+        let meets = (1..=40usize).find_map(|n| {
+            let flat = (n - 1) as Mm * rest;
+            let long = (h.abs() + k * flat) / gain.max(1e-9);
+            (k * (long - flat) <= n as Mm * leg + 1e-6).then_some((long, n))
+        });
+        let none = || "never meets the ground, which falls or climbs as steeply".to_string();
+        meets.filter(|m| m.0 <= 200_000.0).ok_or_else(none)
     }
 
     /// Lowest and highest ground of the plot.

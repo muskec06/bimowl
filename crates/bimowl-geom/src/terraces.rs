@@ -7,7 +7,7 @@
 use crate::roof::clip;
 use crate::site::{Body, PROUD, Piece, ends, outer};
 use crate::{Prism, Profile};
-use bimowl_core::model::{FALL, Look, Mm, Patch, Path, Point2, Project};
+use bimowl_core::model::{Descent, FALL, Look, Mm, Patch, Path, Point2, Project};
 
 /// A wall that holds earth stands this much out of it.
 const HEAD: Mm = 100.0;
@@ -35,11 +35,11 @@ pub struct Terrace {
     pub ways: Vec<Down>,
 }
 
-/// Steps or a drive from its edge to the ground.
+/// Steps or a slope from its edge to the ground.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Down {
     pub side: Look,
-    pub drive: bool,
+    pub kind: Descent,
     /// Width and length in plan, in m, from the outside of the wall.
     pub width: f64,
     pub length: f64,
@@ -47,14 +47,14 @@ pub struct Down {
     pub risers: usize,
     pub riser: Mm,
     pub going: Mm,
-    /// A drive: percent.
+    /// A drive or a ramp: percent.
     pub slope: f64,
 }
 
 /// The ways of a paving that run; those that cannot are errors of the model.
-pub fn paths(p: &Project, x: &Patch) -> Vec<(bool, Look, Path)> {
+pub fn paths(p: &Project, x: &Patch) -> Vec<(Descent, Look, Path)> {
     let all = x.ways.iter();
-    all.filter_map(|w| Some((w.drive, w.side, p.path(x, w).ok()?)))
+    all.filter_map(|w| Some((w.kind, w.side, p.path(x, w).ok()?)))
         .collect()
 }
 
@@ -72,17 +72,20 @@ pub enum Sort {
     Guard,
     Steps,
     Drive,
+    /// A slope for people.
+    Ramp,
     /// Earth dug away and filled in.
     Cut,
     Fill,
 }
 
 impl Sort {
-    pub const ALL: [Sort; 6] = [
+    pub const ALL: [Sort; 7] = [
         Sort::Wall,
         Sort::Guard,
         Sort::Steps,
         Sort::Drive,
+        Sort::Ramp,
         Sort::Cut,
         Sort::Fill,
     ];
@@ -93,6 +96,7 @@ impl Sort {
             Sort::Guard => "guard",
             Sort::Steps => "steps",
             Sort::Drive => "drive",
+            Sort::Ramp => "ramp",
             Sort::Cut => "cut",
             Sort::Fill => "fill",
         }
@@ -174,16 +178,18 @@ fn made(p: &Project, x: &Patch, number: usize) -> Vec<Part> {
     let look = if x.look == "grass" { "paving" } else { &x.look };
     let mut ways = Vec::new();
     let mut seen: Vec<Look> = Vec::new();
-    for (drive, side, path) in paths(p, x) {
+    for (kind, side, path) in paths(p, x) {
         seen.push(side);
         let more = match seen.iter().filter(|s| **s == side).count() {
             1 => String::new(),
             n => format!(".{n}"),
         };
-        let (word, sort) = match drive {
-            true => ("drive", Sort::Drive),
-            false => ("steps", Sort::Steps),
+        let sort = match kind {
+            Descent::Steps => Sort::Steps,
+            Descent::Drive => Sort::Drive,
+            Descent::Ramp => Sort::Ramp,
         };
+        let word = kind.name();
         let name = format!("{number}.{}{more}", side.name());
         let built = way(p, x, &path);
         for b in &built.treads {
@@ -253,23 +259,24 @@ fn terrace(p: &Project, x: &Patch, number: usize) -> Option<Terrace> {
             Sort::Guard => t.guard += s.length,
             Sort::Cut => t.cut += s.volume,
             Sort::Fill => t.fill += s.volume,
-            Sort::Steps | Sort::Drive => {}
+            Sort::Steps | Sort::Drive | Sort::Ramp => {}
         }
     }
     for s in walls(p, x) {
         t.sides.push(s.side);
         t.high = t.high.max(s.high);
     }
-    for (drive, side, path) in paths(p, x) {
+    for (kind, side, path) in paths(p, x) {
+        let steps = kind == Descent::Steps;
         t.ways.push(Down {
             side,
-            drive,
+            kind,
             width: path.width / 1000.0,
             length: (path.reach() - path.sill) / 1000.0,
             risers: path.risers,
-            riser: if drive { 0.0 } else { path.riser() },
+            riser: if steps { path.riser() } else { 0.0 },
             going: path.going,
-            slope: if drive { path.slope() } else { 0.0 },
+            slope: if steps { 0.0 } else { path.slope() },
         });
     }
     Some(t)
@@ -379,6 +386,12 @@ fn way(p: &Project, x: &Patch, path: &Path) -> Built {
         false => [(INSET, INSET + GUARD), (w - INSET - GUARD, w - INSET)],
     };
     let step = if path.risers > 0 { path.riser() } else { 0.0 };
+    // one holds on to it on a ramp, however low that is
+    let fall = if path.kind == Descent::Ramp {
+        0.0
+    } else {
+        FALL
+    };
     for t in &path.treads {
         let v = (t.from, t.to);
         let k = (t.z.1 - t.z.0) / (t.to - t.from).max(1.0);
@@ -398,8 +411,8 @@ fn way(p: &Project, x: &Patch, path: &Path) -> Built {
         };
         // how far one falls beside it
         let over = |q: Point2| match path.up() {
-            true => p.earth(q) - (tread.top(q) - PROUD) - FALL,
-            false => (tread.top(q) - PROUD) - p.earth(q) - FALL,
+            true => p.earth(q) - (tread.top(q) - PROUD) - fall,
+            false => (tread.top(q) - PROUD) - p.earth(q) - fall,
         };
         if x.guard.is_some() {
             for (u, open) in line.into_iter().zip(&mut open) {
@@ -702,7 +715,7 @@ mod tests {
         assert!(codes.is_empty(), "{codes:?}");
         let t = &terraces(&p)[0];
         let w = &t.ways[0];
-        assert_eq!((w.side, w.drive, w.risers), (Look::East, false, 2));
+        assert_eq!((w.side, w.kind, w.risers), (Look::East, Descent::Steps, 2));
         near(w.riser, 125.0);
         near(w.going, 300.0);
         near(w.width, 1.2);
@@ -716,6 +729,19 @@ mod tests {
         let w = &terraces(&p)[0].ways[0];
         near(w.slope, 15.0);
         near(w.length, 0.25 / 0.15);
+
+        // the same for people: 8 %, in one leg, or with a rest of 1 m after each 125 mm
+        let walked = format!("{terrace} ramp east width 1200 at 400");
+        let (p, _) = plot(&walked);
+        let w = &terraces(&p)[0].ways[0];
+        assert_eq!(w.kind, Descent::Ramp);
+        near(w.slope, 8.0);
+        near(w.length, 0.25 / 0.08);
+        let rested = "rule ramp rise max 125 for people\nrule ramp landing min 1000 for people";
+        let (p, _) = plot(&format!("{walked}\n{rested}"));
+        let w = &terraces(&p)[0].ways[0];
+        near(w.slope, 8.0);
+        near(w.length, 0.25 / 0.08 + 1.0);
 
         // up to the edge of the plot, 0.75 m higher: 5 risers, 4 treads on the 1.8 m beyond the wall
         let up = "site paving north size 2000x1000 level 0 wall 200 steps north to street";
@@ -774,6 +800,7 @@ mod tests {
             z: (z, z),
         };
         let path = Path {
+            kind: Descent::Steps,
             corner: Point2::new(0.0, 0.0),
             along: Point2::new(1.0, 0.0),
             out: Point2::new(0.0, -1.0),

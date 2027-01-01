@@ -4,7 +4,7 @@ err-ramp.bimowl:2:3 error E0020 ramp needs `width`
   hint: e.g. ramp width 3500 from B/1+(0,2000) to E/1+(0,2000) as down
 err-ramp.bimowl:3:3 error E0020 ramp needs `to`
   hint: e.g. ramp width 3500 from B/1+(0,2000) to E/1+(0,2000) as down
-err-ramp.bimowl:4:24 error E0011 expected `max`, `min` or `for`, once each, found "for"
-  hint: rule ramp slope max 15, rule ramp headroom min 2100, rule ramp width min 2750, rule ramp break max 17
-err-ramp.bimowl:5:11 error E0011 expected `slope` or `headroom` or `width` or `break`, found "stress"
-  hint: rule ramp slope max 15, rule ramp headroom min 2100, rule ramp width min 2750, rule ramp break max 17
+err-ramp.bimowl:4:28 error E0011 a rule for ramps is for all, or `for people`: those one walks up
+  hint: rule ramp slope max 15, rule ramp headroom min 2100, rule ramp width min 2750, rule ramp break max 17; for one walked or wheeled up: rule ramp slope max 6 for people, also rise max 500 (between landings), landing min 1500, width min 1200
+err-ramp.bimowl:5:11 error E0011 expected `slope` or `headroom` or `width` or `break` or `landing` or `rise`, found "stress"
+  hint: rule ramp slope max 15, rule ramp headroom min 2100, rule ramp width min 2750, rule ramp break max 17; for one walked or wheeled up: rule ramp slope max 6 for people, also rise max 500 (between landings), landing min 1500, width min 1200

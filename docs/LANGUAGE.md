@@ -996,17 +996,18 @@ Meaning of the clauses:
   `site trees south every 8000 height 7000 gap 2000` (these are the defaults) is a row inside the
   plot, `gap` from its edge (a side may have several rows, each with a `gap` of its own; of two trees less than 1500 apart, as at a corner, one stands); W0514 when it reaches into the building.
   `site pool south gap 7000 size 10000x4000 [at 2000] [rim 500] [depth 1400] [look pool]` and `site paving south [gap 0] size 15000x5000
-  [at 0] [level -3000] [wall 250] [guard 1000] [look paving] [steps east] [drive west]` lie beside the building: `gap` from its outer axis, `size` along that side by away from it, `at` from the
+  [at 0] [level -3000] [wall 250] [guard 1000] [look paving] [steps east] [drive west] [ramp south]` lie beside the building: `gap` from its outer axis, `size` along that side by away from it, `at` from the
   west or south end of that side (default: before its middle). A pool stands whole in a paving or beside it, both in the plot (else E0031).
   `depth` is that of its water: the pool then has walls and a floor of 200 mm in its `look`, one sees them through the water in GLB and pictures, and a section
   that cuts it reaches out to it and shows the ground; without it only the water is there. Neither is a quantity or a cost.
   `level` lays paving at a height of its own above project zero, a terrace or, with `look grass`, a level garden. `wall` is the thickness of the walls on
   each side where the ground is more than 200 mm higher or lower (their feet 800 mm under the lower side; none towards the building with `gap` under 500), W0569 without it. `guard` stands on them
   where one could fall 600 mm or more, W0570 without it. Plans, sections, GLB and pictures show them, `stats` and `qto` say their length, their volume and the earth dug and filled;
-  `steps east [to street] [width 1200] [at 500]` are steps from that side of the paving down or up to the ground, `drive west …` a slope for cars (3500 wide);
+  `steps east [to street] [width 1200] [at 500]` are steps from that side of the paving down or up to the ground, `drive west …` a slope for cars (3500 wide), `ramp south …` one for people (1500 wide);
   `at` counts from the west or south end of that side (default: its middle), several may follow each other as the last words of the line. bimowl counts the risers and
   finds the length: risers of at most 170, treads of 300, a landing of 1200 after 16 risers, a drive of at most 15 % — its own guesses; `rule stair riser max 175`,
-  `rule stair tread min …`, `landing min`, `flight max` and `rule ramp slope max 20` set yours. `to street` spreads them to the edge of the plot. The wall and the
+  `rule stair tread min …`, `landing min`, `flight max` and `rule ramp slope max 20` set yours. `to street` spreads them to the edge of the plot. A `ramp` climbs at most 8 %, and after each 500 mm of height it has a landing of 1500; `rule ramp slope max 6 for people`, `rise max …` and `landing min …` set yours,
+  a rule without `for people` is for cars. With `guard` it has one on both sides however low it is: a handrail. The wall and the
   guard open there, a way that climbs has walls of its own beside it. E0031 when it does not fit or never meets the ground.
   A price book has lines for them (`map … terrace wall`, docs/PRICEBOOK.md), apart from the building; `qto --by element` and the spreadsheet list each part,
   and the IFC has them on the plot, in no storey. Read back from our IFC they have their bodies: `preview house.ifc --site` shows them with ground, streets, paving and pools, which the IFC has as `IfcGeographicElement`; neighbours, trees and the land around are not in it. Whether such a wall holds is not checked. Doors, columns and footings beside the building go by the height of a terrace there. The plan of the ground floor shows plot, paving, pools, streets and trees, cut at the edge of its sheet (on ground that falls each terrace is on the plan of the storey one steps out of, and sizes and axes go round it as far as the scale of the sheet allows)

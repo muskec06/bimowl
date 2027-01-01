@@ -2,9 +2,9 @@
 // Copyright (C) 2026 Mustafa Keceli
 //! The plot and every floor on one raster, and the ways over them with the fewest bars.
 
-use crate::{Bar, CLEAR, LEAF, SLOPE, Way};
+use crate::{Bar, CLEAR, LEAF, Way, slope};
 use bimowl_core::math::Exact;
-use bimowl_core::model::{ElementData, Kind, Look, Mm, Point2, Project};
+use bimowl_core::model::{Descent, ElementData, Kind, Look, Mm, Point2, Project};
 use bimowl_geom::poly::inside;
 use bimowl_geom::terraces::paths;
 use bimowl_geom::{Geometry, Prism, Profile};
@@ -272,7 +272,7 @@ fn outside(p: &Project, g: &Geometry, r: &Raster, bars: &mut Vec<Bar>) -> Layer 
         solid: Vec::new(),
     };
     let lie = p.lie().map_or(0.0, |(_, k)| k.x.hypotenuse(k.y) * 100.0);
-    if lie > SLOPE {
+    if lie > slope(p) {
         out.mark = vec![bar(bars, Bar::Steep(tenth(lie))); n];
     }
     for x in &p.site.patches {
@@ -287,9 +287,9 @@ fn outside(p: &Project, g: &Geometry, r: &Raster, bars: &mut Vec<Bar>) -> Layer 
             };
             out.mark[c] = 0;
         }
-        for (drive, _, w) in paths(p, x) {
-            let steep = (w.top - w.end).abs() / (w.reach() - w.sill).max(1.0) * 100.0;
-            let mark = match drive && steep > SLOPE {
+        for (kind, _, w) in paths(p, x) {
+            let steep = w.slope();
+            let mark = match kind != Descent::Steps && steep > slope(p) + 0.01 {
                 true => bar(bars, Bar::Steep(tenth(steep))),
                 false => 0,
             };
@@ -523,7 +523,7 @@ fn climbs(
             ElementData::Stair(x) => (&x.to_level, bar(bars, Bar::Stair(i))),
             ElementData::Ramp(x) => {
                 let steep = g.items[i].slope.as_ref().map_or(0.0, |s| s.percent());
-                let mark = match steep > SLOPE {
+                let mark = match steep > slope(p) + 0.01 {
                     true => bar(bars, Bar::Ramp(i, tenth(steep))),
                     false => 0,
                 };

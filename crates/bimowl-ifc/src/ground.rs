@@ -46,7 +46,7 @@ impl Ifc<'_> {
                     ".STRAIGHT_RUN_STAIR.",
                     "Bimowl_StepsQuantities",
                 ),
-                Sort::Drive => (
+                Sort::Drive | Sort::Ramp => (
                     "IFCRAMP",
                     "$",
                     ".STRAIGHT_RUN_RAMP.",
@@ -79,7 +79,7 @@ impl Ifc<'_> {
             let common = match x.sort {
                 Sort::Guard => "Pset_RailingCommon",
                 Sort::Steps => "Pset_StairCommon",
-                Sort::Drive => "Pset_RampCommon",
+                Sort::Drive | Sort::Ramp => "Pset_RampCommon",
                 _ => "Pset_WallCommon",
             };
             self.terraces.push((x.name.clone(), common, r));

@@ -1811,16 +1811,12 @@ fn site(c: &mut Cursor) -> R<SiteStmt> {
                     x.gap = between(c, "gap", 0.0, MM)?;
                 } else if c.eat_word("size") {
                     x.size = c.size()?;
-                } else if let Some(drive) = (!pool)
-                    .then(|| match c.eat_word("steps") {
-                        true => Some(false),
-                        false => c.eat_word("drive").then_some(true),
-                    })
-                    .flatten()
+                } else if let Some(kind) = (crate::model::Descent::ALL.into_iter())
+                    .find(|k| !pool && c.eat_word(k.name()))
                 {
                     x.ways.push(Way {
                         side: side(c)?,
-                        drive,
+                        kind,
                         width: None,
                         at: None,
                         to_street: false,
@@ -1829,7 +1825,7 @@ fn site(c: &mut Cursor) -> R<SiteStmt> {
                     let own = ["to", "width", "at"];
                     matches!(c.peek_at(0), Some(Tok::Ident(w)) if own.contains(&w.as_str()))
                 }) {
-                    // after `steps` or `drive` these are its own
+                    // after `steps`, `drive` or `ramp` these are its own
                     if c.eat_word("to") {
                         c.word("street")?;
                         way.to_street = true;
@@ -1857,7 +1853,7 @@ fn site(c: &mut Cursor) -> R<SiteStmt> {
                     let rim = if pool {
                         "rim, depth, "
                     } else {
-                        "level, wall, guard, steps, drive, "
+                        "level, wall, guard, steps, drive, ramp, "
                     };
                     return Err(unknown(c, &format!("gap, size, at, {rim}look")));
                 }
@@ -2219,7 +2215,7 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
     let form = match kind {
         Kind::Beam => "rule beam span/depth max 14 [min 5] [for B50], rule beam bending max 2.4",
         Kind::Ramp => {
-            "rule ramp slope max 15, rule ramp headroom min 2100, rule ramp width min 2750, rule ramp break max 17"
+            "rule ramp slope max 15, rule ramp headroom min 2100, rule ramp width min 2750, rule ramp break max 17; for one walked or wheeled up: rule ramp slope max 6 for people, also rise max 500 (between landings), landing min 1500, width min 1200"
         }
         Kind::Parking => {
             "rule parking aisle min 5000, rule parking width min 2400, rule parking depth min 4900"
@@ -2282,6 +2278,13 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
                 return Err(err(home.span, "E0011", msg).hint(form));
             }
             types.push(home);
+        } else if types.is_empty() && kind == Kind::Ramp && c.eat_word("for") {
+            let people = c.name("people")?;
+            if people.text != crate::model::PEOPLE {
+                let msg = "a rule for ramps is for all, or `for people`: those one walks up";
+                return Err(err(people.span, "E0011", msg).hint(form));
+            }
+            types.push(people);
         } else if matches!(kind, Kind::Lift | Kind::Stair)
             && when.storeys.is_none()
             && c.eat_word("from")

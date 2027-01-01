@@ -797,7 +797,7 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
     let rule = |measure: &str| {
         p.rules
             .iter()
-            .find(|r| r.kind == Kind::Ramp && r.measure == measure)
+            .find(|r| r.kind == Kind::Ramp && r.measure == measure && r.types.is_empty())
     };
     for (i, it) in g.items.iter().enumerate() {
         let Some(r) = &it.slope else { continue };
