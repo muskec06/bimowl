@@ -8,13 +8,13 @@ Both models that tried it first named the same hole (no way back for the air who
 ## Completed steps
 | Step | Commit | One sentence |
 | --- | --- | --- |
-| 01 what the air takes | HASH130 | W of brought air in `heat --rooms`, `--cool`, `--pipes`, in the boiler and in W0618 |
-| 02 a unit that gets heat back | HASH131 | `shape air-unit … air 1200 recovers 75 percent`, in plan, 3D and IFC; W0624 where it moves too little |
-| 03 ways of supply | HASH132 | ducts from the unit or the roof to each room with a demand |
-| 04 sheets, IFC, quantities | HASH133 | layers, riser diagram, `qto`, IfcOpenShell finds no error |
-| 05 what the fan must press | HASH134 | Pa and W of each fan; one way reckoned by hand |
-| 05b the way back | HASH136 | return from the halls, ducts side by side, `forms air` |
-| 06 phase end | HASH135 | the runs below |
+| 01 what the air takes | def1572 | W of brought air in `heat --rooms`, `--cool`, `--pipes`, in the boiler and in W0618 |
+| 02 a unit that gets heat back | fa40f9f | `shape air-unit … air 1200 recovers 75 percent`, in plan, 3D and IFC; W0624 where it moves too little |
+| 03 ways of supply | 8f8785b | ducts from the unit or the roof to each room with a demand |
+| 04 sheets, IFC, quantities | a533e87 | layers, riser diagram, `qto`, IfcOpenShell finds no error |
+| 05 what the fan must press | 4aebf34 | Pa and W of each fan; one way reckoned by hand |
+| 05b the way back | a4ed91e | return from the halls, ducts side by side, `forms air` |
+| 06 phase end | 76f269f | the runs below |
 
 ## The live task `office-air` (calls, first → second run; 15 allowed)
 | Model | Calls | Right |

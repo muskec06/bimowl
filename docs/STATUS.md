@@ -69,21 +69,21 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-41/05-phase-end — done (HASH141)
+### phase-41/05-phase-end — done (ea097a8)
 - What exists: task `garage-new` with two runs (Opus 19, Sonnet 15 calls, both pass), report docs/reports/2027-01-01-phase-41-phase-end.md, steps of phase 42; a shaft counts as inside for W0573, E0305 lists all kinds, `cars` numbers the bays one only backs into
 - Next step will use: docs/steps/phase-42/01-a-way-without-steps.md; `Ground` and `floor` of bimowl-cars, `street.rs` of bimowl-lint, the ways of phase 34
 - Run: `BIMOWL=target/release/bimowl python3 scripts/eval.py garage-new`
 - Decision: D-319: phase 42, ways without steps
 - Open: W0625 for a whole row says "a wider aisle" where the foot of the ramp is too near a wall or core; a topic for lifts in `forms`; the hint of W0572 also names the edge where the stair arrives; W0518 may hint a column that costs a bay
 
-### phase-41/04-the-sheet-of-cars — done (HASH140)
+### phase-41/04-the-sheet-of-cars — done (5b063b8)
 - What exists: `draw --level B1 --cars` and in `--all` (bimowl-draw `cars.rs`, `View::Cars`, sheet kind 20; layers `A-PRKG-WAYS`, `A-PRKG-NONE`), `bimowl_cars::worst` with the smoothest way (`Car::way`, `swept`), count in words en, tr, de; `bimowl forms cars`
 - Fixed: a tree kept cars off by the height of its crown instead of its stem (`Tree::trunk`); three recorded eval runs found it
 - Next step will use: evals/tasks/garage-new
 - Run: `cargo run -q -p bimowl-cli -- draw examples/podium-tower --level B1 --cars`
 - Open: the site plan itself shows no way; a level with bays on the ground has its own sheet
 
-### phase-41/03-turning-into-a-bay — done (HASH139)
+### phase-41/03-turning-into-a-bay — done (7ea50f0)
 - What exists: hint of W0625 that names the column or wall without which a car turns in (each near one tried) and the mm that lack (`Way::Tight(Option<Mm>)`, `Cars.blocked`), W0627 bays where no door opens (`Cars.shut_in`); corners of the body and the middle of an arc are exact
 - Next step will use: `worst(p, g, level)`, a sheet beside `For::Ways` in bimowl-draw
 - Run: `cargo test -p bimowl-cars`

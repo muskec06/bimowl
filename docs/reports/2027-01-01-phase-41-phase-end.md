@@ -7,11 +7,11 @@ A new rule found a flaw of its own at once: trees counted as wide as the height 
 ## Completed steps
 | Step | Commit | One sentence |
 | --- | --- | --- |
-| 01 the way of a car | HASH137 | crate `bimowl-cars`, `bimowl cars`, W0625, `rule parking turn min` |
-| 02 slopes for cars | HASH138 | `ramp … ease 3000` in plan, 3D, IFC and back; W0626 where a car would touch |
-| 03 turning into a bay | HASH139 | the column or wall in the way is found by trying without it; W0627 where no door opens |
-| 04 the sheet of cars | HASH140 | `draw --level B1 --cars`, in `--all`, DXF and three languages; `bimowl forms cars` |
-| 05 phase end | HASH141 | the runs below and what they met |
+| 01 the way of a car | 21352a1 | crate `bimowl-cars`, `bimowl cars`, W0625, `rule parking turn min` |
+| 02 slopes for cars | 76b3c01 | `ramp … ease 3000` in plan, 3D, IFC and back; W0626 where a car would touch |
+| 03 turning into a bay | 7ea50f0 | the column or wall in the way is found by trying without it; W0627 where no door opens |
+| 04 the sheet of cars | 5b063b8 | `draw --level B1 --cars`, in `--all`, DXF and three languages; `bimowl forms cars` |
+| 05 phase end | ea097a8 | the runs below and what they met |
 
 ## The live task `garage-new` (35 calls allowed)
 | Model | Calls | Right after | Result |
