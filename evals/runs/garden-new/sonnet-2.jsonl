@@ -51,4 +51,4 @@
 {"type": "call", "tool": "check", "argv": ["check", "."]}
 {"type": "call", "tool": "clash", "argv": ["clash", "."]}
 {"type": "usage", "total_tokens": 118019}
-{"type": "outcome", "success": false, "why": "51 calls, 40 allowed; all checks are clean, but the path from the street ends at a wall 3.9 m beside the door and nothing said so"}
+{"type": "outcome", "success": false, "why": "51 calls, 40 allowed; all checks are clean, but the path from the street ends at a wall 3.2 m beside the door and nothing said so"}

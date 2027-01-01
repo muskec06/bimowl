@@ -15,7 +15,7 @@ passed every check with a way in that does not work, a path to a blank wall and 
 | Model | Calls | Phase 46 | Tokens | Result |
 | --- | --- | --- | --- | --- |
 | Opus | 54 | 43 | 153,288 | fails: calls; the gate stands on the lawn, the path goes through a hole in the fence |
-| Sonnet | 51 | 32 | 118,019 | fails: calls; the path ends at a wall 3.9 m beside the door |
+| Sonnet | 51 | 32 | 118,019 | fails: calls; the path ends at a wall 3.2 m beside the door |
 
 One run each: a direction, no statistics. More words did not save calls: 20 and 14 of them were drawings and pictures, as
 there is more to look at, and the placing of things outside by numbers is what went wrong.

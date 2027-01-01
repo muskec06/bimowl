@@ -55,6 +55,15 @@ impl Look {
     }
 
     /// Unit vector in plan.
+    pub fn opposite(self) -> Look {
+        match self {
+            Look::North => Look::South,
+            Look::South => Look::North,
+            Look::East => Look::West,
+            Look::West => Look::East,
+        }
+    }
+
     pub fn dir(self) -> Point2 {
         match self {
             Look::North => Point2::new(0.0, 1.0),

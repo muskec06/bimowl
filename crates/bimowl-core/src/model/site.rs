@@ -4,7 +4,8 @@
 //! is measured from the outer axes or from the edge of the plot, never by coordinates, and none
 //! of it is a building element (no takeoff, no cost).
 
-use super::{Grid, Kind, Look, Mm, Point2, Project};
+use super::{ElementData, Grid, Kind, Look, Mm, Point2, Project};
+use crate::math::Exact;
 
 /// Place on earth in degrees, and where true north is.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -208,6 +209,28 @@ pub struct Patch {
     /// The region it is for rooms and furniture on it.
     pub region: Option<String>,
 }
+
+/// Paving from the edge of the plot to a door: `site path to entrance`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Approach {
+    /// Name of the door; of several that of the floor nearest to the ground.
+    pub door: String,
+    pub width: Mm,
+    pub look: String,
+    /// A slope for people up to the floor, in place of steps.
+    pub ramp: bool,
+}
+
+/// How deep the place before a door is that lies higher than the ground.
+const PORCH: Mm = 1200.0;
+/// As much where one turns with wheels.
+const TURNING: Mm = 1500.0;
+/// Wider paving is for cars.
+const DRIVEN: Mm = 2400.0;
+/// A floor at most this far from the ground is one that one enters from it.
+const NEAR: Mm = 1600.0;
+/// So much lower than the floor is the paving before a door.
+const SILL: Mm = 20.0;
 
 /// What a way from paving to the ground is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -456,6 +479,181 @@ impl Project {
             Look::East => Point2::new(c.x, f64::midpoint(c.y, d.y)),
         };
         Some(x.level.unwrap_or_else(|| self.earth(near)))
+    }
+
+    /// The paving of `site path to <door>`: straight out from the door to the edge of the plot, in line with
+    /// it; where the floor lies higher or lower, a place before the door with steps or a ramp comes first.
+    /// Else what is wrong, and what helps.
+    pub fn approach(&self, x: &Approach) -> Result<Vec<Patch>, (String, String)> {
+        let is_door = |e: &&super::Element| matches!(e.data, ElementData::Door(_));
+        let called = |e: &&super::Element| e.name == x.door;
+        let mut out: Vec<&super::Element> = Vec::new();
+        for e in self.elements.iter().filter(is_door) {
+            if self.leads_out(e).is_some() {
+                out.push(e);
+            }
+        }
+        let high = |e: &super::Element| {
+            let floor = self.level(&e.level).map_or(0.0, |l| l.elevation);
+            self.leads_out(e)
+                .map_or(Mm::MAX, |(at, _)| (floor - self.earth(at)).abs())
+        };
+        let own = out.iter().filter(|e| called(e));
+        let Some(e) = own.min_by(|a, b| high(a).total_cmp(&high(b))) else {
+            let msg = match self.elements.iter().filter(is_door).any(|e| called(&e)) {
+                true => format!("the door {} does not lead to the garden", x.door),
+                false => format!("there is no door \"{}\"", x.door),
+            };
+            let names: Vec<&str> = out.iter().take(6).map(|e| e.name.as_str()).collect();
+            let hint = match names.is_empty() {
+                true => "a door in an outer wall that faces north, south, east or west".to_string(),
+                false => format!("those to the garden: {}", names.join(", ")),
+            };
+            return Err((msg, hint));
+        };
+        let none = || {
+            (
+                "there is no plot".to_string(),
+                "site ground 8000".to_string(),
+            )
+        };
+        let (Some((lo, hi)), Some((a, b))) = (self.plot(), extent(&self.grid)) else {
+            return Err(none());
+        };
+        let Some((at, side)) = self.leads_out(e) else {
+            return Err(none());
+        };
+        // from the door to the edge of the plot, and how far the door stands back behind the outer axis
+        let (room, back, along) = match side {
+            Look::South => (at.y - lo.y, at.y - a.y, at.x - a.x),
+            Look::North => (hi.y - at.y, b.y - at.y, at.x - a.x),
+            Look::West => (at.x - lo.x, at.x - a.x, at.y - a.y),
+            Look::East => (hi.x - at.x, b.x - at.x, at.y - a.y),
+        };
+        let laid = |from: Mm, deep: Mm| Patch {
+            side,
+            gap: from - back,
+            size: (x.width, deep),
+            at: Some(along - x.width / 2.0),
+            look: x.look.clone(),
+            rim: None,
+            depth: None,
+            level: None,
+            wall: None,
+            guard: None,
+            ways: Vec::new(),
+            region: None,
+        };
+        let floor = self.level(&e.level).map_or(0.0, |l| l.elevation);
+        let rise = floor - self.earth(at);
+        if rise.abs() <= 2.0 * SILL {
+            return Ok(vec![laid(0.0, room)]);
+        }
+        let ramp = x.ramp || self.for_people("slope", true).is_some();
+        let deep = if ramp { TURNING } else { PORCH };
+        // ground that falls is not level beside a path: steps go on to the street
+        let falls = self.site.ground.as_ref().is_some_and(|g| g.falls.is_some());
+        let way = Way {
+            side,
+            kind: if ramp { Descent::Ramp } else { Descent::Steps },
+            width: Some(x.width),
+            at: None,
+            to_street: falls,
+        };
+        let mut porch = laid(0.0, deep);
+        porch.level = Some(floor - SILL);
+        porch.ways = vec![way];
+        let path = self.path(&porch, &porch.ways[0]).map_err(|why| {
+            let hint = "more ground on this side, a floor nearer to the ground, or another door";
+            (format!("the path to {}: {why}", x.door), hint.to_string())
+        })?;
+        let from = deep + path.reach();
+        let mut all = vec![porch];
+        if !falls && room - from > 50.0 {
+            all.push(laid(from, room - from));
+        }
+        Ok(all)
+    }
+
+    /// Paving for people that comes from a street and ends at a wall, where no other leads to a door: its
+    /// number, the nearest door on that side and how far beside it stands.
+    pub fn astray(&self) -> Option<(usize, String, Mm)> {
+        let (a, b) = self.plot()?;
+        let is_door = |e: &&super::Element| matches!(e.data, ElementData::Door(_));
+        let doors = self.elements.iter().filter(is_door);
+        let doors = doors.filter_map(|e| Some((e, self.leads_out(e)?)));
+        let doors: Vec<_> = doors
+            .filter(|(e, (at, _))| {
+                let floor = self.level(&e.level).map_or(0.0, |l| l.elevation);
+                (floor - self.earth(*at)).abs() <= NEAR
+            })
+            .collect();
+        let mut first = None;
+        for (i, x) in self.site.patches.iter().enumerate() {
+            let street = self.site.streets.iter().any(|s| s.side == x.side);
+            let walked = street && x.rim.is_none() && x.gap < 500.0 && x.size.0 <= DRIVEN;
+            let (true, Some((c, d))) = (walked, self.patch(x)) else {
+                continue;
+            };
+            let (out, on, flat) = match x.side {
+                Look::South => (c.y - a.y, (c.x, d.x), true),
+                Look::North => (b.y - d.y, (c.x, d.x), true),
+                Look::West => (c.x - a.x, (c.y, d.y), false),
+                Look::East => (b.x - d.x, (c.y, d.y), false),
+            };
+            if out > 500.0 {
+                continue;
+            }
+            let here = doors.iter().filter(|(_, (_, l))| *l == x.side);
+            let beside = here.map(|(e, (at, _))| {
+                let v = if flat { at.x } else { at.y };
+                (&e.name, (on.0 - v).max(v - on.1).max(0.0))
+            });
+            let Some((door, far)) = beside.min_by(|x, y| x.1.total_cmp(&y.1)) else {
+                continue;
+            };
+            if far < 1.0 {
+                return None;
+            }
+            first = first.or(Some((i, door.clone(), far)));
+        }
+        first
+    }
+
+    /// Where a door to the garden stands on the line of its wall, and the side it leads to.
+    pub fn leads_out(&self, e: &super::Element) -> Option<(Point2, Look)> {
+        let ElementData::Door(d) = &e.data else {
+            return None;
+        };
+        let wall = self.elements.iter().find_map(|w| match &w.data {
+            ElementData::Wall(x) if w.level == e.level && w.name == d.wall => Some(x),
+            _ => None,
+        })?;
+        if matches!(wall.path, super::WallPath::Arc { .. }) {
+            return None;
+        }
+        let (a, b) = self.wall_endpoints(&wall.path)?;
+        let long = (b.x - a.x).hypotenuse(b.y - a.y).max(1e-9);
+        let u = Point2::new((b.x - a.x) / long, (b.y - a.y) / long);
+        let t = d.at + self.types.door.get(&d.door_type)?.width / 2.0;
+        let at = Point2::new(a.x + u.x * t, a.y + u.y * t);
+        let rooms: Vec<Vec<Point2>> = (self.elements.iter())
+            .filter(|s| s.level == e.level)
+            .filter_map(|s| match &s.data {
+                ElementData::Space(x) => x.boundary.iter().map(|q| self.grid.resolve(q)).collect(),
+                _ => None,
+            })
+            .collect();
+        let within = |l: Look| {
+            let q = Point2::new(at.x + l.dir().x * 600.0, at.y + l.dir().y * 600.0);
+            rooms.iter().any(|r| inside(q, r))
+        };
+        // across the wall: a room behind, none before
+        let sides = Look::ALL
+            .into_iter()
+            .filter(|l| (l.dir().x * u.x + l.dir().y * u.y).abs() < 0.01);
+        let mut free = sides.filter(|l| !within(*l) && within(l.opposite()));
+        free.next().map(|l| (at, l))
     }
 
     /// The sides of paving with ground beside them; the one to a building close by has none.
@@ -762,6 +960,15 @@ impl Patch {
     }
 }
 
+/// A point in a ring, by the edges a ray to the east crosses.
+fn inside(q: Point2, ring: &[Point2]) -> bool {
+    let next = ring.iter().cycle().skip(1);
+    let cut = ring.iter().zip(next).filter(|(a, b)| {
+        (a.y > q.y) != (b.y > q.y) && q.x < a.x + (b.x - a.x) * (q.y - a.y) / (b.y - a.y)
+    });
+    cut.count() % 2 == 1
+}
+
 /// South-west and north-east corner of the grid.
 fn extent(grid: &Grid) -> Option<(Point2, Point2)> {
     let ends = |v: &[f64]| {
@@ -786,4 +993,83 @@ fn extent(grid: &Grid) -> Option<(Point2, Point2)> {
     }
     let ((x0, x1), (y0, y1)) = (ends(&x)?, ends(&y)?);
     Some((Point2::new(x0, y0), Point2::new(x1, y1)))
+}
+
+#[cfg(test)]
+mod approaches {
+    use super::*;
+    use crate::resolve::{MemLoader, load};
+
+    /// 6 x 5 m with a door in the north, 1 m wide, its middle 3 m from the west; the street is there.
+    fn of(floor: f64, lines: &str) -> (Option<Project>, Vec<crate::diag::Diagnostic>) {
+        let src = format!(
+            "grid x A..B every 6000\ngrid y 1..2 every 5000\nlevel L at 0 use t\nsite street north width 7000\n\
+             site ground 8000 at {}\n{lines}\ntype slab S thickness 200 material concrete\n\
+             type wall W thickness 200 material masonry\ntype door D size 1000x2200\ntemplate t\n  \
+             slab S within A/1 .. B/2\n  wall W along *\n  door D on 2 between A and B at 2500 as entry\n  \
+             space living within A/1 .. B/2 as all\n",
+            -floor
+        );
+        let l = MemLoader([("t.bimowl".to_string(), src)].into());
+        load("t.bimowl", &l)
+    }
+
+    type Laid = (Mm, (Mm, Mm), Option<Mm>, Option<Mm>);
+
+    fn laid(floor: f64, lines: &str) -> Vec<Laid> {
+        let (p, d) = of(floor, lines);
+        let p = p.unwrap_or_else(|| panic!("{d:?}"));
+        let all = p.site.patches.iter();
+        all.map(|x| (x.gap, x.size, x.at, x.level)).collect()
+    }
+
+    #[test]
+    fn a_path_goes_from_the_street_to_its_door() {
+        // level with the ground: one piece
+        let flat = laid(20.0, "site path to entry");
+        assert_eq!(flat, [(0.0, (1400.0, 8000.0), Some(2300.0), None)]);
+        // 150 up: a place before the door, one riser of 130, and the path
+        let up = laid(150.0, "site path to entry width 2000");
+        let porch = (0.0, (2000.0, 1200.0), Some(2000.0), Some(-20.0));
+        assert_eq!(up, [porch, (1200.0, (2000.0, 6800.0), Some(2000.0), None)]);
+        // a ramp of its own accord where people on wheels are asked for
+        let long = |lines: &str| laid(150.0, lines)[1].0;
+        let asked = long("rule ramp slope max 6 for people\nsite path to entry");
+        assert!(asked > 3600.0, "{asked}");
+        assert!(long("site path to entry ramp") > 2500.0);
+    }
+
+    #[test]
+    fn a_door_is_named_that_leads_out() {
+        let said = |line: &str| {
+            of(0.0, line)
+                .1
+                .iter()
+                .map(ToString::to_string)
+                .collect::<String>()
+        };
+        let d = said("site path to front");
+        assert!(
+            d.contains("no door \"front\"") && d.contains("to the garden: entry"),
+            "{d}"
+        );
+    }
+
+    #[test]
+    fn a_path_that_ends_at_a_wall_is_told() {
+        let told = |line: &str| {
+            let (_, d) = of(0.0, line);
+            d.iter()
+                .find(|d| d.code == "W0639")
+                .map(|d| d.message.clone())
+        };
+        let d = told("site paving north size 1500x8000 at 4500").unwrap();
+        assert!(d.contains("the door entry is 1.5 m beside it"), "{d}");
+        assert_eq!(told("site paving north size 1500x8000 at 2000"), None);
+        // a terrace, a drive, and a second path beside the right one are no mistake
+        assert_eq!(told("site paving north size 1500x3000 at 4500"), None);
+        assert_eq!(told("site paving north size 3000x8000 at 4500"), None);
+        let two = "site paving north size 1500x8000 at 4500\nsite path to entry";
+        assert_eq!(told(two), None);
+    }
 }

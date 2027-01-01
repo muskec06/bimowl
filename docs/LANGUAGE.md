@@ -1029,6 +1029,10 @@ Meaning of the clauses:
   `gap` is from the edge of the plot, with `from house` from the outer axis; `at` from the west or south end of the plot (or building) on that side, `length`
   alone stands in the middle. Paving, pools and ways go through a row, a `gate` opens it (without `at` it hangs where a path goes through, as wide as that at least; in the middle where none does); several gates are several `gate`s. They follow ground that
   falls. W0636 when hedges and fences leave no opening of 900 mm to any street. Their lengths are in `qto` and `cost` (`map … hedge`), not elements. The gate of a fence has leaves of the same boards, two over 1600 mm, and counts with its length.
+- The way in: `site path to <door> [width 1400] [ramp] [look paving]` lays paving from the edge of the plot to a door of an outer wall, in line with it; nobody says where it lies, and
+  it goes with the door. Where the floor is more than 40 mm higher or lower than the ground, a place of 1200 mm before the door with steps comes first (1500 mm and a ramp with
+  `ramp`, or where a `rule ramp slope … for people` holds); on ground that falls the steps go on to the street. Gates, lamps, lists and cost take it as other paving.
+  W0639 when paving for people comes from a street and ends at a wall while no other leads to a door.
 - What grows: `site trees … plant "Olea europaea"`, `site hedge … plant "Laurus nobilis" 2.5 per m`, `site bed … plant "Salvia" 7 per m2 plant "Stipa" 2 per m2`. Name and number are the
   author's, bimowl knows none. `draw --planting` marks them on the plot (T1, H1, B1) over a list with heights and numbers and what lawn, paving, water, beds and building cover; a
   set has the sheet where a plant is named. `qto` and `cost` then count trees (`map … tree`) and plants (`measure plants`).

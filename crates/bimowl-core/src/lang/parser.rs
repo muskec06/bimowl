@@ -1918,6 +1918,28 @@ fn site(c: &mut Cursor) -> R<SiteStmt> {
             }
             Ok(SiteStmt::Lights(x))
         }
+        "path" => {
+            const PATH: &str = "site path to entrance width 1400   # a door of the ground floor; [ramp] [look paving]";
+            c.word("to").map_err(|e| e.hint(PATH))?;
+            let mut x = crate::model::Approach {
+                door: c.name("a door").map_err(|e| e.hint(PATH))?.text,
+                width: 1400.0,
+                look: "paving".into(),
+                ramp: false,
+            };
+            while c.peek().is_some() {
+                if c.eat_word("width") {
+                    x.width = between(c, "width", 600.0, 20_000.0)?;
+                } else if c.eat_word("ramp") {
+                    x.ramp = true;
+                } else if c.eat_word("look") {
+                    x.look = look(c)?;
+                } else {
+                    return Err(unknown(c, "width, ramp, look"));
+                }
+            }
+            Ok(SiteStmt::Approach(x))
+        }
         "pool" | "paving" => {
             let pool = w == "pool";
             let mut x = Patch {

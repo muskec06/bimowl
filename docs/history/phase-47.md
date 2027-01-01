@@ -1,5 +1,12 @@
 # Phase 47
 
+### phase-47/03-a-planting-plan — done (HASH181)
+- What exists: `plant "…"` on `site trees`, `hedge` (`3 per m`) and `bed` (`7 per m2`, more than one); `geom::plants` (`planted`, `cover`, `named`), `draw --planting` (`outside::planting`, list `planting` in a set, MCP too); `Measure::Plants`, `Sort::Tree` for named trees, IFC and back; the villa names its plants
+- Next step will use: task `garden-new`, `scripts/eval-live.py` with a frozen binary
+- Run: `bimowl draw examples/villa --planting`
+- Decision: D-345
+- Open: marks are not on the coloured plan, which shows the same beds and trees; names and numbers of plants do not come back from IFC as lines of the model
+
 ### phase-47/02-a-garden-by-night — done (HASH180)
 - What exists: `site lights paving|trees|pool|doors [north] [every 3000] [lamp POST]` (`Outdoors`, `Lights` in core; `geom::garden::lamps`, `dark`): posts, spots, lamps under water, one beside each garden door; in pictures at dusk (`render.py outdoors`), layer `L-LITE` on plans, `light` in `qto`/`cost`, IFCLIGHTFIXTURE and back, watts in `stats`; W0638 a way in that stays dark
 - Next step will use: `geom::borders`, `site::trees`, the bodies of `site::site`, `outside::draw` for the plan

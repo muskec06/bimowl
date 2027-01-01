@@ -188,6 +188,8 @@ pub enum SiteStmt {
     Trees(Trees),
     Edging(Edging),
     Lights(Lights),
+    /// `site path to entrance width 1400`
+    Approach(crate::model::Approach),
 }
 
 /// The buildings a rule is for: `from 4 storeys`, `from 21500 high`, `without lift`.
@@ -1878,6 +1880,10 @@ impl Display for StmtKind {
                     }
                 }
                 write!(f, " look {}", x.look)
+            }
+            StmtKind::Site(SiteStmt::Approach(x)) => {
+                write!(f, "site path to {} width {}", x.door, x.width)?;
+                write!(f, "{} look {}", if x.ramp { " ramp" } else { "" }, x.look)
             }
             StmtKind::Site(SiteStmt::Lights(x)) => {
                 write!(f, "site lights {}", x.kind.name())?;

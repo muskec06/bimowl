@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-48/01 (docs/steps/phase-48/01-a-path-to-the-door.md)
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-48/02 (docs/steps/phase-48/02-nothing-in-the-way-outside.md)
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-01-phase-47-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47
 
@@ -67,12 +67,19 @@ Rules: CLAUDE.md → "Session routine".
 | Step | File | Status |
 | --- | --- | --- |
 | 00 What the runs met | 00-what-the-runs-met.md | done |
-| 01 A path to the door | 01-a-path-to-the-door.md | pending |
+| 01 A path to the door | 01-a-path-to-the-door.md | done |
 | 02 Nothing in the way outside | 02-nothing-in-the-way-outside.md | pending |
 | 03 Halls and landings furnished | 03-halls-and-landings-furnished.md | pending |
 | 04 Phase end | 04-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-48/01-a-path-to-the-door — done (HASH184)
+- What exists: `site path to <door> [width] [ramp] [look]` (`model::Approach`, `Project::approach`: a place before the door with its step or ramp, then paving to the street, laid as `Patch`es when the doors stand); `Project::leads_out` (where a door to the garden stands and the side it leads to); W0639 (`Project::astray`); the villa uses it, its gate hangs on it
+- Next step will use: `leads_out`, `site::trees`, `borders::parts`, `p.patch`
+- Run: `bimowl shots examples/villa site -o /tmp/pics`
+- Decision: D-348
+- Open: a path is straight and goes to the side the door is on, also where the street is on another; a door to the garden that steps onto lawn is not told
 
 ### phase-48/00-what-the-runs-met — done (HASH183)
 - What exists: `shots <model> [<name> …] -o <dir>` (`looks` in the CLI: shots, site, storeys, sides in one call); `stair within … from west straight` (`Clause::Straight`, `one_flight`); a `gate` without `at` hangs on the path (`borders::row`); W0635 for a hedge before terraces and pools (`shots::behind_hedges`); no second table in an open kitchen (`Room::meals`), one desk in a study of a home; `on centre`
@@ -87,13 +94,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `python3 scripts/eval.py garden-new`
 - Decision: D-346
 - Open: what the runs met is the list of docs/steps/phase-48/00-what-the-runs-met.md
-
-### phase-47/03-a-planting-plan — done (HASH181)
-- What exists: `plant "…"` on `site trees`, `hedge` (`3 per m`) and `bed` (`7 per m2`, more than one); `geom::plants` (`planted`, `cover`, `named`), `draw --planting` (`outside::planting`, list `planting` in a set, MCP too); `Measure::Plants`, `Sort::Tree` for named trees, IFC and back; the villa names its plants
-- Next step will use: task `garden-new`, `scripts/eval-live.py` with a frozen binary
-- Run: `bimowl draw examples/villa --planting`
-- Decision: D-345
-- Open: marks are not on the coloured plan, which shows the same beds and trees; names and numbers of plants do not come back from IFC as lines of the model
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

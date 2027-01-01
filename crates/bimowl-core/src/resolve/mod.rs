@@ -436,6 +436,8 @@ pub(crate) struct Ctx<'a> {
     site_at: Option<Loc>,
     /// Where each pool and paving is written.
     patches_at: Vec<Loc>,
+    /// `site path to …`: laid when the doors stand.
+    approaches: Vec<(Loc, crate::model::Approach)>,
     /// Types of lamps that `site lights` names.
     lit: Vec<(Loc, String)>,
     look_refs: Vec<(Option<Loc>, String)>,
@@ -476,6 +478,7 @@ impl<'a> Ctx<'a> {
             recount: Vec::new(),
             site_at: None,
             patches_at: Vec::new(),
+            approaches: Vec::new(),
             lit: Vec::new(),
             look_refs: Vec::new(),
             own_looks: BTreeSet::new(),
@@ -1414,6 +1417,7 @@ impl<'a> Ctx<'a> {
             SiteStmt::Street(s) => Some(&s.look),
             SiteStmt::Neighbour(n) => Some(&n.look),
             SiteStmt::Patch(x) => Some(&x.look),
+            SiteStmt::Approach(x) => Some(&x.look),
             SiteStmt::Edging(x) => Some(&x.look),
         };
         if let Some(w) = look {
@@ -1462,6 +1466,10 @@ impl<'a> Ctx<'a> {
                 self.site
                     .lights
                     .push(crate::model::Lights { from, ..x.clone() });
+                None
+            }
+            SiteStmt::Approach(x) => {
+                self.approaches.push((loc, x.clone()));
                 None
             }
             SiteStmt::Patch(x) => {
@@ -1588,6 +1596,29 @@ impl<'a> Ctx<'a> {
         }
         for (i, code, msg, hint) in loose {
             self.warning(self.patches_at[i], code, msg, Some(hint.into()));
+        }
+    }
+
+    /// Lays the paths that are named by their doors.
+    fn approach(&mut self, p: &mut Project) {
+        for (loc, x) in std::mem::take(&mut self.approaches) {
+            match p.approach(&x) {
+                Ok(all) => {
+                    self.patches_at.extend(all.iter().map(|_| loc));
+                    p.site.patches.extend(all);
+                }
+                Err((msg, hint)) => self.error(loc, "E0031", msg, Some(hint)),
+            }
+        }
+        if let Some((i, door, far)) = p.astray() {
+            let side = p.site.patches[i].side.name();
+            let msg = format!(
+                "the paving from the {side} street ends at a wall: the door {door} is {:.1} m beside it",
+                far / 1000.0
+            );
+            let hint =
+                format!("`site path to {door}` in its place leads from the street to the door");
+            self.warning(self.patches_at[i], "W0639", msg, Some(hint));
         }
     }
 
@@ -1935,6 +1966,7 @@ impl<'a> Ctx<'a> {
             services,
             works: None,
         };
+        self.approach(&mut project);
         project.sheets = self.sheets(stmts, &project);
         project.points = self.points(stmts, &project);
         self.check_ways(&project);

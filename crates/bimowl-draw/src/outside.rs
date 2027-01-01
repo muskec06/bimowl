@@ -1138,10 +1138,17 @@ fn notes(p: &Project, all: &[Body], (a, b): Area, d: &mut Drawing) -> Option<Pla
                     let clear = |y: &Mm| (at.y - y).abs() > tall;
                     pools.iter().all(off) && edges.iter().all(clear)
                 };
-                let level = own_level(p, &x.name).map(|z| {
-                    let z = say::decimal(&p.language, format!("{:+.2}", z / 1000.0));
-                    say(", level {0} m", &[&z])
-                });
+                let own_z = own_level(p, &x.name)
+                    .map(|z| say::decimal(&p.language, format!("{:+.2}", z / 1000.0)));
+                // a place before a door has room for its level alone, if for that
+                let small = own.1.y - own.0.y < 4.0 * tall;
+                if let Some(z) = own_z.as_ref().filter(|_| small) {
+                    if wide(z) < own.1.x - own.0.x + tall {
+                        put(mid, z.clone());
+                    }
+                    continue;
+                }
+                let level = own_z.map(|z| say(", level {0} m", &[&z]));
                 let level = level.unwrap_or_default();
                 let t = say("paving {0} x {1} m", &[&long, &broad]) + &level;
                 let half = wide(&t) / 2.0;
