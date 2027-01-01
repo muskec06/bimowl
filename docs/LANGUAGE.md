@@ -729,6 +729,7 @@ points living: SPOT x6                          # rows under the ceiling, half a
 points office: PANEL for 500 lux                # as many as make it so bright with the other lamps, a few more where that makes even rows
 rule room light min 100 for living              # lux; W0604 where the lamps of a room make less
 rule room daylight min 2 for living            # percent of the light outside that half of the room has; W0632 where it is less
+rule room sun min 2 on 03-21 for living        # hours of sun on that day (21 March without `on`); W0633 where it has less, and what is in the way
 rule room light even 0.4 for office             # the darkest place by the mean; W0607 where it is less
 rule room light glare max 20 for office         # how much its lamps with files dazzle (see below); W0608 where it is more
 rule light watts max 500                        # all lamps together, `for office` those of a use; W0605 where they take more
@@ -744,6 +745,10 @@ a file do not make its lumens. E0150 names a file that is not there, or its line
 through windows, doors and walls of glass and skylights; of a room a map of percent. Glass lets 70 % through, what is frame is taken off; walls,
 roofs, balconies and `site neighbour` stand in the way. Ceiling, walls and floor throw light back as their `finish` does, the ground 20 % of it; a house
 outside is an eighth as bright as open ground would be. Trees, screens of blades, curtains and furniture are left out.
+
+`bimowl light <model> --sun [<room>] [--on 03-21,06-21]` tells the hours of sun of every room with a window, of paving and of pools, as
+`homes --sun` does for living rooms (21 December, March and June without `--on`); of one room also from when to when and what is in the way
+longest. It needs `site latitude … longitude …`; a clear sky, no trees.
 
 `bimowl light <model> --points [<room>]` tells how bright it is from place to place: least, mean, most and how even in each room, and a map of numbers of one. Each lamp shines as its file says, one without by the cosine;
 lines and panels are cut into small pieces, walls and columns stand in the way, and floor, walls and ceiling throw light back in patches, by their colours. The points lie at the height of a table, 500 mm and more from walls.

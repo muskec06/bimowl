@@ -813,6 +813,7 @@ building "Lamps"
 
 grid x A B C at 0 4600 9200
 grid y 1 2 at 0 5200
+site latitude 41.0 longitude 29.0 zone 3                # for the sun
 level L00 at 0
 level RF at 3000
 
@@ -832,6 +833,7 @@ rule room light min 100 for living                      # lux on a table; W0604 
 rule room light min 200 for bath
 rule room light even 0.3 for living                     # its darkest place by the mean (W0607); also `glare max 20`
 rule room daylight min 0.5 for living                   # percent of the light outside half of it has (W0632)
+rule room sun min 1 on 03-21 for living                 # hours (W0633); `bimowl light <model> --sun`
 # lamps of makers: `bimowl light <model> --choose <folder> --write` lights all rooms by these rules
 rule light watts max 400                                # all lamps; `max 5 per m2 for bath` in each room (W0605)
 
@@ -843,7 +845,7 @@ override L00
   space bath within B/1 .. C/2 as bath
   door D90 on B between 1 and 2 at 600 as bath
   door D90 on 1 between A and B at 300 as entrance
-  window F14 on 2 between A and B at 1500 as living
+  window F14 on 1 between A and B at 2500 as living
   furnish living: table on east from north 900 gap 900, chair x4 around table
   furnish bath: basin on east from north 900, toilet on north from west 900
 

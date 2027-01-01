@@ -212,6 +212,7 @@ fn air_rules(p: &mut Project, word: &impl Fn(&str) -> Option<String>) {
                 min: (!most).then_some(v),
                 types,
                 one: false,
+                on: None,
             });
         }
     }

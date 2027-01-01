@@ -9,6 +9,7 @@
 | How bright is it here and there? | `bimowl light <model> --points office` | each lamp by its file, and what ceiling, walls and floor give back |
 | The same as a sheet, or in 3D | `bimowl draw <model> --level L00 --lux`, `bimowl build <model> --glb light.glb --lux` | the same |
 | How much daylight is there? | `bimowl light <model> --day`, `--day office` | the sky one sees through the glass |
+| When does the sun shine in? | `bimowl light <model> --sun`, `--sun living --on 03-21` | hours by room, paving and pool, and what is in the way |
 | Which lamp should I take? | `bimowl light <model> --choose lamps --room office --lux 500 --even 0.6 --glare 20` | the same, for each file in a folder |
 
 Makers of lamps offer a file for each (IES or LDT); put it beside the model and write `type lamp SPOT file "lamps/spot.ies"`.

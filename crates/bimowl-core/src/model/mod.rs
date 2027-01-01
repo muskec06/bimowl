@@ -45,7 +45,7 @@ pub use element::{
 };
 pub use grid::{Anchor, Axis, AxisDir, Grid, GridRef, Turned};
 pub use id::{ElementId, ifc_global_id, ifc_global_id_path};
-pub use project::{Level, Look, Project, SectionCut, Stage};
+pub use project::{Level, Look, MARCH, Project, SectionCut, Stage};
 pub use shot::{Compass, Lens, Mood, Shot, Stand, SunTime, Tour};
 pub use site::{
     Beside, CHAIRS, Descent, FALL, Fall, Ground, LEG, Neighbour, PEOPLE, Patch, Path, Pit, Place,

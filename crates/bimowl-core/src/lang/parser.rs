@@ -2011,7 +2011,7 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
         .ident("beam, slab, column, stair, ramp, door, railing, lift, parking, piece, room, light, wet, circuit, compartment, exit, ratio, cars, trees or heat")
         .map_err(|e| e.hint(form))?;
     if w == "room" {
-        let form = "rule room height min 2500 [for corridor]; also area, width, passage, headroom; temperature min 22 (degrees), air min 0.5 (volumes per hour), window min 0.09 (m2 to the open air), extract min 40 (m3 per hour), light min 100 (lux of its lamps; of its darkest place by the mean: light even 0.4; of how much they dazzle: light glare max 20; what they take: rule light watts max 500), daylight min 2 (percent of the light outside that half of the room has); rule room way max 30000 [for office]; rule room step max 20 [for office] (each is reached on wheels); rule room turn min 1500 [for hall | for one wc] (the circle one turns in); rule room shaft max 6000 [for drain]";
+        let form = "rule room height min 2500 [for corridor]; also area, width, passage, headroom; temperature min 22 (degrees), air min 0.5 (volumes per hour), window min 0.09 (m2 to the open air), extract min 40 (m3 per hour), light min 100 (lux of its lamps; of its darkest place by the mean: light even 0.4; of how much they dazzle: light glare max 20; what they take: rule light watts max 500), daylight min 2 (percent of the light outside that half of the room has), sun min 2 (hours, on 03-21 or a day one writes); rule room way max 30000 [for office]; rule room step max 20 [for office] (each is reached on wheels); rule room turn min 1500 [for hall | for one wc] (the circle one turns in); rule room shaft max 6000 [for drain]";
         for measure in rule_measures(Kind::Space) {
             // `even` is said of the light: `rule room light even 0.5`
             // so is `glare`: `rule room light glare max 20`
@@ -2043,6 +2043,10 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
                 }
             };
             let v = v.map_err(|e| e.hint(form))?;
+            let on = match measure == "sun" && c.eat_word("on") {
+                true => Some(day_of(c, "month-day, e.g. rule room sun min 2 on 03-21")?),
+                false => None,
+            };
             let (mut one, mut types) = (false, Vec::new());
             if c.eat_word("for") {
                 one = c.eat_word("one");
@@ -2055,6 +2059,7 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
                 min: (bound == "min").then_some(v),
                 types,
                 one,
+                on,
                 when: When::default(),
             });
         }
@@ -2106,6 +2111,7 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
             min: None,
             types,
             one: false,
+            on: None,
             when: When::default(),
         });
     }
@@ -2327,6 +2333,7 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
         min,
         types,
         one: false,
+        on: None,
         when,
     })
 }
@@ -2732,8 +2739,8 @@ fn whole(c: &mut Cursor, what: &str, lo: u32, hi: u32) -> R<u32> {
 }
 
 /// `06-21 17:00`; the lexer reads the day as a negative number.
-fn sun_time(c: &mut Cursor) -> R<SunTime> {
-    let shape = "month-day hour:minute, e.g. sun 06-21 17:00";
+/// `03-21`: month and day.
+fn day_of(c: &mut Cursor, shape: &str) -> R<(u32, u32)> {
     let month = whole(c, "month", 1, 12).map_err(|e| e.hint(shape))?;
     let span = c.peek().map_or(c.eol, |t| t.span);
     let day = match c.peek_at(0) {
@@ -2741,6 +2748,12 @@ fn sun_time(c: &mut Cursor) -> R<SunTime> {
         _ => return Err(err(span, "E0032", "expected a day after the month").hint(shape)),
     };
     c.pos += 1;
+    Ok((month, day))
+}
+
+fn sun_time(c: &mut Cursor) -> R<SunTime> {
+    let shape = "month-day hour:minute, e.g. sun 06-21 17:00";
+    let (month, day) = day_of(c, shape)?;
     let hour = whole(c, "hour", 0, 23).map_err(|e| e.hint(shape))?;
     c.tok(&Tok::Colon).map_err(|e| e.hint(shape))?;
     let minute = whole(c, "minute", 0, 59).map_err(|e| e.hint(shape))?;

@@ -626,6 +626,7 @@ pub fn rule_measures(kind: Kind) -> &'static [&'static str] {
             "even",
             "glare",
             "daylight",
+            "sun",
             "step",
             "turn",
         ],
@@ -827,7 +828,12 @@ pub struct Rule {
     pub types: Vec<String>,
     /// `for one`: a home needs one such room, the others may be smaller.
     pub one: bool,
+    /// Month and day of `rule room sun`; `None`: [`MARCH`].
+    pub on: Option<(u32, u32)>,
 }
+
+/// The day the sun is looked at without a word: day and night are as long.
+pub const MARCH: (u32, u32) = (3, 21);
 
 /// Under a slope a room counts from here (mm) unless a `rule room headroom` says otherwise; below a
 /// stair PAİY 4(1)ğ takes off what is lower than this.

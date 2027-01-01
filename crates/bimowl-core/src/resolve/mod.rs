@@ -2429,6 +2429,7 @@ impl<'a> Ctx<'a> {
                 min,
                 types,
                 one,
+                on,
                 ..
             } = &s.kind
             else {
@@ -2493,6 +2494,7 @@ impl<'a> Ctx<'a> {
                 min: *min,
                 types: types.iter().map(|n| n.text.clone()).collect(),
                 one: *one,
+                on: *on,
             };
             let meets = |o: &&Rule| {
                 o.kind == rule.kind

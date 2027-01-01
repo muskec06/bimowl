@@ -205,6 +205,7 @@ stops nothing.
 | W0519 | a type that is thick everywhere (pre-sizing) |
 | W0631 | fewer bays with room for a chair beside the car than `rule parking count min 4 for chairs` asks, or farther from a lift than `rule parking lift max 15000 for chairs` |
 | W0632 | half of a room has less daylight than `rule room daylight` asks, or the room has no window to the open air |
+| W0633 | a room has fewer hours of sun than `rule room sun` asks on its day, or the model does not say where it stands |
 | W0520 | a ramp steeper than the rule (15 %, one `for people` 8 %) |
 | W0521 | too low above a ramp |
 | W0522 | a parking aisle too narrow |

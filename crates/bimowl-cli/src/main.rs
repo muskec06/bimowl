@@ -232,6 +232,9 @@ Commands:
   light <file|dir> --day [<room>] [--json]
                      Daylight: what part of the light outside comes to a table under an
                      overcast sky, by room; of one room a map of percent.
+  light <file|dir> --sun [<room>] [--on <month-day,…>] [--json]
+                     Hours of sun of rooms, paving and pools on 21 December, March
+                     and June or the days written; of one room also when.
   light <file|dir> --choose <folder> [--room <room> --lux <n>]
         [--even <0..1>] [--glare <n>] [--write]
                      Which of the lamps whose files (IES, LDT) are in the folder would
@@ -960,6 +963,12 @@ fn run(args: &[String]) -> ExitCode {
                     }
                 }
             }
+            Some(path) if args.iter().any(|a| a == "--sun") => day::sun(
+                path,
+                flag(args, "--sun").filter(|r| !r.starts_with('-') && *r != path),
+                flag(args, "--on"),
+                args.iter().any(|a| a == "--json"),
+            ),
             Some(path) if args.iter().any(|a| a == "--day") => day::run(
                 path,
                 flag(args, "--day").filter(|r| !r.starts_with('-') && *r != path),
@@ -1278,6 +1287,7 @@ fn lints(
     ));
     v.extend(bimowl_lux::warnings(p, g, origins));
     v.extend(bimowl_day::warnings(p, g, origins));
+    v.extend(bimowl_day::sun::warnings(p, g, origins));
     v.extend(bimowl_fire::warnings(p, g, origins));
     v.extend(bimowl_sound::warnings(p, g, origins));
     v.extend(bimowl_sound::beside(p, g, origins));

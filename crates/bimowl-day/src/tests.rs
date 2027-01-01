@@ -140,3 +140,52 @@ fn walls_of_glass() {
     let head = wall("mullion 50 every 1500 spandrel 700");
     assert!(head < thin, "{head} {thin}");
 }
+
+/// On the day of equinox the sun goes from east to west: a window to the south has it all day long but for
+/// its sides, one to the north never; a house before it takes it away and is named; a rule asks for hours.
+#[test]
+fn hours_of_sun() {
+    use crate::sun;
+    let place = "site latitude 41 longitude 30 zone 2\nsite ground 4000 at 0";
+    let all = |more: &str| {
+        let (p, g) = model(&format!("{place}\n{more}"), 2000);
+        let s = sun::rooms(&p, &g, &[(3, 21)], |_| true).unwrap();
+        let at = vec![("m".to_string(), 1, 1); p.elements.len()];
+        (
+            s[0].1[0].clone(),
+            sun::warnings(&p, &g, &at),
+            sun::grounds(&p, &g, &[(3, 21)]).unwrap(),
+        )
+    };
+    let (s, w, _) = all("");
+    assert!(
+        s.hours > 9.0 && s.faces > 11.5 && s.faces < 12.5 && w.is_empty(),
+        "{s:?}"
+    );
+    let sum: u32 = s.when.iter().map(|x| x.1 - x.0).sum();
+    assert!((f64::from(sum) / 60.0 - s.hours).abs() < 1e-9);
+    let house = "site neighbour south gap 1000 size 90000x5000 height 30000\nsite paving south size 4000x3000 level 0\n\
+                 rule room sun min 3 on 03-21 for office";
+    let (s, w, open) = all(house);
+    assert!(
+        s.hours < 1.5 && s.by.as_deref() == Some("neighbour.1"),
+        "{s:?}"
+    );
+    assert!(
+        w.len() == 1 && w[0].code == "W0633" && w[0].message.contains("on 03-21, min 3"),
+        "{w:?}"
+    );
+    assert!(
+        w[0].hint.as_deref().unwrap().contains("neighbour.1"),
+        "{w:?}"
+    );
+    assert!(open.len() == 1 && open[0].days[0].0 < 3.0);
+    // where nobody says where it stands the rule cannot be looked at
+    let (p, g) = model("rule room sun min 3", 2000);
+    let at = vec![("m".to_string(), 1, 1); p.elements.len()];
+    assert!(
+        sun::warnings(&p, &g, &at)[0]
+            .message
+            .contains("where it stands")
+    );
+}

@@ -320,6 +320,8 @@ pub enum StmtKind {
         types: Vec<Name>,
         /// `for one bedroom`: a home needs one like that.
         one: bool,
+        /// `on 03-21`: month and day.
+        on: Option<(u32, u32)>,
         when: When,
     },
     /// `type lamp SPOT lumens 600 watts 7`
@@ -1466,6 +1468,7 @@ impl Display for StmtKind {
                 min,
                 types,
                 one,
+                on,
                 when,
             } => {
                 let word = match kind {
@@ -1489,6 +1492,9 @@ impl Display for StmtKind {
                     if let Some(v) = v {
                         write!(f, " {word} {v}{per}")?;
                     }
+                }
+                if let Some((month, day)) = on {
+                    write!(f, " on {month:02}-{day:02}")?;
                 }
                 if !types.is_empty() {
                     let names: Vec<&str> = types.iter().map(|n| n.text.as_str()).collect();

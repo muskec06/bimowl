@@ -2889,6 +2889,39 @@ fn daylight_by_room() {
     assert!(!said.contains("W0632"), "{said}");
 }
 
+/// `light --sun`: every room with a window, the garden, and of one room when.
+#[test]
+fn sun_by_room() {
+    let run = |args: &[&str]| {
+        let out = Command::new(env!("CARGO_BIN_EXE_bimowl"))
+            .args(args)
+            .current_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples"))
+            .output()
+            .unwrap();
+        (out.status.success(), String::from_utf8(out.stdout).unwrap())
+    };
+    let (ok, said) = run(&["light", "villa", "--sun"]);
+    assert!(
+        ok && said.contains("hours of sun on 12-21, 03-21, 06-21"),
+        "{said}"
+    );
+    assert!(
+        said.contains("villa.kitchen") && said.contains("pool 2 (south): "),
+        "{said}"
+    );
+    let (ok, said) = run(&["light", "villa", "--sun", "living", "--on", "03-21"]);
+    assert!(
+        ok && said.contains("03-21: 08:00 to ") && said.contains("balcony"),
+        "{said}"
+    );
+    assert!(!run(&["light", "villa", "--sun", "--on", "13-1"]).0);
+    let (ok, said) = run(&["light", "villa", "--sun", "--json"]);
+    assert!(
+        ok && said.contains("\"open\":[{\"name\":\"paving 1 (south)\",\"12-21\":"),
+        "{said}"
+    );
+}
+
 /// `light --choose`: of the files in a folder the one that does with the fewest watts, and into the model.
 #[test]
 fn a_lamp_is_chosen_from_a_folder() {

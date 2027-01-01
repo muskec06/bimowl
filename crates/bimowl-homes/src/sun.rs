@@ -44,6 +44,8 @@ type Way = (Point2, f64);
 
 /// What the sun does not come through, with the box around it.
 struct Block {
+    /// The element, or the neighbour.
+    of: Result<usize, String>,
     solids: Vec<Solid>,
     voids: Vec<Solid>,
 }
@@ -183,10 +185,11 @@ fn blocks(p: &Project, g: &Geometry) -> Vec<Block> {
         matches!(k, Wall | Slab | Column | Beam | Door | Stair | Ramp)
     };
     let of = |v: &[Prism]| v.iter().map(Solid::new).collect();
-    let own = p.elements.iter().zip(&g.items);
+    let own = p.elements.iter().zip(&g.items).enumerate();
     let own = own
-        .filter(|(e, i)| solid(e.kind()) && !clear(p, e, &i.material))
-        .map(|(_, i)| Block {
+        .filter(|(_, (e, i))| solid(e.kind()) && !clear(p, e, &i.material))
+        .map(|(k, (_, i))| Block {
+            of: Ok(k),
             solids: of(&i.solids),
             voids: of(&i.voids),
         });
@@ -194,6 +197,7 @@ fn blocks(p: &Project, g: &Geometry) -> Vec<Block> {
     let around = around
         .filter(|b| b.name.starts_with("neighbour."))
         .map(|b| Block {
+            of: Err(b.name.clone()),
             solids: vec![Solid::new(&b.solid)],
             voids: Vec::new(),
         });
@@ -266,8 +270,11 @@ impl Near<'_> {
     }
 }
 
-/// The way to the sun at each look, minutes after midnight, while it is up.
-fn day(p: &Project, (month, day): (u32, u32)) -> Option<Vec<[f64; 3]>> {
+/// A look at the sun: minutes after midnight, and the way to it.
+pub type Look = (u32, [f64; 3]);
+
+/// The looks at the sun of a day (month, day) while it is up; `None` without `site latitude … longitude …`.
+pub fn looks(p: &Project, (month, day): (u32, u32)) -> Option<Vec<Look>> {
     let at = p.site.place?;
     let looks = (0..24 * 60 / STEP).filter_map(|i| {
         let hours = f64::from(i * STEP) / 60.0 + f64::from(STEP) / 120.0;
@@ -279,37 +286,110 @@ fn day(p: &Project, (month, day): (u32, u32)) -> Option<Vec<[f64; 3]>> {
         );
         let (up, flat) = s.altitude.to_radians().sine_cosine();
         let (x, y) = (s.azimuth + at.north).to_radians().sine_cosine();
-        (s.altitude > 0.0).then_some([x * flat, y * flat, up])
+        (s.altitude > 0.0).then_some((i * STEP, [x * flat, y * flat, up]))
     });
     Some(looks.collect())
+}
+
+/// A place the sun is looked at from, and what may stand in its way there.
+pub struct Eye<'a> {
+    at: [Mm; 3],
+    way: Way,
+    near: Vec<&'a Block>,
+}
+
+/// The sun of one day at some places together.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Sun {
+    pub hours: f64,
+    /// So long it would have with nothing in the way.
+    pub faces: f64,
+    /// From and to, in minutes after midnight.
+    pub when: Vec<(u32, u32)>,
+    /// What is in the way for the longest time.
+    pub by: Option<String>,
+}
+
+impl Shade {
+    /// The places from which the sun is looked at through these lights.
+    pub fn eyes<'a>(&self, p: &Project, lights: impl Iterator<Item = &'a Light>) -> Vec<Eye<'_>> {
+        let of = |l: &Light| self.eye(eye(p, l), (l.out, l.up));
+        lights.map(of).collect()
+    }
+
+    /// A place in the open.
+    pub fn open(&self, at: [Mm; 3]) -> Eye<'_> {
+        self.eye(at, (Point2::new(0.0, 0.0), 1.0))
+    }
+
+    fn eye(&self, at: [Mm; 3], way: Way) -> Eye<'_> {
+        let near = |b: &&Block| b.solids.iter().any(|s| s.before(at, way));
+        Eye {
+            at,
+            way,
+            near: self.0.iter().filter(near).collect(),
+        }
+    }
+
+    /// The sun at any of the places.
+    pub fn sun(&self, p: &Project, eyes: &[Eye], looks: &[Look]) -> Sun {
+        let mut out = Sun::default();
+        let (mut sunny, mut faces) = (0, 0);
+        let mut by: Vec<(&Result<usize, String>, u32)> = Vec::new();
+        for (at, d) in looks {
+            let mut stop = None;
+            let mut shines = false;
+            for e in eyes {
+                let (out, up) = e.way;
+                if d[0] * out.x + d[1] * out.y + d[2] * up <= 0.0 {
+                    continue;
+                }
+                match e.near.iter().find(|b| b.stops(e.at, *d)) {
+                    Some(b) => stop = stop.or(Some(&b.of)),
+                    None => {
+                        shines = true;
+                        break;
+                    }
+                }
+            }
+            faces += u32::from(shines || stop.is_some());
+            if shines {
+                sunny += 1;
+                match out.when.last_mut() {
+                    Some(w) if w.1 == *at => w.1 = at + STEP,
+                    _ => out.when.push((*at, at + STEP)),
+                }
+            } else if let Some(b) = stop {
+                match by.iter_mut().find(|x| x.0 == b) {
+                    Some(x) => x.1 += 1,
+                    None => by.push((b, 1)),
+                }
+            }
+        }
+        let most = by.iter().map(|x| x.1).max();
+        let most = by.iter().find(|x| Some(x.1) == most);
+        out.by = most.map(|x| match x.0 {
+            Ok(i) => p.elements[*i].id().to_string(),
+            Err(n) => n.clone(),
+        });
+        out.hours = f64::from(sunny * STEP) / 60.0;
+        out.faces = f64::from(faces * STEP) / 60.0;
+        out
+    }
 }
 
 /// Hours of sun on `DAYS` in the living rooms of each home; `None` for one that has none yet.
 /// Nothing at all without a `site latitude … longitude …`.
 pub fn hours(p: &Project, g: &Geometry, homes: &[(Home, Size)]) -> Option<Vec<Option<[f64; 3]>>> {
-    let days: Vec<Vec<[f64; 3]>> = DAYS.iter().map(|d| day(p, *d)).collect::<Option<_>>()?;
-    let blocks = blocks(p, g);
+    let days: Vec<Vec<Look>> = DAYS.iter().map(|d| looks(p, *d)).collect::<Option<_>>()?;
+    let shade = Shade::new(p, g);
     let living = |i: &usize| matches!(&p.elements[*i].data, ElementData::Space(s) if LIVING.contains(&s.usage.as_str()));
     let one = |(h, s): &(Home, Size)| {
         if !h.rooms.iter().any(living) {
             return None;
         }
-        let lights = s.lights.iter().filter(|l| l.glass && living(&l.room));
-        let eyes: Vec<([Mm; 3], Way, Vec<&Block>)> = lights
-            .map(|l| {
-                let eye = eye(p, l);
-                let near = |b: &&Block| b.solids.iter().any(|s| s.before(eye, (l.out, l.up)));
-                (eye, (l.out, l.up), blocks.iter().filter(near).collect())
-            })
-            .collect();
-        let sunny = |d: &&[f64; 3]| {
-            eyes.iter().any(|(eye, (out, up), near)| {
-                d[0] * out.x + d[1] * out.y + d[2] * up > 0.0
-                    && !near.iter().any(|b| b.stops(*eye, **d))
-            })
-        };
-        let of = |d: &Vec<[f64; 3]>| f64::from(d.iter().filter(sunny).count() as u32 * STEP) / 60.0;
-        Some([of(&days[0]), of(&days[1]), of(&days[2])])
+        let eyes = shade.eyes(p, s.lights.iter().filter(|l| l.glass && living(&l.room)));
+        Some([0, 1, 2].map(|k| shade.sun(p, &eyes, &days[k]).hours))
     };
     Some(homes.iter().map(one).collect())
 }

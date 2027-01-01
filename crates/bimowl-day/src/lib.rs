@@ -12,7 +12,7 @@ use bimowl_core::model::{Element, ElementData, Kind, Mm, Point2, Project, Rule};
 use bimowl_geom::layers::Slabs;
 use bimowl_geom::{Geometry, furniture};
 use bimowl_homes::sun::{Near, Shade};
-use bimowl_homes::{Home, Light, measure};
+use bimowl_homes::{Home, Light, Size, measure};
 use bimowl_light::{Shape, TABLE};
 use bimowl_lux::{Closed, Spot};
 use std::f64::consts::PI;
@@ -344,8 +344,8 @@ impl View {
     }
 }
 
-/// The rooms with a window to the open air, in the order of the model, or only those `wanted` picks.
-pub fn days(p: &Project, g: &Geometry, wanted: impl Fn(usize) -> bool) -> Vec<Day> {
+/// The rooms `wanted` picks with what looks out of them, in the order of the model.
+fn looking(p: &Project, g: &Geometry, wanted: impl Fn(usize) -> bool) -> Vec<(usize, Size)> {
     let spaces: Vec<usize> = (p.elements.iter().enumerate())
         .filter(|(i, e)| {
             matches!(&e.data, ElementData::Space(s) if !s.massing)
@@ -367,10 +367,19 @@ pub fn days(p: &Project, g: &Geometry, wanted: impl Fn(usize) -> bool) -> Vec<Da
     if homes.is_empty() {
         return Vec::new();
     }
-    let sizes = measure(p, g, &homes);
+    spaces.into_iter().zip(measure(p, g, &homes)).collect()
+}
+
+/// The rooms with a window to the open air, in the order of the model, or only those `wanted` picks.
+pub fn days(p: &Project, g: &Geometry, wanted: impl Fn(usize) -> bool) -> Vec<Day> {
+    let sizes = looking(p, g, wanted);
+    if sizes.is_empty() {
+        return Vec::new();
+    }
     let shade = Shade::new(p, g);
     let slabs = Slabs::new(p, &g.items);
-    let one = |(i, s): (usize, &bimowl_homes::Size)| {
+    let one = |(i, s): &(usize, Size)| {
+        let i = *i;
         let lights: Vec<&Light> = s.lights.iter().filter(|l| l.glass).collect();
         let mut ring = furniture::clear(p, &g.items, &g.items[i]);
         if lights.is_empty() || ring.len() < 3 {
@@ -427,8 +436,7 @@ pub fn days(p: &Project, g: &Geometry, wanted: impl Fn(usize) -> bool) -> Vec<Da
             glass,
         })
     };
-    let pairs = spaces.iter().copied().zip(&sizes);
-    pairs.filter_map(one).collect()
+    sizes.iter().filter_map(one).collect()
 }
 
 /// W0632: half of a room has less daylight than `rule room daylight min` asks; once for each use, the
@@ -510,5 +518,6 @@ pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Ve
     dark.into_iter().filter_map(one).collect()
 }
 
+pub mod sun;
 #[cfg(test)]
 mod tests;
