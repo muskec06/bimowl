@@ -15,7 +15,7 @@ mod press;
 mod ways;
 pub use parts::{Part, parts, parts_of};
 pub use press::{Fan, fans};
-pub use ways::{Floor, Leg, Passed, ROUND, SPEED, Stack, Ways, passed, untold, ways};
+pub use ways::{Floor, Leg, Passed, ROUND, SPEED, Sort, Stack, Ways, passed, untold, ways};
 
 /// What air is called in `shaft … for` and `type duct … medium`.
 pub const AIR: &str = "air";

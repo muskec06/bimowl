@@ -7,6 +7,7 @@
 use crate::fitters::{self, SIGN};
 use crate::labels::{self, inside};
 use crate::{Drawing, Shape, TEXT, area, len, outline, say, sub, svg, tell};
+use bimowl_air::Sort;
 use bimowl_core::model::{COVE, ElementData, Kind, Lamp, Mm, Point2, Project};
 use bimowl_geom::layers::{Edge, Slabs};
 use bimowl_geom::{Geometry, Prism, poly::shared};
@@ -16,7 +17,6 @@ use std::collections::BTreeMap;
 const EDGE: &str = "A-CLNG";
 const BEAM: &str = "A-OVHD";
 const GRILLE: &str = "M-HVAC-EXHS";
-const SUPPLY: &str = "M-HVAC-SPLY";
 /// Half the side of a grille.
 const HALF: Mm = 100.0;
 /// A beam that is over less of a room (mm²) only touches it.
@@ -165,11 +165,11 @@ fn in_cove(x: &Point) -> bool {
     x.id.ends_with(".cove")
 }
 
-/// Where extract leaves the rooms of a level, and supply (`true`) comes into them.
-fn grilles(p: &Project, g: &Geometry, level: &str) -> Vec<(Point2, bool)> {
+/// Where extract leaves the rooms of a level, supply comes into them and air goes back.
+fn grilles(p: &Project, g: &Geometry, level: &str) -> Vec<(Point2, Sort)> {
     let w = bimowl_air::ways(p, g);
     let here = w.floors.iter().filter(|f| f.level == level);
-    let each = here.flat_map(|f| f.ends().into_iter().map(|q| (q, f.supply)));
+    let each = here.flat_map(|f| f.ends().into_iter().map(|q| (q, f.sort)));
     each.collect()
 }
 
@@ -408,8 +408,8 @@ pub(crate) fn draw(p: &Project, g: &Geometry, level: &str, n: f64, d: &mut Drawi
         }
     }
     let grilles = grilles(p, g, level);
-    for (at, supply) in &grilles {
-        let layer = if *supply { SUPPLY } else { GRILLE };
+    for (at, sort) in &grilles {
+        let layer = crate::pipes::air(*sort);
         for s in grille(*at, HALF) {
             d.push(layer, None, s);
         }
@@ -460,7 +460,7 @@ pub(crate) fn draw(p: &Project, g: &Geometry, level: &str, n: f64, d: &mut Drawi
         let s = fitters::beside(at, &text, None, &mut taken, &lines, n);
         d.push(EDGE, None, s);
     }
-    let sorts = [false, true].map(|s| grilles.iter().any(|q| q.1 == s));
+    let sorts = Sort::ALL.map(|s| grilles.iter().any(|q| q.1 == s));
     legend(p, &lights, (sorts, !beams.is_empty()), n, d);
 }
 
@@ -499,7 +499,7 @@ fn grille(at: Point2, r: Mm) -> [Shape; 2] {
 fn legend(
     p: &Project,
     lights: &[Point],
-    (grilles, beams): ([bool; 2], bool),
+    (grilles, beams): ([bool; 3], bool),
     n: f64,
     d: &mut Drawing,
 ) {
@@ -538,8 +538,10 @@ fn legend(
         }
     }
     rows.extend(plain.then_some(("light", fitters::layer("light"))));
-    rows.extend(grilles[0].then_some(("grille of extract", GRILLE)));
-    rows.extend(grilles[1].then_some(("grille of supply", SUPPLY)));
+    let words = ["grille of extract", "grille of supply", "grille of return"];
+    for ((word, sort), some) in words.into_iter().zip(Sort::ALL).zip(grilles) {
+        rows.extend(some.then_some((word, crate::pipes::air(sort))));
+    }
     rows.extend(beams.then_some(("beam in sight, its lower edge", BEAM)));
     rows.push((
         "heights over the floor, mm; drawn as if the floor were a mirror; a light without sizes is in the middle",
@@ -602,9 +604,9 @@ pub fn told(p: &Project, g: &Geometry, level: &str) -> Vec<String> {
                 n => said.push(format!("{n} lights{at}")),
             }
         }
-        for (supply, word) in [(false, "a grille of extract"), (true, "a grille of supply")] {
-            if ends.iter().any(|q| q.1 == supply && inside(c.ring, q.0)) {
-                said.push(word.into());
+        for sort in Sort::ALL {
+            if ends.iter().any(|q| q.1 == sort && inside(c.ring, q.0)) {
+                said.push(format!("a grille of {}", sort.word()));
             }
         }
         let low = beams.iter().filter(|b| b.rooms.contains(&c.room));

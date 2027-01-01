@@ -346,8 +346,15 @@ override L01
         (p, g, w)
     };
     let (p, g, w) = of(&src("furnish hall: AHU on south as unit", ""));
-    assert_eq!(w.floors.len(), 3);
-    assert!(w.floors.iter().all(|f| f.supply && f.from[0].1.is_some()));
+    let sort = |s: Sort| w.floors.iter().filter(move |f| f.sort == s);
+    assert_eq!(sort(Sort::Supply).count(), 3);
+    assert!(w.floors.iter().all(|f| f.from[0].1.is_some()));
+    // it comes back from the hall before each office, and nothing goes out over the roof
+    assert_eq!(w.floors.len(), 6);
+    for f in sort(Sort::Back) {
+        assert_eq!(p.elements[f.from[0].0].name, "hall");
+        assert!((f.takes[0] - 180.0).abs() < 1e-9);
+    }
     let s = &w.stacks[0];
     assert!((s.total - 540.0).abs() < 1e-9 && s.unit.is_some());
     let up: Vec<(&str, f64)> = s.up.iter().map(|u| (u.0.as_str(), u.2)).collect();
@@ -359,28 +366,28 @@ override L01
         "{here:?}"
     );
     let all = parts(&p, &g);
-    assert!(
-        all.iter()
-            .all(|x| x.supply && x.type_name.starts_with("supply-"))
-    );
-    assert_eq!(all.iter().filter(|x| x.up).count(), 2);
+    for (sort, word) in [(Sort::Supply, "supply-"), (Sort::Back, "return-")] {
+        let its = all.iter().filter(|x| x.sort == sort);
+        assert!(its.clone().all(|x| x.type_name.starts_with(word)));
+        assert_eq!(its.filter(|x| x.up).count(), 2);
+    }
     let fan = &fans(&p, &w)[0];
-    assert!(fan.supply && fan.stack > 0.0 && (fan.flow - 540.0).abs() < 1e-9);
+    assert!(fan.sort == Sort::Supply && fan.stack > 0.0 && (fan.flow - 540.0).abs() < 1e-9);
     // without a unit it comes down from over the roof
     let (_, _, w) = of(&src("furnish hall: desk on south", ""));
     let up: Vec<f64> = w.stacks[0].up.iter().map(|u| u.2).collect();
     assert_eq!(up, [180.0, 360.0, 540.0]);
-    // a duct the model has is enough, and no way is looked for there
+    // a duct the model has is enough, and no way there or back is looked for on its level
     let own = "override L02\n  duct SUP along 1 from A to C offset 2500 under slab as sup\n";
     let with = src("furnish hall: AHU on south as unit", own)
         .replace("demand", "type duct SUP section 200x200 medium air\ndemand");
     let (_, _, w) = of(&with);
-    assert_eq!(w.floors.iter().filter(|f| !f.from.is_empty()).count(), 2);
+    assert_eq!(w.floors.iter().filter(|f| !f.from.is_empty()).count(), 4);
 }
 
 /// The worst way of tests/fixtures/supply by hand (Colebrook, air of 20 °C, half of ρv²/2 twice: 0.6 v² a
-/// piece): 118.8 m3/h over 6 m of D100, 237.6 over 6 m and 356.4 over 0.4 and 4.25 m of D160, 1036.8 over
-/// 4.8 m of D315, and on the level of the unit 2073.6 over 5.45 and 3.75 m of D400: 116.4 Pa. Up the shaft
+/// piece): 118.8 m3/h over 6 m of D100, 237.6 over 6 m and 356.4 over 0.4 and 3.9 m of D160, 1036.8 over
+/// 4.8 m of D315, and on the level of the unit 2073.6 over 5.8 and 4.25 m of D400: 116.4 Pa. Up the shaft
 /// 1036.8 over 3.6 m of D315 and 2073.6 over 3.6 m of D400: 24.5 Pa. With 60 Pa: 201 Pa, 231 W at a half.
 #[test]
 fn the_fan_of_a_unit_by_hand() {
@@ -390,7 +397,7 @@ fn the_fan_of_a_unit_by_hand() {
     let p = r.project.expect("resolves");
     let g = bimowl_geom::build(&p);
     let all = fans(&p, &ways(&p, &g));
-    let fan = all.iter().find(|f| f.supply).expect("a unit");
+    let fan = all.iter().find(|f| f.sort == Sort::Supply).expect("a unit");
     assert_eq!(p.elements[fan.room].name, "n1");
     assert!((fan.ducts - 116.4).abs() < 1.0, "{fan:?}");
     assert!((fan.stack - 24.5).abs() < 0.3, "{fan:?}");

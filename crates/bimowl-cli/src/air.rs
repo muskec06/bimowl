@@ -3,6 +3,7 @@
 //! `bimowl air`: how the rooms a rule speaks of get their air.
 
 use crate::load;
+use bimowl_air::Sort;
 use bimowl_air::{Room, Ways};
 use bimowl_core::model::{ElementData, Project};
 use bimowl_geom::Geometry;
@@ -52,14 +53,21 @@ fn ducts(p: &Project, g: &Geometry, w: &Ways, f: &bimowl_air::Floor, drops: &Dro
     let metres: f64 = f.legs.iter().map(bimowl_air::Leg::length).sum::<f64>() / 1000.0;
     let flow = |pick: fn(f64, f64) -> f64| f.legs.iter().map(|l| l.flow).reduce(pick);
     let (Some(least), Some(most)) = (flow(f64::min), flow(f64::max)) else {
-        let to = if f.supply { "from" } else { "to" };
+        let to = match f.sort {
+            Sort::Supply => "from",
+            _ => "to",
+        };
         return format!("{to} {}: no way", p.shafts[f.shaft].name);
     };
     let sizes = match (size(w, least), size(w, most)) {
         (a, b) if a == b => a,
         (a, b) => format!("{a} to {b}"),
     };
-    let far = f.from.iter().filter_map(|x| x.1).fold(0.0, f64::max) / 1000.0;
+    let far = f.from.iter().filter_map(|x| x.1).reduce(f64::max);
+    // on the level of a unit without rooms of its own it is the way for the others
+    let far = far.map_or("for the other levels".to_string(), |v| {
+        format!("the longest way {:.1} m", v / 1000.0)
+    });
     // the same use needs one word: the most that any room of it needs
     let mut under: Vec<(String, f64)> = Vec::new();
     for x in bimowl_air::passed(p, g, w, f) {
@@ -76,9 +84,13 @@ fn ducts(p: &Project, g: &Geometry, w: &Ways, f: &bimowl_air::Floor, drops: &Dro
         .iter()
         .map(|u| format!("{} {:.0}", u.0, u.1))
         .collect();
-    let to = if f.supply { "brought from" } else { "to" };
+    let to = match f.sort {
+        Sort::Extract => "to",
+        Sort::Supply => "brought from",
+        Sort::Back => "back to",
+    };
     format!(
-        "{to} {}: {metres:.1} m of {sizes}, the longest way {far:.1} m; mm needed under the slab: {}",
+        "{to} {}: {metres:.1} m of {sizes}, {far}; mm needed under the slab: {}",
         p.shafts[f.shaft].name,
         under.join(", ")
     )
@@ -101,18 +113,17 @@ fn stacks(p: &Project, w: &Ways) -> Vec<String> {
             .collect();
         let last = s.up.last().map_or("", |u| &u.0);
         let name = &p.shafts[s.shaft].name;
-        let fan = fans
-            .iter()
-            .find(|f| f.shaft == s.shaft && f.supply == s.supply);
+        let fan = fans.iter().find(|f| f.shaft == s.shaft && f.sort == s.sort);
         let fan = fan.map_or(String::new(), |f| {
             let room = p.elements[f.room].id();
             let (pa, w) = (f.all(), f.watts());
             format!("; a fan of {pa:.0} Pa and {w:.0} W, most for {room}")
         });
         let flow = s.total;
-        let way = match (s.supply, s.unit) {
-            (false, _) => format!("out over {last}"),
-            (_, Some(u)) => format!("brought by {}", p.elements[u].id()),
+        let way = match (s.sort, s.unit) {
+            (Sort::Extract, _) => format!("out over {last}"),
+            (Sort::Supply, Some(u)) => format!("brought by {}", p.elements[u].id()),
+            (Sort::Back, Some(u)) => format!("back to {}", p.elements[u].id()),
             _ => format!("brought from over {last}"),
         };
         let steps = match steps.is_empty() {
@@ -124,8 +135,12 @@ fn stacks(p: &Project, w: &Ways) -> Vec<String> {
     w.stacks.iter().filter_map(one).collect()
 }
 
-fn kind(supply: bool) -> &'static str {
-    if supply { "\"supply\":true," } else { "" }
+fn kind(sort: Sort) -> &'static str {
+    match sort {
+        Sort::Extract => "",
+        Sort::Supply => "\"supply\":true,",
+        Sort::Back => "\"return\":true,",
+    }
 }
 
 fn json_ways(p: &Project, w: &Ways) -> String {
@@ -139,7 +154,7 @@ fn json_ways(p: &Project, w: &Ways) -> String {
             "{{\"shaft\":\"{}\",\"level\":\"{}\",{}\"legs\":[{}]}}",
             p.shafts[f.shaft].name,
             f.level,
-            kind(f.supply),
+            kind(f.sort),
             legs.join(",")
         )
     };
@@ -150,9 +165,7 @@ fn json_ways(p: &Project, w: &Ways) -> String {
             format!("[\"{level}\",{high},{flow},{d}]")
         });
         let up: Vec<String> = up.collect();
-        let fan = fans
-            .iter()
-            .find(|f| f.shaft == s.shaft && f.supply == s.supply);
+        let fan = fans.iter().find(|f| f.shaft == s.shaft && f.sort == s.sort);
         let fan = fan.map_or(String::new(), |f| {
             let room = p.elements[f.room].id();
             format!(
@@ -167,7 +180,7 @@ fn json_ways(p: &Project, w: &Ways) -> String {
         format!(
             "{{\"shaft\":\"{}\",{}\"up\":[{}]{fan}}}",
             p.shafts[s.shaft].name,
-            kind(s.supply),
+            kind(s.sort),
             up.join(",")
         )
     };
@@ -255,14 +268,14 @@ pub fn run(path: &str, as_json: bool) -> ExitCode {
         false => String::new(),
     };
     let supply: f64 = (w.stacks.iter())
-        .filter(|s| s.supply)
+        .filter(|s| s.sort == Sort::Supply)
         .map(|s| s.total)
         .sum();
     let more = match supply > 0.0 {
         true => format!("{more}, {} m3/h of supply", bimowl_services::say(supply)),
         false => more,
     };
-    let fed: usize = (w.floors.iter().filter(|f| f.supply))
+    let fed: usize = (w.floors.iter().filter(|f| f.sort == Sort::Supply))
         .map(|f| f.from.len())
         .sum();
     println!(

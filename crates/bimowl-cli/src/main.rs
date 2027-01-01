@@ -3893,9 +3893,8 @@ fn forms(asked: &[&str]) -> ExitCode {
             | "socket" | "sockets" | "power" | "circuit" | "cable" | "rooms" | "room"
             | "electric" => "interiors",
             "lights" | "lamp" | "lamps" | "lux" => "light",
-            "air" | "ventilation" | "extract" | "fan" | "shaft" | "shafts" | "duct" | "ducts" => {
-                "services"
-            }
+            "ventilation" | "extract" | "supply" | "fan" | "fans" | "ahu" | "air-unit" => "air",
+            "shaft" | "shafts" | "duct" | "ducts" => "services",
             "ratio" | "area" | "parking" | "cars" | "trees" | "pit" | "earth" | "units"
             | "shares" => "areas",
             "roof" | "dormer" | "dormers" | "attic" | "gutter" | "drain" => "roofs",

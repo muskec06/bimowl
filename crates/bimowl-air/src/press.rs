@@ -3,7 +3,7 @@
 //! What the fan of a shaft has to give: friction along the ducts from each grille and up the stack, a bend or
 //! a branch at the end of each piece, the grille and the hood over the roof (docs/PIPES.md).
 
-use crate::ways::{Floor, Leg, ROUND, Stack, Ways};
+use crate::ways::{Floor, Leg, ROUND, Sort, Stack, Ways};
 use bimowl_core::model::{Mm, Point2, Project};
 use bimowl_pipes::press::friction;
 use std::f64::consts::PI;
@@ -24,7 +24,7 @@ const GIVES: f64 = 0.5;
 #[derive(Debug, Clone, PartialEq)]
 pub struct Fan {
     pub shaft: usize,
-    pub supply: bool,
+    pub sort: Sort,
     /// The room of that grille.
     pub room: usize,
     /// m³ an hour of all.
@@ -80,10 +80,10 @@ fn up(p: &Project, w: &Ways, s: &Stack, level: &str) -> f64 {
     on.map(|x| piece(w, x.2, x.1)).sum()
 }
 
-/// The fan of each shaft that takes air or brings it.
+/// The fan of each stack of a shaft: extract, supply and what goes back.
 pub fn fans(p: &Project, w: &Ways) -> Vec<Fan> {
     let one = |s: &Stack| {
-        let ours = |f: &&Floor| f.shaft == s.shaft && f.supply == s.supply;
+        let ours = |f: &&Floor| f.shaft == s.shaft && f.sort == s.sort;
         let unit = s.unit.map(|u| p.elements[u].level.as_str());
         // on the level of the unit, from it to the shaft
         let across = unit.and_then(|l| w.floors.iter().filter(ours).find(|f| f.level == l));
@@ -93,7 +93,7 @@ pub fn fans(p: &Project, w: &Ways) -> Vec<Fan> {
             let stack = up(p, w, s, &f.level);
             f.rooms().map(move |(room, q)| Fan {
                 shaft: s.shaft,
-                supply: s.supply,
+                sort: s.sort,
                 room,
                 flow: s.total,
                 ducts: along(w, &f.legs, q) + if there { across } else { 0.0 },

@@ -142,6 +142,8 @@ pub(crate) struct Floor {
     shut: Vec<Ring>,
     /// For ducts: the shafts they come from or go to.
     risers: Vec<Ring>,
+    /// For ducts: pieces of others, and how far from them this one goes gladly.
+    others: Vec<(Point2, Point2, Mm)>,
     /// Under the slab: beams, that one rather goes round.
     beams: Vec<Ring>,
     x: Vec<Mm>,
@@ -207,6 +209,27 @@ impl Cables {
             &[],
             runs,
         ))
+    }
+
+    /// Keeps the ways beside ducts that hang there already, where there is room: each with how far its middle
+    /// has to be from theirs.
+    pub fn beside(&mut self, others: Vec<(Point2, Point2, Mm)>) {
+        let f = &mut self.0;
+        for (a, b, by) in &others {
+            let along_x = (a.y - b.y).abs() < 1.0;
+            let (lines, at) = if along_x {
+                (&mut f.y, a.y)
+            } else {
+                (&mut f.x, a.x)
+            };
+            lines.extend([at - by - 1.0, at + by + 1.0]);
+        }
+        for v in [&mut f.x, &mut f.y] {
+            v.sort_by(Mm::total_cmp);
+            v.dedup_by(|a, b| (*a - *b).abs() < 1.0);
+        }
+        f.others = others;
+        f.cost.clear();
     }
 
     /// Levels with the same key have the same ways.
@@ -290,6 +313,7 @@ impl Floor {
             thin: Vec::new(),
             shut: Vec::new(),
             risers: Vec::new(),
+            others: Vec::new(),
             beams: Vec::new(),
             x: Vec::new(),
             y: Vec::new(),
@@ -438,6 +462,9 @@ impl Floor {
             let ends = [l.a.x, l.a.y, l.b.x, l.b.y, l.watts].map(f64::to_bits);
             out.extend(ends);
         }
+        for (a, b, by) in &self.others {
+            out.extend([a.x, a.y, b.x, b.y, *by].map(f64::to_bits));
+        }
         out
     }
 
@@ -543,21 +570,12 @@ impl Floor {
         }
         let on = |v: Mm, (c, d): (Mm, Mm)| v > c.min(d) - 1.0 && v < c.max(d) + 1.0;
         let mid = Point2::new(f64::midpoint(a.x, b.x), f64::midpoint(a.y, b.y));
-        let beside = self
-            .taken
-            .iter()
-            .any(|(c, d)| match (a.y - b.y).abs() < 1.0 {
-                true => {
-                    (c.y - d.y).abs() < 1.0
-                        && (c.y - a.y).abs() < CLEAR - 1.0
-                        && on(mid.x, (c.x, d.x))
-                }
-                false => {
-                    (c.x - d.x).abs() < 1.0
-                        && (c.x - a.x).abs() < CLEAR - 1.0
-                        && on(mid.y, (c.y, d.y))
-                }
-            });
+        let lies = |c: &Point2, d: &Point2, by: Mm| match (a.y - b.y).abs() < 1.0 {
+            true => (c.y - d.y).abs() < 1.0 && (c.y - a.y).abs() < by && on(mid.x, (c.x, d.x)),
+            false => (c.x - d.x).abs() < 1.0 && (c.x - a.x).abs() < by && on(mid.y, (c.y, d.y)),
+        };
+        let beside = self.taken.iter().any(|(c, d)| lies(c, d, CLEAR - 1.0))
+            || self.others.iter().any(|(c, d, by)| lies(c, d, *by));
         // the taps of a wall are all at its face: each kind of pipe keeps to its own line before it
         let face = !self.under
             && self.runs != Runs::Duct

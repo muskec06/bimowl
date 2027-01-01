@@ -4,6 +4,7 @@
 //! hot water in a line each, waste under the slab in a thicker one.
 
 use crate::{Drawing, Field, Shape, TEXT, labels, say, svg};
+use bimowl_air::Sort;
 use bimowl_core::math::Exact;
 use bimowl_core::model::{Mm, Point2, Project};
 use bimowl_geom::Geometry;
@@ -16,6 +17,16 @@ pub(crate) const HOT: &str = "P-DOMW-HOTW";
 pub(crate) const WASTE: &str = "P-SANR-PIPE";
 pub(crate) const EXTRACT: &str = "M-HVAC-EXHS";
 pub(crate) const SUPPLY: &str = "M-HVAC-SPLY";
+pub(crate) const BACK: &str = "M-HVAC-RETN";
+
+/// The layer of a duct.
+pub(crate) fn air(sort: Sort) -> &'static str {
+    match sort {
+        Sort::Extract => EXTRACT,
+        Sort::Supply => SUPPLY,
+        Sort::Back => BACK,
+    }
+}
 
 fn all(p: &Project, g: &Geometry, level: &str) -> Vec<Net> {
     let mut all = bimowl_pipes::nets(p, g);
@@ -53,14 +64,15 @@ pub(crate) fn has(p: &Project, g: &Geometry, level: &str) -> bool {
 /// The middle of a line, its way, how long it is, what is said of it, and on which layer.
 pub(crate) type Told = (Point2, Point2, Mm, String, &'static str);
 
-/// Ducts of extract and supply with both their sides, a square over each room they take air from or bring it to, and what goes up in the shaft.
+/// Ducts with both their sides, a square where they take air from a room or bring it there, and what goes up
+/// in the shaft.
 fn extract(p: &Project, g: &Geometry, level: &str, d: &mut Drawing, texts: &mut Vec<Told>) {
     let w = bimowl_air::ways(p, g);
     let parts = bimowl_air::parts_of(p, g, &w);
     for x in parts.iter().filter(|x| x.level == level) {
         let (r, id) = (x.diameter / 2.0, x.id.as_str());
         let size = format!("D{:.0}", x.diameter);
-        let on = if x.supply { SUPPLY } else { EXTRACT };
+        let on = air(x.sort);
         if x.up {
             let at = x.lines[0][0].0;
             d.push(on, Some(id), Shape::Circle(at, r));
@@ -90,7 +102,7 @@ fn extract(p: &Project, g: &Geometry, level: &str, d: &mut Drawing, texts: &mut 
     }
     // the grille each begins at
     for f in w.floors.iter().filter(|f| f.level == level) {
-        let on = if f.supply { SUPPLY } else { EXTRACT };
+        let on = air(f.sort);
         for end in f.ends() {
             let c = |x: Mm, y: Mm| Point2::new(end.x + x * GRILLE, end.y + y * GRILLE);
             let ring = [c(-1.0, -1.0), c(1.0, -1.0), c(1.0, 1.0), c(-1.0, 1.0)];
@@ -98,7 +110,7 @@ fn extract(p: &Project, g: &Geometry, level: &str, d: &mut Drawing, texts: &mut 
                 d.push(on, None, Shape::Line(ring[i], ring[(i + 1) % 4]));
             }
             d.push(on, None, Shape::Line(ring[0], ring[2]));
-            if f.supply {
+            if f.sort == Sort::Supply {
                 d.push(on, None, Shape::Line(ring[1], ring[3]));
             }
         }

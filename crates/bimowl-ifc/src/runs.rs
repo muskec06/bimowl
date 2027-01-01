@@ -398,7 +398,7 @@ impl Ifc<'_> {
     ) {
         let p = self.p;
         let mut types: BTreeMap<String, (f64, Vec<Ref>)> = BTreeMap::new();
-        let mut systems: BTreeMap<(bool, usize), Vec<Ref>> = BTreeMap::new();
+        let mut systems: BTreeMap<(bimowl_air::Sort, usize), Vec<Ref>> = BTreeMap::new();
         for x in bimowl_air::parts(p, g) {
             let Some(li) = p.levels.iter().position(|l| l.name == x.level) else {
                 continue;
@@ -410,7 +410,7 @@ impl Ifc<'_> {
             let args = format!(
                 "{g},$,{},'{}',{},{pl},{shape},{},.RIGIDSEGMENT.",
                 s(name),
-                if x.supply { "supply" } else { "extract" },
+                x.sort.word(),
                 s(FOUND),
                 s(x.id.as_str())
             );
@@ -419,7 +419,7 @@ impl Ifc<'_> {
             contained[li].push(r);
             let of = types.entry(x.type_name).or_insert((x.diameter, Vec::new()));
             of.1.push(r);
-            systems.entry((x.supply, x.shaft)).or_default().push(r);
+            systems.entry((x.sort, x.shaft)).or_default().push(r);
         }
         for (name, (d, of)) in types {
             let args = format!(
@@ -438,10 +438,10 @@ impl Ifc<'_> {
             let args = format!("{g},$,$,$,{},{ty}", list(&of));
             self.st.add("IFCRELDEFINESBYTYPE", &args);
         }
-        for ((supply, shaft), of) in systems {
-            let (word, sort) = match supply {
-                true => ("supply", ".VENTILATION."),
-                false => ("extract", ".EXHAUST."),
+        for ((air, shaft), of) in systems {
+            let (word, sort) = match air {
+                bimowl_air::Sort::Extract => (air.word(), ".EXHAUST."),
+                _ => (air.word(), ".VENTILATION."),
             };
             self.serve((word, &p.shafts[shaft].name), sort, &of);
         }

@@ -44,11 +44,9 @@ fn forms_are_clean_models() {
     assert_eq!(forms(&["lamps"]), forms(&["light"]));
     assert_eq!(forms(&["cove"]), forms(&["ceilings"]));
     assert_eq!(forms(&["ratio", "parking"]), forms(&["areas"]));
-    assert!(
-        forms(&["ponds"]).contains(
-            "hint: topics: services, furniture, interiors, site, areas, rules, heat, split"
-        )
-    );
+    assert!(forms(&["ponds"]).contains(
+        "hint: topics: services, air, furniture, interiors, site, areas, rules, heat, split"
+    ));
 }
 
 fn clean(name: &str, model: &str) {

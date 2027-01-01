@@ -68,6 +68,57 @@ or ceiling is in the way (C0001, W0533), change the `gap` of one or the `drop`. 
 `services` lists shafts with their rooms, the lowest clear height per level and the holes; `draw --level
 L00 --services` draws them. Plant rooms are spaces: `space plant within …`.
 
+## air
+Air brought by a unit, and stale air taken out over the roof. No duct is written: `bimowl air` finds them, sizes and the fans.
+```bimowl
+building "Air"
+grid x A B C at 0 6000 9000
+grid y 1 2 3 at 0 5000 7000
+level L00 at 0 use typ
+level L01 at 3600 use typ
+level L02 at 7200 use plant
+level RF at 10800 use roof
+type slab S23 thickness 230 material concrete
+type wall M15 thickness 150 material masonry
+type door D90 size 900x2100
+type piece AHU shape air-unit size 1600x800 height 1500 air 600 recovers 75 percent   # m3/h and heat got back, as its maker says
+people 10 m2 for office
+demand office air 36 per person               # m3/h brought to each; also per m2, per room
+rule room extract min 40 for wc               # m3/h out of each without a window
+rule duct speed max 5                         # m/s; 3 without the line
+finish corridor ceiling board drop 600        # has to hide the ducts (W0599 says how deep)
+finish office, wc ceiling board drop 450
+site cold -12
+region riser within B/2+(1600,200) .. C/3+(-200,-200)
+shaft riser within riser levels L00..RF for air      # one for all of it, or one for each
+template typ
+  slab S23 within A/1 .. C/3
+  wall M15 loop A/1 .. C/3 as ring
+  wall M15 along 2
+  wall M15 along B from 1 to 2
+  wall M15 from B/2+(1500,0) to B/3+(1500,0) as riser
+  door D90 in riser at 500 as riser
+  door D90 on 2 between A and B at 4000 as office
+  door D90 on 2 between B and C at 300 into wc as wc
+  space office within A/1 .. B/2 as office
+  space wc within B/1 .. C/2 as wc
+  space corridor within A/2 .. B/3+(1500,0) as hall
+template plant
+  slab S23 within A/1 .. C/3
+  wall M15 loop A/1 .. C/3 as ring
+  wall M15 from B/2+(1500,0) to C/2 as riser-s
+  wall M15 from B/2+(1500,0) to B/3+(1500,0) as riser
+  door D90 in riser at 500 as riser
+  space plant outline A/1 C/1 C/2 B/2+(1500,0) B/3+(1500,0) A/3 as plant
+  furnish plant: AHU on south as ahu
+override L00
+  door D90 on A between 2 and 3 at 500 into outside as way
+template roof
+  slab S23 within A/1 .. C/3
+```
+The unit stands on a level its shaft opens. Supply goes to every room with a demand; what comes back leaves rooms over their doors, is taken out of the hall before them and goes to the unit; without a unit supply comes from over the roof and nothing goes back.
+A level with a `duct … medium air` of your own gets none found. `bimowl air` tells metres, sizes, mm under the slab, Pa and W; `heat --rooms` what the air takes of heating; `qto` metres by size; `draw --level L00 --services` and `draw --risers` show it.
+
 ## furniture
 Pieces of furniture and sanitary ware, by room and relation. A piece is counted, drawn, exported and
 rendered. `check` tells what stands in a wall, a door leaf or another piece, and ways that are too narrow
@@ -309,7 +360,7 @@ override L00
 override RF
   slab RT within A/1 .. B/2
 ```
-`bimowl heat <file> --rooms` tells the W each room needs on the coldest day, with `site cold -12` in the model, and the W of the air ducts bring (`demand office air 36 per person`); a unit gets heat back: `type piece AHU shape air-unit size 1800x900 height 1500 air 1200 recovers 75 percent`; `bimowl air` finds its ducts.
+`bimowl heat <file> --rooms` tells the W each room needs on the coldest day, with `site cold -12` in the model, and the W of the air ducts bring (`demand office air 36 per person`); a unit gets heat back: `type piece AHU shape air-unit size 1800x900 height 1500 air 1200 recovers 75 percent` (`bimowl forms air`).
 Radiators: `type piece R22 shape radiator size 1200x100 height 600 watts 1900`, then `furnish living: R22 under <window> as radiator`; `check` names a room with too few (W0583). Warm floors: `finish living floor oak warm 150` (mm between pipes), its loops from `furnish hall: manifold on south`. `furnish laundry: boiler on east, meter on north` lays pipes to all of them, cold and hot water to every tap; `shaft soil within … levels L00..L01 for drain` takes the waste (`furnish <model> bath --pipes`: the layout whose waste hangs least low): `bimowl heat <file> --pipes`, `draw --level L00 --services`, `draw --risers`, `preview --services`.
 Pipes lie in what is over the core of a slab: 60 is enough for one kind, 80 to 100 where several cross (`layers screed 80, concrete 180`). A shaft of 500x500 against a wall of the wet rooms, `… for drain, water cased W10` (thin walls on its open sides), takes stack and water.
 `bimowl heat` lists what each type lets through, its limit and what each material counts; `check` names what is too thin with the layer that would do (W0578).

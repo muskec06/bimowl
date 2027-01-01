@@ -160,7 +160,7 @@ impl Field {
                 "A-WALL-PRJ" | "A-DOOR" | "A-GLAZ" | "A-STAIR" | "A-LIFT" | "A-HRAL" | "A-FURN"
                 | "P-FIXT" | "M-DUCT" | "P-PIPE" | "P-STRM" | "E-TRAY" | "M-HOTW-SUPP"
                 | "M-HOTW-RETN" | "P-DOMW-COLD" | "P-DOMW-HOTW" | "P-SANR-PIPE" | "M-HVAC-EXHS"
-                | "M-HVAC-SPLY" | "A-DEMO" | "A-NEWW" | "P-PIPE-EXST" => ON_PART,
+                | "M-HVAC-SPLY" | "M-HVAC-RETN" | "A-DEMO" | "A-NEWW" | "P-PIPE-EXST" => ON_PART,
                 _ => continue,
             };
             if matches!(p.layer, "A-FURN" | "P-FIXT") {

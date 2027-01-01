@@ -6,7 +6,7 @@
 use crate::risers::{LINE, N, TALL, at, from, wide};
 use crate::svg::Paper;
 use crate::{Drawing, Shape, pipes, say};
-use bimowl_air::{Floor, Stack, Ways, ways};
+use bimowl_air::{Floor, Sort, Stack, Ways, ways};
 use bimowl_core::model::{Mm, Project};
 use bimowl_geom::Geometry;
 
@@ -76,7 +76,7 @@ pub fn sheets(p: &Project, g: &Geometry, largest: &Paper) -> Vec<(String, Drawin
         .map(|stack| Column {
             stack,
             floors: (w.floors.iter())
-                .filter(|f| f.shaft == stack.shaft && f.supply == stack.supply)
+                .filter(|f| f.shaft == stack.shaft && f.sort == stack.sort)
                 .collect(),
         })
         .collect();
@@ -158,11 +158,9 @@ pub fn sheets(p: &Project, g: &Geometry, largest: &Paper) -> Vec<(String, Drawin
     let gaps: Vec<Mm> = widths.iter().map(|v| v + GAP).collect();
     let across = of(paper.room().0, LEFT, &gaps);
     let over = of(paper.room().1, need, &highs);
-    let of = |supply: bool| w.stacks.iter().any(|s| s.supply == supply);
-    let title = match (of(false), of(true)) {
-        (_, false) => "{0} riser diagram: extract air",
-        (false, _) => "{0} riser diagram: supply air",
-        _ => "{0} riser diagram: extract and supply air",
+    let title = match w.stacks.iter().all(|s| s.sort == Sort::Extract) {
+        true => "{0} riser diagram: extract air",
+        false => "{0} riser diagram: air",
     };
     let title = say::say(&p.language, title, &[&p.name]);
     let mut out = Vec::new();
@@ -210,12 +208,15 @@ pub fn sheets(p: &Project, g: &Geometry, largest: &Paper) -> Vec<(String, Drawin
 /// Metres by size, and what the numbers mean.
 fn notes(p: &Project, g: &Geometry) -> Vec<String> {
     let parts = bimowl_air::parts(p, g);
-    let of = |supply: bool| parts.iter().filter(move |x| x.supply == supply);
     let mut out = Vec::new();
-    for (supply, word) in [(false, "extract air"), (true, "supply air")] {
-        if of(supply).next().is_some() {
+    for (sort, word) in Sort::ALL
+        .into_iter()
+        .zip(["extract air", "supply air", "return air"])
+    {
+        let of = || parts.iter().filter(move |x| x.sort == sort);
+        if of().next().is_some() {
             let word = say::word(&p.language, word);
-            out.push(format!("{word}: {}", metres(p, of(supply))));
+            out.push(format!("{word}: {}", metres(p, of())));
         }
     }
     let scale = "Not to scale. Levels that are alike are drawn once; the sums count each of them.";
@@ -284,10 +285,7 @@ impl Pen<'_> {
     /// What goes up at `x`, and to its right what each level brings.
     fn shaft(&mut self, c: &Column, x: Mm, on: &[On], last: bool) {
         let (p, w) = (self.p, self.w);
-        let air = match c.stack.supply {
-            true => pipes::SUPPLY,
-            false => pipes::EXTRACT,
-        };
+        let air = pipes::air(c.stack.sort);
         // where the duct of a level comes in
         let joins = |o: &On| o.0 + o.1 - 4.0;
         let first = on.iter().position(|o| c.up(o.2[0]).is_some());
@@ -339,9 +337,9 @@ impl Pen<'_> {
         }
         if last && c.stack.unit.is_none() {
             // out over the roof, or in from there
-            let (tip, tail) = match c.stack.supply {
-                true => (top, top + 2.0),
-                false => (top + 2.0, top),
+            let (tip, tail) = match c.stack.sort {
+                Sort::Supply => (top, top + 2.0),
+                _ => (top + 2.0, top),
             };
             for side in [-1.5, 1.5] {
                 self.line(air, (x, tip), (x + side, tail));

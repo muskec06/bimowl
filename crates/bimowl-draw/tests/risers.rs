@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Mustafa Keceli
 //! Riser diagrams say what `bimowl heat --pipes` says.
 
+use bimowl_air::Sort;
 use bimowl_core::model::Project;
 use bimowl_core::resolve::{FsLoader, MemLoader, load_sources};
 use bimowl_draw::{Drawing, Paper, Shape, labels, risers};
@@ -203,7 +204,7 @@ fn extract_has_a_sheet_of_its_own() {
     assert!((said - long).abs() < 0.2, "{said} {long}");
 }
 
-/// What a unit brings and what wcs give stand in one shaft: two columns, the unit at its own level, no arrow
+/// What a unit brings and what wcs give stand in one shaft: three columns, the unit at its own level, no arrow
 /// over the roof for it, and its name beside what goes through it.
 #[test]
 fn supply_has_a_column_of_its_own() {
@@ -214,25 +215,25 @@ fn supply_has_a_column_of_its_own() {
     assert_eq!(name, "air");
     let t = texts(d);
     assert!(t.contains(&"plant.ahu 2074 m3/h"), "{t:?}");
-    assert_eq!(t.iter().filter(|x| **x == "riser").count(), 2);
-    let long = |supply: bool| {
+    assert_eq!(t.iter().filter(|x| **x == "riser").count(), 3);
+    let long = |sort: Sort| {
         let all = bimowl_air::parts(&p, &g).into_iter();
-        all.filter(|x| x.supply == supply)
+        all.filter(|x| x.sort == sort)
             .map(|x| x.length)
             .sum::<f64>()
             / 1000.0
     };
-    for (word, supply) in [("extract air: ", false), ("supply air: ", true)] {
+    for (word, sort) in [
+        ("extract air: ", Sort::Extract),
+        ("supply air: ", Sort::Supply),
+        ("return air: ", Sort::Back),
+    ] {
         let note = t.iter().find_map(|x| x.strip_prefix(word)).unwrap();
         let sum = note
             .split("; ")
             .map(|x| x.split(' ').next().unwrap().parse::<f64>().unwrap());
         let sum: f64 = sum.sum();
-        assert!(
-            (sum - long(supply)).abs() < 0.4,
-            "{word}{sum} {}",
-            long(supply)
-        );
+        assert!((sum - long(sort)).abs() < 0.4, "{word}{sum} {}", long(sort));
     }
     let on = |layer: &str| d.prims.iter().filter(|x| x.layer == layer).count();
     assert!(on("M-HVAC-SPLY") > 0 && on("M-HVAC-EXHS") > 0);

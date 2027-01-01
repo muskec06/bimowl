@@ -15,13 +15,17 @@ fn usage(p: &Project, o: &Over) -> String {
     }
 }
 
+/// Uses of rooms where pipes and ducts hang in sight as a matter of course.
+const WORKS: [&str; 5] = ["plant", "service", "store", "garage", "parking"];
+
 /// A line that names rooms in which waste pipes or ducts hang in sight; no warning, one may like them.
 pub fn seen(p: &Project, all: &[Over]) -> Option<String> {
     // those a ceiling can hide, and those that would get too low; one for each use and drop
     let mut rooms: [Vec<(String, String)>; 2] = Default::default();
     let mut told: Vec<(String, String)> = Vec::new();
     let (mut waste, mut ducts) = (false, false);
-    for o in all.iter().filter(|o| o.bare()) {
+    let works = |o: &&Over| WORKS.contains(&usage(p, o).as_str());
+    for o in all.iter().filter(|o| o.bare() && !works(o)) {
         let long = || o.found().map(|t| t.long).sum::<f64>() / 1000.0;
         let more = bimowl_ceilings::words(o).unwrap_or_else(|| format!("{:.1} m", long()));
         // levels are often alike

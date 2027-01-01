@@ -19,7 +19,7 @@ pub(crate) const FAINT: f64 = 0.14;
 const SIDES: usize = 10;
 
 /// Look and colour of each, as on the plans.
-pub const LOOKS: [(&str, [u8; 3]); 8] = [
+pub const LOOKS: [(&str, [u8; 3]); 9] = [
     ("pipe supply", [0xc0, 0x39, 0x2b]),
     ("pipe return", [0x1c, 0x5f, 0xae]),
     ("pipe cold", [0x1a, 0x7f, 0x45]),
@@ -28,6 +28,7 @@ pub const LOOKS: [(&str, [u8; 3]); 8] = [
     ("radiator", [0xe0, 0x8a, 0x80]),
     ("duct extract", [0x4a, 0x9a, 0xa8]),
     ("duct supply", [0x6a, 0x84, 0xd0]),
+    ("duct return", [0xd0, 0xa2, 0x50]),
 ];
 
 fn look(x: &Part) -> usize {
@@ -91,17 +92,14 @@ fn shape(p: &Project, x: &Part, least: Mm) -> Shape {
     }
 }
 
-/// A duct of extract or supply, in the look of its own.
+/// A duct, in the look of its own.
 fn duct(p: &Project, x: &bimowl_air::Part) -> Shape {
     let floor = p.level(&x.level).map_or(0.0, |l| l.elevation);
     let lines = x.lines.iter().map(|l| body(l, floor, x.diameter / 2.0));
     Shape {
         id: x.id.clone(),
         kind: Kind::Duct,
-        parts: vec![(
-            LOOKS[6 + usize::from(x.supply)].0.to_string(),
-            lines.collect(),
-        )],
+        parts: vec![(LOOKS[6 + x.sort as usize].0.to_string(), lines.collect())],
     }
 }
 

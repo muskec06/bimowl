@@ -51,13 +51,36 @@ impl Leg {
     }
 }
 
+/// What ducts do with the air.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Sort {
+    /// Out of rooms and over the roof.
+    Extract,
+    /// Into rooms, from a unit or from over the roof.
+    Supply,
+    /// Out of halls and rooms and back to the unit.
+    Back,
+}
+
+impl Sort {
+    pub const ALL: [Sort; 3] = [Sort::Extract, Sort::Supply, Sort::Back];
+
+    /// `extract`, `supply`, `return`.
+    pub fn word(self) -> &'static str {
+        match self {
+            Sort::Extract => "extract",
+            Sort::Supply => "supply",
+            Sort::Back => "return",
+        }
+    }
+}
+
 /// The ducts of one level to one shaft, or from it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Floor {
     pub shaft: usize,
     pub level: String,
-    /// Brings air to its rooms; else it takes it out of them.
-    pub supply: bool,
+    pub sort: Sort,
     pub legs: Vec<Leg>,
     /// The rooms it takes air from, and how far each is from the shaft; `None`: no way.
     pub from: Vec<(usize, Option<Mm>)>,
@@ -86,7 +109,7 @@ impl Floor {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Stack {
     pub shaft: usize,
-    pub supply: bool,
+    pub sort: Sort,
     /// m³ an hour of all levels.
     pub total: f64,
     /// The unit that brings it, as a place in `Project::elements`; without one air goes over the roof.
@@ -115,7 +138,16 @@ impl Ways {
             .find(|d| flow / 3600.0 / area(**d) <= self.speed + 1e-9)
             .copied()
     }
+
+    /// The same, the largest for what is more.
+    fn wide(&self, flow: f64) -> Mm {
+        self.size(flow).unwrap_or(ROUND[ROUND.len() - 1])
+    }
 }
+
+/// Between ducts side by side (mm), and from the middle of a door to where one stands before it.
+const GAP: Mm = 50.0;
+const THROUGH: Mm = 500.0;
 
 /// A way that air is asked to go: the room, how much, the shaft and the place of the level.
 struct Ask {
@@ -175,8 +207,91 @@ fn brought(p: &Project, g: &Geometry) -> Vec<Ask> {
     f.rooms.iter().filter_map(one).collect()
 }
 
-/// The unit that brings a shaft its air: the nearest one on a level it opens, with that level and its place.
-fn unit(p: &Project, g: &Geometry, shaft: usize, root: Point2) -> Option<(usize, usize, Point2)> {
+/// What goes back to the unit: of each level what is brought there less what is taken out over the roof. It
+/// leaves rooms over or under their doors and is taken out of the hall before them, or out of the room itself
+/// if it opens to none.
+fn back(p: &Project, g: &Geometry, taken: &[Ask], brought: &[Ask]) -> Vec<Ask> {
+    let mut out: Vec<Ask> = Vec::new();
+    let some = |i: usize| taken.iter().chain(brought).any(|a| a.room == i);
+    for a in brought {
+        let m = middle(&p.shafts[a.shaft].outline(p));
+        if unit(p, g, a.shaft, m).is_none() {
+            continue;
+        }
+        let here = |v: &[Ask]| {
+            let on = v
+                .iter()
+                .filter(|x| x.level == a.level && x.shaft == a.shaft);
+            on.map(|x| x.flow).sum::<f64>()
+        };
+        let part = 1.0 - here(taken) / here(brought);
+        if part <= 0.0 {
+            continue;
+        }
+        let hall = before(p, g, a.room).into_iter().find(|i| !some(*i));
+        let room = hall.unwrap_or(a.room);
+        match out
+            .iter_mut()
+            .find(|x| x.room == room && x.shaft == a.shaft)
+        {
+            Some(x) => x.flow += a.flow * part,
+            None => out.push(Ask {
+                room,
+                flow: a.flow * part,
+                ..*a
+            }),
+        }
+    }
+    out
+}
+
+/// The rooms on the other side of the doors of a room.
+fn before(p: &Project, g: &Geometry, room: usize) -> Vec<usize> {
+    let level = &p.elements[room].level;
+    let ring = |i: usize| match g.items[i].solids.first().map(|s| &s.profile) {
+        Some(Profile::Polygon { outer, .. }) => Some(outer),
+        _ => None,
+    };
+    let of = |kind: Kind| p.numbered_on(level).filter(move |(_, e)| e.kind() == kind);
+    let mut out = Vec::new();
+    for (d, _) in of(Kind::Door) {
+        let Some(c) = ring(d).map(|o| middle(o)) else {
+            continue;
+        };
+        let beside = [
+            (THROUGH, 0.0),
+            (-THROUGH, 0.0),
+            (0.0, THROUGH),
+            (0.0, -THROUGH),
+        ];
+        let at = |i: usize| {
+            let o = ring(i).map_or(&[][..], |o| o);
+            let hit =
+                |(x, y): &(Mm, Mm)| bimowl_geom::poly::inside(Point2::new(c.x + x, c.y + y), o);
+            beside.iter().any(hit)
+        };
+        if at(room) {
+            out.extend(
+                of(Kind::Space)
+                    .map(|(i, _)| i)
+                    .filter(|i| *i != room && at(*i)),
+            );
+        }
+    }
+    out
+}
+
+/// A unit for air: its place in `Project::elements`, that of its level, and where supply leaves it and what
+/// comes back enters it.
+#[derive(Clone, Copy)]
+struct Unit {
+    piece: usize,
+    level: usize,
+    at: [Point2; 2],
+}
+
+/// The unit that brings a shaft its air: the nearest one on a level it opens.
+fn unit(p: &Project, g: &Geometry, shaft: usize, root: Point2) -> Option<Unit> {
     let is = |e: &Element| {
         let t = e.type_name().filter(|_| e.kind() == Kind::Piece);
         t.and_then(|t| p.types.piece(t))
@@ -190,24 +305,25 @@ fn unit(p: &Project, g: &Geometry, shaft: usize, root: Point2) -> Option<(usize,
         else {
             return None;
         };
-        Some((i, level, middle(outer)))
+        Some(Unit {
+            piece: i,
+            level,
+            at: [slot(outer, 0, 2), slot(outer, 1, 2)],
+        })
     });
-    all.min_by(|a, b| far(a.2, root).total_cmp(&far(b.2, root)))
+    let way = |u: &Unit| far(u.at[0], root) + far(u.at[1], root);
+    all.min_by(|a, b| way(a).total_cmp(&way(b)))
 }
 
 fn far(a: Point2, b: Point2) -> Mm {
     (a.x - b.x).abs() + (a.y - b.y).abs()
 }
 
-/// Where a duct goes up in a shaft: its middle, or side by side if it has both extract and supply.
-fn stands(p: &Project, shaft: usize, supply: bool, both: bool) -> Point2 {
-    let ring = p.shafts[shaft].outline(p);
-    let m = middle(&ring);
-    if !both {
-        return m;
-    }
-    let (x, y) = sides(&ring);
-    let part = if supply { -0.25 } else { 0.25 };
+/// The middle of one of `n` equal parts of an outline, side by side along its longer side.
+fn slot(ring: &[Point2], k: usize, n: usize) -> Point2 {
+    let m = middle(ring);
+    let (x, y) = sides(ring);
+    let part = (k as f64 + 0.5) / n as f64 - 0.5;
     match x >= y {
         true => Point2::new(m.x + x * part, m.y),
         false => Point2::new(m.x, m.y + y * part),
@@ -223,8 +339,8 @@ fn sides(ring: &[Point2]) -> (Mm, Mm) {
     (side(|q| q.x), side(|q| q.y))
 }
 
-/// The ways out of all rooms with a `rule room extract` that have no window and no duct of their own, and
-/// those to all rooms with a `demand … air` that a shaft and no duct brings air to.
+/// The ways out of all rooms with a `rule room extract` that have no window and no duct of their own, those
+/// to all rooms with a `demand … air` that a shaft and no duct brings air to, and those back to its unit.
 pub fn ways(p: &Project, g: &Geometry) -> Ways {
     let mut rules = p.rules.iter().filter(|r| r.kind == Kind::Duct);
     let speed = rules.find_map(|r| r.max.filter(|_| r.measure == "speed" && r.types.is_empty()));
@@ -232,32 +348,42 @@ pub fn ways(p: &Project, g: &Geometry) -> Ways {
         speed: speed.unwrap_or(SPEED),
         ..Ways::default()
     };
-    let asked = [taken(p, g), brought(p, g)];
+    let (taken, brought) = (taken(p, g), brought(p, g));
+    let back = back(p, g, &taken, &brought);
+    let asked = [taken, brought, back];
     if asked.iter().all(Vec::is_empty) {
         return out;
     }
     let lamps = bimowl_points::points(p, g).points;
-    let uses = |k: usize, shaft: usize| asked[k].iter().any(|a| a.shaft == shaft);
+    // what goes up in a shaft, side by side
+    let stand = |shaft: usize| {
+        let of = |k: &usize| asked[*k].iter().any(|a| a.shaft == shaft);
+        (0..asked.len()).filter(of).collect::<Vec<_>>()
+    };
     // storeys are often alike: their ways are found once
     let mut known: HashMap<Vec<u64>, Wired> = HashMap::new();
-    for (supply, all) in [false, true].into_iter().zip(&asked) {
+    for (k, (sort, all)) in Sort::ALL.into_iter().zip(&asked).enumerate() {
         let mut each: BTreeMap<usize, BTreeMap<usize, Vec<&Ask>>> = BTreeMap::new();
         for a in all {
             let on = each.entry(a.shaft).or_default();
             on.entry(a.level).or_default().push(a);
         }
         for (shaft, mut levels) in each {
-            let up = stands(p, shaft, supply, uses(0, shaft) && uses(1, shaft));
-            let unit = unit(p, g, shaft, up).filter(|_| supply);
-            if let Some((_, l, _)) = unit {
-                levels.entry(l).or_default();
+            let ring = p.shafts[shaft].outline(p);
+            let stand = stand(shaft);
+            let place = stand.iter().position(|x| *x == k).unwrap_or(0);
+            let up = slot(&ring, place, stand.len());
+            let unit = unit(p, g, shaft, middle(&ring)).filter(|_| sort != Sort::Extract);
+            if let Some(u) = unit {
+                levels.entry(u.level).or_default();
             }
             let sum = |v: &Vec<&Ask>| v.iter().map(|a| a.flow).sum::<f64>();
             let total: f64 = levels.values().map(sum).sum();
             for (l, from) in &levels {
                 let level = &p.levels[*l].name;
                 // on the level of the unit ducts begin there, and one goes to the shaft for the others
-                let at_unit = unit.filter(|u| u.1 == *l).map(|u| u.2);
+                let at_unit = unit.filter(|u| u.level == *l);
+                let at_unit = at_unit.map(|u| u.at[usize::from(sort == Sort::Back)]);
                 let root = at_unit.unwrap_or(up);
                 let mut to: Vec<Point2> = (from.iter())
                     .map(|a| {
@@ -274,6 +400,11 @@ pub fn ways(p: &Project, g: &Geometry) -> Ways {
                     flows.push(others);
                 }
                 let mut lattice = Cables::ducts(p, g, level, root, &to);
+                let most = out.wide(flows.iter().sum());
+                let others = out.floors.iter().filter(|f| f.level == *level);
+                let others = others.flat_map(|f| &f.legs);
+                let others = others.map(|o| (o.a, o.b, (out.wide(o.flow) + most) / 2.0 + GAP));
+                lattice.beside(others.collect());
                 let mut key = lattice.key();
                 key.extend(
                     to.iter()
@@ -289,14 +420,14 @@ pub fn ways(p: &Project, g: &Geometry) -> Ways {
                 out.floors.push(Floor {
                     shaft,
                     level: level.clone(),
-                    supply,
+                    sort,
                     legs: legs(root, &wired.branches, &ends),
                     from: rooms.zip(wired.far.iter().copied()).collect(),
                     takes,
                     grilles,
                     cut: unit
                         .filter(|_| to.len() > from.len() && wired.far[from.len()].is_none())
-                        .map(|u| u.0),
+                        .map(|u| u.piece),
                 });
             }
             let brings = |l: usize| levels.get(&l).map_or(0.0, sum);
@@ -308,7 +439,7 @@ pub fn ways(p: &Project, g: &Geometry) -> Ways {
                 flow += brings(*l);
                 // above the unit goes what the levels over it take, and nothing over the roof
                 let here = match unit {
-                    Some((_, u, _)) if *l >= u => total - flow,
+                    Some(u) if *l >= u.level => total - flow,
                     _ => flow,
                 };
                 let z = |l: usize| p.levels[l].elevation;
@@ -326,17 +457,14 @@ pub fn ways(p: &Project, g: &Geometry) -> Ways {
                 }
             }
             let (x, y) = sides(&p.shafts[shaft].outline(p));
-            let half = match uses(0, shaft) && uses(1, shaft) {
-                true => x.max(y) / 2.0,
-                false => x.max(y),
-            };
+            let part = x.max(y) / stand.len() as f64;
             out.stacks.push(Stack {
                 shaft,
-                supply,
+                sort,
                 total,
-                unit: unit.map(|u| u.0),
+                unit: unit.map(|u| u.piece),
                 at: up,
-                narrow: x.min(y).min(half),
+                narrow: x.min(y).min(part),
                 up: ups,
             });
         }
@@ -433,7 +561,7 @@ pub fn untold(p: &Project, w: &Ways, origins: &[(String, u32, u32)]) -> Vec<Diag
             continue;
         };
         let mut from = w.floors.iter();
-        let from = from.find(|f| f.shaft == s.shaft && f.supply == s.supply && !f.from.is_empty());
+        let from = from.find(|f| f.shaft == s.shaft && f.sort == s.sort && !f.from.is_empty());
         if let Some((room, _)) = from.and_then(|f| f.from.first()) {
             let size = match w.size(*flow) {
                 Some(d) => format!("a round duct of {d}"),

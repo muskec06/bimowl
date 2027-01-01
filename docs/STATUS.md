@@ -4,7 +4,7 @@ Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
 **Next step:** phase-40/06 (docs/steps/phase-40/06-phase-end.md)
-**Report counter:** 5 completed steps (interim report at 4; phase report at phase end)
+**Report counter:** 6 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-01-phase-39-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39
 
@@ -63,9 +63,17 @@ Rules: CLAUDE.md → "Session routine".
 | 03 Ways of supply | 03-ways-of-supply.md | done |
 | 04 Supply in sheets and IFC | 04-supply-in-sheets-and-ifc.md | done |
 | 05 What the fan must press | 05-what-the-fan-must-press.md | done |
+| 05b The way back | 05b-the-way-back.md | done |
 | 06 Phase end | 06-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-40/05b-the-way-back — done (HASH136)
+- What exists: `bimowl_air::Sort` (Extract, Supply, Back) in `Floor`, `Stack`, `Part`, `Fan`; what a unit brings comes back from the hall before the rooms (`back`, `before`), three ducts side by side in a shaft (`slot`) and on a level (`Cables::beside`); layer M-HVAC-RETN; `bimowl forms air`; no note about ducts in sight in plant rooms, stores, garages
+- Next step will use: task `office-air`, its two live runs again
+- Run: `bimowl air tests/fixtures/supply`
+- Decision: D-314: air goes back from the hall, not from each room
+- Open: openings over doors, intake and outlet of the unit
 
 ### phase-40/05-what-the-fan-must-press — done (HASH134)
 - What exists: `Fan::watts` (half of the power reaches the air: assumed), `a fan of 201 Pa and 231 W` and JSON `W` in `bimowl air`, for extract and supply; the way from the unit along its level, the shaft and to the farthest grille
@@ -80,13 +88,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo test -p bimowl-draw --test risers supply`
 - Decision: no example has it, the fixture does: the ducts of examples/office are written and stay
 - Open: the unit has no connection drawn between its stubs and the duct over it
-
-### phase-40/03-ways-of-supply — done (HASH132)
-- What exists: `bimowl_air::ways` finds supply beside extract (`Floor.supply`, `.takes`, `Stack.supply`, `.total`, `.unit`, `.at`), `Part.supply`, `Fan.supply`, `fans(p, &w)`; from an `air-unit` through the shaft, or from over the roof; layer M-HVAC-SPLY, IFC system VENTILATION
-- Next step will use: `bimowl_air::parts` with `supply-160` in sheets, IFC and `qto`
-- Run: `cargo test -p bimowl-air supply_finds`
-- Decision: D-313: a level with a written duct for air gets none found
-- Open: ducts that take the air of offices back to the unit are not found; a shaft may stand 150 mm from its wall
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

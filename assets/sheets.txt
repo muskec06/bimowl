@@ -18,8 +18,7 @@
 {0} riser diagram: water | {0} su kolon şeması | {0} Strangschema Trinkwasser
 {0} riser diagram: waste water | {0} pis su kolon şeması | {0} Strangschema Abwasser
 {0} riser diagram: extract air | {0} egzoz havası kolon şeması | {0} Strangschema Abluft
-{0} riser diagram: supply air | {0} taze hava kolon şeması | {0} Strangschema Zuluft
-{0} riser diagram: extract and supply air | {0} egzoz ve taze hava kolon şeması | {0} Strangschema Abluft und Zuluft
+{0} riser diagram: air | {0} hava kolon şeması | {0} Strangschema Luft
 {0} site plan | {0} vaziyet planı | {0} Lageplan
 {0} section {1} along {2} (look north) | {0} {1} kesiti, {2} aksı (kuzeye bakış) | {0} Schnitt {1}, Achse {2} (Blick nach Norden)
 {0} section {1} along {2} (look east) | {0} {1} kesiti, {2} aksı (doğuya bakış) | {0} Schnitt {1}, Achse {2} (Blick nach Osten)
@@ -84,6 +83,7 @@ data | veri | Daten
 # riser diagrams
 extract air | egzoz havası | Abluft
 supply air | taze hava | Zuluft
+return air | dönüş havası | Rückluft
 flow and return together | gidiş ve dönüş birlikte | Vor- und Rücklauf zusammen
 waste water | pis su | Abwasser
 stacks and vents | kolonlar ve havalandırmaları | Fallleitungen mit Lüftung
@@ -111,6 +111,7 @@ slab | döşeme | Rohdecke
 sloped | eğimli | geneigt
 grille of extract | egzoz menfezi | Abluftgitter
 grille of supply | taze hava menfezi | Zuluftgitter
+grille of return | dönüş havası menfezi | Rückluftgitter
 beam in sight, its lower edge | görünen kiriş, alt kotu | sichtbarer Unterzug, Unterkante
 heights over the floor, mm; drawn as if the floor were a mirror; a light without sizes is in the middle | döşemeden yükseklik, mm; zemin aynaymış gibi çizilmiştir; ölçüsüz lamba ortadadır | Höhen über Fußboden, mm; gezeichnet, als wäre der Boden ein Spiegel; Leuchten ohne Maß sitzen mittig
 # light
