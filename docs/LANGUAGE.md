@@ -238,13 +238,16 @@ that opens its level and how far it is (`rule room shaft max 6000 for air`: one 
 `rules tr` and `rules de` have one each (docs/RULES.md). With `rule room extract` ducts are found too: from the middle of the ceiling of each such room to its shaft, joined where that is shorter, over doors or through walls that
 are not of concrete, and up the shaft with what each level brings, to 500 mm over the roof. The grille is 400 mm beside the middle, where the light hangs. Round sizes (100 to 1250) by speed alone: `rule duct speed max` without `for`, else 3 m/s.
 `air` tells metres, sizes and what they need under the slab (the size and 50 mm); W0599 names a room without a way, a shaft too narrow for its duct and a ceiling that hangs too high.
+Ducts of supply are found in the same way, to each room with a `demand … air` that a shaft and no wet room brings it to (docs/HEAT.md): from the nearest `air-unit` on a level the shaft opens, through the shaft to the other levels;
+without a unit from over the roof. On a level where the model has a duct for air itself none are found: who writes one there writes them all. Where supply crosses extract it hangs under it; in one shaft they stand side by side.
+Ducts that take the air of such rooms back to the unit are not found: write them.
 `bimowl air <model> --shaft [--write]` looks for a place for one shaft for all rooms without air, by their walls and behind them, from the lowest of them out over the roof, as wide as its duct and
 100 mm need (300 at least), clear of doors, windows, stairs and what stands there. The best three are told: rooms left without air count first, then rooms too low for the ducts, shafts that stand free or in rooms that
 need none, and whether another shaft is beside it. `--write` puts the first in, `cased`. More shafts: ask again.
 A duct can move and a waste pipe with its fall cannot: where they meet, or a beam is in the way, the duct goes under it, with 25 mm between, and `air`, `check` and `heat --pipes` say one `drop` that hides all. `show <model> 'L00/space/*'` tells for each room what
 is over it, how far each thing comes down from the slab, that `drop` and the height that is left. In 3D and IFC ducts are not moved: they lie right under the slab.
-Nothing of it is written in the model, but what is found is handed on as pipes are: `draw --services` (layer M-HVAC-EXHS, a square where the air leaves a room), `qto` and `cost`
-(`L02/duct/riser-1.extract-100`, type `extract-100`, steel), `build --services`, `show <model> 'L02/duct/*'` and the IFC (IfcDuctSegment in a system EXHAUST for each shaft); an IFC of ours read back leaves them
+Nothing of it is written in the model, but what is found is handed on as pipes are: `draw --services` (layers M-HVAC-EXHS and M-HVAC-SPLY, a square where the air leaves or enters a room), `qto` and `cost`
+(`L02/duct/riser-1.extract-100`, type `extract-100`, steel), `build --services`, `show <model> 'L02/duct/*'` and the IFC (IfcDuctSegment in a system EXHAUST or VENTILATION for each shaft); an IFC of ours read back leaves them
 to be found again. In a model with `works` what stands is told from what comes down and what is new, as for pipes. Beams, pressure, fire dampers, noise and what drives the air are not looked at.
 ```
 type piece R22 shape radiator size 1200x100 height 600 watts 1900   # W as its maker says for the water you have

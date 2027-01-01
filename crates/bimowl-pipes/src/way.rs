@@ -31,6 +31,8 @@ const THIN: f64 = 10.0;
 const DUCT: Mm = 200.0;
 /// The middle of a duct nearer than this to a wall has it half in the masonry; what a millimetre there costs.
 const TOUCH: Mm = 120.0;
+/// How far the wall round a shaft may stand from it.
+const CASED: Mm = 150.0;
 const HALF_IN: f64 = 4.0;
 /// So near a wall is at its face, where pipes only end; and what a millimetre there costs.
 const FACE: Mm = 60.0;
@@ -49,6 +51,7 @@ const OUTSIDE: [&str; 7] = [
     "porch",
 ];
 
+#[derive(Clone)]
 struct Ring {
     ring: Vec<Point2>,
     lo: Point2,
@@ -137,6 +140,8 @@ pub(crate) struct Floor {
     thin: Vec<Ring>,
     /// Columns and holes in the floor.
     shut: Vec<Ring>,
+    /// For ducts: the shafts they come from or go to.
+    risers: Vec<Ring>,
     /// Under the slab: beams, that one rather goes round.
     beams: Vec<Ring>,
     x: Vec<Mm>,
@@ -284,6 +289,7 @@ impl Floor {
             doors: Vec::new(),
             thin: Vec::new(),
             shut: Vec::new(),
+            risers: Vec::new(),
             beams: Vec::new(),
             x: Vec::new(),
             y: Vec::new(),
@@ -324,7 +330,11 @@ impl Floor {
         let ends = || to.iter().map(|t| t.1).chain([root]);
         f.shut.retain(|r| !ends().any(|q| r.has(q)));
         let shafts = p.shafts.iter().map(|s| Ring::new(s.outline(p)));
-        f.rooms.extend(shafts.filter(|r| ends().any(|q| r.has(q))));
+        let shafts: Vec<Ring> = shafts.filter(|r| ends().any(|q| r.has(q))).collect();
+        if runs == Runs::Duct {
+            f.risers.clone_from(&shafts);
+        }
+        f.rooms.extend(shafts);
         let mut lines = [Vec::new(), Vec::new()];
         let mut both = |q: Point2| {
             lines[0].push(q.x);
@@ -492,6 +502,10 @@ impl Floor {
                 true => Ground::Touch,
                 false => Ground::Beside,
             };
+        }
+        // between a shaft and the wall round it
+        if self.risers.iter().any(|r| r.beside(q, CASED)) {
+            return Ground::Beside;
         }
         match (
             any(&self.rooms),

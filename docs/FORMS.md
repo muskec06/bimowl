@@ -309,7 +309,7 @@ override L00
 override RF
   slab RT within A/1 .. B/2
 ```
-`bimowl heat <file> --rooms` tells the W each room needs on the coldest day, with `site cold -12` in the model, and the W of the air ducts bring (`demand office air 36 per person`); a unit gets heat back: `type piece AHU shape air-unit size 1800x900 height 1500 air 1200 recovers 75 percent`.
+`bimowl heat <file> --rooms` tells the W each room needs on the coldest day, with `site cold -12` in the model, and the W of the air ducts bring (`demand office air 36 per person`); a unit gets heat back: `type piece AHU shape air-unit size 1800x900 height 1500 air 1200 recovers 75 percent`; `bimowl air` finds its ducts.
 Radiators: `type piece R22 shape radiator size 1200x100 height 600 watts 1900`, then `furnish living: R22 under <window> as radiator`; `check` names a room with too few (W0583). Warm floors: `finish living floor oak warm 150` (mm between pipes), its loops from `furnish hall: manifold on south`. `furnish laundry: boiler on east, meter on north` lays pipes to all of them, cold and hot water to every tap; `shaft soil within … levels L00..L01 for drain` takes the waste (`furnish <model> bath --pipes`: the layout whose waste hangs least low): `bimowl heat <file> --pipes`, `draw --level L00 --services`, `draw --risers`, `preview --services`.
 Pipes lie in what is over the core of a slab: 60 is enough for one kind, 80 to 100 where several cross (`layers screed 80, concrete 180`). A shaft of 500x500 against a wall of the wet rooms, `… for drain, water cased W10` (thin walls on its open sides), takes stack and water.
 `bimowl heat` lists what each type lets through, its limit and what each material counts; `check` names what is too thin with the layer that would do (W0578).

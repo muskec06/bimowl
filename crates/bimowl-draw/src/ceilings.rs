@@ -16,6 +16,7 @@ use std::collections::BTreeMap;
 const EDGE: &str = "A-CLNG";
 const BEAM: &str = "A-OVHD";
 const GRILLE: &str = "M-HVAC-EXHS";
+const SUPPLY: &str = "M-HVAC-SPLY";
 /// Half the side of a grille.
 const HALF: Mm = 100.0;
 /// A beam that is over less of a room (mm²) only touches it.
@@ -164,11 +165,12 @@ fn in_cove(x: &Point) -> bool {
     x.id.ends_with(".cove")
 }
 
-/// Where extract leaves the rooms of a level.
-fn grilles(p: &Project, g: &Geometry, level: &str) -> Vec<Point2> {
+/// Where extract leaves the rooms of a level, and supply (`true`) comes into them.
+fn grilles(p: &Project, g: &Geometry, level: &str) -> Vec<(Point2, bool)> {
     let w = bimowl_air::ways(p, g);
     let here = w.floors.iter().filter(|f| f.level == level);
-    here.flat_map(|f| f.ends()).collect()
+    let each = here.flat_map(|f| f.ends().into_iter().map(|q| (q, f.supply)));
+    each.collect()
 }
 
 /// The levels with a sheet in a set: those with rooms, if a ceiling or a line of `points` is written for
@@ -406,9 +408,10 @@ pub(crate) fn draw(p: &Project, g: &Geometry, level: &str, n: f64, d: &mut Drawi
         }
     }
     let grilles = grilles(p, g, level);
-    for at in &grilles {
+    for (at, supply) in &grilles {
+        let layer = if *supply { SUPPLY } else { GRILLE };
         for s in grille(*at, HALF) {
-            d.push(GRILLE, None, s);
+            d.push(layer, None, s);
         }
     }
     let mut taken = labels::taken(d, n);
@@ -457,7 +460,8 @@ pub(crate) fn draw(p: &Project, g: &Geometry, level: &str, n: f64, d: &mut Drawi
         let s = fitters::beside(at, &text, None, &mut taken, &lines, n);
         d.push(EDGE, None, s);
     }
-    legend(p, &lights, (!grilles.is_empty(), !beams.is_empty()), n, d);
+    let sorts = [false, true].map(|s| grilles.iter().any(|q| q.1 == s));
+    legend(p, &lights, (sorts, !beams.is_empty()), n, d);
 }
 
 /// A lamp as one sees it from below, in its size where that can be read.
@@ -492,7 +496,13 @@ fn grille(at: Point2, r: Mm) -> [Shape; 2] {
 }
 
 /// What the signs mean, in a row under the plan.
-fn legend(p: &Project, lights: &[Point], (grilles, beams): (bool, bool), n: f64, d: &mut Drawing) {
+fn legend(
+    p: &Project,
+    lights: &[Point],
+    (grilles, beams): ([bool; 2], bool),
+    n: f64,
+    d: &mut Drawing,
+) {
     let (left, y) = crate::foot(d);
     let (mut x, mut y) = (left, y - 5.0 * n);
     let r = SIGN * n;
@@ -528,7 +538,8 @@ fn legend(p: &Project, lights: &[Point], (grilles, beams): (bool, bool), n: f64,
         }
     }
     rows.extend(plain.then_some(("light", fitters::layer("light"))));
-    rows.extend(grilles.then_some(("grille of extract", GRILLE)));
+    rows.extend(grilles[0].then_some(("grille of extract", GRILLE)));
+    rows.extend(grilles[1].then_some(("grille of supply", SUPPLY)));
     rows.extend(beams.then_some(("beam in sight, its lower edge", BEAM)));
     rows.push((
         "heights over the floor, mm; drawn as if the floor were a mirror; a light without sizes is in the middle",
@@ -591,8 +602,10 @@ pub fn told(p: &Project, g: &Geometry, level: &str) -> Vec<String> {
                 n => said.push(format!("{n} lights{at}")),
             }
         }
-        if ends.iter().any(|q| inside(c.ring, *q)) {
-            said.push("a grille of extract".into());
+        for (supply, word) in [(false, "a grille of extract"), (true, "a grille of supply")] {
+            if ends.iter().any(|q| q.1 == supply && inside(c.ring, q.0)) {
+                said.push(word.into());
+            }
         }
         let low = beams.iter().filter(|b| b.rooms.contains(&c.room));
         let (count, low) = low.fold((0, Mm::MAX), |a, b| (a.0 + 1, a.1.min(b.high)));

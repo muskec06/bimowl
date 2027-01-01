@@ -4,13 +4,13 @@
 //! the ceiling over doors or through walls that are not of concrete, one duct where they meet; and up the shaft with
 //! what all levels bring. Round ducts, sized by speed alone: a first estimate.
 
-use crate::{Room, rooms};
+use crate::{AIR, Room, rooms};
 use bimowl_core::diag::Diagnostic;
-use bimowl_core::model::{Kind, Mm, Point2, Project};
+use bimowl_core::model::{Element, ElementData, Kind, Mm, Point2, Project};
 use bimowl_geom::poly::inside;
 use bimowl_geom::{Geometry, Profile};
 use bimowl_pipes::{Cables, OUT, Wired};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 /// Round ducts as they are sold (mm).
 pub const ROUND: [Mm; 12] = [
@@ -51,16 +51,22 @@ impl Leg {
     }
 }
 
-/// The ducts of one level to one shaft.
+/// The ducts of one level to one shaft, or from it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Floor {
     pub shaft: usize,
     pub level: String,
+    /// Brings air to its rooms; else it takes it out of them.
+    pub supply: bool,
     pub legs: Vec<Leg>,
     /// The rooms it takes air from, and how far each is from the shaft; `None`: no way.
     pub from: Vec<(usize, Option<Mm>)>,
-    /// Where the air leaves each of them.
+    /// m³ an hour of each of them.
+    pub takes: Vec<f64>,
+    /// Where the air leaves or enters each of them.
     grilles: Vec<Point2>,
+    /// The unit on this level that has no way to the shaft.
+    cut: Option<usize>,
 }
 
 impl Floor {
@@ -76,10 +82,17 @@ impl Floor {
     }
 }
 
-/// What goes up in a shaft: from each level to the next one, or out.
+/// What goes up or down in a shaft: from each level to the next one, or out.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Stack {
     pub shaft: usize,
+    pub supply: bool,
+    /// m³ an hour of all levels.
+    pub total: f64,
+    /// The unit that brings it, as a place in `Project::elements`; without one air goes over the roof.
+    pub unit: Option<usize>,
+    /// Where in the shaft it stands.
+    pub at: Point2,
     /// The narrow side of the shaft (mm).
     pub narrow: Mm,
     /// Level, how high to the next (mm), and m³ an hour there.
@@ -104,7 +117,114 @@ impl Ways {
     }
 }
 
-/// The ways of all rooms with a `rule room extract` that have no window and no duct of their own.
+/// A way that air is asked to go: the room, how much, the shaft and the place of the level.
+struct Ask {
+    room: usize,
+    flow: f64,
+    shaft: usize,
+    level: usize,
+}
+
+/// The rooms with a `rule room extract` that have no window and no duct of their own.
+fn taken(p: &Project, g: &Geometry) -> Vec<Ask> {
+    let all = rooms(p, g);
+    let all = all.iter().filter(|r| !r.aired() && r.duct.is_none());
+    let one = |r: &Room| {
+        Some(Ask {
+            room: r.room,
+            flow: r.extract?,
+            shaft: r.riser()?.0,
+            level: level_of(p, r.room)?,
+        })
+    };
+    all.filter_map(one).collect()
+}
+
+fn level_of(p: &Project, i: usize) -> Option<usize> {
+    p.levels.iter().position(|l| l.name == p.elements[i].level)
+}
+
+/// The rooms that air is brought to by a shaft, on levels where the model has no duct for air of its own:
+/// who writes one there writes them all.
+fn brought(p: &Project, g: &Geometry) -> Vec<Ask> {
+    let takes = bimowl_services::takes(p, g);
+    if !takes.iter().any(|t| t.of == AIR) {
+        return Vec::new();
+    }
+    let Some(f) = bimowl_services::fresh(p, g, &bimowl_services::rooms(p, g), &takes) else {
+        return Vec::new();
+    };
+    let air = |e: &&Element| match &e.data {
+        ElementData::Run(r) => {
+            let t = p.types.run.get(&(r.kind, r.run_type.clone()));
+            t.is_some_and(|t| t.medium == AIR)
+        }
+        _ => false,
+    };
+    let drawn: BTreeSet<&str> = (p.elements.iter().filter(air))
+        .map(|e| e.level.as_str())
+        .collect();
+    let one = |(room, flow): &(usize, f64)| {
+        Some(Ask {
+            room: *room,
+            flow: *flow,
+            shaft: crate::near(p, g, *room)?.0,
+            level: level_of(p, *room).filter(|l| !drawn.contains(p.levels[*l].name.as_str()))?,
+        })
+    };
+    f.rooms.iter().filter_map(one).collect()
+}
+
+/// The unit that brings a shaft its air: the nearest one on a level it opens, with that level and its place.
+fn unit(p: &Project, g: &Geometry, shaft: usize, root: Point2) -> Option<(usize, usize, Point2)> {
+    let is = |e: &Element| {
+        let t = e.type_name().filter(|_| e.kind() == Kind::Piece);
+        t.and_then(|t| p.types.piece(t))
+            .is_some_and(|t| t.shape == "air-unit")
+    };
+    let open = |l: usize| p.shafts[shaft].levels.contains(&p.levels[l].name);
+    let all = p.elements.iter().enumerate().filter(|(_, e)| is(e));
+    let all = all.filter_map(|(i, _)| {
+        let level = level_of(p, i).filter(|l| open(*l))?;
+        let Some(Profile::Polygon { outer, .. }) = g.items[i].solids.first().map(|s| &s.profile)
+        else {
+            return None;
+        };
+        Some((i, level, middle(outer)))
+    });
+    all.min_by(|a, b| far(a.2, root).total_cmp(&far(b.2, root)))
+}
+
+fn far(a: Point2, b: Point2) -> Mm {
+    (a.x - b.x).abs() + (a.y - b.y).abs()
+}
+
+/// Where a duct goes up in a shaft: its middle, or side by side if it has both extract and supply.
+fn stands(p: &Project, shaft: usize, supply: bool, both: bool) -> Point2 {
+    let ring = p.shafts[shaft].outline(p);
+    let m = middle(&ring);
+    if !both {
+        return m;
+    }
+    let (x, y) = sides(&ring);
+    let part = if supply { -0.25 } else { 0.25 };
+    match x >= y {
+        true => Point2::new(m.x + x * part, m.y),
+        false => Point2::new(m.x, m.y + y * part),
+    }
+}
+
+/// How wide and deep the box round an outline is.
+fn sides(ring: &[Point2]) -> (Mm, Mm) {
+    let side = |f: fn(&Point2) -> Mm| {
+        let all = || ring.iter().map(f);
+        all().fold(Mm::MIN, Mm::max) - all().fold(Mm::MAX, Mm::min)
+    };
+    (side(|q| q.x), side(|q| q.y))
+}
+
+/// The ways out of all rooms with a `rule room extract` that have no window and no duct of their own, and
+/// those to all rooms with a `demand … air` that a shaft and no duct brings air to.
 pub fn ways(p: &Project, g: &Geometry) -> Ways {
     let mut rules = p.rules.iter().filter(|r| r.kind == Kind::Duct);
     let speed = rules.find_map(|r| r.max.filter(|_| r.measure == "speed" && r.types.is_empty()));
@@ -112,89 +232,114 @@ pub fn ways(p: &Project, g: &Geometry) -> Ways {
         speed: speed.unwrap_or(SPEED),
         ..Ways::default()
     };
-    let all = rooms(p, g);
-    let mut each: BTreeMap<(usize, usize), Vec<(&Room, f64)>> = BTreeMap::new();
-    for r in all.iter().filter(|r| !r.aired() && r.duct.is_none()) {
-        let level = p
-            .levels
-            .iter()
-            .position(|l| l.name == p.elements[r.room].level);
-        if let (Some((shaft, _)), Some(flow), Some(l)) = (r.riser(), r.extract, level) {
-            each.entry((shaft, l)).or_default().push((r, flow));
-        }
+    let asked = [taken(p, g), brought(p, g)];
+    if asked.iter().all(Vec::is_empty) {
+        return out;
     }
-    let lamps = match each.is_empty() {
-        true => Vec::new(),
-        false => bimowl_points::points(p, g).points,
-    };
+    let lamps = bimowl_points::points(p, g).points;
+    let uses = |k: usize, shaft: usize| asked[k].iter().any(|a| a.shaft == shaft);
     // storeys are often alike: their ways are found once
     let mut known: HashMap<Vec<u64>, Wired> = HashMap::new();
-    for ((shaft, l), from) in &each {
-        let level = &p.levels[*l].name;
-        let root = middle(&p.shafts[*shaft].outline(p));
-        let to: Vec<Point2> = (from.iter())
-            .map(|(r, _)| {
-                let here = lamps.iter().filter(|x| x.room == r.room);
-                above(g, r.room, root, &hung(p, g, here))
-            })
-            .collect();
-        let mut lattice = Cables::ducts(p, g, level, root, &to);
-        let mut key = lattice.key();
-        key.extend(
-            to.iter()
-                .chain([&root])
-                .flat_map(|q| [q.x.to_bits(), q.y.to_bits()]),
-        );
-        let wired = known.entry(key).or_insert_with(|| lattice.lay(root, &to));
-        let ends: Vec<(Point2, f64)> = (to.iter().zip(from).zip(&wired.far))
-            .filter(|x| x.1.is_some())
-            .map(|((q, r), _)| (*q, r.1))
-            .collect();
-        out.floors.push(Floor {
-            shaft: *shaft,
-            level: level.clone(),
-            legs: legs(root, &wired.branches, &ends),
-            from: from
-                .iter()
-                .map(|(r, _)| r.room)
-                .zip(wired.far.iter().copied())
-                .collect(),
-            grilles: to,
-        });
-    }
-    let mut shafts: Vec<usize> = each.keys().map(|k| k.0).collect();
-    shafts.dedup();
-    for shaft in shafts {
-        let brings = |l: usize| -> f64 {
-            let here = each.get(&(shaft, l));
-            here.map_or(0.0, |v| v.iter().map(|x| x.1).sum())
-        };
-        let opens = |l: &usize| p.shafts[shaft].levels.contains(&p.levels[*l].name);
-        let first = (0..p.levels.len()).find(|l| brings(*l) > 0.0).unwrap_or(0);
-        let on: Vec<usize> = (first..p.levels.len()).filter(opens).collect();
-        let (mut flow, mut up) = (0.0, Vec::new());
-        for (i, l) in on.iter().enumerate() {
-            flow += brings(*l);
-            let z = |l: usize| p.levels[l].elevation;
-            let high = match on.get(i + 1) {
-                Some(n) => z(*n) - z(*l),
-                // and over the roof, if there is one yet
-                None => {
-                    let at = middle(&p.shafts[shaft].outline(p));
-                    let next = || p.levels.get(l + 1).map(|n| n.elevation);
-                    let roof = bimowl_pipes::cover_at(p, g, *l, at).or_else(next);
-                    roof.map_or(0.0, |r| (r - z(*l)).max(0.0)) + OUT
-                }
-            };
-            up.push((p.levels[*l].name.clone(), high, flow));
+    for (supply, all) in [false, true].into_iter().zip(&asked) {
+        let mut each: BTreeMap<usize, BTreeMap<usize, Vec<&Ask>>> = BTreeMap::new();
+        for a in all {
+            let on = each.entry(a.shaft).or_default();
+            on.entry(a.level).or_default().push(a);
         }
-        let ring = p.shafts[shaft].outline(p);
-        let side = |f: fn(&Point2) -> Mm| {
-            let all = || ring.iter().map(f);
-            all().fold(Mm::MIN, Mm::max) - all().fold(Mm::MAX, Mm::min)
-        };
-        let narrow = side(|q| q.x).min(side(|q| q.y));
-        out.stacks.push(Stack { shaft, narrow, up });
+        for (shaft, mut levels) in each {
+            let up = stands(p, shaft, supply, uses(0, shaft) && uses(1, shaft));
+            let unit = unit(p, g, shaft, up).filter(|_| supply);
+            if let Some((_, l, _)) = unit {
+                levels.entry(l).or_default();
+            }
+            let sum = |v: &Vec<&Ask>| v.iter().map(|a| a.flow).sum::<f64>();
+            let total: f64 = levels.values().map(sum).sum();
+            for (l, from) in &levels {
+                let level = &p.levels[*l].name;
+                // on the level of the unit ducts begin there, and one goes to the shaft for the others
+                let at_unit = unit.filter(|u| u.1 == *l).map(|u| u.2);
+                let root = at_unit.unwrap_or(up);
+                let mut to: Vec<Point2> = (from.iter())
+                    .map(|a| {
+                        let here = lamps.iter().filter(|x| x.room == a.room);
+                        above(g, a.room, root, &hung(p, g, here))
+                    })
+                    .collect();
+                let grilles = to.clone();
+                let takes: Vec<f64> = from.iter().map(|a| a.flow).collect();
+                let mut flows = takes.clone();
+                let others = total - sum(from);
+                if at_unit.is_some() && others > 0.0 {
+                    to.push(up);
+                    flows.push(others);
+                }
+                let mut lattice = Cables::ducts(p, g, level, root, &to);
+                let mut key = lattice.key();
+                key.extend(
+                    to.iter()
+                        .chain([&root])
+                        .flat_map(|q| [q.x.to_bits(), q.y.to_bits()]),
+                );
+                let wired = known.entry(key).or_insert_with(|| lattice.lay(root, &to));
+                let ends: Vec<(Point2, f64)> = (to.iter().zip(&flows).zip(&wired.far))
+                    .filter(|x| x.1.is_some())
+                    .map(|((q, f), _)| (*q, *f))
+                    .collect();
+                let rooms = from.iter().map(|a| a.room);
+                out.floors.push(Floor {
+                    shaft,
+                    level: level.clone(),
+                    supply,
+                    legs: legs(root, &wired.branches, &ends),
+                    from: rooms.zip(wired.far.iter().copied()).collect(),
+                    takes,
+                    grilles,
+                    cut: unit
+                        .filter(|_| to.len() > from.len() && wired.far[from.len()].is_none())
+                        .map(|u| u.0),
+                });
+            }
+            let brings = |l: usize| levels.get(&l).map_or(0.0, sum);
+            let opens = |l: &usize| p.shafts[shaft].levels.contains(&p.levels[*l].name);
+            let first = levels.keys().next().copied().unwrap_or(0);
+            let on: Vec<usize> = (first..p.levels.len()).filter(opens).collect();
+            let (mut flow, mut ups) = (0.0, Vec::new());
+            for (i, l) in on.iter().enumerate() {
+                flow += brings(*l);
+                // above the unit goes what the levels over it take, and nothing over the roof
+                let here = match unit {
+                    Some((_, u, _)) if *l >= u => total - flow,
+                    _ => flow,
+                };
+                let z = |l: usize| p.levels[l].elevation;
+                let high = match on.get(i + 1) {
+                    Some(n) => z(*n) - z(*l),
+                    // and over the roof, if there is one yet
+                    None => {
+                        let next = || p.levels.get(l + 1).map(|n| n.elevation);
+                        let roof = bimowl_pipes::cover_at(p, g, *l, up).or_else(next);
+                        roof.map_or(0.0, |r| (r - z(*l)).max(0.0)) + OUT
+                    }
+                };
+                if here > 1e-6 {
+                    ups.push((p.levels[*l].name.clone(), high, here));
+                }
+            }
+            let (x, y) = sides(&p.shafts[shaft].outline(p));
+            let half = match uses(0, shaft) && uses(1, shaft) {
+                true => x.max(y) / 2.0,
+                false => x.max(y),
+            };
+            out.stacks.push(Stack {
+                shaft,
+                supply,
+                total,
+                unit: unit.map(|u| u.0),
+                at: up,
+                narrow: x.min(y).min(half),
+                up: ups,
+            });
+        }
     }
     out
 }
@@ -269,13 +414,26 @@ pub fn untold(p: &Project, w: &Ways, origins: &[(String, u32, u32)]) -> Vec<Diag
             "a door between them, or another `shaft … for air`",
         );
     }
+    if let Some((unit, f)) = w.floors.iter().find_map(|f| Some((f.cut?, f))) {
+        let msg = format!(
+            "no way for a duct from {} to {}",
+            p.elements[unit].id(),
+            p.shafts[f.shaft].name
+        );
+        say(
+            unit,
+            msg,
+            "a place beside the shaft, or a door between them",
+        );
+    }
     for s in &w.stacks {
         let Some((level, _, flow)) =
             (s.up.iter()).find(|u| w.size(u.2).is_none_or(|d| d + ROOM > s.narrow))
         else {
             continue;
         };
-        let from = w.floors.iter().find(|f| f.shaft == s.shaft);
+        let mut from = w.floors.iter();
+        let from = from.find(|f| f.shaft == s.shaft && f.supply == s.supply && !f.from.is_empty());
         if let Some((room, _)) = from.and_then(|f| f.from.first()) {
             let size = match w.size(*flow) {
                 Some(d) => format!("a round duct of {d}"),
@@ -287,7 +445,7 @@ pub fn untold(p: &Project, w: &Ways, origins: &[(String, u32, u32)]) -> Vec<Diag
             );
             // as fast as the largest that fits would have to be at the top
             let fits = ROUND.iter().rev().find(|d| **d + ROOM <= s.narrow);
-            let top = s.up.last().map_or(0.0, |u| u.2);
+            let top = s.up.iter().map(|u| u.2).fold(0.0, f64::max);
             let fast = fits.map(|d| (top / 3600.0 / area(*d)).ceil());
             let hint = match fast.filter(|v| *v <= FAST) {
                 Some(v) => format!(

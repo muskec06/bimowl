@@ -44,12 +44,12 @@ struct Column<'a> {
 }
 
 impl Column<'_> {
-    fn arm(&self, p: &Project, w: &Ways, rooms: &[bimowl_air::Room], level: &str) -> Option<Arm> {
+    fn arm(&self, p: &Project, w: &Ways, level: &str) -> Option<Arm> {
         let f = self.floors.iter().find(|f| f.level == level)?;
-        let of = f.from.iter().filter(|x| x.1.is_some()).map(|(i, _)| {
+        let ways = f.from.iter().zip(&f.takes).filter(|x| x.0.1.is_some());
+        let of = ways.map(|((i, _), takes)| {
             let e = &p.elements[*i];
-            let takes = rooms.iter().find(|r| r.room == *i).and_then(|r| r.extract);
-            format!("{} {}", e.name, flow(p, takes.unwrap_or(0.0)))
+            format!("{} {}", e.name, flow(p, *takes))
         });
         let most = f.legs.iter().map(|l| l.flow).fold(0.0, f64::max);
         Some(Arm {
@@ -68,11 +68,12 @@ impl Column<'_> {
 /// The sheet, if any room has extract: `air`, or `air-2` and so on where one paper is too small.
 pub fn sheets(p: &Project, g: &Geometry, largest: &Paper) -> Vec<(String, Drawing)> {
     let w = ways(p, g);
-    let rooms = bimowl_air::rooms(p, g);
     let columns: Vec<Column> = (w.stacks.iter())
         .map(|stack| Column {
             stack,
-            floors: w.floors.iter().filter(|f| f.shaft == stack.shaft).collect(),
+            floors: (w.floors.iter())
+                .filter(|f| f.shaft == stack.shaft && f.supply == stack.supply)
+                .collect(),
         })
         .collect();
     if columns.is_empty() {
@@ -81,9 +82,7 @@ pub fn sheets(p: &Project, g: &Geometry, largest: &Paper) -> Vec<(String, Drawin
     // what each level says; those that say the same are drawn once
     let mut rows: Vec<(Vec<&str>, Vec<Option<Arm>>)> = Vec::new();
     for l in &p.levels {
-        let arms: Vec<_> = (columns.iter())
-            .map(|c| c.arm(p, &w, &rooms, &l.name))
-            .collect();
+        let arms: Vec<_> = (columns.iter()).map(|c| c.arm(p, &w, &l.name)).collect();
         if columns.iter().all(|c| c.up(&l.name).is_none()) {
             continue;
         }
@@ -155,7 +154,13 @@ pub fn sheets(p: &Project, g: &Geometry, largest: &Paper) -> Vec<(String, Drawin
     let gaps: Vec<Mm> = widths.iter().map(|v| v + GAP).collect();
     let across = of(paper.room().0, LEFT, &gaps);
     let over = of(paper.room().1, need, &highs);
-    let title = say::say(&p.language, "{0} riser diagram: extract air", &[&p.name]);
+    let of = |supply: bool| w.stacks.iter().any(|s| s.supply == supply);
+    let title = match (of(false), of(true)) {
+        (_, false) => "{0} riser diagram: extract air",
+        (false, _) => "{0} riser diagram: supply air",
+        _ => "{0} riser diagram: extract and supply air",
+    };
+    let title = say::say(&p.language, title, &[&p.name]);
     let mut out = Vec::new();
     for some in &across {
         for levels in &over {
@@ -200,8 +205,24 @@ pub fn sheets(p: &Project, g: &Geometry, largest: &Paper) -> Vec<(String, Drawin
 
 /// Metres by size, and what the numbers mean.
 fn notes(p: &Project, g: &Geometry) -> Vec<String> {
+    let parts = bimowl_air::parts(p, g);
+    let of = |supply: bool| parts.iter().filter(move |x| x.supply == supply);
+    let mut out = Vec::new();
+    for (supply, word) in [(false, "extract air"), (true, "supply air")] {
+        if of(supply).next().is_some() {
+            let word = say::word(&p.language, word);
+            out.push(format!("{word}: {}", metres(p, of(supply))));
+        }
+    }
+    let scale = "Not to scale. Levels that are alike are drawn once; the sums count each of them.";
+    out.push(say::word(&p.language, scale).to_string());
+    out
+}
+
+/// `21.4 m D100; 6.0 m D125`
+fn metres<'a>(p: &Project, parts: impl Iterator<Item = &'a bimowl_air::Part>) -> String {
     let mut sums: Vec<(Mm, Mm)> = Vec::new();
-    for x in bimowl_air::parts(p, g) {
+    for x in parts {
         match sums.iter_mut().find(|s| s.0 == x.diameter) {
             Some(s) => s.1 += x.length,
             None => sums.push((x.diameter, x.length)),
@@ -213,13 +234,7 @@ fn notes(p: &Project, g: &Geometry) -> Vec<String> {
         let m = say::decimal(l, format!("{:.1}", long / 1000.0));
         format!("{m} m D{d:.0}")
     });
-    let all: Vec<String> = all.collect();
-    let word = say::word(l, "extract air");
-    let scale = "Not to scale. Levels that are alike are drawn once; the sums count each of them.";
-    vec![
-        format!("{word}: {}", all.join("; ")),
-        say::word(l, scale).to_string(),
-    ]
+    all.collect::<Vec<String>>().join("; ")
 }
 
 struct Pen<'a> {
@@ -264,8 +279,11 @@ impl Pen<'_> {
 
     /// What goes up at `x`, and to its right what each level brings.
     fn shaft(&mut self, c: &Column, x: Mm, on: &[On], last: bool) {
-        const AIR: &str = pipes::EXTRACT;
         let (p, w) = (self.p, self.w);
+        let air = match c.stack.supply {
+            true => pipes::SUPPLY,
+            false => pipes::EXTRACT,
+        };
         // where the duct of a level comes in
         let joins = |o: &On| o.0 + o.1 - 4.0;
         let first = on.iter().position(|o| c.up(o.2[0]).is_some());
@@ -283,19 +301,19 @@ impl Pen<'_> {
         for (i, o) in on.iter().enumerate().skip(first) {
             if let Some(arm) = o.3 {
                 let y = joins(o);
-                self.line(AIR, (x, y), (x + ARM - 2.0, y));
-                self.text(AIR, x + 1.5, y + 1.6, &arm.size);
+                self.line(air, (x, y), (x + ARM - 2.0, y));
+                self.text(air, x + 1.5, y + 1.6, &arm.size);
                 for (k, r) in arm.rooms.iter().enumerate() {
                     let y = y - LINE * k as f64;
                     let q = |a: Mm, b: Mm| at((x + ARM - 2.0 + a * HALF, y + b * HALF));
                     let ring = [q(0.0, -1.0), q(2.0, -1.0), q(2.0, 1.0), q(0.0, 1.0)];
-                    self.d.push(AIR, None, Shape::Polygon(ring.to_vec()));
+                    self.d.push(air, None, Shape::Polygon(ring.to_vec()));
                     self.text("A-ANNO", x + ARM + 1.5, y, r);
                 }
                 // the others come to the same duct
                 let low = y - LINE * arm.rooms.len().saturating_sub(1) as f64;
                 if low < y {
-                    self.line(AIR, (x + ARM - 2.0, y), (x + ARM - 2.0, low));
+                    self.line(air, (x + ARM - 2.0, y), (x + ARM - 2.0, low));
                 }
             }
             let Some(v) = c.up(o.2[o.2.len() - 1]) else {
@@ -304,7 +322,7 @@ impl Pen<'_> {
             // to where the next level comes in, or over the roof
             let end = on.get(i + 1).map_or(o.0 + o.1 + 4.0, |n| n.0 + n.1 - 4.0);
             let up = o.3.map_or(o.0, |_| joins(o));
-            self.line(AIR, (x, up.max(top)), (x, end));
+            self.line(air, (x, up.max(top)), (x, end));
             top = end;
             // over a level that brings nothing more it says the same
             if o.3.is_none() && i > first {
@@ -312,12 +330,17 @@ impl Pen<'_> {
             }
             let mid = o.0 + o.1 - 1.5 - LINE;
             for (k, t) in [flow(p, v), size(w, v)].iter().enumerate() {
-                self.text(AIR, x - 1.0 - wide(t), mid + LINE * k as f64, t);
+                self.text(air, x - 1.0 - wide(t), mid + LINE * k as f64, t);
             }
         }
-        if last {
+        if last && c.stack.unit.is_none() {
+            // out over the roof, or in from there
+            let (tip, tail) = match c.stack.supply {
+                true => (top, top + 2.0),
+                false => (top + 2.0, top),
+            };
             for side in [-1.5, 1.5] {
-                self.line(AIR, (x, top + 2.0), (x + side, top));
+                self.line(air, (x, tip), (x + side, tail));
             }
         }
     }

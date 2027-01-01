@@ -15,6 +15,7 @@ pub(crate) const COLD: &str = "P-DOMW-COLD";
 pub(crate) const HOT: &str = "P-DOMW-HOTW";
 pub(crate) const WASTE: &str = "P-SANR-PIPE";
 pub(crate) const EXTRACT: &str = "M-HVAC-EXHS";
+pub(crate) const SUPPLY: &str = "M-HVAC-SPLY";
 
 fn all(p: &Project, g: &Geometry, level: &str) -> Vec<Net> {
     let mut all = bimowl_pipes::nets(p, g);
@@ -52,18 +53,19 @@ pub(crate) fn has(p: &Project, g: &Geometry, level: &str) -> bool {
 /// The middle of a line, its way, how long it is, what is said of it, and on which layer.
 pub(crate) type Told = (Point2, Point2, Mm, String, &'static str);
 
-/// Ducts of extract with both their sides, a square of it over each room it takes air from, and what goes up in the shaft.
+/// Ducts of extract and supply with both their sides, a square over each room they take air from or bring it to, and what goes up in the shaft.
 fn extract(p: &Project, g: &Geometry, level: &str, d: &mut Drawing, texts: &mut Vec<Told>) {
     let w = bimowl_air::ways(p, g);
     let parts = bimowl_air::parts_of(p, g, &w);
     for x in parts.iter().filter(|x| x.level == level) {
         let (r, id) = (x.diameter / 2.0, x.id.as_str());
         let size = format!("D{:.0}", x.diameter);
+        let on = if x.supply { SUPPLY } else { EXTRACT };
         if x.up {
             let at = x.lines[0][0].0;
-            d.push(EXTRACT, Some(id), Shape::Circle(at, r));
+            d.push(on, Some(id), Shape::Circle(at, r));
             let text = format!("{size} {:.0} m3/h", x.flow);
-            texts.push((at, Point2::new(1.0, 0.0), 0.0, text, EXTRACT));
+            texts.push((at, Point2::new(1.0, 0.0), 0.0, text, on));
             continue;
         }
         let mut longest: Option<(Point2, Point2, Mm)> = None;
@@ -75,7 +77,7 @@ fn extract(p: &Project, g: &Geometry, level: &str, d: &mut Drawing, texts: &mut 
             let way = Point2::new((b.x - a.x) / long, (b.y - a.y) / long);
             for s in [r, -r] {
                 let at = |q: &Point2| Point2::new(q.x - way.y * s, q.y + way.x * s);
-                d.push(EXTRACT, Some(id), Shape::Line(at(a), at(b)));
+                d.push(on, Some(id), Shape::Line(at(a), at(b)));
             }
             if longest.is_none_or(|l| l.2 < long) {
                 let mid = Point2::new(f64::midpoint(a.x, b.x), f64::midpoint(a.y, b.y));
@@ -83,18 +85,22 @@ fn extract(p: &Project, g: &Geometry, level: &str, d: &mut Drawing, texts: &mut 
             }
         }
         if let Some((mid, way, long)) = longest.filter(|l| l.2 > 600.0) {
-            texts.push((mid, way, long, size, EXTRACT));
+            texts.push((mid, way, long, size, on));
         }
     }
     // the grille each begins at
     for f in w.floors.iter().filter(|f| f.level == level) {
+        let on = if f.supply { SUPPLY } else { EXTRACT };
         for end in f.ends() {
             let c = |x: Mm, y: Mm| Point2::new(end.x + x * GRILLE, end.y + y * GRILLE);
             let ring = [c(-1.0, -1.0), c(1.0, -1.0), c(1.0, 1.0), c(-1.0, 1.0)];
             for i in 0..4 {
-                d.push(EXTRACT, None, Shape::Line(ring[i], ring[(i + 1) % 4]));
+                d.push(on, None, Shape::Line(ring[i], ring[(i + 1) % 4]));
             }
-            d.push(EXTRACT, None, Shape::Line(ring[0], ring[2]));
+            d.push(on, None, Shape::Line(ring[0], ring[2]));
+            if f.supply {
+                d.push(on, None, Shape::Line(ring[1], ring[3]));
+            }
         }
     }
 }

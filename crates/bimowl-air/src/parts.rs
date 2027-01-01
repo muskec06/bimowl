@@ -3,7 +3,7 @@
 //! The ducts of extract as parts one can order: one size on a level to one shaft, each with its lines.
 //! 3D, IFC, takeoff and cost have the same parts, so their metres are the same.
 
-use crate::{Leg, Ways, passed, ways};
+use crate::{Floor, Leg, Ways, passed, ways};
 use bimowl_core::model::{ElementId, Kind, Mm, Project};
 use bimowl_geom::Geometry;
 use bimowl_geom::layers::Slabs;
@@ -19,7 +19,9 @@ pub struct Part {
     pub level: String,
     /// As a place in `Project::shafts`.
     pub shaft: usize,
-    /// `extract-160`
+    /// Brings air; else it takes it.
+    pub supply: bool,
+    /// `extract-160` or `supply-160`
     pub type_name: String,
     /// Outside, in mm.
     pub diameter: Mm,
@@ -42,14 +44,16 @@ pub fn parts(p: &Project, g: &Geometry) -> Vec<Part> {
 pub fn parts_of(p: &Project, g: &Geometry, w: &Ways) -> Vec<Part> {
     let largest = crate::ROUND[crate::ROUND.len() - 1];
     let size = |flow: f64| w.size(flow).unwrap_or(largest);
-    let new = |level: &str, shaft: usize, d: Mm, up: bool| {
+    let new = |level: &str, (shaft, supply): (usize, bool), d: Mm, up: bool| {
         let word = if up { "up-" } else { "" };
-        let name = format!("{}.{word}extract-{d}", p.shafts[shaft].name);
+        let of = if supply { "supply" } else { "extract" };
+        let name = format!("{}.{word}{of}-{d}", p.shafts[shaft].name);
         Part {
             id: ElementId::new(level, Kind::Duct, &name),
             level: level.to_string(),
             shaft,
-            type_name: format!("extract-{d}"),
+            supply,
+            type_name: format!("{of}-{d}"),
             diameter: d,
             lines: Vec::new(),
             length: 0.0,
@@ -60,7 +64,7 @@ pub fn parts_of(p: &Project, g: &Geometry, w: &Ways) -> Vec<Part> {
     let slabs = Slabs::new(p, &g.items);
     let mut out = Vec::new();
     // where the ducts of a level come into the shaft, over the level
-    let mut meets: BTreeMap<(usize, &str), Mm> = BTreeMap::new();
+    let mut meets: BTreeMap<(usize, bool, &str), Mm> = BTreeMap::new();
     for f in &w.floors {
         let most = f.legs.iter().map(|l| size(l.flow)).fold(0.0, Mm::max);
         let rooms = passed(p, g, w, f);
@@ -68,13 +72,13 @@ pub fn parts_of(p: &Project, g: &Geometry, w: &Ways) -> Vec<Part> {
             .iter()
             .map(|x| slabs.headroom(&f.level, &g.items[x.room]));
         let clear = clear.reduce(Mm::min).unwrap_or(2800.0);
-        let z = clear - UNDER - most / 2.0;
-        meets.insert((f.shaft, &f.level), z);
+        let z = clear - UNDER - most / 2.0 - under(w, f, &size);
+        meets.insert((f.shaft, f.supply, &f.level), z);
         let mut all: BTreeMap<u64, Part> = BTreeMap::new();
         for l in &f.legs {
             let d = size(l.flow);
             let part = all.entry(d as u64);
-            let part = part.or_insert_with(|| new(&f.level, f.shaft, d, false));
+            let part = part.or_insert_with(|| new(&f.level, (f.shaft, f.supply), d, false));
             part.lines.push([(l.a, z), (l.b, z)]);
             part.length += Leg::length(l);
             part.flow = part.flow.max(l.flow);
@@ -82,16 +86,16 @@ pub fn parts_of(p: &Project, g: &Geometry, w: &Ways) -> Vec<Part> {
         out.extend(all.into_values());
     }
     for s in &w.stacks {
-        let at = crate::ways::middle(&p.shafts[s.shaft].outline(p));
+        let at = s.at;
         for (i, (level, high, flow)) in s.up.iter().enumerate() {
-            let own = |l: &str| meets.get(&(s.shaft, l)).copied();
+            let own = |l: &str| meets.get(&(s.shaft, s.supply, l)).copied();
             // the lowest piece begins where the first ducts come in
             let low = if i == 0 {
                 own(level).unwrap_or(0.0)
             } else {
                 0.0
             };
-            let mut part = new(level, s.shaft, size(*flow), true);
+            let mut part = new(level, (s.shaft, s.supply), size(*flow), true);
             part.lines.push([(at, low), (at, high.max(low + OUT))]);
             part.length = high.max(low + OUT) - low;
             part.flow = *flow;
@@ -99,4 +103,22 @@ pub fn parts_of(p: &Project, g: &Geometry, w: &Ways) -> Vec<Part> {
         }
     }
     out
+}
+
+/// How much lower the ducts of supply hang where they cross those of extract on their level.
+fn under(w: &Ways, f: &Floor, size: &impl Fn(f64) -> Mm) -> Mm {
+    let meet = |a: &Leg, b: &Leg| {
+        let room = (size(a.flow) + size(b.flow)) / 2.0;
+        let apart = |a: (Mm, Mm), b: (Mm, Mm)| {
+            a.0.min(a.1) - b.0.max(b.1) >= room || b.0.min(b.1) - a.0.max(a.1) >= room
+        };
+        !apart((a.a.x, a.b.x), (b.a.x, b.b.x)) && !apart((a.a.y, a.b.y), (b.a.y, b.b.y))
+    };
+    if !f.supply {
+        return 0.0;
+    }
+    let others = w.floors.iter().filter(|o| !o.supply && o.level == f.level);
+    let others = others.flat_map(|o| &o.legs);
+    let hit = others.filter(|o| f.legs.iter().any(|l| meet(l, o)));
+    hit.map(|o| size(o.flow) + UNDER).fold(0.0, Mm::max)
 }

@@ -85,6 +85,7 @@ riser-1: 300 m3/h out over RF, D100 from L01, D125 from L02, D160 from L03, D200
 ```
 - Friction as above with air of 20 C (1.2 kg/m3, 15.1 mm2/s) in smooth round ducts, along the way of each grille and up the stack; the grille that asks most is named.
 - Each piece of the way takes once more the pressure of its speed, for the bend or branch at its end.
+- Supply (`brought by L01/piece/plant.ahu`, or `brought from over RF` without a unit) is reckoned alike: from the unit to its farthest grille, 20 Pa where the air comes in. What the unit itself takes, its maker says.
 - **Assumed:** 40 Pa for a grille with its valve, 20 Pa for the hood over the roof. Hoods of kitchens and filters ask for more: their maker says it.
 - `--json` has `fan` with `m3/h`, `Pa`, `ducts_Pa`, `stack_Pa` and `to` at each stack.
 

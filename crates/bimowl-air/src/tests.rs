@@ -165,7 +165,7 @@ fn ducts_meet_and_go_up_in_one_shaft() {
     );
     let flat: f64 = w.floors.iter().flat_map(|f| &f.legs).map(Leg::length).sum();
     // the fan by hand: below, both levels up; pieces of the way with their bends, all of D100 but the last
-    let fan = &fans(&w)[0];
+    let fan = &fans(&p, &w)[0];
     assert_eq!(
         (fan.flow, p.elements[fan.room].level.as_str()),
         (160.0, "L00")
@@ -307,4 +307,73 @@ fn a_grille_keeps_clear_of_lamps() {
         ends("type lamp PANEL lumens 3000 watts 30 shape panel size 1200\npoints bath: PANEL");
     assert_eq!(lamps, [bimowl_core::model::Point2::new(4500.0, 1500.0)]);
     assert_eq!((at.x, at.y), (3800.0, 1500.0));
+}
+
+/// Three storeys of an office of 30 m2 with 180 m3/h each and a unit on the middle one. Up go 180 m3/h, down
+/// 180, and the duct from the unit to the shaft has 360: 0.0333 m2 at 3 m/s, a round duct of 250.
+#[test]
+fn supply_finds_its_way_from_the_unit() {
+    let src = |unit: &str, more: &str| {
+        format!(
+            r#"building "Supply"
+grid x A B C at 0 6000 9000
+grid y 1 2 at 0 5000
+type slab S20 thickness 200 material concrete
+type wall W10 thickness 100 material gypsum
+type door D90 size 900x2100
+type piece AHU shape air-unit size 1200x600 height 1500 air 540 recovers 75
+demand office air 180 per room
+region riser within C/2+(-800,-800) .. C/2+(-200,-200)
+shaft riser within riser levels L00..L02 for air
+levels L00..L02 from 0 step 3000 use typical
+template typical
+  slab S20 within A/1 .. C/2
+  wall W10 along B
+  door D90 on B between 1 and 2 at 500
+  space office within A/1 .. B/2 as office
+  space hall within B/1 .. C/2 as hall
+override L01
+  {unit}
+{more}"#
+        )
+    };
+    let of = |src: &str| {
+        let all = MemLoader([("m.bimowl".to_string(), src.to_string())].into());
+        let r = load_sources("m.bimowl", &all);
+        let p = r.project.unwrap_or_else(|| panic!("{:?}", r.diags));
+        let g = bimowl_geom::build(&p);
+        let w = ways(&p, &g);
+        (p, g, w)
+    };
+    let (p, g, w) = of(&src("furnish hall: AHU on south as unit", ""));
+    assert_eq!(w.floors.len(), 3);
+    assert!(w.floors.iter().all(|f| f.supply && f.from[0].1.is_some()));
+    let s = &w.stacks[0];
+    assert!((s.total - 540.0).abs() < 1e-9 && s.unit.is_some());
+    let up: Vec<(&str, f64)> = s.up.iter().map(|u| (u.0.as_str(), u.2)).collect();
+    assert_eq!(up, [("L00", 180.0), ("L01", 180.0)]);
+    let here = &w.floors[1];
+    let most = here.legs.iter().map(|l| l.flow).fold(0.0, f64::max);
+    assert!(
+        (most - 360.0).abs() < 1e-9 || (most - 540.0).abs() < 1e-9,
+        "{here:?}"
+    );
+    let all = parts(&p, &g);
+    assert!(
+        all.iter()
+            .all(|x| x.supply && x.type_name.starts_with("supply-"))
+    );
+    assert_eq!(all.iter().filter(|x| x.up).count(), 2);
+    let fan = &fans(&p, &w)[0];
+    assert!(fan.supply && fan.stack > 0.0 && (fan.flow - 540.0).abs() < 1e-9);
+    // without a unit it comes down from over the roof
+    let (_, _, w) = of(&src("furnish hall: desk on south", ""));
+    let up: Vec<f64> = w.stacks[0].up.iter().map(|u| u.2).collect();
+    assert_eq!(up, [180.0, 360.0, 540.0]);
+    // a duct the model has is enough, and no way is looked for there
+    let own = "override L02\n  duct SUP along 1 from A to C offset 2500 under slab as sup\n";
+    let with = src("furnish hall: AHU on south as unit", own)
+        .replace("demand", "type duct SUP section 200x200 medium air\ndemand");
+    let (_, _, w) = of(&with);
+    assert_eq!(w.floors.iter().filter(|f| !f.from.is_empty()).count(), 2);
 }

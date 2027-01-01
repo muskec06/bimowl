@@ -275,7 +275,7 @@ stops nothing.
 | W0596 | a home with too few points for the circuits `rule circuit … min` asks for |
 | W0597 | a point farther from its board than `rule circuit cable max` lets the cable be |
 | W0598 | a room without enough window, a shaft for air or a duct, where `rule room window` or `rule room extract` asks for air |
-| W0599 | extract without a way to its shaft, more air than a round duct in the shaft takes, or a ceiling too high for the ducts over it and what they go under (`rule room extract`) |
+| W0599 | extract or supply without a way to its shaft, a unit for air without one, more air than a round duct in the shaft takes, or a ceiling too high for the ducts over it and what they go under (`rule room extract`) |
 | W0600 | a ceiling whose `border` found no place: the room is too narrow, has a slope or a hole of the slab lies across its edge |
 | C0001 | two solids overlap |
 

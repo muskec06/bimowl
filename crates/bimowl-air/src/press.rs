@@ -3,8 +3,8 @@
 //! What the fan of a shaft has to give: friction along the ducts from each grille and up the stack, a bend or
 //! a branch at the end of each piece, the grille and the hood over the roof (docs/PIPES.md).
 
-use crate::ways::{Leg, ROUND, Stack, Ways};
-use bimowl_core::model::{Mm, Point2};
+use crate::ways::{Floor, Leg, ROUND, Stack, Ways};
+use bimowl_core::model::{Mm, Point2, Project};
 use bimowl_pipes::press::friction;
 use std::f64::consts::PI;
 
@@ -21,6 +21,7 @@ const ONE: Mm = 1.0;
 #[derive(Debug, Clone, PartialEq)]
 pub struct Fan {
     pub shaft: usize,
+    pub supply: bool,
     /// The room of that grille.
     pub room: usize,
     /// m³ an hour of all.
@@ -59,24 +60,35 @@ fn along(w: &Ways, legs: &[Leg], from: Point2) -> f64 {
     sum
 }
 
-/// Pa up a shaft from a level.
-fn up(w: &Ways, s: &Stack, level: &str) -> f64 {
-    let from = s.up.iter().skip_while(|x| x.0 != level);
-    from.map(|x| piece(w, x.2, x.1)).sum()
+/// Pa in a shaft between a level and the roof, or the level of its unit.
+fn up(p: &Project, w: &Ways, s: &Stack, level: &str) -> f64 {
+    let place = |l: &str| p.levels.iter().position(|x| x.name == l).unwrap_or(0);
+    let here = place(level);
+    let (from, to) = match s.unit.map(|u| place(&p.elements[u].level)) {
+        Some(u) => (here.min(u), here.max(u)),
+        None => (here, usize::MAX),
+    };
+    let on = s.up.iter().filter(|x| (from..to).contains(&place(&x.0)));
+    on.map(|x| piece(w, x.2, x.1)).sum()
 }
 
-/// The fan of each shaft that takes air.
-pub fn fans(w: &Ways) -> Vec<Fan> {
+/// The fan of each shaft that takes air or brings it.
+pub fn fans(p: &Project, w: &Ways) -> Vec<Fan> {
     let one = |s: &Stack| {
-        let flow = s.up.last()?.2;
-        let floors = w.floors.iter().filter(|f| f.shaft == s.shaft);
-        let each = floors.flat_map(|f| {
-            let stack = up(w, s, &f.level);
+        let ours = |f: &&Floor| f.shaft == s.shaft && f.supply == s.supply;
+        let unit = s.unit.map(|u| p.elements[u].level.as_str());
+        // on the level of the unit, from it to the shaft
+        let across = unit.and_then(|l| w.floors.iter().filter(ours).find(|f| f.level == l));
+        let across = across.map_or(0.0, |f| along(w, &f.legs, s.at));
+        let each = w.floors.iter().filter(ours).flat_map(|f| {
+            let there = unit.is_some_and(|l| l != f.level);
+            let stack = up(p, w, s, &f.level);
             f.rooms().map(move |(room, q)| Fan {
                 shaft: s.shaft,
+                supply: s.supply,
                 room,
-                flow,
-                ducts: along(w, &f.legs, q),
+                flow: s.total,
+                ducts: along(w, &f.legs, q) + if there { across } else { 0.0 },
                 stack,
             })
         });

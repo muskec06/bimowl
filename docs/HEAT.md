@@ -88,6 +88,7 @@ furnish plant: AHU on north
 ```
 - **A unit that gets heat back:** of the air it brings a quarter is then left to warm and to cool; as much goes back through it as it brings. What fans of baths take out besides gives nothing back.
   Several units count by the air each moves. W0624: they move less than their rooms are brought.
+- **Its ducts** are found: `bimowl air` (docs/LANGUAGE.md).
 - **How much:** what is brought to all rooms or what goes out of the others, the larger of both: what goes out has come in. All rooms at once, full of people.
 - **What it takes:** 0.34 Wh for a m3 and a degree, from `site cold` to 20 C, from `site hot` to 26 C.
 - **Apart from the rooms:** the unit does it, not the radiators. What the rooms lose by gaps (`rule room air`, half their volume an hour) stays theirs beside it; in a tight house with such
