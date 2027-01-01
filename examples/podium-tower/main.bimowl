@@ -31,6 +31,8 @@ type door   L110 size 1200x2150 opens slide material steel  # to the lifts: 1100
 type lift   P21 size 1400x2400 door L110 persons 21 speed 2.5
 type railing R11 height 1100 infill glass material steel
 rule column stress max 16           # C40 concrete: 0.4 x 40, a rule of thumb
+rule parking count min 4 for chairs            # bays with 1500 free beside the car
+rule parking lift max 15000 for chairs         # and so far from them to a lift
 rule footing pressure max 300       # kN/m2, an example value: take yours from the soil report
 load * live 3.0 dead 1.5            # kN/m2, example values
 load parking live 2.5 dead 0.5
@@ -60,7 +62,8 @@ template parking
   ramp width 3400 from B/1+(0,2250) to E/1+(0,2250) as car
   wall W20 from B/1+(0,4050) to E/1+(0,4050) as ramp-side
   parking along 2 from B to G offset -4000 aisle north
-  parking along 3 from B to G offset 4100 aisle south
+  parking along 3 from B to D offset 4100 aisle south
+  parking along 3 from F to G offset 4100 aisle south size 3700x5000   # two for people in wheelchairs, beside the lifts
   parking along 4 from B to G offset -4100 aisle north
   parking along 5 from B to G offset 4100 aisle south
   space parking within A/1 .. H/6

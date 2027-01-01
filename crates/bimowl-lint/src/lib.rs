@@ -741,7 +741,7 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
     let narrow = p
         .rules
         .iter()
-        .find(|r| r.kind == Kind::Parking && r.measure == "aisle");
+        .find(|r| r.kind == Kind::Parking && r.measure == "aisle" && r.types.is_empty());
     let narrow = narrow.and_then(|r| r.min).unwrap_or(AISLE);
     for (i, e) in p.elements.iter().enumerate() {
         let ElementData::Parking(x) = &e.data else {

@@ -2,13 +2,14 @@
 // Copyright (C) 2026 Mustafa Keceli
 //! The plot and every floor on one raster, and the ways over them with the fewest bars.
 
-use crate::{Bar, CLEAR, LEAF, Way, slope};
+use crate::{Bar, CLEAR, LEAF, LONG, Way, slope};
 use bimowl_core::math::Exact;
 use bimowl_core::model::{Descent, ElementData, Kind, Look, Mm, Point2, Project};
 use bimowl_geom::poly::inside;
 use bimowl_geom::terraces::paths;
 use bimowl_geom::{Geometry, Prism, Profile};
-use std::collections::{HashMap, VecDeque};
+use std::cmp::Reverse;
+use std::collections::{BinaryHeap, HashMap, VecDeque};
 
 /// Side of a cell, wider where all floors together have more than `CELLS`.
 const CELL: Mm = 100.0;
@@ -125,6 +126,7 @@ pub struct Found<'a> {
     bars: Vec<Bar>,
     chains: Chains,
     layers: Best,
+    floors: Vec<Layer>,
 }
 
 const NEVER: u8 = u8::MAX;
@@ -159,6 +161,86 @@ impl Found<'_> {
             }
         }
     }
+}
+
+impl Found<'_> {
+    /// The nearest lift of a level and the metres to it, from one of these rings and over none of the others,
+    /// without a bar on the way.
+    pub fn to_lift(
+        &self,
+        level: usize,
+        own: &[Point2],
+        (shut, me): (&[Vec<Point2>], usize),
+    ) -> Option<(usize, f64)> {
+        let (r, here) = (&self.raster, &self.floors[level + 1]);
+        let n = r.nx * r.ny;
+        let mut open: Vec<bool> = (0..n)
+            .map(|c| here.free[c] == WIDE && here.mark[c] == 0)
+            .collect();
+        for (k, s) in shut.iter().enumerate() {
+            if k != me {
+                for c in r.within(s) {
+                    open[c] = false;
+                }
+            }
+        }
+        let mut goal: HashMap<usize, usize> = HashMap::new();
+        let name = &self.p.levels[level].name;
+        for (i, e) in self.p.elements.iter().enumerate() {
+            let ElementData::Lift(x) = &e.data else {
+                continue;
+            };
+            let stops = |l: &&String| *l == name && !x.passes.contains(l);
+            if let Some(s) = self
+                .p
+                .shaft(x)
+                .filter(|s| s.levels.iter().any(|l| stops(&l)))
+            {
+                for c in r.within(&s.outline(self.p)) {
+                    goal.entry(c).or_insert(i);
+                }
+            }
+        }
+        let mut best = vec![u32::MAX; n];
+        let mut next = BinaryHeap::new();
+        for c in r.within(own).into_iter().filter(|c| open[*c]) {
+            best[c] = 0;
+            next.push(Reverse((0u32, c)));
+        }
+        while let Some(Reverse((far, c))) = next.pop() {
+            if far > best[c] {
+                continue;
+            }
+            if let Some(i) = goal.get(&c) {
+                return Some((*i, f64::from(far) / 1000.0 * r.cell / 1000.0));
+            }
+            for side in r.beside(c) {
+                // straight on, and across from there
+                let across = r.beside(side).filter(|k| {
+                    let (a, b) = (c % r.nx, k % r.nx);
+                    a != b && c / r.nx != k / r.nx
+                });
+                let to = std::iter::once((side, 1000)).chain(across.map(|k| (k, 1414)));
+                for (k, step) in to.filter(|(k, _)| open[*k] && open[side]) {
+                    if far + step < best[k] {
+                        best[k] = far + step;
+                        next.push(Reverse((far + step, k)));
+                    }
+                }
+            }
+        }
+        None
+    }
+}
+
+/// Whether a chair goes into the car of a lift, and through its door.
+fn takes(p: &Project, name: &str) -> bool {
+    let Some(t) = p.types.lift.get(name) else {
+        return true;
+    };
+    let (slim, long) = (t.width.min(t.depth), t.width.max(t.depth));
+    let door = p.types.door.get(&t.door).map(|d| d.width);
+    slim >= CLEAR && long >= LONG && door.is_none_or(|w| w >= CLEAR)
 }
 
 /// The size of a door from jamb to jamb.
@@ -217,6 +299,7 @@ pub fn ways<'a>(p: &'a Project, g: &'a Geometry, step: Mm) -> Found<'a> {
         bars,
         chains,
         layers: best,
+        floors: layers,
     }
 }
 
@@ -503,20 +586,30 @@ fn climbs(
     let mut joins = Joins::new();
     let number = |name: &str| p.levels.iter().position(|l| l.name == name).map(|l| l + 1);
     let mut lifted: Vec<&str> = Vec::new();
-    for e in &p.elements {
+    for (i, e) in p.elements.iter().enumerate() {
         let ElementData::Lift(x) = &e.data else {
             continue;
         };
         if lifted.contains(&x.shaft.as_str()) {
             continue;
         }
+        // the best car of a shaft counts
+        let fits = |x: &bimowl_core::model::Lift| takes(p, &x.lift_type);
+        let others = p.elements.iter().any(|o| match &o.data {
+            ElementData::Lift(y) => y.shaft == x.shaft && fits(y),
+            _ => false,
+        });
+        let mark = match others {
+            true => 0,
+            false => bar(bars, Bar::Lift(i)),
+        };
         lifted.push(&x.shaft);
         let Some(s) = p.shaft(x) else { continue };
         let stops: Vec<usize> = (s.levels.iter())
             .filter(|l| !x.passes.contains(l))
             .filter_map(|l| number(l))
             .collect();
-        join(r, (layers, &mut joins), &stops, &s.outline(p), 0);
+        join(r, (layers, &mut joins), &stops, &s.outline(p), mark);
     }
     for (i, e) in p.elements.iter().enumerate() {
         let (to, mark) = match &e.data {

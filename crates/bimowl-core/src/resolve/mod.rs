@@ -2410,7 +2410,7 @@ impl<'a> Ctx<'a> {
                 }
             }
             let known = match kind {
-                Kind::Space | Kind::Stair | Kind::Ramp => {
+                Kind::Space | Kind::Stair | Kind::Ramp | Kind::Parking => {
                     types.iter().map(|n| n.text.clone()).collect()
                 }
                 _ => known,

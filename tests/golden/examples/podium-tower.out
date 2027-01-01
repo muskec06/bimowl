@@ -1,7 +1,7 @@
 $ bimowl check
-ok: 16 levels, 254 walls, 16 slabs, 357 columns, 560 beams, 61 openings, 124 doors, 76 spaces, 30 stairs, 69 railings, 2 ramps, 8 parking rows, 4 lifts, 1 footing
+ok: 16 levels, 254 walls, 16 slabs, 357 columns, 560 beams, 61 openings, 124 doors, 76 spaces, 30 stairs, 69 railings, 2 ramps, 10 parking rows, 4 lifts, 1 footing
 $ bimowl stats
-Podium and tower: 16 levels, 1,562 elements, 204 source lines in 1 file, resolved in <t> ms
+Podium and tower: 16 levels, 1,564 elements, 207 source lines in 1 file, resolved in <t> ms
   wall             254
   slab              16
   column           357
@@ -12,7 +12,7 @@ Podium and tower: 16 levels, 1,562 elements, 204 source lines in 1 file, resolve
   stair             30
   railing           69
   ramp               2
-  parking            8
+  parking           10
   lift               4
   footing            1
   shaft lift B2..L12
@@ -22,8 +22,8 @@ Podium and tower: 16 levels, 1,562 elements, 204 source lines in 1 file, resolve
   site: ground 5,382 m2, 0 streets, 0 neighbours, 0 trees, 1 terrace
   terrace 1: ramp north 1.5 m wide, 1.9 m long, 8.0 %; earth 0.0 m3 dug, 2.1 m3 filled
   plot: 2429.4 m2 covered (45.1 %), 11195.0 m2 of floor in 13 storeys (ratio 2.08), free north 11.70, south 11.70, east 11.70, west 11.70 m
-  B2                93
-  B1               173
+  B2                94
+  B1               174
   L00              179
   L01              171
   L02              144
@@ -32,7 +32,7 @@ Podium and tower: 16 levels, 1,562 elements, 204 source lines in 1 file, resolve
   L12               73
   RF                14
 $ bimowl qto
-Podium and tower: quantities by type, 1,562 elements (27 lines)
+Podium and tower: quantities by type, 1,564 elements (27 lines)
 wall CW x63: length 1424.927 m, gross_side_area 5402.620 m2, net_side_area 5387.150 m2, glass_area 4221.643 m2, mullion_length 8239.831 m, volume 808.072 m3
 wall W20 x63: length 437.550 m, gross_side_area 1635.600 m2, net_side_area 1422.210 m2, volume 284.442 m3
 wall W30 x128: length 1251.200 m, gross_side_area 4367.520 m2, net_side_area 4310.820 m2, volume 1293.246 m3
@@ -56,7 +56,7 @@ space service x31: area 2307.480 m2, net_area 1245.582 m2, perimeter 1121.800 m,
 stair - x30: count 30, length 274.140 m, risers 628
 railing R11 x69: length 441.662 m
 ramp - x2: count 2, length 50.400 m, area 171.360 m2, volume 34.272 m3
-parking - x8: count 96, area 1200.000 m2
+parking - x10: count 94, area 1199.000 m2
 lift P21 x4: count 4
 footing R10 x1: count 1, area 2573.040 m2, volume 2573.040 m3
 terrace 1: ramp north 1.5 m wide, 1.9 m long, 8.0 %; earth 0.0 m3 dug, 2.1 m3 filled
@@ -77,7 +77,7 @@ RAILING           441.658 m   x     2,500.00 =     1,104,145.00  Steel railings
 TERR-WAY            2.813 m2  x     1,500.00 =         4,219.50  Steps and drives, laid (site)
 FILL                2.086 m3  x       180.00 =           375.48  Earth filled and compacted (site)
 of it TRY 4,594.98 on the plot (terraces), 95,307,213.10 the building
-examples/sample.prices:1:1 warning W0201 no price for 8 parkings
+examples/sample.prices:1:1 warning W0201 no price for 10 parkings
   hint: map <item> parking measure <...>
 examples/sample.prices:32:1 warning W0202 map MAS-WALL wall matches no element
 examples/sample.prices:33:1 warning W0202 map GYP-WALL wall matches no element

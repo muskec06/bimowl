@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-42/04 (docs/steps/phase-42/04-lifts-and-bays.md)
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-42/05 (docs/steps/phase-42/05-the-sheet-of-access.md)
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-01-phase-41-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41
 
@@ -66,11 +66,19 @@ Rules: CLAUDE.md → "Session routine".
 | 02b Beside the handle | 02b-beside-the-handle.md | done |
 | 03a A ramp to the door | 03a-a-ramp-to-the-door.md | done |
 | 03b Slopes between floors | 03b-slopes-between-floors.md | done |
-| 04 Lifts and bays | 04-lifts-and-bays.md | pending |
+| 04 Lifts and bays | 04-lifts-and-bays.md | done |
 | 05 The sheet of access | 05-the-sheet-of-access.md | pending |
 | 06 Phase end | 06-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-42/04-lifts-and-bays — done (HASH149)
+- What exists: bimowl-access `bays.rs` (`Bay`, `wide`), `rule parking count|width|lift … for chairs` (W0631), metres to the lift over no ramp and no other bay; a lift whose car or door is too small ends the way (`Bar::Lift`)
+- podium-tower has four such bays, 6.2 to 10.0 m from a lift
+- Next step will use: `ground::Found`, `turns`, `Bay`
+- Run: `cargo run -q -p bimowl-cli -- access examples/podium-tower`
+- Decision: D-323
+- Open: bays on the plot outside have no lift to reckon to; two bays that share the strip between them are not seen as such
 
 ### phase-42/03b-slopes-between-floors — done (HASH148)
 - What exists: `ramp … for people` (`Legs`, `Grade` in core: height, breaks, steepness), its landings in body, plan, section, guard, IFC and back (`legs`, `close_band` in bimowl-ifcin); W0520 at 8 % and with the length it needs; cars take no such ramp
@@ -85,12 +93,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- stats tests/fixtures/approach`
 - Decision: D-322
 - Open: a ramp that turns back on itself needs two pavings; its guard is drawn, a second lower handrail is not
-
-### phase-42/02b-beside-the-handle — done (7a992e9)
-- What exists: bimowl-access `beside.rs` (`cramped(p, g) -> Vec<Cramped>`), `rule door beside min 500 [for D90]` (W0630: what stands there, whether the other `hinge` leaves room)
-- Next step will use: `ElementData::Ramp`, `SLOPE` of bimowl-access, paving with `steps` and `drive` (geom `terraces`)
-- Run: `cargo test -p bimowl-access beside`
-- Open: doors of two leaves are not asked; whether the place in front of the leaf is free is W0542 alone
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

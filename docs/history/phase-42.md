@@ -1,5 +1,11 @@
 # Phase 42
 
+### phase-42/02b-beside-the-handle — done (7a992e9)
+- What exists: bimowl-access `beside.rs` (`cramped(p, g) -> Vec<Cramped>`), `rule door beside min 500 [for D90]` (W0630: what stands there, whether the other `hinge` leaves room)
+- Next step will use: `ElementData::Ramp`, `SLOPE` of bimowl-access, paving with `steps` and `drive` (geom `terraces`)
+- Run: `cargo test -p bimowl-access beside`
+- Open: doors of two leaves are not asked; whether the place in front of the leaf is free is W0542 alone
+
 ### phase-42/02a-room-to-turn — done (7ad26b8)
 - What exists: bimowl-access `turn.rs` (`turns(p, g) -> Vec<Turn>`, `largest`: halves cells to 0.5 mm), `rule room turn min 1500 [for hall | for one wc]`, `rule lift turn min 1500` (W0629: what lacks, which piece stands in it)
 - Next step will use: `bimowl_geom::doors::swing`, `bodies` of `turn.rs`

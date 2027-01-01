@@ -98,6 +98,58 @@ fn a_ramp_for_people_leads_to_the_floor_above() {
     );
 }
 
+/// The model with other words in it, `check`ed or asked for its access.
+fn changed(model: &str, name: &str, words: &[(&str, &str)], ask: &str) -> String {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let text = std::fs::read_to_string(root.join(model).join("main.bimowl"));
+    let mut text = text.expect("the model");
+    for (a, b) in words {
+        assert!(text.contains(a), "{a}");
+        text = text.replace(a, b);
+    }
+    let at = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
+    std::fs::write(&at, text).expect("written");
+    run(&[ask, at.to_str().expect("a path")])
+}
+
+/// Two bays of 3700 beside the eastern lifts on both floors; from the far row it is too far, and a
+/// bay of 2500 has no room beside the car.
+#[test]
+fn bays_for_chairs_lie_near_the_lift() {
+    let tower = "examples/podium-tower";
+    let said = run(&["access", tower]);
+    assert!(said.contains("4 bays have room for a chair"), "{said}");
+    assert!(
+        said.contains("2 in B1/parking/3.F-G: 6.2 to 10.0 m to B2/lift/lift-e.1"),
+        "{said}"
+    );
+    let near = ("lift max 15000", "lift max 8000");
+    let said = changed(tower, "near.bimowl", &[near], "check");
+    let want = "W0631 bays for a chair within 8 m of a lift: 2, 4 asked";
+    assert!(said.contains(want), "{said}");
+    let alone = ("rule parking count min 4 for chairs", "");
+    let said = changed(tower, "far.bimowl", &[near, alone], "check");
+    assert!(said.contains("W0631 10.0 m from bay 2 of B"), "{said}");
+    let slim = ("size 3700x5000", "size 3000x5000");
+    let said = changed(tower, "slim.bimowl", &[slim], "check");
+    assert!(said.contains("within 15 m of a lift: 0, 4 asked"), "{said}");
+    let own = (
+        "rule parking count",
+        "rule parking width min 3000 for chairs\nrule parking count",
+    );
+    let said = changed(tower, "own.bimowl", &[slim, own], "check");
+    assert!(!said.contains("W0631"), "{said}");
+}
+
+/// 1100 deep is too short for a chair 1200 long.
+#[test]
+fn a_car_too_small_for_a_chair_is_told() {
+    let small = ("size 1100x1400", "size 1000x1100");
+    let said = changed("tests/fixtures/access", "car.bimowl", &[small], "access");
+    let want = "has a car of 1000 x 1100 and a door of 900: a chair needs 800 x 1200 and 800";
+    assert!(said.contains(want), "{said}");
+}
+
 /// An example that does not ask is not warned; the command tells it all the same.
 #[test]
 fn a_tower_is_told_when_asked() {

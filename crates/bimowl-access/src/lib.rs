@@ -7,10 +7,12 @@
 //! bimowl's own numbers, no standard's. Furniture, room to turn and the weight of doors are not looked at;
 //! of a home it is enough to get into one room.
 
+mod bays;
 mod beside;
 mod ground;
 mod turn;
 
+pub use bays::{Bay, wide};
 pub use beside::{Cramped, cramped};
 pub use turn::{Turn, turns};
 
@@ -42,6 +44,8 @@ pub enum Bar {
     /// A step so high, and the door nearest to it.
     Step(Mm, Option<usize>),
     Stair(usize),
+    /// A lift whose car or door is too small.
+    Lift(usize),
     /// A ramp too steep, in %.
     Ramp(usize, f64),
     /// Ground or the drive of a paving, in %.
@@ -76,6 +80,8 @@ pub struct Access {
     pub places: Vec<Place>,
     /// Whether the plot has a street; else one begins all round the building.
     pub street: bool,
+    /// Bays beside which a chair has room.
+    pub bays: Vec<Bay>,
 }
 
 impl Access {
@@ -151,6 +157,7 @@ pub fn access(p: &Project, g: &Geometry) -> Access {
         step,
         places,
         street: !p.site.streets.is_empty(),
+        bays: bays::bays(p, g, &found),
     }
 }
 
@@ -194,6 +201,23 @@ pub fn told(p: &Project, a: &Access, bar: Option<Bar>) -> (String, &'static str)
             format!("only {} leads there", id(i)),
             "a lift: `bimowl forms lifts`; or the room on a level one reaches",
         ),
+        Some(Bar::Lift(i)) => {
+            let size = match &p.elements[i].data {
+                ElementData::Lift(x) => p.types.lift.get(&x.lift_type),
+                _ => None,
+            };
+            let door = size.and_then(|t| p.types.door.get(&t.door));
+            (
+                format!(
+                    "{} has a car of {:.0} x {:.0} and a door of {:.0}: a chair needs {CLEAR:.0} x {LONG:.0} and {CLEAR:.0}",
+                    id(i),
+                    size.map_or(0.0, |t| t.width),
+                    size.map_or(0.0, |t| t.depth),
+                    door.map_or(0.0, |d| d.width)
+                ),
+                "a larger car: type lift P8 size 1100x1400 door D90 persons 8 speed 1.0",
+            )
+        }
         Some(Bar::Ramp(i, k)) => (
             format!("{} climbs {k:.1} %, {:.0} at most", id(i), slope(p)),
             "a longer ramp, or a lift",
@@ -220,7 +244,12 @@ pub fn told(p: &Project, a: &Access, bar: Option<Bar>) -> (String, &'static str)
 
 /// W0628: rooms one does not reach on wheels, one line a bar; only for a model that asks for it.
 pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
-    let mut out = reached(p, g, origins);
+    let all = (asked(p).is_some() || bays::asked(p)).then(|| access(p, g));
+    let mut out = Vec::new();
+    if let Some(a) = &all {
+        out.extend(reached(p, a, origins));
+        out.extend(bays::short(p, &a.bays, origins));
+    }
     // a line of a template is told once for all its levels
     let mut more = turned(p, g, origins);
     more.extend(beside(p, g, origins));
@@ -306,18 +335,26 @@ fn turned(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Diag
     out
 }
 
-fn reached(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
+fn reached(p: &Project, a: &Access, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
     let Some(rule) = asked(p) else {
         return Vec::new();
     };
-    let mut a = access(p, g);
-    a.places
-        .retain(|x| rule.types.is_empty() || rule.types.contains(&x.usage));
+    let meant = |x: &&Place| rule.types.is_empty() || rule.types.contains(&x.usage);
     let mut out = Vec::new();
-    for (bar, all) in a.bars() {
-        let (why, hint) = told(p, &a, bar);
+    for (bar, mut all) in a.bars() {
+        all.retain(meant);
+        if all.is_empty() {
+            continue;
+        }
+        let (why, hint) = told(p, a, bar);
         let at = match bar {
-            Some(Bar::Door(i) | Bar::Stair(i) | Bar::Ramp(i, _) | Bar::Step(_, Some(i))) => i,
+            Some(
+                Bar::Door(i)
+                | Bar::Lift(i)
+                | Bar::Stair(i)
+                | Bar::Ramp(i, _)
+                | Bar::Step(_, Some(i)),
+            ) => i,
             _ => all[0].room,
         };
         let Some((file, line, col)) = origins.get(at) else {

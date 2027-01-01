@@ -241,6 +241,8 @@ pub const LEG: Mm = 500.0;
 pub const REST: Mm = 1500.0;
 /// The word of `rule ramp slope max 6 for people`.
 pub const PEOPLE: &str = "people";
+/// The word of `rule parking count min 2 for chairs`.
+pub const CHAIRS: &str = "chairs";
 
 /// One can fall from here on (mm): where a guard is asked for at the edge of paving. bimowl's own
 /// guess, not your code.

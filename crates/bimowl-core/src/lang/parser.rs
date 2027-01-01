@@ -2218,7 +2218,7 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
             "rule ramp slope max 15, rule ramp headroom min 2100, rule ramp width min 2750, rule ramp break max 17; for one walked or wheeled up: rule ramp slope max 6 for people, also rise max 500 (between landings), landing min 1500, width min 1200"
         }
         Kind::Parking => {
-            "rule parking aisle min 5000, rule parking width min 2400, rule parking depth min 4900"
+            "rule parking aisle min 5000, rule parking width min 2400, rule parking depth min 4900; for a chair: rule parking count min 2 for chairs, also width min 3300, lift max 30000 (mm of way to it)"
         }
         Kind::Stair => {
             "rule stair width min 1200 [for home] (one inside a home), rule stair riser max 180, rule stair tread min 270, \
@@ -2254,6 +2254,8 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
     let most = match measure {
         "headroom" | "aisle" | "front" | "width" | "depth" | "door" | "height" | "riser"
         | "tread" | "step" | "landing" | "rise" | "turn" | "beside" => 10_000.0,
+        // of a way
+        "lift" => 200_000.0,
         _ => 1000.0,
     };
     let (mut max, mut min, mut types, mut when) = (None, None, Vec::new(), When::default());
@@ -2285,6 +2287,13 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
                 return Err(err(people.span, "E0011", msg).hint(form));
             }
             types.push(people);
+        } else if types.is_empty() && kind == Kind::Parking && c.eat_word("for") {
+            let chairs = c.name("chairs")?;
+            if chairs.text != crate::model::CHAIRS {
+                let msg = "a rule for parking is for all bays, or `for chairs`: those with room beside the car";
+                return Err(err(chairs.span, "E0011", msg).hint(form));
+            }
+            types.push(chairs);
         } else if matches!(kind, Kind::Lift | Kind::Stair)
             && when.storeys.is_none()
             && c.eat_word("from")
@@ -2297,6 +2306,10 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
         } else {
             return Err(c.expected("`max`, `min` or `for`, once each").hint(form));
         }
+    }
+    if kind == Kind::Parking && types.is_empty() && matches!(measure, "count" | "lift") {
+        let msg = "how many bays and how far from a lift is asked `for chairs`";
+        return Err(err(c.eol, "E0033", msg).hint(form));
     }
     if max.is_none() && min.is_none() || max.zip(min).is_some_and(|(a, b)| a <= b) {
         let msg = "a rule needs `max` or `min`, and max above min";
