@@ -114,19 +114,7 @@ pub fn carbon(
     let by = |of: &str| book.energy.iter().find(|e| e.of == of);
     let kg = |t: &Takes| Some(t.kwh.ok()? * by(t.of)?.carbon);
     let a_year: f64 = used.iter().flat_map(|u| &u.1).filter_map(kg).sum();
-    let bare = (c.of.unpriced.iter()).map(|(k, ty, n)| {
-        let ty = if ty == "-" {
-            String::new()
-        } else {
-            format!(" {ty}")
-        };
-        (format!("{}{ty}", k.as_str()), *n)
-    });
-    let bare = bare
-        .chain((c.of.unpriced_layers.iter()).map(|(m, f, n)| (format!("{m} on {}", f.name()), *n)));
-    let bare =
-        bare.chain((c.of.unpriced_site.iter()).map(|(x, n)| (format!("terrace {}", x.name()), *n)));
-    let bare: Vec<(String, usize)> = bare.collect();
+    let bare = bare(&c.of);
     if as_json {
         let text = |s: &str| s.replace('"', "'");
         let lines = c.of.lines.iter().map(|l| {
@@ -270,4 +258,65 @@ pub fn carbon(
         "note: a sum, no certificate: what the book says of each item, so its sources count (a whole life or only the making); {more}"
     );
     ExitCode::SUCCESS
+}
+
+/// What no item with a value takes, and how many of each. A room is no thing one builds.
+fn bare(of: &bimowl_cost::Cost) -> Vec<(String, usize)> {
+    let built = of
+        .unpriced
+        .iter()
+        .filter(|x| x.0 != bimowl_core::model::Kind::Space);
+    let built = built.map(|(k, ty, n)| match ty.as_str() {
+        "-" => (k.as_str().to_string(), *n),
+        ty => (format!("{} {ty}", k.as_str()), *n),
+    });
+    let layers = of.unpriced_layers.iter();
+    let layers = layers.map(|(m, f, n)| (format!("{m} on {}", f.name()), *n));
+    let site = of.unpriced_site.iter();
+    let site = site.map(|(x, n)| (format!("terrace {}", x.name()), *n));
+    built.chain(layers).chain(site).collect()
+}
+
+/// What a sum leaves out, in a few words; empty if nothing.
+pub fn left_out(c: &bimowl_cost::carbon::Carbon) -> String {
+    let items = c.silent.iter().map(|x| format!("item {}", x.0));
+    let all: Vec<String> = (bare(&c.of).iter().map(|(x, n)| format!("{n} {x}")))
+        .chain(items)
+        .collect();
+    let more = match all.len().saturating_sub(SHOWN) {
+        0 => String::new(),
+        n => format!(" and {n} more"),
+    };
+    let first: Vec<&str> = all.iter().take(SHOWN).map(String::as_str).collect();
+    format!("{}{more}", first.join(", "))
+}
+
+/// The sheet of it. `Err`: what the book lacks.
+pub fn sheet(p: &Project, g: &Geometry, prices: &str) -> Result<bimowl_draw::lists::List, String> {
+    let (book, diags) = bimowl_cost::parse(prices, &bimowl_core::resolve::FsLoader);
+    if let Some(d) = diags
+        .iter()
+        .find(|d| d.severity == bimowl_core::diag::Severity::Error)
+    {
+        return Err(d.to_string());
+    }
+    let t = bimowl_changes::works::done(p, g);
+    let c = bimowl_cost::carbon::carbon(&book, &t).of;
+    if c.lines.is_empty() {
+        return Err(format!(
+            "bimowl draw: no item of {prices} says what it gives off\n  hint: item CONC-WALL \"Concrete walls\" unit m3 price 4000 carbon 250 from \"EPD …\""
+        ));
+    }
+    let area = bimowl_qto::summary::summary(p, g, &t).gross;
+    let rows = c.lines.iter().map(|l| bimowl_draw::carbon::Row {
+        what: l.description.clone(),
+        quantity: l.quantity as f64 / 1000.0,
+        unit: l.unit,
+        kg: l.amount as f64 / 100.0,
+        from: book
+            .item(&l.code)
+            .and_then(|i| i.from.clone())
+            .unwrap_or_default(),
+    });
+    Ok(bimowl_draw::carbon::list(p, rows.collect(), area))
 }

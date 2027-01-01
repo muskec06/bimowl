@@ -3,10 +3,10 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-44/04 (docs/steps/phase-44/04-a-limit-and-a-sheet.md)
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-44/05 (docs/steps/phase-44/05-phase-end.md)
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-01-phase-44-interim-1.md
-**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42
+**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43
 
 ## Phases
 
@@ -66,30 +66,30 @@ Rules: CLAUDE.md → "Session routine".
 | 01 A book of carbon | 01-a-book-of-carbon.md | done |
 | 02 What a year gives off | 02-what-a-year-gives-off.md | done |
 | 03 Two ways to build | 03-two-ways-to-build.md | done |
-| 04 A limit and a sheet | 04-a-limit-and-a-sheet.md | pending |
+| 04 A limit and a sheet | 04-a-limit-and-a-sheet.md | done |
 | 05 Phase end | 05-phase-end.md | pending |
 
 ## Handoff notes (last 3)
 
-### phase-44/03-two-ways-to-build — done (6923e70)
+### phase-44/04-a-limit-and-a-sheet — done (HASH163)
+- What exists: `require carbon <= 400 kg/m2` (or kg, t) with what weighs most in the hint, `test` names what the book has no value for (`carbon::left_out`), `draw --carbon --prices <book>` (crates/bimowl-draw/src/carbon.rs)
+- Next step will use: the task `carbon-less`, `scripts/eval-live.py`
+- Run: `bimowl draw examples/house --carbon --prices examples/sample.prices -o out`
+- Decision: a limit does not fail for what has no value, it is told on a line of its own
+- Open: `draw --all` has no sheet of carbon, as a model does not name its book; no such view over MCP
+
+### phase-44/03-two-ways-to-build — done (HASH162)
 - What exists: `compare --swap W30=W30T[,S20=S22]` (`resolve/swap.rs`: `Swapped` loader, words changed while reading), rows `CO2 kg, built` and `heating kWh/year`, MCP option `swap`, interim report
 - Next step will use: `bimowl_cost::carbon::carbon`, `brief_total`, `bimowl_draw::areas` as a pattern for a sheet
 - Run: `bimowl compare examples/villa --swap EW=IB --prices examples/sample.prices`
 - Open: heating shows only for models with weather; a type of a template in another file is changed there too
 
-### phase-44/02-what-a-year-gives-off — done (9cb154e)
+### phase-44/02-what-a-year-gives-off — done (HASH161)
 - What exists: `energy heat|power carbon …` in a book (`Book.energy`), `carbon --years 50 [--hours 8-18]` (`takes` in carbon.rs), `heat --year` tells brought air and fans beside the rooms (`year::brought`)
 - Next step will use: `compare`, `Loader`, `bimowl_cost::carbon::carbon`, `heat::year`
 - Run: `bimowl carbon examples/house --prices examples/sample.prices --years 50`
 - Decision: brought air stays beside the kWh of rooms, as the unit and not a radiator warms it
 - Open: no cooling through a year, no hot water, no repairs in the years
-
-### phase-44/01-a-book-of-carbon — done (9d65118)
-- What exists: `item … carbon 250 from "EPD …"` in a price book (`Item.{price: Option, carbon, from}`), `bimowl_cost::carbon::carbon`, `bimowl carbon <model> --prices <book> [--json]`, W0207, in `--also` and MCP
-- Next step will use: crates/bimowl-cli/src/carbon.rs, `heat::year`, `services::fresh`, `air::fans`, `day::lamps::year`
-- Run: `bimowl carbon examples/house --prices examples/sample.prices`
-- Decision: D-329, D-330, one book for both
-- Open: a `type piece … price` has no `carbon` word; the values of the sample are made up
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

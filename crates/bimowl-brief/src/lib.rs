@@ -109,6 +109,8 @@ pub enum Subject {
     PerLevel(String, Kind, Filter),
     /// Every spacing between neighbouring axes of a direction ('x' or 'y'), in m.
     GridSpacing(char),
+    /// kg of CO2 of what is built, by the values of the price book; `true`: for a m2 gross.
+    Carbon(bool),
     /// Budget total in the price book's currency.
     Cost,
     /// Lines with a warning about load path or pre-sizing.
@@ -153,6 +155,10 @@ pub enum Unit {
     Area,
     Volume,
     Percent,
+    /// kg
+    Mass,
+    /// kg/m2
+    Each,
 }
 
 impl Subject {
@@ -165,6 +171,8 @@ impl Subject {
             | Subject::FloorRatio
             | Subject::Home(_, _, HomeMeasure::Count)
             | Subject::Structure => Unit::None,
+            Subject::Carbon(false) => Unit::Mass,
+            Subject::Carbon(true) => Unit::Each,
             Subject::Home(..) => Unit::Area,
             Subject::Coverage => Unit::Percent,
             Subject::Height | Subject::GridSpacing(_) | Subject::Setback(_) => Unit::Length,
@@ -188,6 +196,7 @@ impl fmt::Display for Subject {
             Subject::PerLevel(l, k, fl) => write!(f, "level {l} count {}{fl}", k.as_str()),
             Subject::GridSpacing(a) => write!(f, "grid {a} spacing"),
             Subject::Cost => write!(f, "cost"),
+            Subject::Carbon(_) => write!(f, "carbon"),
             Subject::Structure => write!(f, "structure warnings"),
             Subject::Coverage => write!(f, "coverage"),
             Subject::FloorRatio => write!(f, "floor ratio"),
@@ -228,6 +237,8 @@ impl fmt::Display for Req {
             Unit::Area => " m2",
             Unit::Volume => " m3",
             Unit::Percent => " %",
+            Unit::Mass => " kg",
+            Unit::Each => " kg/m2",
         };
         write!(
             f,
@@ -263,7 +274,7 @@ impl fmt::Display for Brief {
 
 const HINT: &str = "require levels >= 30 | height <= 110 m | elements column >= 100 | \
                     space type office area >= 4000 m2 | level L01..L09 count door >= 4 | \
-                    home 2+1 count >= 12 | home type A net >= 60 m2 | grid x spacing <= 9 m | coverage <= 40 % | floor ratio <= 1.5 | setback north >= 5 m | structure warnings = 0 | cost <= 1000000";
+                    home 2+1 count >= 12 | home type A net >= 60 m2 | grid x spacing <= 9 m | coverage <= 40 % | floor ratio <= 1.5 | setback north >= 5 m | structure warnings = 0 | cost <= 1000000 | carbon <= 400 kg/m2";
 
 /// `110`, `7.5` → number; `110m`, `25cm` style suffixes split off.
 fn split_unit(s: &str) -> (&str, &str) {
@@ -337,6 +348,7 @@ impl P<'_> {
             "levels" => Subject::Levels,
             "height" => Subject::Height,
             "cost" => Subject::Cost,
+            "carbon" => Subject::Carbon(self.w.iter().any(|x| x.1.ends_with("kg/m2"))),
             "structure" => {
                 let wcol = self.col();
                 if self.next().as_deref() != Some("warnings") {
@@ -511,10 +523,15 @@ impl P<'_> {
             "m2" => (Unit::Area, 1.0),
             "m3" => (Unit::Volume, 1.0),
             "%" => (Unit::Percent, 1.0),
+            "kg" => (Unit::Mass, 1.0),
+            "t" => (Unit::Mass, 1000.0),
+            "kg/m2" => (Unit::Each, 1.0),
             other => {
                 return Err(self
                     .err(col, "E0303", format!("unknown unit \"{other}\""))
-                    .with_hint("units: mm, cm, m, m2, m3, %; counts and cost have none"));
+                    .with_hint(
+                        "units: mm, cm, m, m2, m3, %, kg, t, kg/m2; counts and cost have none",
+                    ));
             }
         };
         if unit != want {
@@ -524,6 +541,7 @@ impl P<'_> {
                 Unit::Area => "an area (m2)",
                 Unit::Volume => "a volume (m3)",
                 Unit::Percent => "a share of the plot (40 %)",
+                Unit::Mass | Unit::Each => "a mass (kg, t or kg/m2)",
             };
             return Err(self.err(
                 col,
@@ -668,11 +686,20 @@ pub fn parse(file: &str, src: &str) -> (Brief, Vec<Diagnostic>) {
         );
     }
     if b.prices.is_none()
-        && let Some(r) = b.reqs.iter().find(|r| r.subject == Subject::Cost)
+        && let Some(r) = b
+            .reqs
+            .iter()
+            .find(|r| matches!(r.subject, Subject::Cost | Subject::Carbon(_)))
     {
         diags.push(
-            Diagnostic::error(file, r.line, 9, "E0307", "cost needs a price book")
-                .with_hint("add: prices \"<book>.prices\""),
+            Diagnostic::error(
+                file,
+                r.line,
+                9,
+                "E0307",
+                format!("{} needs a price book", r.subject),
+            )
+            .with_hint("add: prices \"<book>.prices\""),
         );
     }
     diags.sort_by_key(|d| (d.line, d.col));

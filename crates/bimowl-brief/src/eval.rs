@@ -80,6 +80,8 @@ fn with_unit(v: f64, u: Unit) -> String {
         Unit::Area => format!("{} m2", grouped(v)),
         Unit::Volume => format!("{} m3", grouped(v)),
         Unit::Percent => format!("{} %", grouped(v)),
+        Unit::Mass => format!("{} kg", grouped(v.round())),
+        Unit::Each => format!("{} kg/m2", grouped((v * 10.0).round() / 10.0)),
     }
 }
 
@@ -92,6 +94,8 @@ pub struct Ask<'a> {
     pub gross: &'a dyn Fn() -> f64,
     pub homes: &'a dyn Fn() -> Vec<(Home, Size)>,
     pub plot: &'a dyn Fn() -> Option<Built>,
+    /// kg of CO2 of what is built; `None` if the book has no values.
+    pub carbon: &'a dyn Fn() -> Option<f64>,
 }
 
 /// Evaluates every requirement. `cost_total` is the budget total in currency units, when
@@ -182,6 +186,16 @@ pub fn evaluate(
                         pass: false,
                         later: false,
                         got: "unknown (no price book)".into(),
+                    },
+                },
+                Subject::Carbon(each) => match (ask.carbon)() {
+                    Some(v) if *each => growing(v / (ask.gross)().max(1e-9)),
+                    Some(v) => growing(v),
+                    None => Outcome {
+                        line: r.line,
+                        pass: false,
+                        later: false,
+                        got: "unknown (no item of the price book has `carbon`)".into(),
                     },
                 },
                 Subject::Coverage | Subject::FloorRatio | Subject::Setback(_) => {
@@ -467,7 +481,7 @@ pub fn diagnostics(
     file: &str,
     b: &Brief,
     out: &[Outcome],
-    size: &dyn Fn() -> Option<String>,
+    (size, heavy): (&dyn Fn() -> Option<String>, &dyn Fn() -> Option<String>),
 ) -> Vec<Diagnostic> {
     b.reqs
         .iter()
@@ -491,7 +505,10 @@ pub fn diagnostics(
                 ),
             );
             let over = r.subject == Subject::Cost && matches!(r.op, Op::Le | Op::Lt);
-            match over.then(size).flatten() {
+            let heavy = matches!(r.subject, Subject::Carbon(_))
+                .then(heavy)
+                .flatten();
+            match over.then(size).flatten().or(heavy) {
                 Some(hint) => d.with_hint(hint),
                 None => d,
             }

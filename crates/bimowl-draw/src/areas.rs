@@ -116,7 +116,7 @@ fn names(p: &Project, of: &[&Level]) -> String {
     p.level_ranges(&all)
 }
 
-fn number(p: &Project, v: f64, digits: usize) -> String {
+pub(crate) fn number(p: &Project, v: f64, digits: usize) -> String {
     // the sum of nothing is -0
     say::decimal(&p.language, format!("{:.digits$}", v + 0.0))
 }
@@ -137,7 +137,7 @@ fn called(p: &Project, usage: &str) -> String {
 }
 
 /// How far to the right the middle of a text stands that begins at the edge.
-fn half(t: &str) -> Mm {
+pub(crate) fn half(t: &str) -> Mm {
     wide(t) / 2.0
 }
 

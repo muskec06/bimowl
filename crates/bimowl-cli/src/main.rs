@@ -75,7 +75,7 @@ Commands:
                      (check, test, clash, qto, cost, show, where, draw,
                      preview, stats) also take the .ifc in place of a model.
   draw <file|dir> (--level L01 [--services | --power | --ceilings | --lux | --day | --fire | --sound | --ways | --cars | --access | --foundations | --works [--services]] | --section S1 [--works] | --elevation north [--works] | --site [-o file]
-                  | --room kitchen | --risers | --boards | --areas | --detail <wall or window type> | --lists [--csv] [-o dir] | --all [--cover picture.jpg] [-o dir]) [--tell] [--since <old>] [--paper A1] [--pdf | --png [--width 1568] | --dxf | --lisp | --dwg [--converter program]]
+                  | --room kitchen | --risers | --boards | --areas | --carbon --prices my.prices | --detail <wall or window type> | --lists [--csv] [-o dir] | --all [--cover picture.jpg] [-o dir]) [--tell] [--since <old>] [--paper A1] [--pdf | --png [--width 1568] | --dxf | --lisp | --dwg [--converter program]]
                      Floor plans cut 1.2 m above the level, a declared section or
                      an elevation (the facade seen from north/south/east/west),
                      dimensioned, on an A3 sheet at the smallest standard scale
@@ -559,6 +559,9 @@ fn run(args: &[String]) -> ExitCode {
                 (None, None, None, false) if args.iter().any(|a| a == "--areas") => {
                     Some(View::Areas)
                 }
+                (None, None, None, false) if args.iter().any(|a| a == "--carbon") => {
+                    Some(View::Carbon)
+                }
                 (None, None, None, false) if flag(args, "--detail").is_some() => {
                     flag(args, "--detail").map(|t| View::Detail(t.to_string()))
                 }
@@ -628,6 +631,7 @@ fn run(args: &[String]) -> ExitCode {
                         converter: flag(args, "--converter"),
                         paper: flag(args, "--paper"),
                         cover: flag(args, "--cover"),
+                        prices: flag(args, "--prices"),
                         since: flag(args, "--since"),
                     },
                 ),
@@ -1639,7 +1643,8 @@ fn no_works(command: &str) -> ExitCode {
 }
 
 /// Flags that stand alone; every other one is followed by its value.
-const SWITCHES: [&str; 48] = [
+const SWITCHES: [&str; 49] = [
+    "--carbon",
     "--areas",
     "--units",
     "--ways",
@@ -3033,6 +3038,37 @@ fn brief_total(
     (Some(total), Vec::new())
 }
 
+/// kg of CO2 by the price book of a brief, what weighs most, and what the sum leaves out. `None` without a book
+/// that has values.
+pub(crate) fn brief_carbon(
+    b: &bimowl_brief::Brief,
+    brief_path: &str,
+    p: &bimowl_core::model::Project,
+    g: &bimowl_geom::Geometry,
+) -> Option<(f64, String, String)> {
+    use bimowl_core::resolve::{FsLoader, join};
+    let asked = |r: &bimowl_brief::Req| matches!(r.subject, bimowl_brief::Subject::Carbon(_));
+    let (rel, _) = b.prices.as_ref().filter(|_| b.reqs.iter().any(asked))?;
+    let (book, _) = bimowl_cost::parse(&join(brief_path, rel), &FsLoader);
+    book.items.iter().find(|i| i.carbon.is_some())?;
+    let t = bimowl_changes::works::done(p, g);
+    let c = bimowl_cost::carbon::carbon(&book, &t);
+    let left = carbon::left_out(&c);
+    let of = c.of;
+    let mut lines: Vec<_> = of.lines.iter().collect();
+    lines.sort_by(|a, b| b.amount.cmp(&a.amount).then_with(|| a.code.cmp(&b.code)));
+    let part = |l: &&bimowl_cost::Line| {
+        let share = 100.0 * l.amount as f64 / (of.total as f64).abs().max(1.0);
+        format!("{} {share:.0} %", l.code)
+    };
+    let most: Vec<String> = lines.iter().take(3).map(part).collect();
+    let hint = format!(
+        "most of it: {}; `bimowl compare <model> --swap <type>=<type>` shows what another type changes",
+        most.join(", ")
+    );
+    Some((of.total as f64 / 100.0, hint, left))
+}
+
 /// What `test --final` finds besides the brief: `check` and `clash` on the same model.
 struct Finish {
     errors: usize,
@@ -3165,6 +3201,7 @@ pub(crate) fn brief_met(
             gross: &gross,
             homes: &flats,
             plot: &|| bimowl_areas::ratio::plot(p, g),
+            carbon: &|| brief_carbon(&b, &file, p, g).map(|c| c.0),
         },
     );
     let now = out.iter().filter(|o| !o.later);
@@ -3212,6 +3249,7 @@ fn test(path: &str, brief: Option<&str>, json: bool, last: bool) -> ExitCode {
             gross: &gross,
             homes: &flats,
             plot: &|| bimowl_areas::ratio::plot(&p, &g),
+            carbon: &|| brief_carbon(&b, &brief_path, &p, &g).map(|c| c.0),
         },
     );
     let later = out.iter().filter(|o| o.later).count();
@@ -3273,7 +3311,9 @@ fn test(path: &str, brief: Option<&str>, json: bool, last: bool) -> ExitCode {
             &brief_path,
             &b,
             &out,
-            &size,
+            (&size, &|| {
+                brief_carbon(&b, &brief_path, &p, &g).map(|c| c.1)
+            }),
         )) {
             println!("{d}");
             if d.message.starts_with("parking count is ") {
@@ -3288,18 +3328,25 @@ fn test(path: &str, brief: Option<&str>, json: bool, last: bool) -> ExitCode {
             n => format!(", {n} not judged yet (stage: {})", p.stage().name()),
         };
         // how much of the budget is left, so that nobody has to ask `cost` for it
-        let spent = b.reqs.iter().zip(&out).find_map(|(r, o)| {
-            let cost = matches!(r.subject, bimowl_brief::Subject::Cost) && !o.later;
+        let spent = b.reqs.iter().zip(&out).filter_map(|(r, o)| {
+            use bimowl_brief::Subject::{Carbon, Cost};
+            let cost = matches!(r.subject, Cost | Carbon(_)) && !o.later;
             cost.then(|| {
                 let r = r.to_string();
                 format!("; {} (now {})", r.trim_start_matches("require "), o.got)
             })
         });
-        let spent = spent.unwrap_or_default();
+        let spent: String = spent.collect();
         println!(
             "{}: {met} passed, {failed} failed{rest}{spent}",
             if b.name.is_empty() { &p.name } else { &b.name },
         );
+        // a limit is kept easily by what nobody counted
+        if let Some((.., left)) = brief_carbon(&b, &brief_path, &p, &g)
+            && !left.is_empty()
+        {
+            println!("not in the carbon, no value in the book: {left}");
+        }
         // what one would ask the reports for, before the last line
         if last {
             let met = numbers::met(&b, &out);
@@ -5142,6 +5189,8 @@ enum View {
     /// Doors, windows and rooms.
     Lists,
     Areas,
+    /// kg of CO2 by item, with bars.
+    Carbon,
     /// A strip through an outer wall of that type, or one for each.
     Detail(String),
     /// A room by its walls.
@@ -5405,6 +5454,8 @@ struct Wishes<'a> {
     converter: Option<&'a str>,
     paper: Option<&'a str>,
     cover: Option<&'a str>,
+    /// Of `--carbon`.
+    prices: Option<&'a str>,
     /// The issue before, to put clouds round what changed.
     since: Option<&'a str>,
 }
@@ -5455,6 +5506,7 @@ fn told(path: Option<&str>, view: Option<&View>) -> ExitCode {
         Some(View::Cars(_)) => "cars",
         Some(View::Access(_)) => "access",
         Some(View::Areas) => "areas",
+        Some(View::Carbon) => "carbon",
         Some(View::Boards) => "circuits",
         Some(View::Works(_)) => "works",
         _ => "",
@@ -5588,7 +5640,10 @@ fn draw(
         Some(s) => s.words(&p),
         None => set::words(&p),
     };
-    let all = matches!(view, View::All | View::Lists | View::Risers | View::Areas);
+    let all = matches!(
+        view,
+        View::All | View::Lists | View::Risers | View::Areas | View::Carbon
+    );
     let mut lists = match view {
         View::Lists | View::All => bimowl_draw::lists::lists(&p, &g),
         _ => Vec::new(),
@@ -5599,6 +5654,21 @@ fn draw(
     }
     if matches!(view, View::Areas) || matches!(view, View::All) && bimowl_draw::areas::asked(&p) {
         lists.extend(bimowl_draw::areas::list(&p, &g));
+    }
+    if matches!(view, View::Carbon) {
+        match wishes.prices.map(|book| carbon::sheet(&p, &g, book)) {
+            Some(Ok(l)) => lists.push(l),
+            Some(Err(why)) => {
+                println!("{why}");
+                return ExitCode::from(1);
+            }
+            None => {
+                eprintln!(
+                    "bimowl draw: --carbon needs a book\n  hint: bimowl draw {path} --carbon --prices my.prices"
+                );
+                return ExitCode::from(2);
+            }
+        }
     }
     if let View::Detail(w) = &view {
         let only = (w != "all").then_some(w.as_str());
@@ -5773,7 +5843,7 @@ fn draw(
         View::Section(s) => vec![(s, 1)],
         View::Elevation(e) => vec![(e, 2)],
         View::Site => vec![("site".into(), 5)],
-        View::Lists | View::Areas | View::Detail(_) => {
+        View::Lists | View::Areas | View::Carbon | View::Detail(_) => {
             sheets.iter().map(|s| (s.0.clone(), 6)).collect()
         }
         View::Risers => risers.iter().map(|s| (s.0.clone(), 11)).collect(),

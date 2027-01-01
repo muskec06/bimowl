@@ -12,6 +12,7 @@
 {0} services {1} | {0} {1} tesisat planı | {0} Haustechnik {1}
 {0} electricity {1} | {0} {1} elektrik planı | {0} Elektroinstallation {1}
 {0} ceilings {1} | {0} {1} tavan planı | {0} Deckenspiegel {1}
+{0} carbon | {0} karbon tablosu | {0} CO2-Bilanz
 {0} daylight {1} | {0} {1} gün ışığı planı | {0} Tageslicht {1}
 {0} light {1} | {0} {1} aydınlatma planı | {0} Beleuchtungsstärken {1}
 {0} boards | {0} pano şeması | {0} Verteilerplan
@@ -118,6 +119,15 @@ heights over the floor, mm; drawn as if the floor were a mirror; a light without
 # light
 lux at the height of a table, after some years, by lamps alone: a curve where it is as bright as its number; in a room the mean (least-most) | masa yüksekliğinde, birkaç yıl sonra, yalnız lambalarla lüks: eğri üzerinde aydınlık yazan değerdedir; odada ortalama (en az-en çok) | Lux in Tischhöhe, nach einigen Jahren, nur durch Leuchten: auf einer Linie so hell wie ihre Zahl; im Raum das Mittel (kleinster-größter Wert)
 percent of the light outside at the height of a table, under an overcast sky: a curve where it is as much as its number; in a room what half of it has | masa yüksekliğinde, kapalı gökyüzünde dışarıdaki ışığın yüzdesi: eğri üzerinde yazan değer kadardır; odada yarısının aldığı | Prozent des Lichts im Freien in Tischhöhe bei bedecktem Himmel: auf einer Linie so viel wie ihre Zahl; im Raum, was seine Hälfte hat
+# carbon
+item | iş kalemi | Position
+quantity | miktar | Menge
+% | % | %
+kg CO2 | kg CO2 | kg CO2
+source | kaynak | Quelle
+the others | ötekiler | übrige
+{0} kg CO2 for a m2 of {1} m2 gross | {1} m2 brüt alanın m2'si başına {0} kg CO2 | {0} kg CO2 je m2 von {1} m2 brutto
+What is built, by the values in the owner's book: a sum, no certificate. | Yapılan iş, kullanıcının kitabındaki değerlerle: bir toplamdır, belge değildir. | Was gebaut wird, nach den Werten im Buch des Nutzers: eine Summe, kein Nachweis.
 # fire
 {0} fire {1} | {0} {1} yangın planı | {0} Brandschutz {1}
 C: rooms that burn together; minutes of walls and doors as their types say, red: less than asked | C: birlikte yanan odalar; duvar ve kapıların dakikası tiplerinin dediği gibidir, kırmızı: istenenden az | C: Räume, die zusammen brennen; Minuten der Wände und Türen, wie ihre Typen sagen; rot: weniger als gefordert

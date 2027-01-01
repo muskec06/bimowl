@@ -265,7 +265,7 @@ impl Sheet {
         self.d.push(layer, None, s);
     }
 
-    fn rect(&mut self, layer: &'static str, (x, y): (Mm, Mm), (w, h): (Mm, Mm)) {
+    pub(crate) fn rect(&mut self, layer: &'static str, (x, y): (Mm, Mm), (w, h): (Mm, Mm)) {
         let ring = [(x, y), (x + w, y), (x + w, y + h), (x, y + h)];
         let ring = ring.iter().map(|q| self.at(q.0, q.1)).collect();
         self.d.push(layer, None, Shape::Polygon(ring));

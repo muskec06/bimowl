@@ -24,6 +24,7 @@ require floor ratio <= 1.5                # floor area above ground for each m2 
 require setback north >= 5 m              # from the building to that side of the plot; without a side: to each
 require structure warnings = 0            # load path and pre-sizing (docs/LANGUAGE.md)
 require cost <= 320000000                 # budget total in the book's currency
+require carbon <= 400 kg/m2                # CO2 of what is built by the `carbon` of that book, for a m2 gross; or `<= 900 t`. `test` names what the book has no value for
 ```
 - Comparisons: `= != < <= > >=`.
 - `<number> % of gross` after an area compares it with the gross floor area of the model, the
@@ -54,7 +55,7 @@ warnings are named there but do not fail it. In `--json` such a result has `"pas
 
 Diagnostics: E0301 syntax or unknown subject/statement, E0302 bad comparison, E0303 bad
 number or unknown unit, E0304 wrong unit for the subject, E0305 unknown kind, E0306 measure
-not available for the kind, E0307 `cost` without `prices`, E0308 `brief`/`prices` given
+not available for the kind, E0307 `cost` or `carbon` without `prices`, E0308 `brief`/`prices` given
 twice; W0301 no name.
 
 Running: `bimowl test <file|dir> [--brief <file>] [--final] [--also "<report>; …"] [--json]` prints one located error per

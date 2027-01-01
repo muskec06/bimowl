@@ -113,6 +113,7 @@ a value holds the making alone or a whole life is for the book.
 `--years 50 [--hours 8-18]` adds what heating (`heat --year`), the air ducts bring, fans and lamps (`light --year`) give off by the `energy` lines; what the
 model does not say enough for is named and left out.
 
+`bimowl draw <model> --carbon --prices <book>` draws the table with a bar for each item; `require carbon <= 400 kg/m2` in a brief (docs/BRIEF.md) sets a limit.
 `bimowl compare <model> --swap W30=W30T --prices <book>` shows what another type would change: cost, kg of CO2 and, with `site months`, the kWh of
 heating, without writing anything; `--swap W30=W30T,S20=S22` changes two at once, a second `--swap` is a column of its own.
 

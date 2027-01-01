@@ -68,6 +68,7 @@ fn column(name: &str, path: &str, m: load::Model, rules: &Rules) -> Option<Colum
                 gross: &gross,
                 homes: &flats,
                 plot: &|| bimowl_areas::ratio::plot(&p, &g),
+                carbon: &|| crate::brief_carbon(b, file, &p, &g).map(|c| c.0),
             },
         );
         let bad = |o: &&bimowl_brief::eval::Outcome| !o.pass && !o.later;

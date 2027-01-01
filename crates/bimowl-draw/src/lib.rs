@@ -26,6 +26,7 @@ mod access;
 mod airs;
 pub mod areas;
 pub mod board;
+pub mod carbon;
 pub mod cars;
 pub mod catalogue;
 pub mod ceilings;

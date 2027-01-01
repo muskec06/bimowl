@@ -3050,6 +3050,50 @@ fn carbon_of_a_house() {
         (all[0] - all[1..].iter().sum::<f64>()).abs() < 0.01,
         "{json}"
     );
+    // a limit in a brief, and the sheet
+    let dir = std::env::temp_dir().join(format!("bimowl-carbon-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::copy(format!("{root}/{}", book[1]), dir.join("b.prices")).unwrap();
+    let brief = dir.join("c.req");
+    let ask = |limit: &str| {
+        let text = format!("brief \"C\"\nprices \"b.prices\"\nrequire carbon <= {limit}\n");
+        std::fs::write(&brief, text).unwrap();
+        run(&["test", "examples/house", "--brief", brief.to_str().unwrap()])
+    };
+    assert!(ask("300 kg/m2").0 && ask("40 t").0);
+    let (ok, said) = ask("100 kg/m2");
+    assert!(
+        !ok && said.contains("T0001 carbon is ") && said.contains("most of it: CONC-SLAB "),
+        "{said}"
+    );
+    assert!(!said.contains("not in the carbon"), "{said}");
+    // what the book has no value for is named
+    let all = std::fs::read_to_string(dir.join("b.prices")).unwrap();
+    let less: Vec<&str> = (all.lines().filter(|l| !l.starts_with("map MAS-WALL"))).collect();
+    std::fs::write(dir.join("b.prices"), less.join("\n")).unwrap();
+    let (_, said) = ask("200 kg/m2");
+    assert!(
+        said.contains("not in the carbon, no value in the book: ") && said.contains(" wall W"),
+        "{said}"
+    );
+    let (ok, said) = ask("100 m2");
+    assert!(!ok && said.contains("E0304 needs a mass"), "{said}");
+    let out = dir.to_str().unwrap();
+    let (ok, said) = run(&[
+        "draw",
+        "examples/house",
+        "--carbon",
+        book[0],
+        book[1],
+        "-o",
+        out,
+    ]);
+    let drawn = std::fs::read_to_string(dir.join("house-carbon.svg")).unwrap();
+    std::fs::remove_dir_all(&dir).unwrap();
+    assert!(
+        ok && drawn.contains("Reinforced concrete slabs") && drawn.contains("kg CO2"),
+        "{said}"
+    );
     // ten years: what the model does not say is told, what ducts bring is counted
     let years = ["--years", "10", "--hours", "8-18"];
     let of = |model: &str, more: &str| {
