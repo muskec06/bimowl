@@ -116,6 +116,12 @@ pub fn run(path: &str, as_json: bool) -> ExitCode {
         watts / area.max(0.1),
         format!("{hour}:00")
     );
+    if let Some((m3, w)) = crate::heat::brought(&p, &g, hot, COOLED).filter(|_| hot > COOLED) {
+        println!(
+            "  air that ducts bring: {} m3/h, {w:.0} W more to cool it from {hot} to {COOLED} C, by its unit and not in the rooms",
+            bimowl_services::say(m3)
+        );
+    }
     println!(
         "note: hours by the sun, 12 when it stands highest; {SWING} C cooler at night; what glass lets in is what `g` of its type says, with curtains half drawn; up to a third more than EnergyPlus says, no moisture; baths, halls and stores are not cooled (docs/HEAT.md)"
     );

@@ -14,8 +14,10 @@
 //! be shorter.
 
 use bimowl_core::math::Exact;
+mod fresh;
 mod heights;
 mod loads;
+pub use fresh::{Fresh, fresh};
 pub use heights::{Clear, Holes, Top, clear, holes, warnings as height_warnings};
 pub use loads::{Carried, Flow, Take, carried, flows, say, takes, warnings as flow_warnings};
 

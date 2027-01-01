@@ -7,6 +7,6 @@
 - The sum beside that of the rooms, apart from it: it is the unit that warms it, not the radiator. Nothing is counted twice with `rule room air`.
 - The boiler of `heat --pipes` and W0618 know it; `test --final` says it in its line `heat:`.
 
-**Done when:** office-climate (1,236 m3/h) agrees with a count by hand; a model without such a demand says what it said.
+**Done when:** office-climate (1,136 m3/h brought, 100 out) agrees with a count by hand; a model without such a demand says what it said.
 
 **Out of scope:** The unit itself (02), moisture, ducts (03).

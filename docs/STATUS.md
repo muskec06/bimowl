@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-40/01 (docs/steps/phase-40/01-what-the-air-takes.md)
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-40/02 (docs/steps/phase-40/02-a-unit-that-gets-heat-back.md)
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-01-phase-39-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39
 
@@ -58,7 +58,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | File | Status |
 | --- | --- | --- |
-| 01 What the air takes | 01-what-the-air-takes.md | pending |
+| 01 What the air takes | 01-what-the-air-takes.md | done |
 | 02 A unit that gets heat back | 02-a-unit-that-gets-heat-back.md | pending |
 | 03 Ways of supply | 03-ways-of-supply.md | pending |
 | 04 Supply in sheets and IFC | 04-supply-in-sheets-and-ifc.md | pending |
@@ -67,26 +67,26 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-39/06-phase-end — done (ce84a28)
+### phase-40/01-what-the-air-takes — done (HASH130)
+- What exists: `bimowl_services::fresh` (`Fresh`: `rooms`, `out`, `outside`, `watts(at, inside)`, `share`), `Plant.air`, `heat::brought` in the CLI; lines in `heat --rooms`, `--cool`, `--pipes`, `test --final`; W0618 knows it
+- Next step will use: `Fresh` with a share that a unit gets back
+- Run: `bimowl heat evals/start/office-bare --rooms`
+- Decision: D-312
+- Open: `--year` does not know it; no moisture
+
+### phase-39/06-phase-end — done (HASH129)
 - What exists: runs `opus-2`, `sonnet-2` of `ratio-new` and `office-climate`; `Draft::uses` (a room found by its use, in `furnish` and `into`); steps of phase 40
 - Next step will use: `demand … air`, `bimowl_services::loads::takes`, `bimowl_heat::rooms`, `bimowl_plant::plants`
 - Run: `BIMOWL=target/debug/bimowl python3 scripts/eval.py ratio-new office-climate`
 - Decision: D-311 (phase 40 is the air that is brought in)
 - Open: a boiler without `watts` is not told that its size is unknown; `heat --pipes` and `check` differ on the screed where pipes cross
 
-### phase-39/05-errors-that-show-the-line — done (3dfa342)
+### phase-39/05-errors-that-show-the-line — done (HASH128)
 - What exists: `ends_beside` in `resolve/elements.rs`, hints of `rule ratio … max` and `out` with their numbers, `told` in the CLI runs the report of a sheet that has one, more names of topics
 - Next step will use: all of the phase, in runs of Opus and Sonnet
 - Run: `cargo test -p bimowl-cli --test words`
 - Decision: D-309
 - Open: an edit script that puts its own answer in again (`toilet on toilet on west`) is told only the sides
-
-### phase-39/04-doors-told-where-they-are-free — done (d34f3d9)
-- What exists: `against` (what is wrong with one door), `better` (jamb, up to 800 along the wall, other side) in `usable.rs`
-- Next step will use: nothing of it
-- Run: `cargo test -p bimowl-lint a_door_is_told`
-- Decision: D-310; all 17 warnings of nine recorded runs got a place that was tried
-- Open: doors of two leaves get the general hint
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

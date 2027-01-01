@@ -85,8 +85,12 @@ fn heat(p: &Project, g: &Geometry) -> Option<String> {
         true => format!(", radiators give {:.1}", has / 1000.0),
         false => String::new(),
     };
+    let air = crate::heat::brought(p, g, at, bimowl_heat::WARM);
+    let air = air.map_or(String::new(), |a| {
+        format!(", {:.1} kW more for the air that ducts bring", a.1 / 1000.0)
+    });
     Some(format!(
-        "heat: {:.1} kW needed at {at} C in {n} rooms{has}; most in {}, {:.0} W",
+        "heat: {:.1} kW needed at {at} C in {n} rooms{has}{air}; most in {}, {:.0} W",
         h.watts() / 1000.0,
         p.elements[most.room].id(),
         most.watts()

@@ -15,6 +15,7 @@ bimowl-geom = { path = "../bimowl-geom" }
 bimowl-homes = { path = "../bimowl-homes" }
 bimowl-heat = { path = "../bimowl-heat" }
 bimowl-pipes = { path = "../bimowl-pipes" }
+bimowl-services = { path = "../bimowl-services" }
 
 [lints]
 workspace = true

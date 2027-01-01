@@ -48,6 +48,7 @@ fn a_vessel_by_hand() {
     let x = Plant {
         boiler: 0,
         coldest: Some(9000.0),
+        air: 0.0,
         persons: 4,
         each: PERSON,
         homes: 1,
@@ -150,5 +151,36 @@ fn a_boiler_of_an_office_knows_its_rooms() {
         (all[0].coldest.unwrap() - need).abs() < 1e-6,
         "{:?} {need}",
         all[0].coldest
+    );
+}
+
+/// Two offices of 4000 x 4000 between axes, 100 m3/h each by a shaft: 200 x 0.34 x 32 degrees more.
+#[test]
+fn a_boiler_warms_the_air_that_ducts_bring() {
+    let of = |more: &str| {
+        let src = TWO
+            .replace("BOILER", "watts 1000")
+            .replace("living", "office");
+        let src = src
+            .replace("home office joins L00..L01\n", more)
+            .replace("laundry", "plant");
+        let r = load_sources(
+            "m.bimowl",
+            &MemLoader([("m.bimowl".to_string(), src)].into()),
+        );
+        let p = r.project.unwrap_or_else(|| panic!("{:?}", r.diags));
+        let g = bimowl_geom::build(&p);
+        let all = plants(&p, &g, &bimowl_pipes::nets(&p, &g), &[]);
+        (all[0].clone(), warnings(&p, &g, &r.origins))
+    };
+    let (without, _) = of("demand office air 100 per room\n");
+    let riser = "region riser within A/1+(300,300) .. A/1+(700,700)\nshaft riser within riser levels L00..L01 for air\n";
+    let (with, said) = of(&format!("demand office air 100 per room\n{riser}"));
+    assert!(without.air.abs() < 1e-9);
+    assert!((with.air - 200.0 * 0.34 * 32.0).abs() < 1e-6, "{with:?}");
+    assert!((with.needs(true) - with.coldest.unwrap() - with.air).abs() < 1e-6);
+    assert!(
+        said[0].message.contains("with the air that ducts bring"),
+        "{said:?}"
     );
 }

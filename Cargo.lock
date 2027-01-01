@@ -376,6 +376,7 @@ dependencies = [
  "bimowl-heat",
  "bimowl-homes",
  "bimowl-pipes",
+ "bimowl-services",
 ]
 
 [[package]]

@@ -27,7 +27,7 @@ pub use cool::{
 pub use damp::{DAYS, Damp, MOULD, Wet, damp, holds, usual as vapour, wet};
 pub use limits::{limit, missing, warnings};
 pub use matter::{Stuff, counted, of as known, stuff};
-pub use rooms::{AIR, GROUND, Heat, Need, need};
+pub use rooms::{AIR, GROUND, Heat, Need, WARM, need};
 pub use sizes::{Fit, fits};
 pub use warm::{LOOP, MOST, WATER, Warm, as_laid};
 pub use year::{Facing, Month, Year, looks, sun_on, year};

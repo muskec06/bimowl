@@ -78,7 +78,15 @@ fn floor(n: &Need) -> String {
     })
 }
 
-fn rooms_json(p: &Project, homes: &[(String, f64, f64)], h: &Heat) -> String {
+fn rooms_json(
+    p: &Project,
+    homes: &[(String, f64, f64)],
+    h: &Heat,
+    air: Option<(f64, f64)>,
+) -> String {
+    let air = air.map_or(String::new(), |(m3, w)| {
+        format!(",\"brought\":{{\"m3/h\":{m3:.0},\"watts\":{w:.0}}}")
+    });
     let rooms = h.rooms.iter().map(|n| {
         let e = &p.elements[n.room];
         format!(
@@ -90,12 +98,19 @@ fn rooms_json(p: &Project, homes: &[(String, f64, f64)], h: &Heat) -> String {
         .iter()
         .map(|(id, w, a)| format!("{{\"home\":\"{id}\",\"area\":{a:.2},\"watts\":{w:.0}}}"));
     format!(
-        "{{\"at\":{},\"rooms\":[{}],\"homes\":[{}],\"watts\":{:.0}}}",
+        "{{\"at\":{},\"rooms\":[{}],\"homes\":[{}],\"watts\":{:.0}{air}}}",
         h.at,
         rooms.collect::<Vec<_>>().join(","),
         homes.collect::<Vec<_>>().join(","),
         h.watts()
     )
+}
+
+/// The air ducts bring from outside, and what it takes to have it at `inside` °C.
+pub fn brought(p: &Project, g: &Geometry, at: f64, inside: f64) -> Option<(f64, f64)> {
+    let rooms = bimowl_services::rooms(p, g);
+    let f = bimowl_services::fresh(p, g, &rooms, &bimowl_services::takes(p, g))?;
+    Some((f.outside(), f.watts(at, inside)))
 }
 
 fn by_room(p: &Project, g: &Geometry, e: &Envelope, as_json: bool) -> ExitCode {
@@ -110,7 +125,8 @@ fn by_room(p: &Project, g: &Geometry, e: &Envelope, as_json: bool) -> ExitCode {
     bimowl_heat::as_laid(&mut h, p, g);
     let homes = by_home(p, g, &h);
     if as_json {
-        println!("{}", rooms_json(p, &homes, &h));
+        let air = brought(p, g, at, bimowl_heat::WARM);
+        println!("{}", rooms_json(p, &homes, &h, air));
         return ExitCode::SUCCESS;
     }
     if h.rooms.is_empty() {
@@ -184,6 +200,13 @@ fn by_room(p: &Project, g: &Geometry, e: &Envelope, as_json: bool) -> ExitCode {
         has(Some(h.rooms.iter().filter_map(Need::gives).sum())),
         h.watts() / area.max(0.1)
     );
+    if let Some((m3, w)) = brought(p, g, at, bimowl_heat::WARM) {
+        println!(
+            "  air that ducts bring: {} m3/h, {w:.0} W more to warm it to {} C, by its unit and not by radiators",
+            bimowl_services::say(m3),
+            bimowl_heat::WARM
+        );
+    }
     for n in &h.rooms {
         if let Some(f) = &n.floor {
             // the floor first, radiators give the rest
@@ -456,7 +479,11 @@ fn behind(p: &Project, x: &bimowl_plant::Plant) {
             kw(x.warms())
         ),
     };
-    println!("  boiler: {cold}{hot}");
+    let air = match x.air > 0.0 {
+        true => format!(" and {} for the air that ducts bring", kw(x.air)),
+        false => String::new(),
+    };
+    println!("  boiler: {cold}{air}{hot}");
     match (x.vessel(), x.vessel_name()) {
         (Some(v), Some(name)) => println!(
             "  vessel: {name} with {:.1} bar before filling, for {:.0} l of water up to {:.1} m over it",
@@ -641,8 +668,9 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
                 let num = |v: Option<f64>| v.map_or("null".into(), |v| format!("{v:.1}"));
                 let v = x.vessel();
                 pump += &format!(
-                    ",\"plant\":{{\"coldest_W\":{},\"persons\":{},\"hot_l\":{},\"runs_W\":{:.0},\"tank_W\":{:.0},\"water_l\":{:.1},\"high_m\":{:.2},\"vessel_l\":{},\"vessel_bar\":{}}}",
+                    ",\"plant\":{{\"coldest_W\":{},\"air_W\":{:.0},\"persons\":{},\"hot_l\":{},\"runs_W\":{:.0},\"tank_W\":{:.0},\"water_l\":{:.1},\"high_m\":{:.2},\"vessel_l\":{},\"vessel_bar\":{}}}",
                     num(x.coldest),
+                    x.air,
                     x.persons,
                     x.hot(),
                     x.runs(),

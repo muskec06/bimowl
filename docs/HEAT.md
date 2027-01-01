@@ -72,6 +72,23 @@ neighbours as shade, and the low sun of September on the south side.
 `type piece AC25 shape cooler size 800x200 height 300 cools 2500`, `furnish living: AC25 on west as cooler`: a unit high on a wall; without `cools` it counts 2,500 W. `check` names a room whose units
 are too small (W0617) where the model has `site hot` and `site latitude`.
 
+## The air that ducts bring
+```
+people 10 m2 for office
+demand office air 36 per person             # m3/h; brought by a duct into the room or a `shaft … for air` within reach
+demand wc air 100 per room                  # goes out: rooms one washes or cooks in, or with a `rule room extract`
+```
+`heat --rooms` and `heat --cool` add a line for it, `heat --pipes` counts it into the boiler (so does W0618), `test --final` says it:
+```
+  air that ducts bring: 1,136 m3/h, 8885 W more to warm it to 20 C, by its unit and not by radiators
+```
+- **How much:** what is brought to all rooms or what goes out of the others, the larger of both: what goes out has come in. All rooms at once, full of people.
+- **What it takes:** 0.34 Wh for a m3 and a degree, from `site cold` to 20 C, from `site hot` to 26 C.
+- **Apart from the rooms:** the unit does it, not the radiators. What the rooms lose by gaps (`rule room air`, half their volume an hour) stays theirs beside it; in a tight house with such
+  ducts less is right, e.g. `rule room air min 0.1 for office`.
+- **Left out:** moisture (in a wet summer as much again), heat of the fan, hours with fewer people, and the year (`--year`).
+- Fans of baths alone, with no room that is brought air, are not counted here: what they take comes by the gaps.
+
 ### Ours beside EnergyPlus
 The same day (36 C, clear, 39 or 38 north), the same people, curtains and U, ours over what EnergyPlus 24.2 says; worked by hand on 2026-12-31, not in CI. The ground counts nothing in both.
 

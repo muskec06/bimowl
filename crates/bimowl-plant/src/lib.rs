@@ -12,6 +12,7 @@ use bimowl_heat::{envelope, need};
 use bimowl_homes::homes;
 use bimowl_pipes::press::at_once;
 use bimowl_pipes::{Medium, Net, SIZES, Source};
+use bimowl_services::{Fresh, fresh, takes};
 use std::collections::BTreeSet;
 use std::f64::consts::PI;
 
@@ -48,6 +49,8 @@ pub struct Plant {
     pub boiler: usize,
     /// W its homes need on the coldest day; `None` without `site cold`.
     pub coldest: Option<f64>,
+    /// W that warm the air ducts bring to those rooms, on the same day.
+    pub air: f64,
     /// Persons that have hot water from it; 0 if no tap has.
     pub persons: usize,
     /// Litres of it for each of them in a day.
@@ -124,7 +127,7 @@ impl Plant {
             (_, true) => self.warms(),
             _ => self.runs(),
         };
-        self.coldest.unwrap_or(0.0).max(hot)
+        (self.coldest.unwrap_or(0.0) + self.air).max(hot)
     }
 }
 
@@ -216,6 +219,7 @@ pub fn plants(p: &Project, g: &Geometry, heating: &[Net], water: &[Net]) -> Vec<
     let alone = heating.iter().filter(|n| !aside(n).is_empty()).count() == 1;
     let cold = p.site.cold;
     let cold = cold.map(|at| need(p, g, &envelope(p, g), at, |_| 0.0).rooms);
+    let fresh = warmed(p, g);
     let floor = |i: usize| p.level(&p.elements[i].level).map_or(0.0, |l| l.elevation);
     let mut out = Vec::new();
     for n in heating {
@@ -255,6 +259,7 @@ pub fn plants(p: &Project, g: &Geometry, heating: &[Net], water: &[Net]) -> Vec<
                 let here = all.iter().filter(|r| rooms(r.room));
                 here.map(bimowl_heat::Need::watts).sum()
             }),
+            air: fresh.as_ref().map_or(0.0, |(f, w)| w * f.share(rooms)),
             persons,
             each: rule(p, "boiler").unwrap_or(PERSON),
             homes: with.len(),
@@ -263,6 +268,13 @@ pub fn plants(p: &Project, g: &Geometry, heating: &[Net], water: &[Net]) -> Vec<
         });
     }
     out
+}
+
+/// The air ducts bring, and W that warm it on the coldest day.
+fn warmed(p: &Project, g: &Geometry) -> Option<(Fresh, f64)> {
+    let f = fresh(p, g, &bimowl_services::rooms(p, g), &takes(p, g))?;
+    let watts = f.watts(p.site.cold?, bimowl_heat::WARM);
+    Some((f, watts))
 }
 
 /// What the type of a boiler says it gives and keeps, against what its homes need.
@@ -305,6 +317,9 @@ pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Ve
         if let Some(w) = watts.filter(|w| *w < needs * 0.995) {
             let why = match x.coldest {
                 Some(c) if c >= needs => "its homes on the coldest day",
+                Some(c) if x.air > 0.0 && c + x.air >= needs => {
+                    "its rooms with the air that ducts bring, on the coldest day,"
+                }
                 _ if litres.is_some() => "its tank",
                 _ => "a shower it warms as it runs",
             };

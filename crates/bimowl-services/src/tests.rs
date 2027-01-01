@@ -523,3 +523,45 @@ override L00
         )
     );
 }
+
+/// Two rooms of 24 and 36 m2 with 2 m3/h each m2, a wc with 50; 1 m3 takes 0.34 Wh a degree.
+#[test]
+fn what_air_from_outside_takes() {
+    let src = |wc: u32, shaft: &str| {
+        format!(
+            r#"building "Fresh"
+grid x A B C D at 0 4000 10000 12000
+grid y 1 2 at 0 6000
+type slab S20 thickness 200 material concrete
+type duct SUP section 200x100 medium air
+demand office air 2 per m2
+demand wc air {wc} per room
+region riser within A/2+(-500,0) .. A/2+(0,500)
+{shaft}
+levels L00..L01 from 0 step 3000
+override L00
+  slab S20 within A/1 .. D/2
+  space office within A/1 .. B/2 as west
+  space office within B/1 .. C/2 as east
+  space wc within C/1 .. D/2 as wc
+"#
+        )
+    };
+    let of = |src: &str| {
+        let (p, g, _) = load(src);
+        fresh(&p, &g, &rooms(&p, &g), &takes(&p, &g))
+    };
+    let riser = "shaft riser within riser levels L00..L01 for air";
+    let f = of(&src(50, riser)).unwrap();
+    assert!((f.outside() - 120.0).abs() < 1e-6, "{f:?}");
+    assert!((f.watts(-10.0, 20.0) - 120.0 * 0.34 * 30.0).abs() < 1e-6);
+    assert!((f.share(|r| r == f.rooms[0].0) - 0.4).abs() < 1e-9);
+    // more goes out than is brought: it comes from outside too
+    assert!((of(&src(200, riser)).unwrap().outside() - 200.0).abs() < 1e-6);
+    // nothing brings any: the windows do
+    assert_eq!(of(&src(50, "")), None);
+    // one duct into one room
+    let duct = src(50, "") + "  duct SUP along 1 from A to B offset 3000 under slab as sup\n";
+    let f = of(&duct).unwrap();
+    assert!((f.outside() - 48.0).abs() < 1e-6, "{f:?}");
+}

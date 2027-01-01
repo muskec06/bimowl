@@ -11,7 +11,7 @@ use bimowl_geom::poly::covers;
 use bimowl_geom::{Geometry, Item};
 
 /// °C in a room, and in one where people wash; `rule room temperature min 22 for bedroom` goes before.
-const WARM: f64 = 20.0;
+pub const WARM: f64 = 20.0;
 const WASH: f64 = 24.0;
 /// Uses where people wash.
 pub(crate) const BATHS: [&str; 3] = ["bath", "shower", "ensuite"];
