@@ -330,6 +330,53 @@ override L01
 Free: 4500 mm before both ends of the ramp where cars go straight on, 8000 where they turn off there, 2200 wide all the way, gates (`opening size 3000x2400 on E between 1 and 2 as gate`) in walls round the ground floor or the plot. How many are asked: `rule cars …` (`forms areas`).
 Limits: `rule ramp slope max 15`, `rule ramp break max …`, `rule parking turn min 6000`.
 
+## lifts
+A core: a lift and a stair through all floors.
+```bimowl
+building "Core"
+grid x A..C every 7000
+grid y 1..2 every 7000
+type slab S24 thickness 240 material concrete
+type wall W20 thickness 200 material concrete
+type door D90 size 900x2100
+type door L100 size 1000x2150 opens slide material steel   # of the lift itself
+type lift P8 size 1100x1400 door L100 persons 8 speed 1.0  # the car: along the doors x deep
+type railing R11 height 1100 infill bars material steel
+region core within B/1 .. C/2                # on the lines of its walls
+region stairs of core west 3000
+region flight of stairs south 5000 inset 150 # the hole: two flights of 1200 and a landing, 3.3 m up
+region rest of core without stairs
+region lift of rest south 2600               # the shaft: 400 wider and 350 deeper than its cars, at least
+region hall of rest without lift
+level L00 at 0 use floor
+levels L01..L02 from 3300 step 3300 use floor
+level RF at 9900 use roof
+shaft lift within lift levels L00..L02 cars P8 doors north   # opens the slabs and sets the doors; the walls are yours
+template floor
+  slab S24 within A/1 .. C/2
+  wall W20 loop A/1 .. C/2 as out
+  wall W20 along B from 1 to 2
+  wall W20 from stairs.se to stairs.ne as side
+  wall W20 from lift.nw to lift.ne as front  # the doors of the lift go into this one
+  door D90 in side at 5400 as sd
+  door D90 on B between 1 and 2 at 5400
+  space office within A/1 .. B/2 as office
+  space hall within hall as hall
+  space stairs within stairs as stairs
+  stair width 1200 within flight from north turn right railing R11 both as st
+template roof
+  slab S24 within A/1 .. C/2
+override L00
+  door D90 on 1 between A and B as entrance
+override L01..L02
+  void within flight as well
+override L02
+  remove stair *
+  railing R11 from flight.n to flight.ne as guard  # one arrives on the other half: right of the way up if it turns right
+```
+More: `cars 2 P8` (two side by side), `height 2200` in the type. `lifts` says how long people wait and how wide the shaft must be (W0549).
+The stair needs a landing free before it on every floor; beams and columns beside the hole take more `inset`.
+
 ## rules
 ```bimowl
 building "By the rules"

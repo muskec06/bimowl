@@ -27,6 +27,8 @@ const TALL: Mm = 2000.0;
 const KERB: Mm = 300.0;
 /// An opening narrower than this is no gate.
 const GATE: Mm = 2300.0;
+/// Enough for a car to leave a ramp and turn off, in the basements looked at.
+const FOOT: Mm = 8000.0;
 /// So far round the building the ground is looked at.
 const ROUND: Mm = 12000.0;
 /// What a door needs to let one out: bimowl's own.
@@ -778,6 +780,21 @@ fn tight(p: &Project, c: &Cars, r: &Row) -> String {
                     "{} keeps a car out of bay {}{lacks}: tried without it, one turns in; move the row by `offset`, or the bay away from it",
                     p.elements[*i].id(),
                     k + 1
+                );
+            }
+            // not one bay of the row: it is where cars come in that they cannot turn
+            let level = &p.elements[r.row].level;
+            let foot = (c.ramps.iter().map(|x| &p.elements[x.ramp]))
+                .filter(|e| e.level == *level && r.bays.iter().all(Way::lost))
+                .find_map(|e| match &e.data {
+                    ElementData::Ramp(x) => Some((e, p.grid.resolve(&x.start)?)),
+                    _ => None,
+                });
+            if let Some((e, q)) = foot {
+                let near = place(p, q).map_or(String::new(), |x| format!(" near {x}"));
+                return format!(
+                    "no car turns off {} at its foot{near}: keep {FOOT:.0} mm free before it, or let it end farther from the walls there; else a wider aisle",
+                    e.id()
                 );
             }
             format!(

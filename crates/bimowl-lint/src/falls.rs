@@ -282,7 +282,7 @@ impl Storey<'_> {
                         );
                         let ty = p.types.railing.keys().next();
                         let hint = format!(
-                            "`railing {} from <region>.sw to <region>.se as guard` along that edge, or a wall there",
+                            "`railing {} from <region>.sw to <region>.se as guard` along that edge (where a stair arrives beside its flight only), or a wall there",
                             ty.map_or("<type>", String::as_str)
                         );
                         warn(i, "W0572", msg, &hint);

@@ -155,3 +155,17 @@ fn cars_drive_between_trees() {
         c.rows[0].bays
     );
 }
+
+/// Where not one bay of a row is reached, the foot of the ramp is named, not the aisle.
+#[test]
+fn a_ramp_that_ends_by_a_wall_is_named() {
+    let said = told(&format!(
+        "  wall W20 from D/1+(4700,12000) to D/3+(4700,0) as near\n{ROW}"
+    ));
+    assert_eq!(said.len(), 1, "{said:?}");
+    assert!(said[0].contains("12 of 12 bays"), "{said:?}");
+    assert!(
+        said[0].contains("no car turns off B1/ramp/car at its foot near D/3"),
+        "{said:?}"
+    );
+}
