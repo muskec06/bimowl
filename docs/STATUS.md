@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-45/02 (docs/steps/phase-45/02-sizes-of-timber.md)
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-45/03 (docs/steps/phase-45/03-timber-one-sees.md)
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-01-phase-44-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44
 
@@ -65,11 +65,18 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | 00 What the carbon runs met | 00-what-the-carbon-runs-met.md | done |
 | 01 Walls that carry | 01-walls-that-carry.md | done |
-| 02 Sizes of timber | 02-sizes-of-timber.md | pending |
+| 02 Sizes of timber | 02-sizes-of-timber.md | done |
 | 03 Timber one sees | 03-timber-one-sees.md | pending |
 | 04 Phase end | 04-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-45/02-sizes-of-timber — done (HASH167)
+- What exists: limits by material (`Default.of`), timber beams 13, floors 28, columns 6 N/mm2, walls 3 N/mm2 and 25 times as high as thick, masonry walls 1 N/mm2 and 27 (`presize.rs`), `rule wall stress|height/thickness`, `between_holes` (what doors and windows leave of a wall)
+- Next step will use: `bimowl_draw::detail`, hatches of materials, looks (`types.rs`), `bears`
+- Run: `bimowl structure examples/villa`
+- Decision: rules without types are for concrete and only tighten others (D-333)
+- Open: studs are asked for height only; no vibration, no fire of timber; villa says 1.4 N/mm2 for its piers
 
 ### phase-45/01-walls-that-carry — done (HASH166)
 - What exists: `bears` and `bears no` on a type of wall (`types.bears`), walls of timber carry on a level without columns as masonry does (`bearing_walls`), `LoadBearing` in Pset_WallCommon of the IFC, E0151
@@ -83,13 +90,6 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: `bearing_walls`, `type_props` in lang/parser.rs, `types.density` as a pattern for `bears`
 - Run: `bimowl forms structure`
 - Open: walls of timber do not carry yet; W0634 is silent as soon as one wall or column carries
-
-### phase-44/05-phase-end — done (HASH164)
-- What exists: eval task `carbon-less` with runs opus-1 (41 calls, over the 30) and sonnet-1 (10), report, steps of phase 45
-- Next step will use: `bimowl_structure::bearing_walls`, `presize::{DEFAULTS, limits}`, docs/FORMS.md
-- Run: `python3 scripts/eval.py carbon-less`
-- Decision: phase 45 is timber one can build (D-331)
-- Open: walls of timber carry nothing in `structure`, floors of timber are not sized, and nobody is told
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

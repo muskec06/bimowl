@@ -4,8 +4,8 @@
 10:1 rule light watts max 500
 11:1 rule light watts max 4.5 per m2 for office, hall
 --- diagnostics
-err-rules.bimowl:3:6 error E0033 no rule for "wall"
-  hint: rule beam span/depth max 14, rule slab span/thickness max 30, rule column stress max 10 [min 1] [for C40], rule ramp slope max 15, rule room light min 100 for living, rule light watts max 500
+err-rules.bimowl:3:18 error E0011 expected `height/thickness` or `stress`, found "max"
+  hint: rule wall stress max 1.5 [for W20] (N/mm2), rule wall height/thickness max 27; also fire, sound, heat: bimowl forms fire
 err-rules.bimowl:4:16 error E0011 expected `span/depth` or `bending`, found "thickness"
   hint: rule beam span/depth max 14 [min 5] [for B50], rule beam bending max 2.4
 err-rules.bimowl:5:19 error E0033 a rule needs `max` or `min`, and max above min

@@ -11,6 +11,13 @@
 | 04 A limit and a sheet | 04-a-limit-and-a-sheet.md | done |
 | 05 Phase end | 05-phase-end.md | done |
 
+### phase-44/05-phase-end — done (HASH164)
+- What exists: eval task `carbon-less` with runs opus-1 (41 calls, over the 30) and sonnet-1 (10), report, steps of phase 45
+- Next step will use: `bimowl_structure::bearing_walls`, `presize::{DEFAULTS, limits}`, docs/FORMS.md
+- Run: `python3 scripts/eval.py carbon-less`
+- Decision: phase 45 is timber one can build (D-331)
+- Open: walls of timber carry nothing in `structure`, floors of timber are not sized, and nobody is told
+
 ### phase-44/04-a-limit-and-a-sheet — done (HASH163)
 - What exists: `require carbon <= 400 kg/m2` (or kg, t) with what weighs most in the hint, `test` names what the book has no value for (`carbon::left_out`), `draw --carbon --prices <book>` (crates/bimowl-draw/src/carbon.rs)
 - Next step will use: the task `carbon-less`, `scripts/eval-live.py`

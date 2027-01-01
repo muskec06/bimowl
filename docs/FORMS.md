@@ -958,7 +958,7 @@ level L00 at 0 use low
 level L01 at 3100 use low
 level RF at 6200 use roof
 type wall W20 thickness 200 material concrete sound Rw 58 C -2 Ctr -6 by "test 12/2024"
-type wall W10 thickness 100 material masonry sound Rw 47 C -1
+type wall W10 thickness 100 material masonry sound Rw 47 C -1 bears no
 type wall EW layers render 15, insulation 120, masonry 200 sound Rw 53 C -2 Ctr -7
 type slab S30 layers screed 60, insulation 30, concrete 200 sound Rw 62 C -2 Lnw 71 dLw 25
 type door D110 size 1100x2200 sound Rw 42 C -2
@@ -1024,7 +1024,7 @@ template roof
   slab S20 within A/1 .. C/3
 ```
 `bimowl structure <file>` tells what stands on what, and the member of each type that works hardest beside its rule; `--loads` what comes to each footing. `check` warns: a column, wall or beam end on nothing (W0504, W0515, W0517), a slab with a free edge (W0516), a member too slender (W0518) or thick for nothing (W0519), a slab that nothing carries (W0634).
-Columns stand over each other, or on a beam or wall. Beams and slabs of a level lie on the columns and walls of the level below. Sizes of timber are not looked at yet: nothing warns of a floor that is too thin.
+Columns stand over each other, or on a beam or wall. Beams and slabs of a level lie on the columns and walls of the level below. Timber: floors span 28 times their thickness, beams 13 times their depth, walls and columns are 25 times as high as thick (masonry 27); studs are only asked for their height.
 
 ## carbon
 Kilograms of CO2 of what is built and of what a year takes, by the values in a book of prices of your own.

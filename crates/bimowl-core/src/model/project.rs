@@ -606,6 +606,7 @@ pub fn rule_measures(kind: Kind) -> &'static [&'static str] {
     match kind {
         Kind::Beam => &["span/depth", "bending"],
         Kind::Slab => &["span/thickness", "punching"],
+        Kind::Wall => &["height/thickness", "stress"],
         Kind::Ramp => &["slope", "headroom", "width", "break", "landing", "rise"],
         Kind::Parking => &["aisle", "width", "depth", "turn", "count", "lift"],
         Kind::Stair => &[
@@ -639,7 +640,7 @@ pub fn rule_measures(kind: Kind) -> &'static [&'static str] {
         // of the building or a use together, and of each room
         Kind::Lamp => &["watts", "watts/m2"],
         Kind::Duct | Kind::Pipe => &["speed"],
-        _ => &["stress", "push"],
+        _ => &["stress", "push", "height/thickness"],
     }
 }
 

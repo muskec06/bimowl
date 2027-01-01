@@ -2455,6 +2455,7 @@ impl<'a> Ctx<'a> {
             let t = &self.types;
             let known: Vec<String> = match kind {
                 Kind::Beam => t.beam.keys().cloned().collect(),
+                Kind::Wall => t.wall.keys().cloned().collect(),
                 Kind::Slab => t.slab.keys().cloned().collect(),
                 Kind::Piece => {
                     let usual = crate::model::PIECES.iter().map(|x| x.0.to_string());

@@ -1086,3 +1086,60 @@ fn a_slab_on_light_walls() {
         "{said:?}"
     );
 }
+
+/// A room of 7 x 5 m under a floor of timber, its walls of timber or masonry.
+#[test]
+fn sizes_of_timber() {
+    let found = |wall: &str, slab: &str, more: &str| {
+        let src = format!(
+            "building \"T\"\ngrid x A B at 0 7000\ngrid y 1 2 at 0 5600\nlevels L0..L2 from 0 step 3000 use t\n\
+             level R at 9000 use r\ntype wall W {wall}\ntype slab S {slab}\nload * live 2 dead 1\n{more}\ntemplate t\n  \
+             slab S within A/1 .. B/2\n  wall W loop A/1 .. B/2 as out\n  space living within A/1 .. B/2\n\
+             template r\n  slab S within A/1 .. B/2\n"
+        );
+        let l = MemLoader([("m.bimowl".to_string(), src)].into());
+        let loaded = load_sources("m.bimowl", &l);
+        let p = loaded
+            .project
+            .unwrap_or_else(|| panic!("{:?}", loaded.diags));
+        let all = warnings(&p, &bimowl_geom::build(&p), &loaded.origins);
+        all.iter()
+            .map(|d| d.to_string())
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    let sound = (
+        "thickness 140 material timber",
+        "thickness 220 material timber",
+    );
+    assert_eq!(found(sound.0, sound.1, ""), "");
+    let thin = found("layers wool 160, timber 40, board 15", sound.1, "");
+    assert!(
+        thin.contains("height/thickness 75.0, max 25 (3.0 m high)")
+            && thin.contains("try timber 120"),
+        "{thin}"
+    );
+    let thin = found(sound.0, "thickness 160 material wood", "");
+    assert!(
+        thin.contains("span/thickness") && thin.contains("max 28"),
+        "{thin}"
+    );
+    // a rule for all is meant for concrete: it only makes this tighter
+    assert_eq!(
+        found(sound.0, sound.1, "rule slab span/thickness max 40"),
+        ""
+    );
+    assert!(found(sound.0, sound.1, "rule slab span/thickness max 20").contains("max 20"));
+    assert_eq!(
+        found(
+            sound.0,
+            "thickness 160 material wood",
+            "rule slab span/thickness max 40 for S"
+        ),
+        ""
+    );
+    let brick = found("thickness 100 material masonry", sound.1, "");
+    assert!(brick.contains("height/thickness 30.0, max 27"), "{brick}");
+    let own = "rule wall height/thickness max 31 for W";
+    assert_eq!(found("thickness 100 material masonry", sound.1, own), "");
+}

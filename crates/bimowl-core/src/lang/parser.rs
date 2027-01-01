@@ -2209,6 +2209,7 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
             k @ (Kind::Beam
             | Kind::Slab
             | Kind::Column
+            | Kind::Wall
             | Kind::Ramp
             | Kind::Parking
             | Kind::Piece
@@ -2225,6 +2226,9 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
     };
     let form = match kind {
         Kind::Beam => "rule beam span/depth max 14 [min 5] [for B50], rule beam bending max 2.4",
+        Kind::Wall => {
+            "rule wall stress max 1.5 [for W20] (N/mm2), rule wall height/thickness max 27; also fire, sound, heat: bimowl forms fire"
+        }
         Kind::Ramp => {
             "rule ramp slope max 15, rule ramp headroom min 2100, rule ramp width min 2750, rule ramp break max 17; for one walked or wheeled up: rule ramp slope max 6 for people, also rise max 500 (between landings), landing min 1500, width min 1200"
         }

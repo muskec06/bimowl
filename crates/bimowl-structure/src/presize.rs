@@ -17,23 +17,26 @@ use crate::{Body, Earth, On, Path, STEP, TakeDown, body};
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::math::Exact;
 use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project, Section, density};
-use bimowl_geom::Geometry;
+use bimowl_geom::{Geometry, Item, Prism, Profile};
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 /// A limit bimowl starts from; a `rule` line in the model replaces it.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Default {
     pub kind: Kind,
+    /// Of this material; `timber` is wood as well.
+    pub of: &'static str,
     pub measure: &'static str,
     pub max: f64,
     pub min: f64,
     pub source: &'static str,
 }
 
-/// Rules of thumb for concrete members. The lower limits are bimowl's own guess at waste.
-pub const DEFAULTS: [Default; 7] = [
+/// Rules of thumb for members of concrete, timber and masonry. The lower limits are bimowl's own guess at waste.
+pub const DEFAULTS: [Default; 15] = [
     Default {
         kind: Kind::Beam,
+        of: "concrete",
         measure: "span/depth",
         max: 14.0,
         min: 5.0,
@@ -41,6 +44,7 @@ pub const DEFAULTS: [Default; 7] = [
     },
     Default {
         kind: Kind::Slab,
+        of: "concrete",
         measure: "span/thickness",
         max: 30.0,
         min: 12.0,
@@ -48,6 +52,7 @@ pub const DEFAULTS: [Default; 7] = [
     },
     Default {
         kind: Kind::Column,
+        of: "concrete",
         measure: "stress",
         max: 10.0,
         min: 1.0,
@@ -56,6 +61,7 @@ pub const DEFAULTS: [Default; 7] = [
     // only for columns that lean
     Default {
         kind: Kind::Column,
+        of: "concrete",
         measure: "push",
         max: 0.35,
         min: 0.0,
@@ -64,6 +70,7 @@ pub const DEFAULTS: [Default; 7] = [
     // only for beams that carry a column or bearing wall
     Default {
         kind: Kind::Beam,
+        of: "concrete",
         measure: "bending",
         max: 2.4,
         min: 0.0,
@@ -72,6 +79,7 @@ pub const DEFAULTS: [Default; 7] = [
     // only for floors that lie on a column without a beam
     Default {
         kind: Kind::Slab,
+        of: "concrete",
         measure: "punching",
         max: 0.6,
         min: 0.0,
@@ -79,10 +87,75 @@ pub const DEFAULTS: [Default; 7] = [
     },
     Default {
         kind: Kind::Footing,
+        of: "concrete",
         measure: "slope",
         max: 58.0,
         min: 0.0,
         source: "IBC 1809.6: a line between the lower edges at 30 degrees at most, in per cent",
+    },
+    Default {
+        kind: Kind::Beam,
+        of: "timber",
+        measure: "span/depth",
+        max: 13.0,
+        min: 5.0,
+        source: "bimowl's own: a deflection of 1/300 after creep (by 1.8) under 5 kN/m2, 11,000 N/mm2, joists 60 wide each 600 mm or beams 200 wide each 3 m",
+    },
+    Default {
+        kind: Kind::Slab,
+        of: "timber",
+        measure: "span/thickness",
+        max: 28.0,
+        min: 12.0,
+        source: "bimowl's own: a deflection of 1/300 after creep (by 1.8) under 5 kN/m2, 11,000 N/mm2, boards laid crosswise at 0.85 of that",
+    },
+    Default {
+        kind: Kind::Column,
+        of: "timber",
+        measure: "stress",
+        max: 6.0,
+        min: 0.0,
+        source: "bimowl's own: 24 N/mm2 along the grain by 0.8 and 1.25, by 1.4 for the loads, 0.55 left for slender ones",
+    },
+    Default {
+        kind: Kind::Column,
+        of: "timber",
+        measure: "height/thickness",
+        max: 25.0,
+        min: 0.0,
+        source: "bimowl's own: a slenderness of 87",
+    },
+    Default {
+        kind: Kind::Wall,
+        of: "timber",
+        measure: "stress",
+        max: 3.0,
+        min: 0.0,
+        source: "half of a column of timber: boards across do not carry",
+    },
+    Default {
+        kind: Kind::Wall,
+        of: "timber",
+        measure: "height/thickness",
+        max: 25.0,
+        min: 0.0,
+        source: "bimowl's own: a slenderness of 87",
+    },
+    Default {
+        kind: Kind::Wall,
+        of: "masonry",
+        measure: "stress",
+        max: 1.0,
+        min: 0.0,
+        source: "bimowl's own: 5 N/mm2 by 2.5, by 1.4 for the loads, 0.7 left for slender ones",
+    },
+    Default {
+        kind: Kind::Wall,
+        of: "masonry",
+        measure: "height/thickness",
+        max: 27.0,
+        min: 0.0,
+        source: "EN 1996-1-1 5.5.1.4",
     },
 ];
 
@@ -141,7 +214,8 @@ pub fn material<'a>(p: &'a Project, kind: Kind, name: &str) -> &'a str {
     .map_or("", |m| m.as_str())
 }
 
-/// Limits for a type; `None`: no rule speaks about it. The defaults are for concrete.
+/// Limits for a type; `None`: no rule speaks about it. A rule without types is for concrete and makes the
+/// limits of other materials tighter, never wider.
 fn limits(
     p: &Project,
     kind: Kind,
@@ -149,9 +223,13 @@ fn limits(
     name: &str,
     material: &str,
 ) -> Option<(f64, f64)> {
-    let d = DEFAULTS
-        .iter()
-        .find(|d| d.kind == kind && d.measure == measure)?;
+    let class = match material {
+        "wood" => "timber",
+        m => m,
+    };
+    let same = |d: &&Default| d.kind == kind && d.measure == measure;
+    let own_default = DEFAULTS.iter().filter(same).find(|d| d.of == class);
+    let d = own_default.or_else(|| DEFAULTS.iter().find(same))?;
     let of = |own: bool| {
         p.rules.iter().find(|r| {
             r.kind == kind
@@ -163,9 +241,13 @@ fn limits(
         })
     };
     let own = of(true);
-    let r = own.or_else(|| of(false).filter(|_| material == "concrete"));
-    if r.is_none() && material != "concrete" {
-        return None;
+    let r = own.or_else(|| of(false).filter(|_| class == "concrete"));
+    if r.is_none() {
+        let d = own_default?;
+        let tighter = of(false)
+            .and_then(|r| r.max)
+            .map_or(d.max, |m| m.min(d.max));
+        return Some((tighter, d.min.min(tighter)));
     }
     // a limit the line leaves out is the default one, unless they would cross
     let max = r.and_then(|r| r.max);
@@ -388,6 +470,40 @@ pub fn check(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> Vec<Che
         add(s.slab, "span/thickness", span, span / thick);
     }
     for f in &down.feet {
+        let it = &g.items[f.element];
+        let (low, high) =
+            (it.solids.iter()).fold((f64::MAX, f64::MIN), |(a, b), s| (a.min(s.z0), b.max(s.z1)));
+        if let ElementData::Wall(w) = &p.elements[f.element].data
+            && let Some(t) = p.types.wall.get(&w.wall_type)
+            && f.area_above > 0.0
+            && t.core() > 0.0
+        {
+            add(
+                f.element,
+                "height/thickness",
+                high - low,
+                (high - low) / t.core(),
+            );
+            // studs carry with a part of their layer that no type tells
+            let long = between_holes(it, t.thickness);
+            if t.material != "stud" && long > 0.0 {
+                let kn = f.load.sum();
+                add(f.element, "stress", kn, kn * 1000.0 / (long * t.core()));
+            }
+        }
+        if let ElementData::Column(c) = &p.elements[f.element].data
+            && let Some(t) = p.types.column.get(&c.column_type)
+            && t.material != "concrete"
+        {
+            let (w, d) = sides(t.section);
+            let thin = w.min(d).max(1.0);
+            add(
+                f.element,
+                "height/thickness",
+                high - low,
+                (high - low) / thin,
+            );
+        }
         if let ElementData::Column(c) = &p.elements[f.element].data
             && let Some(t) = p.types.column.get(&c.column_type)
             && area(t.section) > 0.0
@@ -495,6 +611,11 @@ fn what_of(c: &Checked) -> bool {
     c.measure == "punching"
 }
 
+/// Whether a wall or column is measured by its height.
+fn what_is_high(c: &Checked) -> bool {
+    c.measure == "height/thickness"
+}
+
 /// The measure of a column or wall that lacks a footing: there is nothing to compare.
 const BARE: &str = "footing";
 
@@ -527,6 +648,28 @@ fn wider(p: &Project, c: &Checked, max: f64) -> Option<String> {
         ),
     };
     Some(said)
+}
+
+/// How long a wall is at the height where doors and windows leave the least of it, in mm.
+fn between_holes(it: &Item, thick: Mm) -> Mm {
+    // the long side of a plan that is about a rectangle
+    let long = |x: &Profile| {
+        let half = x.perimeter() / 2.0;
+        (half + (half * half - 4.0 * x.area()).max(0.0).sqrt()) / 2.0
+    };
+    let at = |z: Mm, all: &[Prism]| -> Vec<Mm> {
+        let cut = all.iter().filter(|s| s.z0 < z && z < s.z1);
+        cut.map(|s| long(&s.profile)).collect()
+    };
+    let middle = |s: &Prism| (s.z0 + s.z1) / 2.0;
+    let heights = it.voids.iter().chain(it.solids.first()).map(middle);
+    let left = |z: Mm| {
+        let all: Mm = (it.solids.iter().filter(|s| s.z0 < z && z < s.z1))
+            .map(|s| s.profile.area() / thick.max(1.0))
+            .sum();
+        all - at(z, &it.voids).iter().sum::<Mm>()
+    };
+    heights.map(left).fold(f64::MAX, f64::min).max(0.0)
 }
 
 /// Width and depth.
@@ -566,6 +709,22 @@ fn size(p: &Project, c: &Checked, limit: f64, up: bool) -> String {
             format!("depth {}", step(depth * (c.value / limit).sqrt(), SIZE))
         }
         ElementData::Beam(_) => format!("depth {}", step(c.from / limit, SIZE)),
+        ElementData::Wall(w) => {
+            let t = p.types.wall.get(&w.wall_type);
+            let word = t.filter(|t| !t.layers.is_empty());
+            let word = word.map_or("thickness", |t| t.material.as_str());
+            let need = match c.measure {
+                "stress" => t.map_or(0.0, |t| t.core()) * c.value / limit,
+                _ => c.from / limit,
+            };
+            format!("{word} {}", step(need, 10.0))
+        }
+        ElementData::Column(x) if c.measure == "height/thickness" => {
+            let t = p.types.column.get(&x.column_type);
+            let (w, d) = t.map_or((0.0, 0.0), |t| sides(t.section));
+            let need = step(c.from / limit, SIZE);
+            format!("section {}x{}", need.max(w), need.max(d))
+        }
         ElementData::Column(x) if c.measure == "push" => {
             let far = x.lean.x.hypotenuse(x.lean.y) * limit / c.value;
             format!("a lean of {:.0}", (far / 50.0 + 1e-6).floor() * 50.0)
@@ -630,10 +789,11 @@ pub(crate) fn findings(
                 "pushes the floors at its head and foot {:.0} kN sideways",
                 c.from
             ),
-            Kind::Column if p.loads.is_empty() => {
+            _ if what_is_high(c) => format!("{:.1} m high", c.from / 1000.0),
+            Kind::Column | Kind::Wall if p.loads.is_empty() => {
                 format!("{:.0} kN of own weight only, no `load` lines", c.from)
             }
-            Kind::Column => format!("{:.0} kN", c.from),
+            Kind::Column | Kind::Wall => format!("{:.0} kN", c.from),
             _ if what_of(c) => format!("{:.0} kN of this floor", c.from),
             _ if c.measure == "bending" => {
                 format!("{:.0} kNm from the columns or walls it carries", c.from)
@@ -656,10 +816,10 @@ pub(crate) fn findings(
         let next = size(p, c, limit, up);
         let hint = format!(
             "try {next}{}, or set your own limit: rule {kind} {what} {word} … for {name}",
-            if what_of(c) {
-                ", a larger column or beams"
-            } else {
-                ""
+            match kind {
+                _ if what_of(c) => ", a larger column or beams",
+                Kind::Wall => "; `bears no` on its type if it is a partition",
+                _ => "",
             }
         );
         let (f, l, col) = origins.get(c.element).cloned().unwrap_or_default();

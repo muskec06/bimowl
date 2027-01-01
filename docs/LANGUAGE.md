@@ -1265,9 +1265,10 @@ without a line takes that of the space around it, then `*`; a line with `on` bea
 Balconies and roofs take `*`. Furniture weighs nothing of its own: it is part of the live load. Not in it: live load on stairs and ramps, wind, earthquake, anything on the
 lowest level's ground. W0005 a use no space has.
 
-Pre-sizing (W0518 slim, W0519 all of a type thick) compares concrete beams, slabs and columns with
-rules of thumb; a quiet result does not mean a member is strong enough. Change a limit, for all
-or for some types (then also for other materials):
+Pre-sizing (W0518 slim, W0519 all of a type thick) compares beams, slabs and columns of concrete and
+timber, and bearing walls of timber and masonry, with rules of thumb; a quiet result does not mean a
+member is strong enough. Change a limit, for all or for some types (then also for steel and the like). A
+rule without types is meant for concrete: of timber and masonry it makes limits tighter, never wider:
 
 | Rule | Default | From |
 | --- | --- | --- |
@@ -1280,6 +1281,11 @@ or for some types (then also for other materials):
 | `rule footing slope max 58` | 0..58 % | IBC 1809.6: 30 degrees between the lower edges of two footings |
 | `rule drain rain max 0.041` (gutters and downpipes) | 0.041 l/s on a m2 | the examples of HR Wallingford SR 620; your own from the weather service |
 | `rule column stress max 10 min 1` | 1..10 N/mm2 | 0.4 of 25 N/mm2 concrete, load of `--loads` (max) |
+| `rule beam span/depth max 13 for GL` (timber) | 5..13 | a deflection of 1/300 after creep (by 1.8) under 5 kN/m2, 11,000 N/mm2: joists 60 wide each 600 mm, or beams 200 wide each 3 m; bimowl's own |
+| `rule slab span/thickness max 28 for CLT` (timber) | 12..28 | the same for boards laid crosswise, at 0.85 of that; bimowl's own |
+| `rule column stress max 6 for GL` (timber) | 0..6 N/mm2 | 24 N/mm2 by 0.8 and 1.25, by 1.4 for the loads, 0.55 left for slender ones; bimowl's own |
+| `rule wall stress max 1.0 [for W20]` | masonry 1.0, timber 3.0 N/mm2 | 5 N/mm2 by 2.5, by 1.4, 0.7 left; timber half of a column; bimowl's own. Load by the length doors and windows leave; not for studs |
+| `rule wall height/thickness max 27`, `rule column height/thickness` | masonry 27, timber 25 | EN 1996-1-1 5.5.1.4; timber: a slenderness of 87. Of the core; only walls a floor lies on |
 
 A pad or a strip lies under the slab of its level and under the beams that cross it, a raft under
 the slab. What stands on a raft, or has a floor of a lower level under it, gets no pad or strip from

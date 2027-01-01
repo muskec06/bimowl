@@ -22,7 +22,7 @@ err-sound.bimowl:8:21 error E0011 expected `Rw`, found number 52
   hint: rule wall sound min Rw 52 with C between home and others; rule door sound min Rw 32 between home and corridor (dB of the part alone, as its test says; `with C`, `with Ctr` or neither)
 err-sound.bimowl:9:32 error E0011 expected `C` or `Ctr`, found "D"
   hint: rule wall sound min Rw 52 with C between home and others; rule door sound min Rw 32 between home and corridor (dB of the part alone, as its test says; `with C`, `with Ctr` or neither)
-err-sound.bimowl:10:13 error E0011 expected `stress` or `push`, found "sound"
+err-sound.bimowl:10:13 error E0011 expected `stress` or `push` or `height/thickness`, found "sound"
   hint: rule beam span/depth max 14, rule slab span/thickness max 30, rule column stress max 10 [min 1] [for C40], rule ramp slope max 15, rule room light min 100 for living, rule light watts max 500
 err-sound.bimowl:13:28 error E0032 dLw 99: it goes from 0 to 60
   hint: what a floor takes away of steps, as its test says: finish bedroom floor carpet dLw 24
