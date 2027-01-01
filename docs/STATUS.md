@@ -73,21 +73,21 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-46/04-phase-end — done (HASH176)
+### phase-46/04-phase-end — done (9f7adee)
 - What exists: live task `evals/tasks/garden-new`, one run each of opus (43 of 40 calls, counts as failed, its house right) and sonnet (32, passes); phase report; phase 47 planned
 - Next step will use: `garden-new/opus-1`: its first ground floor had a wall of the storey above over 3.4 m of nothing, and `structure` said "no warnings"
 - Run: `python3 scripts/eval.py garden-new`
 - Decision: D-341
 - Open: what the runs met is the list of docs/steps/phase-47/00-what-the-runs-met.md
 
-### phase-46/03b-furniture-outdoors — done (HASH177)
+### phase-46/03b-furniture-outdoors — done (a9e560d)
 - What exists: `site paving … as patio` is a region; a `space terrace|garden|patio|court` beside all floors stands on the paving or ground there (`furniture::in_garden`, `site::surface`), its pieces too, no W0507, no m2 in `areas`, no screed in `cost`, drawn on layer L-FURN under the sizes (`furniture::garden`); pieces `lounger`, `parasol` (over a table), `bench`; villa with a table, loungers by the pool, timber house with a bench on its veranda
 - Next step will use: docs/steps/phase-46/04-phase-end.md; frozen binary for live runs
 - Run: `bimowl render examples/villa --shot pool --draft`
 - Decision: D-340
 - Open: `layout` does not furnish terraces; on ground that falls a room of the garden is level; paving is not read back from IFC, so what stood on it then stands on its level
 
-### phase-46/03a-hedges-fences-beds — done (HASH175)
+### phase-46/03a-hedges-fences-beds — done (667ef71)
 - What exists: `site hedge|fence|bed <side> [gap … [from house]] [at … length …] [gate …]` (`model::Edging`, `geom::borders`: `parts`, `shut`, `blocks`, `sprigs`), open where paving goes through, on falling ground, on the site plan, in `tell`, `stats`, `qto`, `cost` (`map … hedge`), IFC and back, leaves in `render`; W0636 no way in, W0635 counts hedges; a shot `at` a point beside all floors is one from outside (`shots::outside`); a path up to the street no longer closes the holes of pools and floors in the ground
 - Next step will use: `Site.patches`, `patch_top`, `PIECES` (core types.rs), W0507 in lint
 - Run: `bimowl render examples/villa --shot garden --draft`

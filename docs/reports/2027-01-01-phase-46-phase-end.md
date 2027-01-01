@@ -8,9 +8,9 @@ important finding: one of them had a wall of masonry over 3.4 m of nothing, and 
 ## Completed steps
 | Step | Commit | One sentence |
 | --- | --- | --- |
-| 46/00 to 03a | HASH172, HASH173, HASH174, HASH175 | see the interim report: studs in sums, joints, stairs, hedges |
-| 46/03b | HASH177 | paving is a region, and what stands in the garden stands on it, on every plan and in pictures |
-| 46/04 | HASH176 | the runs below |
+| 46/00 to 03a | 0037798, 7ab18f6, 4768356, 667ef71 | see the interim report: studs in sums, joints, stairs, hedges |
+| 46/03b | a9e560d | paving is a region, and what stands in the garden stands on it, on every plan and in pictures |
+| 46/04 | 9f7adee | the runs below |
 
 ## The live task `garden-new` (new; 40 calls allowed)
 | Model | Calls | Right after | Tokens | Result |

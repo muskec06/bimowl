@@ -8,10 +8,10 @@ that reached the street closed every hole of the ground, so the villa's pool was
 ## Completed steps (this period)
 | Step | Commit | One sentence |
 | --- | --- | --- |
-| 46/00 What the runs met | HASH172 | Studs with a material are in quantities, cost, weight and U; `test` names what has no price |
-| 46/01 Facades in detail | HASH173 | `joints` of a look on elevations and in `render` |
-| 46/02 Stairs one can build | HASH174 | `type stair`: cast, or treads between strings; volume, weight, IFC and back |
-| 46/03a Hedges, fences, beds | HASH175 | Rows of the plot that open where a path goes through; in lists, cost, IFC and pictures |
+| 46/00 What the runs met | 0037798 | Studs with a material are in quantities, cost, weight and U; `test` names what has no price |
+| 46/01 Facades in detail | 7ab18f6 | `joints` of a look on elevations and in `render` |
+| 46/02 Stairs one can build | 4768356 | `type stair`: cast, or treads between strings; volume, weight, IFC and back |
+| 46/03a Hedges, fences, beds | 667ef71 | Rows of the plot that open where a path goes through; in lists, cost, IFC and pictures |
 
 ## Metrics
 | Metric | Value | Previous | Target |
