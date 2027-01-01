@@ -1464,6 +1464,10 @@ fn layers(c: &mut Cursor, kind: Kind) -> R<Vec<Layer>> {
             c.pos += 1;
         }
         let other = |w: &String| type_props(kind).iter().all(|p| p.0 != w);
+        // `stud 160 timber wool`: what they are of, then what is between them
+        let of = |w: &String| material == "stud" && Layer::part(w).is_some();
+        let studs = word(c).filter(of);
+        c.pos += usize::from(studs.is_some());
         let fill = word(c).filter(|w| material == "stud" && other(w));
         c.pos += usize::from(fill.is_some());
         // how well it keeps warmth is not said here
@@ -1484,6 +1488,7 @@ fn layers(c: &mut Cursor, kind: Kind) -> R<Vec<Layer>> {
             thickness,
             count,
             fill,
+            studs,
         });
         if !c.eat(&Tok::Comma) {
             return Ok(all);

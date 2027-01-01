@@ -204,17 +204,7 @@ fn usual(p: &Project, part: Part, name: &str) -> f64 {
 
 /// What the layers resist, or the first material nobody knows.
 fn resists(p: &Project, layers: &[Layer]) -> Result<f64, String> {
-    let mut sum = 0.0;
-    for l in layers {
-        // between studs what fills them counts; the studs themselves are a thermal bridge
-        let word = l.fill.as_deref().unwrap_or(&l.material);
-        sum += match matter::of(p, word) {
-            Some(Stuff::Conducts(v)) => l.total() / 1000.0 / v,
-            Some(Stuff::Resists(r)) => r,
-            None => return Err(word.to_string()),
-        };
-    }
-    Ok(sum)
+    layers.iter().map(|l| matter::resists(p, l)).sum()
 }
 
 /// U of a type in a place of the envelope.
@@ -228,6 +218,7 @@ pub fn u(p: &Project, part: Part, name: &str) -> Result<(f64, From), String> {
             thickness,
             count: 1,
             fill: None,
+            studs: None,
         }];
         let r = resists(p, if layers.is_empty() { &one } else { layers })?;
         Ok((1.0 / (part.surfaces() + r), From::Layers))

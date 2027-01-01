@@ -29,7 +29,7 @@ type wall   W30 thickness 300 material concrete   # [look <l>] [outside <l>] [in
 type wall   CW thickness 150 material glass mullion 50 every 1500 spandrel 700   # curtain wall
 type slab   S25 thickness 250 material concrete
 type wall   EXT layers render 20, wool 80, masonry 200, plaster 15   # from outside to inside
-type wall   P15 layers board 12.5 x2, stud 100 wool, board 12.5 x2   # sheets; studs with a fill
+type wall   P15 layers board 12.5 x2, stud 100 steel wool, board 12.5 x2   # sheets; studs of steel or timber with a fill
 type wall   T12 layers board 15, stud 160 wool, board 15 bears   # carries floors; or `bears no`: a partition of masonry or timber
 type slab   FL layers tile 10, screed 50, concrete 220   # from the top down
 finish bath, wc floor tile walls tile ceiling board drop 400   # what rooms of a use wear
@@ -989,7 +989,8 @@ Meaning of the clauses:
   E0030 not a colour or not 0 to 1, E0129 unknown look; W0004 a look nothing uses.
 - `layers` stand for `thickness` (their sum, centred on the axis; a slab hangs below its level)
   and `material`. The core is the thickest layer that can carry (concrete, masonry, brick, steel,
-  timber, wood, stud): it is the type's `material`, with `core_volume` in the takeoff, and what prices and structure use. The
+  timber, wood, stud; `stud 160 timber wool`: what the studs are of, timber or steel, then what is between them; timber
+  takes 15 % of the layer, steel half a percent, in quantities, weight and U): it is the type's `material`, with `core_volume` in the takeoff, and what prices and structure use. The
   others are in `bimowl qto --by layer` and priced by `map … layer`. Without `outside`, `inside` or
   `look` the faces look like the outer layers. A partition's first layer is only the outside where
   the wall has one. Plans and sections fill layer by layer, with lines between them in the DXF and
@@ -1285,7 +1286,7 @@ rule without types is meant for concrete: of timber and masonry it makes limits 
 | `rule slab span/thickness max 28 for CLT` (timber) | 12..28 | the same for boards laid crosswise, at 0.85 of that; bimowl's own |
 | `rule column stress max 6 for GL` (timber) | 0..6 N/mm2 | 24 N/mm2 by 0.8 and 1.25, by 1.4 for the loads, 0.55 left for slender ones; bimowl's own |
 | `rule wall stress max 1.0 [for W20]` | masonry 1.0, timber 3.0 N/mm2 | 5 N/mm2 by 2.5, by 1.4, 0.7 left; timber half of a column; bimowl's own. Load by the length doors and windows leave; not for studs |
-| `rule wall height/thickness max 27`, `rule column height/thickness` | masonry 27, timber 25 | EN 1996-1-1 5.5.1.4; timber: a slenderness of 87. Of the core; only walls a floor lies on |
+| `rule wall height/thickness max 27`, `rule column height/thickness` | masonry 27, timber 25, studs 25 of their layer | EN 1996-1-1 5.5.1.4; timber: a slenderness of 87. Of the core; only walls a floor lies on; as high as the storey, floor included |
 
 A pad or a strip lies under the slab of its level and under the beams that cross it, a raft under
 the slab. What stands on a raft, or has a floor of a lower level under it, gets no pad or strip from

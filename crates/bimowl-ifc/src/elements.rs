@@ -1542,7 +1542,8 @@ impl Ifc<'_> {
                             true => "'LoadBearing'",
                             false => "$",
                         };
-                        let args = format!("{m},{},$,{fill},$,{role},$", real(l.thickness));
+                        let studs = l.studs.as_ref().map_or("$".to_string(), |w| s(w));
+                        let args = format!("{m},{},$,{fill},{studs},{role},$", real(l.thickness));
                         for _ in 0..l.count {
                             all.push(self.st.add("IFCMATERIALLAYER", &args));
                         }

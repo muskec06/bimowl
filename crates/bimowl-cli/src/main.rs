@@ -175,7 +175,8 @@ Commands:
                      ...` (any failure, `later`, error or clash).
                      Warnings are named, but do not fail it. --also \"areas; heat
                      --rooms; show L01/door/*\": these reports of the same model
-                     under the answer (also after check and edit --check).
+                     under the answer (also after check and edit --check);
+                     a drawing too: \"draw --level L01 -o l01.png\".
   clash <file|dir> [--json]
                      Structural elements whose solids overlap (more than 1 mm),
                      beyond wall joins and normal bearing; a count per kind pair,
@@ -3014,13 +3015,13 @@ fn cost(path: &str, prices: &str, json: bool, files: (Option<&str>, Option<&str>
     ExitCode::SUCCESS
 }
 
-/// The cost a brief is judged by: the total from the price book it names.
+/// The cost a brief is judged by: the total from the price book it names, and the walls and floors it leaves out.
 fn brief_total(
     b: &bimowl_brief::Brief,
     brief_path: &str,
     p: &bimowl_core::model::Project,
     t: &bimowl_qto::Takeoff,
-) -> (Option<f64>, Vec<Diagnostic>) {
+) -> (Option<(f64, String)>, Vec<Diagnostic>) {
     use bimowl_core::diag::Severity;
     use bimowl_core::resolve::{FsLoader, join};
     let Some((rel, line)) = &b.prices else {
@@ -3036,8 +3037,11 @@ fn brief_total(
     let done = works.map(|_| bimowl_changes::works::done(p, &bimowl_geom::build(p)));
     let t = done.as_ref().unwrap_or(t);
     let book = bimowl_cost::with_products(&book, p, t);
-    let total = bimowl_cost::cost(&book, t).0.total as f64 / 100.0;
-    (Some(total), Vec::new())
+    let of = bimowl_cost::cost(&book, t).0;
+    (
+        Some((of.total as f64 / 100.0, carbon::unpaid(&of))),
+        Vec::new(),
+    )
 }
 
 /// kg of CO2 by the price book of a brief, what weighs most, and what the sum leaves out. `None` without a book
@@ -3047,7 +3051,7 @@ pub(crate) fn brief_carbon(
     brief_path: &str,
     p: &bimowl_core::model::Project,
     g: &bimowl_geom::Geometry,
-) -> Option<(f64, String, String)> {
+) -> Option<(f64, String, (String, bool))> {
     use bimowl_core::resolve::{FsLoader, join};
     let asked = |r: &bimowl_brief::Req| matches!(r.subject, bimowl_brief::Subject::Carbon(_));
     let (rel, _) = b.prices.as_ref().filter(|_| b.reqs.iter().any(asked))?;
@@ -3055,7 +3059,7 @@ pub(crate) fn brief_carbon(
     book.items.iter().find(|i| i.carbon.is_some())?;
     let t = bimowl_changes::works::done(p, g);
     let c = bimowl_cost::carbon::carbon(&book, &t);
-    let left = carbon::left_out(&c);
+    let left = (carbon::left_out(&c), carbon::lacks(&c.of));
     let of = c.of;
     let mut lines: Vec<_> = of.lines.iter().collect();
     lines.sort_by(|a, b| b.amount.cmp(&a.amount).then_with(|| a.code.cmp(&b.code)));
@@ -3186,6 +3190,7 @@ pub(crate) fn brief_met(
     let src = std::fs::read_to_string(&file).ok()?;
     let (b, wrong) = bimowl_brief::parse(&file, &src);
     let (total, more) = brief_total(&b, &file, p, t);
+    let total = total.map(|c| c.0);
     let bad = |d: &bimowl_core::diag::Diagnostic| d.severity == bimowl_core::diag::Severity::Error;
     if wrong.iter().chain(&more).any(bad) {
         return None;
@@ -3229,6 +3234,7 @@ fn test(path: &str, brief: Option<&str>, json: bool, last: bool) -> ExitCode {
     };
     let t = bimowl_qto::takeoff(&p, &g);
     let (total, d) = brief_total(&b, &brief_path, &p, &t);
+    let (total, unpaid) = total.unzip();
     diags.extend(d);
     if diags.iter().any(|d| d.severity == Severity::Error) {
         for d in &diags {
@@ -3344,10 +3350,18 @@ fn test(path: &str, brief: Option<&str>, json: bool, last: bool) -> ExitCode {
             if b.name.is_empty() { &p.name } else { &b.name },
         );
         // a limit is kept easily by what nobody counted
-        if let Some((.., left)) = brief_carbon(&b, &brief_path, &p, &g)
+        let asks_cost = (b.reqs.iter()).any(|r| r.subject == bimowl_brief::Subject::Cost);
+        let unpaid = unpaid.filter(|w| asks_cost && !w.is_empty());
+        let mut short: Vec<&str> = Vec::new();
+        if let Some(left) = &unpaid {
+            println!("not in the cost, no price in the book: {left}");
+            short.push("cost");
+        }
+        if let Some((.., (left, lacks))) = brief_carbon(&b, &brief_path, &p, &g)
             && !left.is_empty()
         {
             println!("not in the carbon, no value in the book: {left}");
+            short.extend(lacks.then_some("carbon"));
         }
         // what one would ask the reports for, before the last line
         if last {
@@ -3358,6 +3372,13 @@ fn test(path: &str, brief: Option<&str>, json: bool, last: bool) -> ExitCode {
         }
         if let Some((_, line)) = &verdict {
             println!("{line}");
+            if !short.is_empty() {
+                let of = short.join(" and the ");
+                let is = if short.len() > 1 { "are" } else { "is" };
+                println!(
+                    "  the {of} {is} of a part of the building only: walls, floors or the like are not in it (above)"
+                );
+            }
         }
         // so that nobody has to draw the set to see which rooms it shows from inside
         if finish.is_some() && !p.sheets.is_empty() {
@@ -4057,8 +4078,9 @@ fn forms(asked: &[&str]) -> ExitCode {
         // what else one may call them
         let topic = match word {
             "home" | "board" | "boards" | "sales" | "catalogue" => "homes",
-            "energy" | "insulation" | "warmth" | "thermal" | "conducts" | "lambda" | "layers"
-            | "materials" => "heat",
+            "energy" | "insulation" | "warmth" | "thermal" | "conducts" | "lambda" => "heat",
+            "walls" | "wall" | "slab" | "slabs" | "floors" | "layer" | "stud" | "studs"
+            | "partition" | "partitions" | "material" | "materials" => "layers",
             "radiator" | "radiators" | "heating" | "boiler" | "water" | "plumbing" | "pipes"
             | "pipe" | "waste" | "meter" | "manifold" | "damp" | "mould" | "cooling" | "warm"
             | "year" | "bridges" => "heat",
@@ -4068,7 +4090,7 @@ fn forms(asked: &[&str]) -> ExitCode {
             | "electric" => "interiors",
             "co2" | "epd" | "price" | "prices" | "cost" | "book" => "carbon",
             "bearing" | "carry" | "carries" | "load" | "loads" | "beam" | "beams" | "column"
-            | "columns" | "slab" | "slabs" | "span" | "timber" | "wood" | "frame" => "structure",
+            | "columns" | "span" | "timber" | "wood" | "frame" => "structure",
             "lights" | "lamp" | "lamps" | "lux" => "light",
             "ventilation" | "extract" | "supply" | "fan" | "fans" | "ahu" | "air-unit" => "air",
             "shaft" | "shafts" | "duct" | "ducts" => "services",

@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-46/00 (docs/steps/phase-46/00-what-the-runs-met.md)
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-46/01 (docs/steps/phase-46/01-facades-in-detail.md)
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-01-phase-45-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45
 
@@ -64,7 +64,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | File | Status |
 | --- | --- | --- |
-| 00 What the runs met | 00-what-the-runs-met.md | pending |
+| 00 What the runs met | 00-what-the-runs-met.md | done |
 | 01 Facades in detail | 01-facades-in-detail.md | pending |
 | 02 Stairs one can build | 02-stairs-one-can-build.md | pending |
 | 03 Gardens one uses | 03-gardens-one-uses.md | pending |
@@ -72,25 +72,25 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-45/04-phase-end — done (3bd87a4)
+### phase-46/00-what-the-runs-met — done (HASH172)
+- What exists: `stud 160 timber wool` (`Layer::studs`, 15 % timber, half a percent steel) in quantities, cost, weight, U, IFC, sizes; `test` names walls and floors without a price (`carbon::unpaid`) and its last line says so; topic `layers`; `--also "draw … -o x.png"`; a storey of partitions is no ground (W0516, W0517)
+- Next step will use: `Finish` (`look …`), `section::facade`, `Sides::free`, `render.py` `surface()`
+- Run: `bimowl forms walls`; `bimowl qto <model> --by layer`
+- Decision: D-336
+- Open: a floor on joists has no form; studs of steel are a bridge nobody counts
+
+### phase-45/04-phase-end — done (HASH169)
 - What exists: runs `carbon-less/opus-2` (15 calls) and `sonnet-2` (17), both pass; report; steps of phase 46
 - Next step will use: `qto --by layer`, `carbon::left_out`, `assets` of `forms` (docs/FORMS.md)
 - Run: `python3 scripts/eval.py carbon-less`
 - Decision: D-335
 - Open: see 46/00
 
-### phase-45/03c-a-house-of-timber — done (2ddef39)
+### phase-45/03c-a-house-of-timber — done (HASH171)
 - What exists: examples/timber-house (walls and floors of CLT, glued beams and posts, four shots), in the gallery, the README's table and every check that walks the examples
 - Next step will use: `carbon-less` with timber that is sized
 - Run: `bimowl structure examples/timber-house`; `bimowl test examples/timber-house --final`
 - Open: the style's paint covers walls of timber inside, a `finish … walls` shows them; stairs have no material
-
-### phase-45/03b-what-the-timber-runs-met — done (515d285)
-- What exists: `model::kin` (glulam, clt, lvl, larch, spruce, pine, fir are timber to sizes, heat, damp, weight, cost, hatches and briefs), timber from 60 mm carries beside columns too, a wall under a slope counts with its mean height, W0635 trees before a shot (`shots::behind_trees`)
-- Next step will use: `timber-new/opus-1`, its model worked over as examples/timber-house
-- Run: `bimowl check <model>`
-- Decision: D-334 (changes D-332)
-- Open: `--also` does not take `draw … -o`; no strip footing under a row of posts; `eaves` go round all sides; nothing in `furnish` for a hall
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

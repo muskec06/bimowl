@@ -330,8 +330,13 @@ fn layer_rows(layers: &[Layer], face: Face, host: &Row, area: f64, out: &mut Vec
         if heart != Some(i) && l.material != "air" {
             add(&l.material, area * f64::from(l.count), volume);
         }
+        let (studs, part) = l.studs().unzip();
+        let part = part.unwrap_or(0.0);
+        if let Some(w) = studs {
+            add(w, area, volume * part);
+        }
         if let Some(w) = &l.fill {
-            add(w, area, volume);
+            add(w, area, volume * (1.0 - part));
         }
     }
 }

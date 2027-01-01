@@ -11,7 +11,7 @@ pub mod sale;
 
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::kin;
-use bimowl_core::model::{Kind, Project};
+use bimowl_core::model::{Kind, Layer, Project};
 use bimowl_qto::{Face, Ground, Measure, Row, Sort, Takeoff};
 pub use book::{After, Book, Energy, Item, Map, Until, Work, glob, parse};
 use std::collections::{BTreeMap, BTreeSet};
@@ -215,6 +215,16 @@ pub fn cost(book: &Book, t: &Takeoff) -> (Cost, Vec<Diagnostic>) {
         .filter(|(face, r)| book.maps.iter().any(|m| matches_layer(m, *face, r)))
         .map(|(_, r)| r.id.as_str())
         .collect();
+    // a wall of studs that says what they are of is bought by its layers
+    let studded: BTreeSet<&str> = t
+        .layers
+        .iter()
+        .filter(|(f, r)| {
+            let taken = |m: &Map| matches_layer(m, *f, r);
+            Layer::part(&r.material).is_some() && book.maps.iter().any(taken)
+        })
+        .map(|(_, r)| r.id.as_str())
+        .collect();
     for r in &t.rows {
         let mut priced = false;
         for (i, m) in book.maps.iter().enumerate() {
@@ -234,6 +244,7 @@ pub fn cost(book: &Book, t: &Takeoff) -> (Cost, Vec<Diagnostic>) {
         }
         // a room is priced by what it wears
         priced |= r.kind == Kind::Space && dressed.contains(r.id.as_str());
+        priced |= r.material == "stud" && studded.contains(r.id.as_str());
         if !priced && r.kind != Kind::Opening {
             let k = Kind::ALL.iter().position(|k| *k == r.kind).unwrap_or(0);
             *unpriced

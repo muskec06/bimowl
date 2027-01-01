@@ -375,7 +375,10 @@ fn built(f: &StepFile, id: u64) -> Vec<Layer> {
                 let material = l.arg(0).as_id().and_then(|m| material_name(f, m));
                 let material = material.unwrap_or_else(|| "air".into());
                 let fill = l.arg(3).as_str().map(str::to_string);
+                let of = l.arg(4).as_str().map(str::to_string);
+                let named = |w: &String| material == "stud" && Layer::part(w).is_some();
                 let layer = Layer {
+                    studs: of.filter(named),
                     fill: fill.filter(|_| material == "stud"),
                     material,
                     thickness: l.arg(1).as_f64().unwrap_or(0.0),

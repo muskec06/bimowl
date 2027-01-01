@@ -96,10 +96,13 @@ fn question(text: &str, model: &str) -> Result<Vec<String>, String> {
             READ.join(", ")
         ));
     }
-    if let Some(w) = words.iter().find(|w| WRITES.contains(&w.as_str())) {
+    // a drawing to look at is an answer too
+    let drawn = command == "draw" && words.iter().any(|w| w == "-o");
+    let writes = |w: &&String| WRITES.contains(&w.as_str()) && !(drawn && *w == "-o");
+    if let Some(w) = words.iter().find(writes) {
         return Err(format!("--also only asks: `{text}` without {w}"));
     }
-    if command == "draw" && !words.iter().any(|w| w == "--tell") {
+    if command == "draw" && !drawn && !words.iter().any(|w| w == "--tell") {
         words.push("--tell".into());
     }
     let named = words.get(1).is_some_and(|w| w == model);

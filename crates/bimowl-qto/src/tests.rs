@@ -277,6 +277,29 @@ fn studs_carry_their_fill_and_sheets_add_up() {
 }
 
 #[test]
+fn studs_that_say_what_they_are_of_take_their_part() {
+    let of = |word: &str| {
+        let made = format!("board 12.5, stud 160 {word} wool, board 12.5");
+        let src = LAYERED.replace("render 20, wool 80, masonry 200, plaster 15", &made);
+        let p = load(
+            "t.bimowl",
+            &MemLoader([("t.bimowl".to_string(), src)].into()),
+        );
+        let p = p.0.unwrap_or_else(|| panic!("{:?}", p.1));
+        let t = takeoff(&p, &bimowl_geom::build(&p));
+        let id = row(&t, "L00/wall/A.1-2").id.clone();
+        let rows = t.layers.iter().filter(|x| x.1.id == id);
+        let v = |m: &str| {
+            let r = rows.clone().find(|x| x.1.material == m).unwrap();
+            r.1.get(Measure::Volume).unwrap()
+        };
+        v(word) / (v(word) + v("wool"))
+    };
+    close(Some(of("timber")), 0.15);
+    close(Some(of("steel")), 40.0 / 7850.0);
+}
+
+#[test]
 fn panels_in_a_row_move_on_with_every_storey() {
     let src = "building \"P\"\ngrid x A..C every 6000\ngrid y 1..2 every 5000\n\
                look clear colour \"9ec9e2\" opacity 0.4\nlook dark colour \"2a3a44\" opacity 0.8\n\

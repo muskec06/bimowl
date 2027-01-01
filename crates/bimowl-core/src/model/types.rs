@@ -15,11 +15,33 @@ pub struct Layer {
     pub count: u32,
     /// What is between the studs.
     pub fill: Option<String>,
+    /// What the studs are of, if the model says so.
+    pub studs: Option<String>,
 }
+
+/// What of a layer studs and rails of timber take: 60 wide every 600, with rails above and below.
+const OF_TIMBER: f64 = 0.15;
+/// The same of thin steel: 40 kg in a m³ of the layer.
+const OF_STEEL: f64 = 40.0 / 7850.0;
 
 impl Layer {
     pub fn total(&self) -> Mm {
         self.thickness * f64::from(self.count)
+    }
+
+    /// What the studs are of and what part of the layer they take, if the model says what they are of.
+    pub fn studs(&self) -> Option<(&str, f64)> {
+        let word = self.studs.as_deref()?;
+        Some((word, Self::part(word)?))
+    }
+
+    /// The part of a layer that studs of a material take; `None`: nobody makes studs of it.
+    pub fn part(word: &str) -> Option<f64> {
+        match kin(word) {
+            "timber" => Some(OF_TIMBER),
+            "steel" => Some(OF_STEEL),
+            _ => None,
+        }
     }
 }
 

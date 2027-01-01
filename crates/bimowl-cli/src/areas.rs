@@ -43,6 +43,7 @@ fn layers(p: &Project, part: Part, name: &str) -> Vec<Layer> {
             thickness,
             count: 1,
             fill: None,
+            studs: None,
         }],
     }
 }

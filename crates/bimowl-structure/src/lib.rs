@@ -362,6 +362,9 @@ fn posts<'a>(p: &Project, g: &'a Geometry) -> Vec<Body<'a>> {
         .collect()
 }
 
+/// A wall as high as this is one of a storey, no parapet.
+const STOREY: Mm = 2000.0;
+
 /// Reads the load path; `g` is `bimowl_geom::build(p)` or that of an import.
 pub fn path(p: &Project, g: &Geometry) -> Path {
     let posts = posts(p, g);
@@ -381,6 +384,14 @@ pub fn path(p: &Project, g: &Geometry) -> Path {
     let Some(ground) = posts.iter().map(|b| b.z0).reduce(f64::min) else {
         return out;
     };
+    // a storey of partitions under what carries: the ground is below them, and they hold nothing
+    let walls = (p.elements.iter().zip(&g.items).enumerate())
+        .filter(|(_, (e, _))| e.kind() == Kind::Wall)
+        .filter_map(|(i, (_, it))| body(i, it));
+    let ground = (walls.filter(|b| b.z0 < ground - TOUCH && b.z1 <= ground + TOUCH))
+        .filter(|b| b.z1 - b.z0 > STOREY)
+        .map(|b| b.z0)
+        .fold(ground, f64::min);
     let earth = Earth::of(p, g);
     let grounded = |z: Mm| z <= ground + TOUCH;
     // what stands under `q` and reaches up to between `z - seat` and above

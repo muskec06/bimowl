@@ -1280,7 +1280,7 @@ impl Display for PropValue {
                     if l.count > 1 {
                         write!(f, " x{}", l.count)?;
                     }
-                    if let Some(w) = &l.fill {
+                    for w in l.studs.iter().chain(&l.fill) {
                         write!(f, " {w}")?;
                     }
                 }

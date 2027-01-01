@@ -52,7 +52,7 @@ level RF at 9600 use roof
 look render colour "ece6d8" rough 0.9          # optional surface; types take look, walls also outside, inside
 type wall   W25 thickness 250 material masonry outside render
 type wall   W10 thickness 100 material gypsum   # curtain wall: thickness 150 material glass mullion 50 every 1500 spandrel 700
-type wall   EXT layers render 20, wool 80, masonry 200, plaster 15   # made of, outside in; slabs: from the top; studs: stud 75 wool
+type wall   EXT layers render 20, wool 80, masonry 200, plaster 15   # made of, outside in; slabs: from the top; stud 75 steel wool
 type slab   S20 thickness 200 material concrete
 type column C40 section 400x400 material concrete    # or: diameter 400
 type column C50 section 500x500 material concrete
@@ -126,7 +126,7 @@ clear above it: give it a void and keep beams away), `parking along 2 from B to 
 A column may start on a beam where a floor is set back: give that beam a deeper type.
 Lifts: `type lift P8 size 1200x1500 door L90 persons 8 speed 1.6`, `shaft lift within lift levels L00..L05 cars P8 doors east`.
 Topics of `forms <topic> …` (one call): `services` (shafts,
-ducts), `heat` (pipes), `interiors` (rooms), `light`, `ceilings`, `furniture`, `site` (plot, sun, `shot`), `areas`, `cars`, `lifts`, `access`, `split` (half storeys), `wing` (turned), `foundations`, `homes`, `works` (rebuilding), `fire`, `sound`.
+ducts), `heat` (pipes), `interiors` (rooms), `light`, `ceilings`, `furniture`, `site` (plot, sun, `shot`), `areas`, `cars`, `lifts`, `access`, `split` (half storeys), `wing` (turned), `foundations`, `homes`, `works`, `layers`, `fire`, `sound`.
 
 ## Brief and price book
 

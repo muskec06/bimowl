@@ -55,7 +55,7 @@ fn column(name: &str, path: &str, m: load::Model, rules: &Rules) -> Option<Colum
     let foreign = load::is_ifc(path);
     let brief = rules.brief.as_ref().filter(|_| !foreign).map(|(file, b)| {
         let structure = || bimowl_structure::warnings(&p, &g, &m.origins).len();
-        let total = crate::brief_total(b, file, &p, &t).0;
+        let total = crate::brief_total(b, file, &p, &t).0.map(|c| c.0);
         let gross = || summary(&p, &g, &t).gross;
         let flats = || crate::homes::sized(&p, &g);
         let out = evaluate(

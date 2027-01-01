@@ -277,12 +277,34 @@ fn bare(of: &bimowl_cost::Cost) -> Vec<(String, usize)> {
     built.chain(layers).chain(site).collect()
 }
 
+/// What the building itself is of: a sum without them says little.
+fn stands(k: bimowl_core::model::Kind) -> bool {
+    use bimowl_core::model::Kind::{Beam, Column, Door, Footing, Slab, Stair, Wall, Window};
+    [Wall, Slab, Column, Beam, Stair, Footing, Door, Window].contains(&k)
+}
+
+/// Whether whole walls, floors or the like are in no item.
+pub fn lacks(of: &bimowl_cost::Cost) -> bool {
+    of.unpriced.iter().any(|x| stands(x.0))
+}
+
+/// The walls, floors and the like that a cost leaves out; empty if none.
+pub fn unpaid(of: &bimowl_cost::Cost) -> String {
+    let all = (of.unpriced.iter()).filter(|x| stands(x.0));
+    named(all.map(|(k, ty, n)| match ty.as_str() {
+        "-" => format!("{n} {}", k.as_str()),
+        ty => format!("{n} {} {ty}", k.as_str()),
+    }))
+}
+
 /// What a sum leaves out, in a few words; empty if nothing.
 pub fn left_out(c: &bimowl_cost::carbon::Carbon) -> String {
     let items = c.silent.iter().map(|x| format!("item {}", x.0));
-    let all: Vec<String> = (bare(&c.of).iter().map(|(x, n)| format!("{n} {x}")))
-        .chain(items)
-        .collect();
+    named((bare(&c.of).iter().map(|(x, n)| format!("{n} {x}"))).chain(items))
+}
+
+fn named(all: impl Iterator<Item = String>) -> String {
+    let all: Vec<String> = all.collect();
     let more = match all.len().saturating_sub(SHOWN) {
         0 => String::new(),
         n => format!(" and {n} more"),

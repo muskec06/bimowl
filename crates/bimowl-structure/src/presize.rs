@@ -34,7 +34,7 @@ pub struct Default {
 }
 
 /// Rules of thumb for members of concrete, timber and masonry. The lower limits are bimowl's own guess at waste.
-pub const DEFAULTS: [Default; 15] = [
+pub const DEFAULTS: [Default; 17] = [
     Default {
         kind: Kind::Beam,
         of: "concrete",
@@ -141,6 +141,22 @@ pub const DEFAULTS: [Default; 15] = [
         max: 25.0,
         min: 0.0,
         source: "bimowl's own: a slenderness of 87",
+    },
+    Default {
+        kind: Kind::Wall,
+        of: "stud",
+        measure: "stress",
+        max: 6.0,
+        min: 0.0,
+        source: "as a column of timber, on studs 60 wide each 600 mm",
+    },
+    Default {
+        kind: Kind::Wall,
+        of: "stud",
+        measure: "height/thickness",
+        max: 25.0,
+        min: 0.0,
+        source: "bimowl's own: a slenderness of 87; sheets keep the studs from going sideways",
     },
     Default {
         kind: Kind::Wall,
@@ -485,11 +501,17 @@ pub fn check(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> Vec<Che
                 None => high - low,
             };
             add(f.element, "height/thickness", high, high / t.core());
-            // studs carry with a part of their layer that no type tells
-            let long = between_holes(it, t.thickness);
-            if t.material != "stud" && long > 0.0 {
+            // studs carry with a part of their layer: of timber it is known, if the model says so
+            let of = bimowl_core::model::core(&t.layers).and_then(|i| t.layers[i].studs());
+            let part = match (t.material.as_str(), of) {
+                ("stud", Some((w, _))) if kin(w) == "timber" => 60.0 / 600.0,
+                ("stud", _) => 0.0,
+                _ => 1.0,
+            };
+            let bears = between_holes(it, t.thickness) * t.core() * part;
+            if bears > 0.0 {
                 let kn = f.load.sum();
-                add(f.element, "stress", kn, kn * 1000.0 / (long * t.core()));
+                add(f.element, "stress", kn, kn * 1000.0 / bears);
             }
         }
         if let ElementData::Column(c) = &p.elements[f.element].data

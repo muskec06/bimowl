@@ -1024,7 +1024,39 @@ template roof
   slab S20 within A/1 .. C/3
 ```
 `bimowl structure <file>` tells what stands on what, and the member of each type that works hardest beside its rule; `--loads` what comes to each footing. `check` warns: a column, wall or beam end on nothing (W0504, W0515, W0517), a slab with a free edge (W0516), a member too slender (W0518) or thick for nothing (W0519), a slab that nothing carries (W0634).
-Columns stand over each other, or on a beam or wall. Beams and slabs of a level lie on the columns and walls of the level below. Timber: floors span 28 times their thickness, beams 13 times their depth, walls and columns are 25 times as high as thick (masonry 27); studs are only asked for their height.
+Columns stand over each other, or on a beam or wall. Beams and slabs of a level lie on the columns and walls of the level below. Timber: floors span 28 times their thickness, beams 13 times their depth, walls and columns are 25 times as high as thick (masonry 27); studs as timber, for their load only if they say `timber`. A wall is as high as its storey, floor included.
+
+## layers
+What walls and floors are made of: one material with a thickness, or layers; walls from outside to inside, slabs from the top down.
+```bimowl
+building "Made of"
+grid x A B at 0 5000
+grid y 1 2 at 0 4000
+level L00 at 0
+level L01 at 3100
+level RF at 6200
+type wall OUT layers larch 25, air 30, stud 180 timber wool, board 15 x2 bears   # studs of timber (or steel), wool between them
+type wall OUM layers render 15, wool 120, masonry 190, plaster 15                # the thickest that can is the core and carries
+type wall P12 layers board 12.5 x2, stud 75 steel wool, board 12.5 x2            # x2: two sheets
+type wall P08 thickness 100 material timber bears no                             # massive, yet a partition
+type slab GND layers oak 15, screed 50, xps 120, concrete 200
+type slab FLT layers oak 15, screed 50, board 20, clt 180                        # a floor of massive timber, seen from below
+type slab ROT layers gravel 50, membrane 3, wool 220, membrane 1, clt 180        # the lower membrane keeps damp out
+type door D size 900x2100
+override L00
+  slab GND within A/1 .. B/2
+  wall OUM loop A/1 .. B/2 as out
+  door D on 1 between A and B at 2000 into outside
+override L01
+  slab FLT within A/1 .. B/2
+  wall OUT loop A/1 .. B/2 as out
+  wall P12 from A/1+(2500,0) to A/2+(2500,0) as mid
+override RF
+  slab ROT within A/1 .. B/2
+```
+Words that stand: concrete, masonry, brick, steel, timber (also clt, glulam, lvl, larch, spruce, pine, fir), stud; others are free, known are wool, eps, xps, board, plaster, render, screed, tile, stone, membrane, air.
+Studs of timber take 15 % of their layer, of steel half a percent; the rest is the fill. Without `timber` or `steel` nobody knows what they are of, and they are in no quantity. `bimowl qto <file> --by layer` lists all; a book prices them with `map … layer on wall material timber measure volume`.
+Sizes: `forms structure`; warmth and damp: `forms heat`; quiet: `forms sound`.
 
 ## carbon
 Kilograms of CO2 of what is built and of what a year takes, by the values in a book of prices of your own.

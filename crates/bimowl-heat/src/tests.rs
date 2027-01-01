@@ -80,6 +80,23 @@ fn a_model_knows_its_materials_better() {
     close(line(&e, Part::Wall).u.as_ref().unwrap().0, 0.3017);
 }
 
+/// 180 of wool with 15 % of timber in it: 1 / (0.85 / 4.5 + 0.15 / 1.385) = 3.3645 m²K/W.
+#[test]
+fn studs_of_timber_are_a_bridge_in_their_layer() {
+    let layer = |studs: Option<&str>| bimowl_core::model::Layer {
+        material: "stud".to_string(),
+        thickness: 180.0,
+        count: 1,
+        fill: Some("wool".to_string()),
+        studs: studs.map(str::to_string),
+    };
+    let (p, _) = house("");
+    let r = |studs| matter::resists(&p, &layer(studs)).unwrap();
+    close(r(None), 4.5);
+    close(r(Some("steel")), 4.5);
+    close(r(Some("spruce")), 3.3645);
+}
+
 #[test]
 fn what_nobody_knows_is_not_in_the_sum() {
     let (p, e) = house("type slab X layers straw 200, concrete 100");

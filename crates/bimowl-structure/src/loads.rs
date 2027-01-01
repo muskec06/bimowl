@@ -708,8 +708,11 @@ pub(crate) fn weight(p: &Project, i: usize, it: &Item, unknown: &mut BTreeSet<St
     if let Some((layers, all)) = layers.filter(|l| !l.0.is_empty()) {
         let each = layers.iter().map(|l| {
             let mm3 = it.net_volume() * l.total() / all;
-            let fill = l.fill.as_ref().map_or(0.0, |w| of(w, mm3));
-            of(&l.material, mm3) + fill
+            let (own, part) = match l.studs() {
+                Some((w, part)) => (of(w, mm3 * part), part),
+                None => (of(&l.material, mm3), 0.0),
+            };
+            own + (l.fill.as_ref()).map_or(0.0, |w| of(w, mm3 * (1.0 - part)))
         });
         each.sum()
     } else if it.parts.is_empty() {

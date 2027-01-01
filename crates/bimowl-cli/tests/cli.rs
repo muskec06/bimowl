@@ -3085,6 +3085,16 @@ fn carbon_of_a_house() {
         said.contains("not in the carbon, no value in the book: ") && said.contains(" wall W"),
         "{said}"
     );
+    // a limit of cost is kept no better, and the last line says so
+    let text = "brief \"C\"\nprices \"b.prices\"\nrequire cost <= 900000000\n";
+    std::fs::write(&brief, text).unwrap();
+    let file = brief.to_str().unwrap();
+    let (_, said) = run(&["test", "examples/house", "--final", "--brief", file]);
+    assert!(
+        said.contains("not in the cost, no price in the book: ")
+            && said.contains("  the cost is of a part of the building only"),
+        "{said}"
+    );
     let (ok, said) = ask("100 m2");
     assert!(!ok && said.contains("E0304 needs a mass"), "{said}");
     let out = dir.to_str().unwrap();
@@ -3571,6 +3581,11 @@ fn also_answers_more_questions_in_one_call() {
     for bad in ["edit main.bimowl", "areas -o x", "draw --all --dwg"] {
         assert!(wrong(&["check", &house, "--also", bad]).contains("--also"));
     }
+    // a picture of a plan is an answer too
+    let png = std::env::temp_dir().join(format!("bimowl-also-{}.png", std::process::id()));
+    let ask = format!("draw --level L01 -o {}", png.display());
+    assert!(bimowl(&["check", &house, "--also", &ask]).status.success());
+    assert!(std::fs::remove_file(&png).is_ok());
     let both = ["test", &house, "--json", "--also", "areas"];
     assert!(wrong(&both).contains("do not go together"));
     let edit = ["edit", "x", "--old", "a", "--new", "b", "--also", "areas"];

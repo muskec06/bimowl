@@ -343,6 +343,7 @@ pub fn damp(p: &Project, e: &Envelope) -> Vec<Damp> {
                 thickness,
                 count: 1,
                 fill: None,
+                studs: None,
             }],
             some => some.to_vec(),
         };

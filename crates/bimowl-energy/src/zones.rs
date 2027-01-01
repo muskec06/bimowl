@@ -156,7 +156,18 @@ fn make(p: &Project, kind: Kind, name: &str, unknown: &mut Vec<String>) -> Make 
         true => vec![one(material, thickness / 1000.0)],
         false => layers
             .iter()
-            .map(|l| one(l.fill.as_deref().unwrap_or(&l.material), l.total() / 1000.0))
+            .map(|l| {
+                let word = l.fill.as_deref().unwrap_or(&l.material);
+                let mut made = one(word, l.total() / 1000.0);
+                // with the studs that stand in it
+                if let (Some((studs, _)), Ok(r), Layer::Solid { name, conducts, .. }) =
+                    (l.studs(), bimowl_heat::matter::resists(p, l), &mut made)
+                {
+                    *name = format!("{studs} stud {name}");
+                    *conducts = l.total() / 1000.0 / r;
+                }
+                made
+            })
             .collect(),
     };
     Make {

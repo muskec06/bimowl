@@ -4,7 +4,7 @@
 //! sheet of a product knows better: `conducts masonry 0.33` in a model wins.
 
 use bimowl_core::model::kin;
-use bimowl_core::model::{Kind, Project};
+use bimowl_core::model::{Kind, Layer, Project};
 
 /// How a layer keeps warmth.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -19,6 +19,21 @@ pub enum Stuff {
 pub fn of(p: &Project, word: &str) -> Option<Stuff> {
     let own = p.types.conducts.get(word).map(|v| Stuff::Conducts(*v));
     own.or_else(|| stuff(word))
+}
+
+/// What a layer resists, in m²K/W, or the material nobody knows. Studs of timber stand beside what
+/// fills them; those of thin steel are a bridge that is not counted, nor is one the model does not name.
+pub fn resists(p: &Project, l: &Layer) -> Result<f64, String> {
+    let of = |word: &str| match of(p, word) {
+        Some(Stuff::Conducts(v)) => Ok(l.total() / 1000.0 / v),
+        Some(Stuff::Resists(r)) => Ok(r),
+        None => Err(word.to_string()),
+    };
+    let fill = of(l.fill.as_deref().unwrap_or(&l.material))?;
+    match l.studs().filter(|s| kin(s.0) == "timber") {
+        Some((w, part)) => Ok(1.0 / ((1.0 - part) / fill + part / of(w)?)),
+        None => Ok(fill),
+    }
 }
 
 pub fn stuff(word: &str) -> Option<Stuff> {
@@ -74,6 +89,8 @@ pub fn counted(p: &Project, e: &crate::Envelope) -> Vec<String> {
                 .iter()
                 .map(|x| x.fill.as_ref().unwrap_or(&x.material).as_str()),
         );
+        let studs = layers.iter().filter_map(Layer::studs);
+        words.extend(studs.map(|s| s.0).filter(|w| kin(w) == "timber"));
     }
     words.sort_unstable();
     words.dedup();

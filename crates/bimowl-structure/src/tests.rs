@@ -1086,6 +1086,18 @@ fn a_slab_on_light_walls() {
     ] {
         assert!(codes(no)[0].starts_with("W0634"), "{no}");
     }
+    // walls that carry on a storey of partitions: neither they nor the floor stand on the ground
+    let two = "building \"B\"\ngrid x A B at 0 5000\ngrid y 1 2 at 0 4000\nlevel L0 at 0\nlevel L1 at 3000\nlevel R at 6000\n\
+               type wall P layers board 15, stud 100 wool, board 15\ntype wall W thickness 120 material timber\n\
+               type slab S thickness 180 material timber\n\
+               override L0\n  wall P loop A/1 .. B/2 as out\n\
+               override L1\n  slab S within A/1 .. B/2\n  wall W loop A/1 .. B/2 as out\n\
+               override R\n  slab S within A/1 .. B/2\n";
+    let said = read(two).2;
+    assert!(
+        said.len() == 2 && said[0].starts_with("W0516") && said[1].starts_with("W0517"),
+        "{said:?}"
+    );
     let said = codes("thickness 100 material gypsum");
     assert!(
         said.len() == 1 && said[0].contains("W0634 nothing carries slab R/"),
@@ -1150,6 +1162,27 @@ fn sizes_of_timber() {
     let found_with = |wall: &str| found(wall, "thickness 220 material clt", post);
     assert_eq!(found_with(sound.0), "");
     assert_eq!(found_with("thickness 140 material clt"), "");
+    // studs: as thick as their layer, and their timber is a tenth of it
+    let studs = |of: &str| {
+        found(
+            &format!("layers board 15, stud {of} wool, board 15 bears"),
+            sound.1,
+            "",
+        )
+    };
+    assert_eq!(studs("160 timber"), "");
+    assert!(studs("75").contains("height/thickness 40.0, max 25"));
+    // three floors of 7 m on one tenth of 120 mm: what it takes is in the stress
+    let strict = found(
+        "layers board 15, stud 120 timber wool, board 15 bears",
+        sound.1,
+        "rule wall stress max 0.5 for W",
+    );
+    assert!(
+        strict.contains("stress") && !strict.contains("height"),
+        "{strict}"
+    );
+    assert_eq!(studs("120 steel"), "");
     let brick = found("thickness 100 material masonry", sound.1, "");
     assert!(brick.contains("height/thickness 30.0, max 27"), "{brick}");
     let own = "rule wall height/thickness max 31 for W";

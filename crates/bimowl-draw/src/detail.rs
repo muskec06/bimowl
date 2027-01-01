@@ -614,6 +614,7 @@ fn named(p: &Project, g: &Geometry, e: &Envelope, prims: &[Prim], kept: &Pieces)
                 thickness,
                 count: 1,
                 fill: None,
+                studs: None,
             }]
         };
         let (thick, layers) = match el.kind() {
@@ -663,6 +664,9 @@ fn named(p: &Project, g: &Geometry, e: &Envelope, prims: &[Prim], kept: &Pieces)
         let lines = (layers.iter())
             .map(|l| {
                 let mut t = say::stuff(p, &l.material);
+                if let Some(w) = &l.studs {
+                    t += &format!(" ({})", say::stuff(p, w));
+                }
                 if let Some(f) = &l.fill {
                     t += &format!(" + {}", say::stuff(p, f));
                 }

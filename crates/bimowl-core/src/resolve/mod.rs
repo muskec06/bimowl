@@ -2239,7 +2239,9 @@ impl<'a> Ctx<'a> {
             let t = &self.types;
             let walls = t.wall.values().map(|x| (&x.material, &x.layers));
             let slabs = t.slab.values().map(|x| (&x.material, &x.layers));
-            let is = |l: &Layer| l.material == m || l.fill.as_deref() == Some(m);
+            let is = |l: &Layer| {
+                l.material == m || [&l.fill, &l.studs].iter().any(|w| w.as_deref() == Some(m))
+            };
             if !walls
                 .chain(slabs)
                 .any(|(w, all)| w == m || all.iter().any(is))
