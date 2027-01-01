@@ -2124,8 +2124,11 @@ impl B<'_, '_> {
         };
         if let Some(what) = small {
             let what = format!("a stair of two flights to {to_level} {what}");
-            let hint = "a larger region, or a smaller `width` or `tread` (default 280)";
-            self.cx.error(loc, "E0145", what, Some(hint.into()));
+            let hint = format!(
+                "a larger region, or a smaller `width` or `tread` (default 280); keep {} of floor free before its first step too",
+                mm(width.max(0.0))
+            );
+            self.cx.error(loc, "E0145", what, Some(hint));
             return;
         }
         let hand = if right { 1.0 } else { -1.0 };

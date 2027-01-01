@@ -12,6 +12,13 @@
 | 05 Lamps by day | 05-lamps-by-day.md | done |
 | 06 Phase end | 06-phase-end.md | done |
 
+### phase-43/04-daylight-on-a-sheet — done (HASH156)
+- What exists: `draw --level L00 --day` (`set::View::Day`, `lux_on`/`day_on`, layer A-LITE-DAYL, job 22), `build --glb x.glb --day` (`glb::lux::{Of, BY_DAY}`), `bimowl_day::{nets, ROUND}`, `bimowl_lux::finer`, `Net::within`; words in en, tr and de
+- Next step will use: `bimowl_day::days`, `bimowl_light::Room.watts`, `site sun`
+- Run: `bimowl draw examples/villa --level L00 --day -o day.svg`
+- Decision: none
+- Open: the sheet is not in `draw --all`, as that of lux is not
+
 ### phase-43/03-hours-of-sun — done (HASH155)
 - What exists: `homes::sun::{looks, Shade::eyes/open/sun, Sun{hours, faces, when, by}}`, `bimowl_day::sun::{rooms, grounds, warnings}`, `light --sun [room] [--on 03-21,06-21] [--json]`, `rule room sun min 2 on 03-21 for living` (`Rule.on`), W0633
 - Next step will use: `bimowl_day::days`, crates/bimowl-draw/src/lux.rs and crates/bimowl-glb/src/lux.rs

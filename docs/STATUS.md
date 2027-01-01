@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-44/00 (docs/steps/phase-44/00-what-the-daylight-runs-met.md)
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-44/01 (docs/steps/phase-44/01-a-book-of-carbon.md)
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-01-phase-43-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42
 
@@ -62,7 +62,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | File | Status |
 | --- | --- | --- |
-| 00 What the daylight runs met | 00-what-the-daylight-runs-met.md | pending |
+| 00 What the daylight runs met | 00-what-the-daylight-runs-met.md | done |
 | 01 A book of carbon | 01-a-book-of-carbon.md | pending |
 | 02 What a year gives off | 02-what-a-year-gives-off.md | pending |
 | 03 Two ways to build | 03-two-ways-to-build.md | pending |
@@ -70,6 +70,13 @@ Rules: CLAUDE.md → "Session routine".
 | 05 Phase end | 05-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-44/00-what-the-daylight-runs-met — done (HASH159)
+- What exists: the hint of E0145 names the floor a stair needs before its first step, the agent card shows the name of a room split again, `light --year` tells of rooms without `rule room light min` (`Lamps.asked`)
+- Next step will use: `bimowl_cost::{Book, cost}`, `works::done`
+- Run: `cargo test -p bimowl-day`
+- Decision: E0111 already had the right hint; a wrong name is still an error and not read as meant
+- Open: a neighbour 3 m off its place is seen by no check
 
 ### phase-43/06-phase-end — done (HASH158)
 - What exists: eval `daylight-new` with two runs, docs/reports/2027-01-01-phase-43-phase-end.md, docs/steps/phase-44/, `forms site` and `forms light` say what the runs guessed
@@ -84,13 +91,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl light <model with site sun> --year`
 - Decision: D-328, a report of its own; `power` and `heat --year` keep their numbers
 - Open: middling days only, all lamps of a room on or off at once; no blinds, no sun straight in
-
-### phase-43/04-daylight-on-a-sheet — done (HASH156)
-- What exists: `draw --level L00 --day` (`set::View::Day`, `lux_on`/`day_on`, layer A-LITE-DAYL, job 22), `build --glb x.glb --day` (`glb::lux::{Of, BY_DAY}`), `bimowl_day::{nets, ROUND}`, `bimowl_lux::finer`, `Net::within`; words in en, tr and de
-- Next step will use: `bimowl_day::days`, `bimowl_light::Room.watts`, `site sun`
-- Run: `bimowl draw examples/villa --level L00 --day -o day.svg`
-- Decision: none
-- Open: the sheet is not in `draw --all`, as that of lux is not
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

@@ -279,10 +279,11 @@ pub fn year(path: &str, hours: Option<&str>, as_json: bool) -> ExitCode {
         };
         let one = |r: &Lamps| {
             format!(
-                "{{\"room\":\"{}\",\"watts\":{:.1},\"enough\":{:.0},\"percent\":{:.2},\"kwh\":{:.1},\"saved\":{:.1},\"bright\":[{}]}}",
+                "{{\"room\":\"{}\",\"watts\":{:.1},\"enough\":{:.0},\"asked\":{},\"percent\":{:.2},\"kwh\":{:.1},\"saved\":{:.1},\"bright\":[{}]}}",
                 p.elements[r.room].id(),
                 r.watts,
                 r.enough,
+                r.asked,
                 r.percent,
                 r.all(),
                 r.saved(),
@@ -320,6 +321,12 @@ pub fn year(path: &str, hours: Option<&str>, as_json: bool) -> ExitCode {
         println!(
             "  and {} more that take less (--json lists all)",
             all.len() - SHOWN
+        );
+    }
+    let silent = all.iter().filter(|r| !r.asked).count();
+    if silent > 0 {
+        println!(
+            "note: {silent} rooms have no `rule room light min`: as much as their own lamps make counts as enough there, however dim"
         );
     }
     println!("{YEAR_NOTE}");

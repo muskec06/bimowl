@@ -24,6 +24,8 @@ pub struct Lamps {
     pub watts: f64,
     /// Lux that are enough: of `rule room light min`, else as many as its lamps make.
     pub enough: f64,
+    /// Whether a rule says so.
+    pub asked: bool,
     /// Percent of the light outside that half of it has.
     pub percent: f64,
     /// Hours of each month in which the lamps are wanted, and of these the ones with enough daylight.
@@ -73,20 +75,26 @@ pub fn year(p: &Project, g: &Geometry, hours: (u32, u32)) -> Result<Vec<Lamps>, 
         return Err(Lacks::Sun);
     }
     let lit = bimowl_lux::rooms(p, g);
-    let lit: Vec<(usize, f64, f64)> = (lit.iter())
+    let lit: Vec<(usize, f64, f64, bool)> = (lit.iter())
         .filter_map(|r| {
             let ElementData::Space(s) = &p.elements[r.room].data else {
                 return None;
             };
-            let enough = p.least("light", &s.usage).unwrap_or_else(|| r.lux());
-            Some((r.room, r.watts.filter(|w| *w > 0.0)?, enough))
+            let asked = p.least("light", &s.usage);
+            let enough = asked.unwrap_or_else(|| r.lux());
+            Some((
+                r.room,
+                r.watts.filter(|w| *w > 0.0)?,
+                enough,
+                asked.is_some(),
+            ))
         })
         .collect();
     if lit.is_empty() {
         return Err(Lacks::Watts);
     }
     let by_day = days(p, g, |i| lit.iter().any(|x| x.0 == i));
-    let one = |(room, watts, enough): (usize, f64, f64)| {
+    let one = |(room, watts, enough, asked): (usize, f64, f64, bool)| {
         let day = by_day.iter().find(|d| d.room == room);
         let percent = day.map_or(0.0, crate::Day::median);
         let need = enough / (percent / 100.0).max(1e-9);
@@ -102,6 +110,7 @@ pub fn year(p: &Project, g: &Geometry, hours: (u32, u32)) -> Result<Vec<Lamps>, 
             room,
             watts,
             enough,
+            asked,
             percent,
             wanted,
             bright: of,

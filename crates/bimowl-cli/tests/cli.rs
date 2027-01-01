@@ -2959,6 +2959,7 @@ fn lamps_through_a_year() {
         let line = said.lines().next().unwrap();
         line.split(' ').nth_back(1).unwrap().parse().unwrap()
     };
+    assert!(day.contains("rooms have no `rule room light min`"), "{day}");
     // in the evening there is nothing to save
     let (ok, late) = run(&["light", ".", "--year", "--hours", "8-23"]);
     assert!(

@@ -201,7 +201,7 @@ fn lamps_by_day() {
     let (p, g) = model(&format!("{words}\n{place}\n{sun}"), 5000);
     let all = lamps::year(&p, &g, (0, 24)).unwrap();
     assert!(
-        all.len() == 1 && all[0].watts == 20.0 && all[0].enough == 200.0,
+        all.len() == 1 && all[0].watts == 20.0 && all[0].asked && all[0].enough == 200.0,
         "{all:?}"
     );
     // the 16th of March: tilt -2.4 degrees, 3 kWh/m2 a day, outside the air 7.60 x 1.367 kWh/m2
