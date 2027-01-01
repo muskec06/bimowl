@@ -16,6 +16,13 @@
 
 ## Handoff notes
 
+### phase-40/05-what-the-fan-must-press — done (HASH134)
+- What exists: `Fan::watts` (half of the power reaches the air: assumed), `a fan of 201 Pa and 231 W` and JSON `W` in `bimowl air`, for extract and supply; the way from the unit along its level, the shaft and to the farthest grille
+- Next step will use: nothing of it
+- Run: `cargo test -p bimowl-air by_hand`
+- Decision: none lasting
+- Open: what filters and the exchanger of the unit take; the way back from offices
+
 ### phase-40/04-supply-in-sheets-and-ifc — done (HASH133)
 - What exists: tests/fixtures/supply (an `air-unit`, a shaft for supply and extract) in the IfcOpenShell check; riser diagram with a column for each and the unit's name (`airs.rs`), look `duct supply` in 3D, `supply-…` rows in `qto` and `cost`
 - Next step will use: `bimowl_air::fans(p, &w)`

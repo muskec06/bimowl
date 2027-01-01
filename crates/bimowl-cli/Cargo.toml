@@ -34,6 +34,7 @@ bimowl-epanet = { path = "../bimowl-epanet" }
 bimowl-fds = { path = "../bimowl-fds" }
 bimowl-escape = { path = "../bimowl-escape" }
 bimowl-air = { path = "../bimowl-air" }
+bimowl-cars = { path = "../bimowl-cars" }
 bimowl-light = { path = "../bimowl-light" }
 bimowl-lux = { path = "../bimowl-lux" }
 bimowl-photo = { path = "../bimowl-photo" }

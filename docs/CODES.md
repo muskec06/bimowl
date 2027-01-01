@@ -154,6 +154,7 @@ stops nothing.
 | W0622 | fewer bays than the cars that `rule cars` lines ask |
 | W0623 | fewer trees on the plot than `rule trees` asks for |
 | W0624 | units for air (`air-unit`) that move less than the rooms they bring air to ask for, by the `demand … air` lines |
+| W0625 | parking bays no car gets into, or a whole level of them: no way from the street down the ramps and along the aisles, or no room to turn in (`bimowl cars`) |
 
 ## Warnings about a file (W00 to W03)
 | Code | When |

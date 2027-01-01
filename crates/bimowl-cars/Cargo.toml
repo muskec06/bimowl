@@ -1,0 +1,17 @@
+[package]
+name = "bimowl-cars"
+description = "Whether a car gets to each parking bay of a bimowl model: down the ramps, along the aisles, into the bay. No external dependencies."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+bimowl-core = { path = "../bimowl-core" }
+bimowl-geom = { path = "../bimowl-geom" }
+
+[lints]
+workspace = true

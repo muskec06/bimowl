@@ -3274,3 +3274,23 @@ fn a_finished_design_tells_its_numbers() {
     }
     assert!(!text.contains("measured:"), "{text}");
 }
+
+/// A car comes down the ramp; the bays one only gets into by backing up on the way are told as such.
+#[test]
+fn cars_tells_how_a_car_gets_into_each_bay() {
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../tests/fixtures/");
+    let run = |args: &[&str]| {
+        let out = Command::new(env!("CARGO_BIN_EXE_bimowl"))
+            .args(args)
+            .output();
+        String::from_utf8(out.expect("runs").stdout).expect("utf-8")
+    };
+    let said = run(&["cars", &format!("{root}winding")]);
+    assert!(said.contains("a car gets into 9 of 9 bays"), "{said}");
+    let said = run(&["cars", &format!("{root}ramp")]);
+    assert!(said.contains("only backing up on the way there"), "{said}");
+    let said = run(&["cars", &format!("{root}ramp"), "--json"]);
+    assert!(said.contains("\"backing up\""), "{said}");
+    let said = run(&["cars", &format!("{root}roofs")]);
+    assert!(said.contains("no parking bays"), "{said}");
+}

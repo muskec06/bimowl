@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-41/01 (docs/steps/phase-41/01-the-way-of-a-car.md)
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-41/02 (docs/steps/phase-41/02-slopes-for-cars.md)
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-01-phase-40-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40
 
@@ -59,13 +59,20 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | File | Status |
 | --- | --- | --- |
-| 01 The way of a car | 01-the-way-of-a-car.md | pending |
+| 01 The way of a car | 01-the-way-of-a-car.md | done |
 | 02 Slopes for cars | 02-slopes-for-cars.md | pending |
 | 03 Turning into a bay | 03-turning-into-a-bay.md | pending |
 | 04 The sheet of cars | 04-the-sheet-of-cars.md | pending |
 | 05 Phase end | 05-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-41/01-the-way-of-a-car — done (HASH137)
+- What exists: crate `bimowl-cars`: `cars(p, g)` → `Cars {turn, rows, ramps, shut}`, `Way {In(changes), Hard, Tight, Cut}`, W0625 in `warnings`; `drive.rs` (a car by its rear axle, 24 looks, half a metre or 15 degrees a move), `ground.rs` (distances on cells of 250 mm); `bimowl cars <model> [--json]`; `rule parking turn min`
+- Next step will use: `geom::Slope` (`top`, `slices`, `winding`), `headroom` in bimowl-lint, `cars::narrow`
+- Run: `bimowl cars examples/podium-tower`, `cargo test -p bimowl-cars`
+- Decision: D-316: the car is bimowl's own (4800 x 1800, turns within 5800), one in every other bay, backing up on the way allowed but told
+- Open: the ground outside counts as free and level; the way out and two cars that meet are not looked at
 
 ### phase-40/06-phase-end — done (HASH135)
 - What exists: task `office-air` (start `evals/start/offices-still`), runs before and after 05b (Opus 20 → 10 calls, Sonnet 13 → 9), report docs/reports/2027-01-01-phase-40-phase-end.md, steps of phase 41
@@ -80,13 +87,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl air tests/fixtures/supply`
 - Decision: D-314: air goes back from the hall, not from each room
 - Open: openings over doors, intake and outlet of the unit
-
-### phase-40/05-what-the-fan-must-press — done (HASH134)
-- What exists: `Fan::watts` (half of the power reaches the air: assumed), `a fan of 201 Pa and 231 W` and JSON `W` in `bimowl air`, for extract and supply; the way from the unit along its level, the shaft and to the farthest grille
-- Next step will use: nothing of it
-- Run: `cargo test -p bimowl-air by_hand`
-- Decision: none lasting
-- Open: what filters and the exchanger of the unit take; the way back from offices
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

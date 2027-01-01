@@ -9,6 +9,7 @@ mod areas;
 mod between;
 mod board;
 mod built;
+mod cars;
 mod changes;
 mod choose;
 mod circuits;
@@ -210,6 +211,9 @@ Commands:
                      the ways of extract to a shaft for air, their sizes and what they
                      need under the slab. --shaft: places for a shaft for those
                      that have none; --write puts the best into the model.
+  cars <file|dir> [--json]
+                     Whether a car gets from the street to each parking bay: through
+                     gates, down ramps, along aisles, with cars in the other bays.
   light <file|dir> [--lux <n> | --lamps] [--json]
                      How bright the lights of each room make a table in it on the
                      mean, by its size, height and colours; --lux: the lumens that
@@ -970,6 +974,15 @@ fn run(args: &[String]) -> ExitCode {
                 ExitCode::from(2)
             }
         },
+        Some("cars") => match positional(args) {
+            Some(path) => cars::run(path, args.iter().any(|a| a == "--json")),
+            None => {
+                eprintln!(
+                    "bimowl cars: missing <file|dir>\n  hint: bimowl cars examples/podium-tower"
+                );
+                ExitCode::from(2)
+            }
+        },
         Some("circuits") => match positional(args) {
             Some(path) => circuits::run(path, args.iter().any(|a| a == "--json")),
             None => {
@@ -1229,6 +1242,7 @@ fn lints(
     v.extend(bimowl_power::warnings(p, g, origins));
     v.extend(bimowl_air::warnings(p, &bimowl_air::rooms(p, g), origins));
     v.extend(bimowl_air::untold(p, &bimowl_air::ways(p, g), origins));
+    v.extend(bimowl_cars::warnings(p, g, origins));
     let over = bimowl_ceilings::over(p, g);
     v.extend(bimowl_ceilings::warnings(p, g, &over, origins));
     let drops = bimowl_ceilings::drops(&over);
@@ -3895,8 +3909,8 @@ fn forms(asked: &[&str]) -> ExitCode {
             "lights" | "lamp" | "lamps" | "lux" => "light",
             "ventilation" | "extract" | "supply" | "fan" | "fans" | "ahu" | "air-unit" => "air",
             "shaft" | "shafts" | "duct" | "ducts" => "services",
-            "ratio" | "area" | "parking" | "cars" | "trees" | "pit" | "earth" | "units"
-            | "shares" => "areas",
+            "ratio" | "area" | "parking" | "cars" | "bays" | "trees" | "pit" | "earth"
+            | "units" | "shares" => "areas",
             "roof" | "dormer" | "dormers" | "attic" | "gutter" | "drain" => "roofs",
             "furnish" | "piece" | "pieces" => "furniture",
             "paving" | "plot" | "garden" | "sun" | "shot" | "shots" => "site",

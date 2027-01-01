@@ -1,0 +1,89 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+
+use super::*;
+use bimowl_core::resolve::{MemLoader, load_sources};
+
+/// One basement 32 x 20 m with a ramp along its north wall and a row of bays along the south one.
+fn basement(extra: &str) -> (Project, Geometry) {
+    let text = format!(
+        "building \"B\"\ngrid x A..E every 8000\ngrid y 1..3 at 0 12000 20000\nlevel B1 at -3000\nlevel L00 at 0\nlevel L01 at 3000\n\
+         type slab S25 thickness 250 material concrete\ntype wall W20 thickness 200 material concrete\n\
+         type column C50 section 500x500 material concrete\n\
+         override B1\n  slab S25 within A/1 .. E/3\n  wall W20 loop A/1 .. E/3 as r\n  ramp width 3500 from D/3+(0,-2500) to A/3+(4000,-2500) as car\n\
+         {extra}\noverride L00\n  slab S25 within A/1 .. E/3\n  void within A/3+(4000,-4500) .. D/3+(0,-500) as car\n"
+    );
+    let l = load_sources(
+        "m.bimowl",
+        &MemLoader([("m.bimowl".to_string(), text)].into()),
+    );
+    assert!(l.project.is_some(), "{:?}", l.diags);
+    let p = l.project.expect("a project");
+    let g = bimowl_geom::build(&p);
+    (p, g)
+}
+
+fn told(extra: &str) -> Vec<String> {
+    let (p, g) = basement(extra);
+    let origins = vec![("m.bimowl".to_string(), 1, 1); p.elements.len()];
+    let all = warnings(&p, &g, &origins);
+    all.into_iter().map(|d| format!("{d}")).collect()
+}
+
+const ROW: &str = "  parking along 1 from A to E aisle north as row\n";
+
+#[test]
+fn cars_come_down_the_ramp_into_every_bay() {
+    let (p, g) = basement(ROW);
+    let c = cars(&p, &g);
+    assert_eq!(c.rows.len(), 1);
+    assert_eq!(c.rows[0].bays.len(), 12);
+    assert!(
+        c.rows[0].bays.iter().all(|w| matches!(w, Way::In(_))),
+        "{:?}",
+        c.rows[0].bays
+    );
+    assert!(told(ROW).is_empty());
+}
+
+#[test]
+fn a_walled_in_bay_is_named_alone() {
+    let wall = "  wall W20 from D/1+(5100,100) to D/1+(5100,7000) to E/1+(-100,7000) as store\n";
+    let said = told(&format!("{wall}{ROW}"));
+    assert_eq!(
+        said,
+        [
+            "m.bimowl:1:1 warning W0625 no car gets into 1 of 12 bays of B1/parking/row: 12\n  hint: walls close it off: leave a gap or an `opening` 2300 wide"
+        ]
+    );
+}
+
+#[test]
+fn a_ramp_walled_in_at_its_foot_shuts_the_row() {
+    let wall = "  wall W20 from A/3+(100,-5200) to D/3+(7900,-5200) as side\n  wall W20 from D/3+(3000,-5200) to D/3+(3000,-100) as end\n";
+    let said = told(&format!("{wall}{ROW}"));
+    assert_eq!(
+        said,
+        [
+            "m.bimowl:1:1 warning W0625 no car gets into 12 of 12 bays of B1/parking/row: all\n  hint: walls close it off: leave a gap or an `opening` 2300 wide"
+        ]
+    );
+}
+
+#[test]
+fn a_ramp_too_narrow_shuts_the_level() {
+    let (p, g) = basement(ROW);
+    let mut q = p.clone();
+    for e in &mut q.elements {
+        if let ElementData::Ramp(r) = &mut e.data {
+            r.width = 2000.0;
+        }
+    }
+    let origins = vec![("m.bimowl".to_string(), 1, 1); q.elements.len()];
+    let said = warnings(&q, &g, &origins);
+    assert_eq!(said.len(), 1);
+    assert_eq!(
+        said[0].to_string(),
+        "m.bimowl:1:1 warning W0625 no car gets to B1: 12 bays\n  hint: ramp B1/ramp/car is 2000 mm wide, a car needs 2200"
+    );
+}
