@@ -8,10 +8,10 @@ daylight in 5 and 7 calls, and both guessed where the `gap` of a neighbour count
 ## Completed steps
 | Step | Commit | One sentence |
 | --- | --- | --- |
-| 43/00 to 03 | 5f3c329, 545d5ae, HASH154, HASH155 | see the interim report: daylight, light thrown back, hours of sun (W0005, W0632, W0633) |
-| 43/04 | HASH156 | `draw --level L00 --day` in curves, `build --glb --day` in colours, in en, tr and de |
-| 43/05 | HASH157 | `light --year`: kWh of the lamps and what daylight saves |
-| 43/06 | HASH158 | the runs below, topics that say what they guessed |
+| 43/00 to 03 | 5f3c329, 545d5ae, 863a6ca, 67ed090 | see the interim report: daylight, light thrown back, hours of sun (W0005, W0632, W0633) |
+| 43/04 | f5a0196 | `draw --level L00 --day` in curves, `build --glb --day` in colours, in en, tr and de |
+| 43/05 | 914252d | `light --year`: kWh of the lamps and what daylight saves |
+| 43/06 | b09729c | the runs below, topics that say what they guessed |
 
 ## The live task `daylight-new` (35 calls allowed)
 | Model | Calls | Right after | Studios, half of them has | Lamps, kWh a year | Saved |

@@ -1,6 +1,6 @@
 # Phase 44
 
-### phase-44/00-what-the-daylight-runs-met — done (HASH159)
+### phase-44/00-what-the-daylight-runs-met — done (2d34a73)
 - What exists: the hint of E0145 names the floor a stair needs before its first step, the agent card shows the name of a room split again, `light --year` tells of rooms without `rule room light min` (`Lamps.asked`)
 - Next step will use: `bimowl_cost::{Book, cost}`, `works::done`
 - Run: `cargo test -p bimowl-day`

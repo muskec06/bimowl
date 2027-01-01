@@ -71,20 +71,20 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-44/03-two-ways-to-build — done (HASH162)
+### phase-44/03-two-ways-to-build — done (6923e70)
 - What exists: `compare --swap W30=W30T[,S20=S22]` (`resolve/swap.rs`: `Swapped` loader, words changed while reading), rows `CO2 kg, built` and `heating kWh/year`, MCP option `swap`, interim report
 - Next step will use: `bimowl_cost::carbon::carbon`, `brief_total`, `bimowl_draw::areas` as a pattern for a sheet
 - Run: `bimowl compare examples/villa --swap EW=IB --prices examples/sample.prices`
 - Open: heating shows only for models with weather; a type of a template in another file is changed there too
 
-### phase-44/02-what-a-year-gives-off — done (HASH161)
+### phase-44/02-what-a-year-gives-off — done (9cb154e)
 - What exists: `energy heat|power carbon …` in a book (`Book.energy`), `carbon --years 50 [--hours 8-18]` (`takes` in carbon.rs), `heat --year` tells brought air and fans beside the rooms (`year::brought`)
 - Next step will use: `compare`, `Loader`, `bimowl_cost::carbon::carbon`, `heat::year`
 - Run: `bimowl carbon examples/house --prices examples/sample.prices --years 50`
 - Decision: brought air stays beside the kWh of rooms, as the unit and not a radiator warms it
 - Open: no cooling through a year, no hot water, no repairs in the years
 
-### phase-44/01-a-book-of-carbon — done (HASH160)
+### phase-44/01-a-book-of-carbon — done (9d65118)
 - What exists: `item … carbon 250 from "EPD …"` in a price book (`Item.{price: Option, carbon, from}`), `bimowl_cost::carbon::carbon`, `bimowl carbon <model> --prices <book> [--json]`, W0207, in `--also` and MCP
 - Next step will use: crates/bimowl-cli/src/carbon.rs, `heat::year`, `services::fresh`, `air::fans`, `day::lamps::year`
 - Run: `bimowl carbon examples/house --prices examples/sample.prices`

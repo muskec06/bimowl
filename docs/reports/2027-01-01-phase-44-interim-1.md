@@ -9,10 +9,10 @@ insulated outer wall becomes plain masonry has the same CO2 built in (+0.1 %, by
 ## Completed steps
 | Step | Commit | One sentence |
 | --- | --- | --- |
-| 44/00 | HASH159 | what the two daylight runs stumbled over is told in hints and topics |
-| 44/01 | HASH160 | `bimowl carbon`: kg of CO2 by item from `carbon` in the price book, items without a value named (W0207) |
-| 44/02 | HASH161 | `carbon --years 50` adds heating, air, fans and lamps; `heat --year` tells brought air |
-| 44/03 | HASH162 | `compare --swap W30=W30T`: cost, CO2 and heating with another type, nothing written |
+| 44/00 | 2d34a73 | what the two daylight runs stumbled over is told in hints and topics |
+| 44/01 | 9d65118 | `bimowl carbon`: kg of CO2 by item from `carbon` in the price book, items without a value named (W0207) |
+| 44/02 | 9cb154e | `carbon --years 50` adds heating, air, fans and lamps; `heat --year` tells brought air |
+| 44/03 | 6923e70 | `compare --swap W30=W30T`: cost, CO2 and heating with another type, nothing written |
 
 ## Metrics
 | Metric | Value | Previous | Target |
