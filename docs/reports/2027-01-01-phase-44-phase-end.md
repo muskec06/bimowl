@@ -8,9 +8,9 @@ timber, and bimowl let it pass unchecked. It sizes neither floors nor walls of t
 ## Completed steps
 | Step | Commit | One sentence |
 | --- | --- | --- |
-| 44/00 to 03 | HASH159, HASH160, HASH161, HASH162 | see the interim report: hints, the book, years, `compare --swap` |
-| 44/04 | HASH163 | `require carbon <= 400 kg/m2`, what the book has no value for is named, `draw --carbon` |
-| 44/05 | HASH164 | the runs below |
+| 44/00 to 03 | 2d34a73, 9d65118, 9cb154e, 6923e70 | see the interim report: hints, the book, years, `compare --swap` |
+| 44/04 | 26dafbc | `require carbon <= 400 kg/m2`, what the book has no value for is named, `draw --carbon` |
+| 44/05 | eba17e6 | the runs below |
 
 ## The live task `carbon-less` (30 calls allowed)
 | Model | Calls | Right after | kg CO2 a m2, 149.5 before | Cost, 2.52 M TRY before | Heating, 176,156 kWh before | Result |

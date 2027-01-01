@@ -8,10 +8,10 @@ rules of thumb that say where they come from, and drawings show the grain. The m
 ## Completed steps
 | Step | Commit | One sentence |
 | --- | --- | --- |
-| 45/00 | HASH165 | a slab that nothing carries is told (W0634); topics `structure` and `carbon` |
-| 45/01 | HASH166 | walls of timber carry, any type with `bears`; the IFC says `LoadBearing` |
-| 45/02 | HASH167 | sizes of timber and masonry by rules of thumb (W0518) |
-| 45/03a | HASH168 | a grain on plans, sections and details; the live task `timber-new` |
+| 45/00 | 8f6324c | a slab that nothing carries is told (W0634); topics `structure` and `carbon` |
+| 45/01 | dc13218 | walls of timber carry, any type with `bears`; the IFC says `LoadBearing` |
+| 45/02 | 90fde48 | sizes of timber and masonry by rules of thumb (W0518) |
+| 45/03a | dd7deae | a grain on plans, sections and details; the live task `timber-new` |
 
 ## Metrics
 | Metric | Value | Previous | Target |
