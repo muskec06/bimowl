@@ -48,7 +48,7 @@ site latitude 41.01 longitude 28.98 zone 3 north 15   # hours ahead of UTC; true
 site climate 3                                    # zone of the climate, for `rule heat … in climate 3`; see Heat
 site ground 8000 south 12000 at -150              # plot: mm beyond the outer axes; [falls 3000 south] [look grass]
 site street south width 12000                     # along that side of the plot; [look asphalt]
-site neighbour west gap 3000 size 15000x20000 height 18000   # [at 2000] [look massing]
+site neighbour west gap 3000 size 15000x20000 height 18000   # gap: from the edge of the plot; [at 2000] [look massing]
 shot street from sw sun 06-21 17:00               # from outside; [distance 40000] [eye 1700] [lens 28] [mood dusk]
 shot living in L03/space/flat-1.living look s     # from a corner or side of a room, sitting; [eye 1200] [lens 24]
 shot hello in L03/space/flat-1.living from hall-living # from a door of the room (its name on the level)

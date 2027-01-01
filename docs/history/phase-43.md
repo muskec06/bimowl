@@ -1,5 +1,24 @@
 # Phase 43
 
+## Steps
+
+| Step | File | Status |
+| --- | --- | --- |
+| 00 What the access runs met | 00-what-the-access-runs-met.md | done |
+| 01 The sky through a window | 01-sky-through-a-window.md | done |
+| 02 Light thrown back | 02-light-thrown-back.md | done |
+| 03 Hours of sun | 03-hours-of-sun.md | done |
+| 04 The sheet of daylight | 04-daylight-on-a-sheet.md | done |
+| 05 Lamps by day | 05-lamps-by-day.md | done |
+| 06 Phase end | 06-phase-end.md | done |
+
+### phase-43/03-hours-of-sun — done (HASH155)
+- What exists: `homes::sun::{looks, Shade::eyes/open/sun, Sun{hours, faces, when, by}}`, `bimowl_day::sun::{rooms, grounds, warnings}`, `light --sun [room] [--on 03-21,06-21] [--json]`, `rule room sun min 2 on 03-21 for living` (`Rule.on`), W0633
+- Next step will use: `bimowl_day::days`, crates/bimowl-draw/src/lux.rs and crates/bimowl-glb/src/lux.rs
+- Run: `bimowl light examples/villa --sun living --on 03-21`
+- Decision: D-327; `homes --sun` tells the same numbers as before
+- Open: no trees, no railings; report docs/reports/2027-01-01-phase-43-interim-1.md
+
 ### phase-43/02-light-thrown-back — done (HASH154)
 - What exists: `Closed::open`/`spots` (bimowl-lux back.rs: light from outside goes round), `bimowl_day::{View, Pane::throws}`, `homes::sun::Near::under`, `rule room daylight min 2 [for living]`, W0632 with m2 of glass to add (`bimowl_day::warnings`)
 - Next step will use: `bimowl_homes::sun` (`day`, `hours`, `Block`), the pseudo-homes of `bimowl_day::days`

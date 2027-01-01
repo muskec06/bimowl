@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-43/06 (docs/steps/phase-43/06-phase-end.md)
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2027-01-01-phase-42-phase-end.md
+**Next step:** phase-44/00 (docs/steps/phase-44/00-what-the-daylight-runs-met.md)
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2027-01-01-phase-43-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42
 
 ## Phases
@@ -55,21 +55,28 @@ Rules: CLAUDE.md → "Session routine".
 | 40 | Air one can bring in (what it takes, a unit that gets heat back, ways of supply, sheets and IFC, the fan) | done |
 | 41 | Cars that reach their bays (a way, slopes, turning, a sheet) | done |
 | 42 | Ways without steps (on wheels to every room, room to turn, slopes for people, lifts and bays, a sheet) | done |
-| 43 | Daylight one can measure (the sky through a window, light thrown back, hours of sun, a sheet, lamps by day) | in progress |
+| 43 | Daylight one can measure (the sky through a window, light thrown back, hours of sun, a sheet, lamps by day) | done |
+| 44 | Carbon one can count (a book of values, what a year gives off, two ways to build, a limit and a sheet) | in progress |
 
-## Phase 43 steps
+## Phase 44 steps
 
 | Step | File | Status |
 | --- | --- | --- |
-| 00 What the access runs met | 00-what-the-access-runs-met.md | done |
-| 01 The sky through a window | 01-sky-through-a-window.md | done |
-| 02 Light thrown back | 02-light-thrown-back.md | done |
-| 03 Hours of sun | 03-hours-of-sun.md | done |
-| 04 The sheet of daylight | 04-daylight-on-a-sheet.md | done |
-| 05 Lamps by day | 05-lamps-by-day.md | done |
-| 06 Phase end | 06-phase-end.md | pending |
+| 00 What the daylight runs met | 00-what-the-daylight-runs-met.md | pending |
+| 01 A book of carbon | 01-a-book-of-carbon.md | pending |
+| 02 What a year gives off | 02-what-a-year-gives-off.md | pending |
+| 03 Two ways to build | 03-two-ways-to-build.md | pending |
+| 04 A limit and a sheet | 04-a-limit-and-a-sheet.md | pending |
+| 05 Phase end | 05-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-43/06-phase-end — done (HASH158)
+- What exists: eval `daylight-new` with two runs, docs/reports/2027-01-01-phase-43-phase-end.md, docs/steps/phase-44/, `forms site` and `forms light` say what the runs guessed
+- Next step will use: runs in evals/runs/daylight-new, crates/bimowl-cost and docs/PRICEBOOK.md as the pattern of a book
+- Run: `python3 scripts/eval.py daylight-new`
+- Decision: D-329, phase 44 is carbon one can count
+- Open: E0111 has no hint for a room split from a split one (44/00)
 
 ### phase-43/05-lamps-by-day — done (HASH157)
 - What exists: `bimowl_day::lamps::{year, Lamps, Lacks, HOURS, LUMENS}`, `bimowl_heat::{sky_at, LONG}`, `light --year [--hours 8-18] [--json]`
@@ -84,13 +91,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl draw examples/villa --level L00 --day -o day.svg`
 - Decision: none
 - Open: the sheet is not in `draw --all`, as that of lux is not
-
-### phase-43/03-hours-of-sun — done (HASH155)
-- What exists: `homes::sun::{looks, Shade::eyes/open/sun, Sun{hours, faces, when, by}}`, `bimowl_day::sun::{rooms, grounds, warnings}`, `light --sun [room] [--on 03-21,06-21] [--json]`, `rule room sun min 2 on 03-21 for living` (`Rule.on`), W0633
-- Next step will use: `bimowl_day::days`, crates/bimowl-draw/src/lux.rs and crates/bimowl-glb/src/lux.rs
-- Run: `bimowl light examples/villa --sun living --on 03-21`
-- Decision: D-327; `homes --sun` tells the same numbers as before
-- Open: no trees, no railings; report docs/reports/2027-01-01-phase-43-interim-1.md
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

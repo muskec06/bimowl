@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+brief "Drawing school by daylight"
+require levels = 3
+require height <= 9 m
+require elements stair >= 1
+require space type studio area >= 80 m2
+require space type office area >= 20 m2
+require space type wc area >= 6 m2
+require structure warnings = 0

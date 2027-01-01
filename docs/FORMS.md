@@ -219,7 +219,7 @@ grid y 1..2 every 6000
 site ground 6000 south 8000 at -150         # plot: 8000 mm beyond the axes south, 6000 elsewhere
 site latitude 41.0 longitude 29.0 zone 3    # for the sun
 site street south width 10000
-site neighbour west gap 3000 size 12000x15000 height 9000
+site neighbour west gap 3000 size 12000x15000 height 9000   # gap: from the edge of the plot; size along that side by away from it
 site trees south every 8000 height 7000 gap 2000
 site paving north size 6000x3000            # a terrace along that side of the building; [gap 0] [at 0]
 site paving south size 6000x3000 level -700 wall 250 guard 1000   # a terrace of its own height, e.g. where `site ground … falls 4000 south`: walls hold the earth
@@ -814,6 +814,7 @@ building "Lamps"
 grid x A B C at 0 4600 9200
 grid y 1 2 at 0 5200
 site latitude 41.0 longitude 29.0 zone 3                # for the sun
+site sun 50 70 115 145 185 200 215 190 150 100 60 45    # kWh/m2 on level ground by months, for `light --year`
 level L00 at 0
 level RF at 3000
 
@@ -857,7 +858,7 @@ points bath: RING for 200 lux, WASH over basin          # as many as that takes;
 ```
 `SPOT` alone hangs one in the middle, `SPOT x2 on north height 2200` on a wall, `BAR of pendant` makes the light a piece has one of these, `no light of basin`
 takes it away. Lines add up: one for `bath` and one for a room of it give that room both. Rows keep inside a border and off the void of a stair.
-`bimowl light` tells lux and W/m2 of each room, `light --lux 300` what is missing, `light --day` how much daylight each room has (`draw --level L00 --day` in curves), `light --year` the kWh of lamps and what daylight saves (wants `site sun`), `light --points living` how bright lamps make it from place to place (`draw --level L00 --lux` in curves), `light --choose lamps/ --room office --lux 500 --even 0.6 --glare 20 --write` hangs the best of the lamps one has files for, `light --lamps` the list to order from, `draw --level L00 --ceilings` the plan with sizes.
+`bimowl light` tells lux and W/m2 of each room, `light --lux 300` what is missing, `light --day` how much daylight each room has (`draw --level L00 --day` in curves), `light --year` the kWh of lamps and what daylight saves, `light --points living` how bright lamps make it from place to place (`draw --level L00 --lux` in curves), `light --choose lamps/ --room office --lux 500 --even 0.6 --glare 20 --write` hangs the best of the lamps one has files for, `light --lamps` the list to order from, `draw --level L00 --ceilings` the plan with sizes.
 Light in a lower edge counts by the metre: `finish … border 600 drop 200 cove` and `type lamp cove`.
 
 ## ceilings

@@ -285,3 +285,6 @@ All four pass; before, the two over the allowed number failed with a right model
 `garage-new` (phase 41) is new: an office with a garage from its brief alone. Opus 19 calls, Sonnet 15, 35 allowed; every bay is reached. A first pair is void, its brief asked for a kind that cannot be counted.
 
 `access-new` (phase 42) is new: a health centre one gets through on wheels, from its brief alone. Opus 30 calls, Sonnet 14, 35 allowed; both reach every room. About five rounds of Opus went on `rule ramp slope max 6` without `for people`, which said nothing and did nothing.
+
+`daylight-new` (phase 43) is new: a drawing school that lives from daylight, from its brief alone. Opus 5 calls, Sonnet 7, 35 allowed; both right at the first full test or the third.
+Nothing said where the `gap` of a neighbour counts from: Opus took the edge of the plot, which is right, Sonnet the axes and put the house 3 m too far.

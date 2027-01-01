@@ -1,0 +1,7 @@
+{"start": null, "model": ".", "max_calls": 35,
+ "expect": [
+  ["check", "^ok(?![\\s\\S]*warning)"],
+  ["light --day", "^(?![\\s\\S]*\\(studio\\): half of it has [0-2]\\.)[\\s\\S]*\\(studio\\): half of it has \\d"],
+  ["light --sun --on 03-21", "^(?![\\s\\S]*\\(studio\\): [0-2]\\.)[\\s\\S]*\\(studio\\): \\d"],
+  ["light --year", "if they burn every day from 8 to 18 o'clock; daylight saves [1-9]"]
+ ]}
