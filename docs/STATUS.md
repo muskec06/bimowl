@@ -3,7 +3,7 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-39/03 (docs/steps/phase-39/03-the-answer-has-the-numbers.md)
+**Next step:** phase-39/06 (docs/steps/phase-39/06-phase-end.md)
 **Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-31-phase-38-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38
@@ -59,33 +59,33 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | 01 Where calls go | 01-where-calls-go.md | done |
 | 02 Several questions in one call | 02-several-questions-one-call.md | done |
-| 03 The answer has the numbers | 03-the-answer-has-the-numbers.md | pending |
-| 04 Doors that find their side | 04-doors-that-find-their-side.md | pending |
-| 05 Errors that show the line | 05-errors-that-show-the-line.md | pending |
+| 03 The answer has the numbers | 03-the-answer-has-the-numbers.md | done |
+| 04 Doors told where they are free | 04-doors-told-where-they-are-free.md | done |
+| 05 Errors that show the line | 05-errors-that-show-the-line.md | done |
 | 06 Phase end | 06-phase-end.md | pending |
 
 ## Handoff notes (last 3)
 
-### phase-39/02-several-questions-one-call — done (d23e712)
-- What exists: `also.rs` (`asked`, `question`, `answer`, list `READ`), `run` beside `main`, `load::quiet`; argument `also` of `test`, `check`, `edit` in MCP
-- Next step will use: `Finish` and the lines under it in `test --final`
-- Run: `bimowl test examples/residential-6 --final --also "areas; show L01/door/*"`
-- Decision: D-308 (only what reads can be asked so; the exit code is that of the command)
-- Open: what a report refuses goes to stderr, which MCP puts at the end
+### phase-39/05-errors-that-show-the-line — done (HASH128)
+- What exists: `ends_beside` in `resolve/elements.rs`, hints of `rule ratio … max` and `out` with their numbers, `told` in the CLI runs the report of a sheet that has one, more names of topics
+- Next step will use: all of the phase, in runs of Opus and Sonnet
+- Run: `cargo test -p bimowl-cli --test words`
+- Decision: D-309
+- Open: an edit script that puts its own answer in again (`toilet on toilet on west`) is told only the sides
 
-### phase-39/01-where-calls-go — done (5821ea7)
-- What exists: `scripts/eval-calls.py` (`walk`, kinds of calls, messages by answers they stood in), docs/EVALS.md "Where the calls go"
-- Next step will use: its counts: look 1011 of 2351 calls, writing 399
-- Run: `BIMOWL=target/release/bimowl python3 scripts/eval-calls.py --newest 42`
-- Decision: steps on stairs and sizes left out: the newest runs hardly meet those messages
-- Open: none
+### phase-39/04-doors-told-where-they-are-free — done (HASH127)
+- What exists: `against` (what is wrong with one door), `better` (jamb, up to 800 along the wall, other side) in `usable.rs`
+- Next step will use: nothing of it
+- Run: `cargo test -p bimowl-lint a_door_is_told`
+- Decision: D-310; all 17 warnings of nine recorded runs got a place that was tried
+- Open: doors of two leaves get the general hint
 
-### phase-38/08-phase-end — done (50b3801)
-- What exists: `evals/tasks/ratio-new` (reference and two runs), topic `areas` of `forms`, `clash::across` (a wall under a beam that crosses it), bays in `tell::site`, several rows of `site trees` on a side (`APART`); report docs/reports/2026-12-31-phase-38-phase-end.md
-- Next step will use: the owner's choice of phase 39 (the report lists three)
-- Run: `BIMOWL=target/debug/bimowl python3 scripts/eval.py ratio-new`
-- Decision: D-307 (a wall that crosses under a beam is no clash)
-- Open: a landing called `stairs` leaves the ratio unnoticed; no way for cars from the street to bays on the plot
+### phase-39/03-the-answer-has-the-numbers — done (HASH126)
+- What exists: `numbers.rs` (`met`, `of`): `measured:`, `areas:`, `heat:`, `cooling:`, `light:`, `sound:` before the last line of `test --final`
+- Next step will use: the same warnings and their hints
+- Run: `bimowl test examples/villa --final`
+- Decision: none
+- Open: not in `--json`
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+# a loop drawn in by 87: its sides are still the walls on the axes
+building "Beside"
+grid x A..C every 6000
+grid y 1..2 every 5000
+level L at 0
+level U at 3000 use none
+type wall W20 thickness 200 material masonry
+type slab S20 thickness 200 material concrete
+type window F size 1200x1200 sill 900
+type door D size 900x2100
+region core within A/1 .. C/2 inset 87
+override L
+  slab S20 within A/1 .. C/2
+  wall W20 loop core as out
+  window F on 1 between A and B as w
+  window F on 2 between B and C each bay count 2
+  door D on A between 1 and 2 at 400 as d
+  door D on C between 1 and 2 at 400 from 2 as e
+template none
+  slab S20 within A/1 .. C/2

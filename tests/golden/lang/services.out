@@ -57,7 +57,7 @@ services.bimowl:29:17 error E0031 unknown point "double"
 services.bimowl:37:20 error E0011 expected `max`, found "below"
   hint: rule ratio not stairs, lift, shaft, parking; rule ratio not parking below ground apart (not part of what `all` holds); rule ratio not balcony max 20 percent of home; rule ratio not office max 70 m2; rule ratio not all max 30 percent
 services.bimowl:38:30 error E0011 expected `percent`, found end of line
-  hint: rule ratio not stairs, lift, shaft, parking; rule ratio not parking below ground apart (not part of what `all` holds); rule ratio not balcony max 20 percent of home; rule ratio not office max 70 m2; rule ratio not all max 30 percent
+  hint: `max 20 percent of home`, or `max 20 m2` for each
 services.bimowl:41:5 error E0011 expected a room or a home, found end of line
   hint: unit shop-1, shop-2, or unit flat-1 on L01 with store-1, garage-1
 services.bimowl:43:16 error E0011 expected gross, net or equal, found "price"

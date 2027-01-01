@@ -63,3 +63,10 @@ Older handoff notes.
 - Run: `bimowl draw examples/villa --detail W18 --png`
 - Decision: none (D-305 holds: a note says what is usual and what is missing)
 - Open: skylights and windows in leaning walls have no sheet; no sizes on the joints
+
+### phase-38/08-phase-end — done (50b3801)
+- What exists: `evals/tasks/ratio-new` (reference and two runs), topic `areas` of `forms`, `clash::across` (a wall under a beam that crosses it), bays in `tell::site`, several rows of `site trees` on a side (`APART`); report docs/reports/2026-12-31-phase-38-phase-end.md
+- Next step will use: the owner's choice of phase 39 (the report lists three)
+- Run: `BIMOWL=target/debug/bimowl python3 scripts/eval.py ratio-new`
+- Decision: D-307 (a wall that crosses under a beam is no clash)
+- Open: a landing called `stairs` leaves the ratio unnoticed; no way for cars from the street to bays on the plot

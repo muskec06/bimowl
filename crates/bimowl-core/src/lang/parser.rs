@@ -1979,10 +1979,14 @@ fn ratio(c: &mut Cursor) -> R<StmtKind> {
         if !all && c.eat_word("m2") {
             Some(Most::Area(v))
         } else {
-            c.word("percent").map_err(|e| e.hint(form))?;
+            let whole = match all {
+                true => format!("`max {v} percent`"),
+                false => format!("`max {v} percent of home`, or `max {v} m2` for each"),
+            };
+            c.word("percent").map_err(|e| e.hint(whole.clone()))?;
             if !all {
-                c.word("of").map_err(|e| e.hint(form))?;
-                c.word("home").map_err(|e| e.hint(form))?;
+                c.word("of").map_err(|e| e.hint(whole.clone()))?;
+                c.word("home").map_err(|e| e.hint(whole))?;
             }
             Some(Most::Share(v))
         }
@@ -4165,7 +4169,10 @@ fn clause(c: &mut Cursor, kind: ElemKind, w: &str) -> R<Clause> {
             }
             Clause::Round(Curve::Vault { rise, along_x })
         }
-        "out" => Clause::Out(between(c, "out", 0.0, 20_000.0)?),
+        "out" => {
+            let hint = "to the inside: the loop of a region with `inset 150`; doors and windows still find it by its axis";
+            Clause::Out(between(c, "out", 0.0, 20_000.0).map_err(|e| e.hint(hint))?)
+        }
         "deep" => Clause::Deep(between(c, "deep", 0.0, 50_000.0)?),
         "margin" => Clause::Margin(between(c, "margin", 0.0, 10_000.0)?),
         "eaves" => Clause::Eaves(c.number("how far the roof goes on past its outline")?),

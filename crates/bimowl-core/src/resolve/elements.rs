@@ -3513,6 +3513,31 @@ fn ends_on(grid: &Project, axis: &str, path: &WallPath) -> Option<(Mm, Mm)> {
     }
 }
 
+/// How far from an axis a side of a `loop` may run that is still the wall there (mm): a region drawn in
+/// by half a wall, or a wall that moved out with its insulation.
+const BESIDE: Mm = 500.0;
+
+/// As [`ends_on`] for a wall that runs beside the axis, and how far from it.
+fn ends_beside(grid: &Project, axis: &str, path: &WallPath) -> Option<(Mm, Mm, Mm)> {
+    let WallPath::Between { start, end } = path else {
+        return None;
+    };
+    let g = &grid.grid;
+    let (d, line) = g.axis(axis)?;
+    let place = |x: &Anchor| {
+        let q = g.resolve(x)?;
+        let q = g.part(axis).map_or(q, |t| t.local(q));
+        let (off, at) = match d {
+            AxisDir::X => (q.x, q.y),
+            AxisDir::Y => (q.y, q.x),
+        };
+        Some((off - line.position, (at * 1e6).round() / 1e6))
+    };
+    let (a, b) = (place(start)?, place(end)?);
+    let runs = (a.0 - b.0).abs() < 1.0 && a.0.abs() <= BESIDE;
+    runs.then_some((a.1, b.1, a.0.abs()))
+}
+
 /// The wall that `target` names on a level, and which stretch of it.
 fn stretch(grid: &Project, drafts: &[Draft], level: usize, target: &Target) -> Option<Stretch> {
     let mut walls = numbered(drafts, level).filter_map(|(i, w)| {
@@ -3526,8 +3551,19 @@ fn stretch(grid: &Project, drafts: &[Draft], level: usize, target: &Target) -> O
         Target::Rooms(..) => None,
         Target::Axis { axis, lo, hi } => {
             let mut other = None;
+            let mut near: Option<(Mm, Stretch)> = None;
             for (i, _, wall) in walls {
                 let Some((a, b)) = ends_on(grid, axis, &wall.path) else {
+                    // a loop drawn in is as much shorter at its ends
+                    if let Some((a, b, off)) = ends_beside(grid, axis, &wall.path)
+                        && lo + BESIDE >= a.min(b)
+                        && hi - BESIDE <= a.max(b)
+                        && near.is_none_or(|n| off < n.0)
+                    {
+                        let s = if b >= a { 1.0 } else { -1.0 };
+                        let (ua, ub) = ((lo - a) * s, (hi - a) * s);
+                        near = Some((off, (i, ua.min(ub), hi - lo)));
+                    }
                     continue;
                 };
                 let slack = if on(wall, axis) { EPS } else { 1.0 };
@@ -3542,7 +3578,7 @@ fn stretch(grid: &Project, drafts: &[Draft], level: usize, target: &Target) -> O
                 }
                 other = other.or(found);
             }
-            other
+            other.or(near.map(|n| n.1))
         }
         Target::Wall(n) => {
             let (i, _, wall) = walls.find(|(_, w, _)| w.name == n.text)?;

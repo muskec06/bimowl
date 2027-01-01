@@ -125,3 +125,45 @@ fn a_door_under_a_flight() {
         assert_eq!(check(at).contains(hit), is, "{at}");
     }
 }
+
+/// Lines models wrote, and what they are told: the form with their own numbers.
+#[test]
+fn hints_say_the_line_with_its_numbers() {
+    let told = |line: &str| {
+        let dir = std::env::temp_dir().join(format!("bimowl-words-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("lines.bimowl");
+        std::fs::write(&file, format!("building \"T\"\n{line}\n")).unwrap();
+        let text = said(&["check", file.to_str().unwrap()]).1;
+        std::fs::remove_file(&file).unwrap();
+        text
+    };
+    let text = told("rule ratio not balcony max 20 by \"the town\"");
+    assert!(text.contains("`max 20 percent of home`"), "{text}");
+    let text = told("rule ratio not all max 30 by \"the town\"");
+    assert!(text.contains("hint: `max 30 percent`\n"), "{text}");
+    let text = told("override L\n  wall W loop A/1 .. C/3 out -160 as out");
+    assert!(text.contains("the loop of a region with `inset"), "{text}");
+}
+
+/// A sheet without words of its own has the report it is drawn from.
+#[test]
+fn sheets_are_told_by_their_reports() {
+    let house = example("residential-6");
+    for (sheet, report) in [
+        ("--services", "services"),
+        ("--fire", "fire"),
+        ("--sound", "sound"),
+    ] {
+        let (code, text) = said(&["draw", &house, "--level", "L01", sheet, "--tell"]);
+        assert_eq!(code, 0, "{text}");
+        let (_, own) = said(&[report, &house]);
+        assert_eq!(
+            text,
+            format!("in words this sheet is `bimowl {report}`:\n{own}")
+        );
+    }
+    let (code, text) = said(&["draw", &house, "--elevation", "north", "--tell"]);
+    assert_eq!(code, 2);
+    assert!(text.contains("elevations: --png"), "{text}");
+}
