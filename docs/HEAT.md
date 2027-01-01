@@ -93,7 +93,8 @@ furnish plant: AHU on north
 - **What it takes:** 0.34 Wh for a m3 and a degree, from `site cold` to 20 C, from `site hot` to 26 C.
 - **Apart from the rooms:** the unit does it, not the radiators. What the rooms lose by gaps (`rule room air`, half their volume an hour) stays theirs beside it; in a tight house with such
   ducts less is right, e.g. `rule room air min 0.1 for office`.
-- **Left out:** moisture (in a wet summer as much again), heat of the fan, hours with fewer people, and the year (`--year`).
+- **Left out:** moisture (in a wet summer as much again), heat of the fan, hours with fewer people.
+- **In a year:** `heat --year` tells the kWh beside those of the rooms, month by month from `site months`, with what the fans take; all day, or `--hours 8-18`.
 - Fans of baths alone, with no room that is brought air, are not counted here: what they take comes by the gaps.
 
 ### Ours beside EnergyPlus

@@ -119,11 +119,11 @@ examples/sample.prices:1:1 warning W0201 no price for plaster on wall in 20 elem
   hint: map <item> layer on wall material plaster measure area
 examples/sample.prices:1:1 warning W0201 no price for wool on wall in 28 elements
   hint: map <item> layer on wall material wool measure area
-examples/sample.prices:34:1 warning W0202 map CURTAIN wall matches no element
-examples/sample.prices:41:1 warning W0202 map RAMP ramp matches no element
-examples/sample.prices:44:1 warning W0202 map LAMP lamp matches no element
-examples/sample.prices:46:1 warning W0202 map DUCT duct matches no element
-examples/sample.prices:47:1 warning W0202 map PIPE pipe matches no element
-examples/sample.prices:48:1 warning W0202 map TRAY tray matches no element
-examples/sample.prices:49:1 warning W0202 map DOWNPIPE drain matches no element
+examples/sample.prices:38:1 warning W0202 map CURTAIN wall matches no element
+examples/sample.prices:45:1 warning W0202 map RAMP ramp matches no element
+examples/sample.prices:48:1 warning W0202 map LAMP lamp matches no element
+examples/sample.prices:50:1 warning W0202 map DUCT duct matches no element
+examples/sample.prices:51:1 warning W0202 map PIPE pipe matches no element
+examples/sample.prices:52:1 warning W0202 map TRAY tray matches no element
+examples/sample.prices:53:1 warning W0202 map DOWNPIPE drain matches no element
 25 warnings

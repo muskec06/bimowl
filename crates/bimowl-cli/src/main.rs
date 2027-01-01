@@ -161,9 +161,10 @@ Commands:
                      Budget from a price book (docs/PRICEBOOK.md): quantity,
                      unit price and amount per item, total, unpriced elements;
                      also as CSV and as XLSX (Budget and Takeoff sheets).
-  carbon <file|dir> --prices <book> [--json]
+  carbon <file|dir> --prices <book> [--years 50 [--hours 8-18]] [--json]
                      Kilograms of CO2 of what is built, from the `carbon` of each item
-                     of the book: by item, for a m2, and what has no value.
+                     of the book: by item, for a m2, and what has no value. --years: with what
+                     heating, air and lamps give off, from the `energy` lines.
   test <file|dir> [--brief brief.req] [--final] [--also \"…\"] [--json]
                      Check the model against its brief (docs/BRIEF.md; default
                      <dir>/brief.req): failures located on the brief, a pass/fail
@@ -208,7 +209,8 @@ Commands:
                      --rooms: what each needs on the coldest day; --cool: the same on a hot clear day, and when;
                      --pipes: from the boiler to the radiators, and the pump;
                      --damp: whether water gathers inside walls and roofs in winter and dries again;
-                     --year: kWh that heating takes in a year. heat <weather>.epw: `site months`, `site sun`.
+                     --year: kWh that heating takes in a year, and the air ducts bring
+                     ([--hours 8-18] a day). heat <weather>.epw: `site months`, `site sun`.
                      --areas: heated area, volume and the envelope by where it looks, as a certificate asks.
                      --idf: rooms and what lies between for EnergyPlus; --gbxml: the same for others.
                      --epanet: cold water as a network for EPANET, hot in a file beside it.
@@ -659,9 +661,12 @@ fn run(args: &[String]) -> ExitCode {
             }
         },
         Some("carbon") => match (positional(args), flag(args, "--prices")) {
-            (Some(path), Some(book)) => {
-                carbon::carbon(path, book, args.iter().any(|a| a == "--json"))
-            }
+            (Some(path), Some(book)) => carbon::carbon(
+                path,
+                book,
+                (flag(args, "--years"), flag(args, "--hours")),
+                args.iter().any(|a| a == "--json"),
+            ),
             _ => {
                 eprintln!(
                     "bimowl carbon: needs <file|dir> and --prices <book>\n  hint: bimowl carbon tower.bimowl --prices sample.prices"
@@ -932,7 +937,7 @@ fn run(args: &[String]) -> ExitCode {
                     false if flag(args, "--idf").or(flag(args, "--gbxml")).is_some() => {
                         year::files(path, flag(args, "--idf"), flag(args, "--gbxml"))
                     }
-                    false if has("--year") => year::run(path, has("--json")),
+                    false if has("--year") => year::run(path, flag(args, "--hours"), has("--json")),
                     false if has("--areas") => areas::run(path, has("--json"), flag(args, "--csv")),
                     false if has("--cool") => cool::run(path, has("--json")),
                     false if has("--damp") => heat::damp(path, has("--json")),

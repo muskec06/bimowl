@@ -218,11 +218,11 @@ examples/sample.prices:1:1 warning W0201 no price for wool on wall in 8 elements
   hint: map <item> layer on wall material wool measure area
 examples/sample.prices:1:1 warning W0201 no price for xps on slab in 2 elements
   hint: map <item> layer on slab material xps measure area
-examples/sample.prices:33:1 warning W0202 map GYP-WALL wall matches no element
-examples/sample.prices:34:1 warning W0202 map CURTAIN wall matches no element
-examples/sample.prices:37:1 warning W0202 map CONC-COL column matches no element
-examples/sample.prices:41:1 warning W0202 map RAMP ramp matches no element
-examples/sample.prices:43:1 warning W0202 map LIFT lift matches no element
-examples/sample.prices:46:1 warning W0202 map DUCT duct matches no element
-examples/sample.prices:48:1 warning W0202 map TRAY tray matches no element
+examples/sample.prices:37:1 warning W0202 map GYP-WALL wall matches no element
+examples/sample.prices:38:1 warning W0202 map CURTAIN wall matches no element
+examples/sample.prices:41:1 warning W0202 map CONC-COL column matches no element
+examples/sample.prices:45:1 warning W0202 map RAMP ramp matches no element
+examples/sample.prices:47:1 warning W0202 map LIFT lift matches no element
+examples/sample.prices:50:1 warning W0202 map DUCT duct matches no element
+examples/sample.prices:52:1 warning W0202 map TRAY tray matches no element
 55 warnings

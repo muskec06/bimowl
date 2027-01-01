@@ -2928,6 +2928,49 @@ fn sun_by_room() {
     );
 }
 
+/// `heat --year`: what ducts bring, in twelve months as cold as the coldest day, is what that day takes
+/// through all hours of the year.
+#[test]
+fn brought_air_through_a_year() {
+    let from = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../tests/fixtures/supply/main.bimowl"
+    );
+    let text = std::fs::read_to_string(from).unwrap();
+    let dir = std::env::temp_dir().join(format!("bimowl-brought-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let cold = "-12 ".repeat(12);
+    std::fs::write(
+        dir.join("main.bimowl"),
+        format!("{text}\nsite months {cold}\n"),
+    )
+    .unwrap();
+    let run = |args: &[&str]| {
+        let mut c = Command::new(env!("CARGO_BIN_EXE_bimowl"));
+        let out = c.args(args).current_dir(&dir).output().unwrap();
+        String::from_utf8(out.stdout).unwrap()
+    };
+    let num = |said: &str, key: &str| -> f64 {
+        let t = &said[said.find(key).unwrap_or_else(|| panic!("{key}: {said}")) + key.len()..];
+        t[..t.find([',', '}']).unwrap()].parse().unwrap()
+    };
+    let day = run(&["heat", ".", "--rooms", "--json"]);
+    let brought = &day[day.find("\"brought\"").unwrap()..];
+    let year = run(&["heat", ".", "--year", "--json"]);
+    let half = run(&["heat", ".", "--year", "--hours", "6-18", "--json"]);
+    std::fs::remove_dir_all(&dir).unwrap();
+    let want = num(brought, "\"watts\":") * 8.76;
+    assert!(
+        (num(&year, "\"heat\":") / want - 1.0).abs() < 0.001,
+        "{year}"
+    );
+    assert!(
+        (num(&half, "\"heat\":") * 2.0 / want - 1.0).abs() < 0.001,
+        "{half}"
+    );
+    assert!(num(&year, "\"fans\":") > 0.0);
+}
+
 /// `carbon`: the lines add up to the whole, and a book without values says what to write.
 #[test]
 fn carbon_of_a_house() {
@@ -2952,6 +2995,24 @@ fn carbon_of_a_house() {
         (all[0] - all[1..].iter().sum::<f64>()).abs() < 0.01,
         "{json}"
     );
+    // ten years: what the model does not say is told, what ducts bring is counted
+    let years = ["--years", "10", "--hours", "8-18"];
+    let of = |model: &str, more: &str| {
+        let all = [
+            &["carbon", model, book[0], book[1]][..],
+            &years[..],
+            &[more],
+        ]
+        .concat();
+        run(&all[..all.len() - usize::from(more.is_empty())])
+    };
+    let (ok, said) = of("examples/house", "");
+    assert!(
+        ok && said.contains("heating: not in it") && said.contains("in 10 years 0 kg"),
+        "{said}"
+    );
+    let (ok, json) = of("tests/fixtures/supply", "--json");
+    assert!(ok && json.contains("\"years\":10,"), "{json}");
     let (ok, said) = run(&[
         "carbon",
         "examples/house",

@@ -28,6 +28,10 @@ item TERR-WAY   "Steps and drives, laid"           unit m2  price 1500
 item DIG        "Earth dug and carted"             unit m3  price 250
 item FILL       "Earth filled and compacted"       unit m3  price 180
 
+# kg of CO2 for a kWh, made up too: of heat as rooms get it, of current
+energy heat  carbon 0.2
+energy power carbon 0.4
+
 map CONC-WALL  wall   material concrete measure volume
 map MAS-WALL   wall   material masonry  measure net_side_area
 map GYP-WALL   wall   material gypsum   measure net_side_area

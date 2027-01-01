@@ -12,7 +12,7 @@ pub mod sale;
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{Kind, Project};
 use bimowl_qto::{Face, Ground, Measure, Row, Sort, Takeoff};
-pub use book::{After, Book, Item, Map, Until, Work, glob, parse};
+pub use book::{After, Book, Energy, Item, Map, Until, Work, glob, parse};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// One priced item of the budget.

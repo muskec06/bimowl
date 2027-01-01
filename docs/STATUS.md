@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-44/02 (docs/steps/phase-44/02-what-a-year-gives-off.md)
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-44/03 (docs/steps/phase-44/03-two-ways-to-build.md)
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-01-phase-43-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42
 
@@ -64,12 +64,19 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | 00 What the daylight runs met | 00-what-the-daylight-runs-met.md | done |
 | 01 A book of carbon | 01-a-book-of-carbon.md | done |
-| 02 What a year gives off | 02-what-a-year-gives-off.md | pending |
+| 02 What a year gives off | 02-what-a-year-gives-off.md | done |
 | 03 Two ways to build | 03-two-ways-to-build.md | pending |
 | 04 A limit and a sheet | 04-a-limit-and-a-sheet.md | pending |
 | 05 Phase end | 05-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-44/02-what-a-year-gives-off — done (HASH161)
+- What exists: `energy heat|power carbon …` in a book (`Book.energy`), `carbon --years 50 [--hours 8-18]` (`takes` in carbon.rs), `heat --year` tells brought air and fans beside the rooms (`year::brought`)
+- Next step will use: `compare`, `Loader`, `bimowl_cost::carbon::carbon`, `heat::year`
+- Run: `bimowl carbon examples/house --prices examples/sample.prices --years 50`
+- Decision: brought air stays beside the kWh of rooms, as the unit and not a radiator warms it
+- Open: no cooling through a year, no hot water, no repairs in the years
 
 ### phase-44/01-a-book-of-carbon — done (HASH160)
 - What exists: `item … carbon 250 from "EPD …"` in a price book (`Item.{price: Option, carbon, from}`), `bimowl_cost::carbon::carbon`, `bimowl carbon <model> --prices <book> [--json]`, W0207, in `--also` and MCP
@@ -84,13 +91,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo test -p bimowl-day`
 - Decision: E0111 already had the right hint; a wrong name is still an error and not read as meant
 - Open: a neighbour 3 m off its place is seen by no check
-
-### phase-43/06-phase-end — done (HASH158)
-- What exists: eval `daylight-new` with two runs, docs/reports/2027-01-01-phase-43-phase-end.md, docs/steps/phase-44/, `forms site` and `forms light` say what the runs guessed
-- Next step will use: runs in evals/runs/daylight-new, crates/bimowl-cost and docs/PRICEBOOK.md as the pattern of a book
-- Run: `python3 scripts/eval.py daylight-new`
-- Decision: D-329, phase 44 is carbon one can count
-- Open: E0111 has no hint for a room split from a split one (44/00)
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

@@ -296,3 +296,22 @@ fn carbon_by_hand() {
     assert_eq!(c.total, 390_000);
     assert!(d.iter().any(|d| d.code == "W0207" && d.line == 2), "{d:?}");
 }
+
+#[test]
+fn energy_lines() {
+    let (b, d) = mem(concat!(
+        "energy heat carbon 0.201 from \"gas\"\n",
+        "energy power carbon 0.4\n",
+        "energy heat carbon 0.3\n",
+        "energy wind carbon 0.3\n",
+        "energy power carbon -1\n",
+        "energy power 0.4\n",
+    ));
+    let codes: Vec<String> = d
+        .iter()
+        .map(|d| format!("{}:{} {}", d.line, d.col, d.code))
+        .collect();
+    assert_eq!(codes, ["3:8 E0202", "4:8 E0201", "5:21 E0201", "6:1 E0201"]);
+    assert_eq!(b.energy.len(), 2);
+    assert!(b.energy[0].carbon == 0.201 && b.energy[0].from.as_deref() == Some("gas"));
+}

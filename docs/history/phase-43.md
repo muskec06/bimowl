@@ -12,6 +12,13 @@
 | 05 Lamps by day | 05-lamps-by-day.md | done |
 | 06 Phase end | 06-phase-end.md | done |
 
+### phase-43/06-phase-end — done (HASH158)
+- What exists: eval `daylight-new` with two runs, docs/reports/2027-01-01-phase-43-phase-end.md, docs/steps/phase-44/, `forms site` and `forms light` say what the runs guessed
+- Next step will use: runs in evals/runs/daylight-new, crates/bimowl-cost and docs/PRICEBOOK.md as the pattern of a book
+- Run: `python3 scripts/eval.py daylight-new`
+- Decision: D-329, phase 44 is carbon one can count
+- Open: E0111 has no hint for a room split from a split one (44/00)
+
 ### phase-43/05-lamps-by-day — done (HASH157)
 - What exists: `bimowl_day::lamps::{year, Lamps, Lacks, HOURS, LUMENS}`, `bimowl_heat::{sky_at, LONG}`, `light --year [--hours 8-18] [--json]`
 - Next step will use: `light --day`, `--sun`, `--year` in a live task

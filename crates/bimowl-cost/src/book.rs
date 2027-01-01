@@ -78,11 +78,23 @@ pub enum Until {
     All,
 }
 
+/// What a kWh gives off: `energy heat carbon 0.2 from "gas, boiler included"`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Energy {
+    /// `heat` or `power`.
+    pub of: &'static str,
+    /// kg of CO2 (equivalent).
+    pub carbon: f64,
+    pub from: Option<String>,
+}
+
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Book {
     pub currency: String,
     pub items: Vec<Item>,
     pub maps: Vec<Map>,
+    /// `energy` lines, one for heat and one for power at most.
+    pub energy: Vec<Energy>,
     /// `work` lines, each after those it waits for.
     pub works: Vec<Work>,
     /// Working days a week (`week 6`); 5 if nothing says.
@@ -348,12 +360,53 @@ impl Parser<'_> {
                     .with_hint("week 6"),
                 ),
             },
+            "energy" => self.energy(file, ln, &w),
             "price" => self.price(file, ln, &w, text.len() + 1),
             other => self.diags.push(
-                err(*c0, "E0201", format!("unknown statement \"{other}\""))
-                    .with_hint("statements: currency, import, item, map, work, week, price"),
+                err(*c0, "E0201", format!("unknown statement \"{other}\"")).with_hint(
+                    "statements: currency, import, item, map, energy, work, week, price",
+                ),
             ),
         }
+    }
+
+    /// `energy heat|power carbon <kg for a kWh> [from "<source>"]`
+    fn energy(&mut self, file: &str, ln: u32, w: &[(usize, String)]) {
+        let bad = |i: usize, code: &'static str, msg: String| {
+            let col = w.get(i).map_or(1, |x| x.0) as u32;
+            Diagnostic::error(file, ln, col, code, msg).with_hint(
+                "energy heat carbon 0.2 from \"…\" (kg of CO2 for a kWh), energy power carbon 0.4",
+            )
+        };
+        let words: Vec<&str> = w.iter().map(|x| x.1.as_str()).collect();
+        let (of, value, from) = match words[1..] {
+            [of, "carbon", v] => (of, v, None),
+            [of, "carbon", v, "from", x] => (of, v, Some(x.to_string())),
+            _ => {
+                self.diags.push(bad(0, "E0201", "malformed energy".into()));
+                return;
+            }
+        };
+        let Some(of) = ["heat", "power"].into_iter().find(|x| *x == of) else {
+            let msg = format!("energy is heat or power, not \"{of}\"");
+            self.diags.push(bad(1, "E0201", msg));
+            return;
+        };
+        let carbon = value
+            .parse()
+            .ok()
+            .filter(|v: &f64| (0.0..=10.0).contains(v));
+        let Some(carbon) = carbon else {
+            self.diags
+                .push(bad(3, "E0201", format!("bad carbon {value}")));
+            return;
+        };
+        if self.book.energy.iter().any(|e| e.of == of) {
+            self.diags
+                .push(bad(1, "E0202", format!("energy {of} is given twice")));
+            return;
+        }
+        self.book.energy.push(Energy { of, carbon, from });
     }
 
     /// `price home …`.
@@ -606,7 +659,8 @@ pub fn parse(entry: &str, loader: &dyn Loader) -> (Book, Vec<Diagnostic>) {
     };
     p.file(entry, None);
     let (mut book, mut diags) = (p.book, p.diags);
-    let priced = book.items.is_empty() || book.items.iter().any(|i| i.price.is_some());
+    let priced = book.items.is_empty() && book.energy.is_empty()
+        || book.items.iter().any(|i| i.price.is_some());
     if priced && book.currency.is_empty() && !diags.iter().any(|d| d.code == "E0208") {
         diags.push(
             Diagnostic::error(entry, 1, 1, "E0207", "price book has no currency")

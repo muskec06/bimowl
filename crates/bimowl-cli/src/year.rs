@@ -4,6 +4,8 @@
 //! model that say it what the weather is (docs/HEAT.md).
 
 use crate::load;
+use bimowl_core::model::Project;
+use bimowl_geom::Geometry;
 use bimowl_heat::{Part, Year, assumed, envelope, year};
 use bimowl_homes::{homes, nets};
 use std::process::ExitCode;
@@ -47,7 +49,57 @@ fn by_area(y: &Year) -> f64 {
     y.needs() / y.area.max(1e-9)
 }
 
-pub fn run(path: &str, as_json: bool) -> ExitCode {
+/// What ducts bring from outside through a year, run every day for so many hours.
+pub struct Brought {
+    /// kWh that warm it to what rooms have, after what units get back.
+    pub heat: f64,
+    /// kWh of the fans, those that take air out included.
+    pub fans: f64,
+}
+
+/// `None` without `site months`, or where neither ducts nor fans are.
+pub fn brought(p: &Project, g: &Geometry, hours: f64) -> Option<Brought> {
+    let months = p.site.months?;
+    let rooms = bimowl_services::rooms(p, g);
+    let fresh = bimowl_services::fresh(p, g, &rooms, &bimowl_services::takes(p, g));
+    let watts: f64 = bimowl_air::fans(p, &bimowl_air::ways(p, g))
+        .iter()
+        .map(|f| f.watts())
+        .sum();
+    if fresh.is_none() && watts <= 0.0 {
+        return None;
+    }
+    let month = |(at, days): (&f64, &f64)| {
+        let cold = at.min(bimowl_heat::WARM);
+        fresh
+            .as_ref()
+            .map_or(0.0, |f| f.watts(cold, bimowl_heat::WARM))
+            * days
+    };
+    let heat = months
+        .iter()
+        .zip(&bimowl_heat::LONG)
+        .map(month)
+        .sum::<f64>();
+    Some(Brought {
+        heat: heat * hours / 1000.0,
+        fans: watts * 365.0 * hours / 1000.0,
+    })
+}
+
+/// `--hours 8-18`, how long that is; all day without a word.
+pub fn long(hours: Option<&str>) -> Option<f64> {
+    let Some(t) = hours else { return Some(24.0) };
+    let (a, b) = t.split_once('-')?;
+    let (a, b): (u32, u32) = (a.trim().parse().ok()?, b.trim().parse().ok()?);
+    (a < b && b <= 24).then(|| f64::from(b - a))
+}
+
+pub fn run(path: &str, hours: Option<&str>, as_json: bool) -> ExitCode {
+    let Some(hours) = long(hours) else {
+        eprintln!("bimowl heat: --hours takes from and to o'clock\n  hint: --hours 8-18");
+        return ExitCode::from(2);
+    };
     let mut loaded = load::model(path);
     let Some(p) = &loaded.project.take() else {
         return loaded.fail();
@@ -64,12 +116,19 @@ pub fn run(path: &str, as_json: bool) -> ExitCode {
         );
         return ExitCode::FAILURE;
     };
+    let air = brought(p, &g, hours);
     let mut homes: Vec<(String, &Year)> = all.iter().map(|h| h.id()).zip(&each).collect();
     homes.retain(|h| h.1.area > 0.0);
     if as_json {
         let one = |(id, y): &(String, &Year)| format!("{{\"home\":\"{id}\",{}}}", json(y));
         let homes: Vec<String> = homes.iter().map(one).collect();
-        println!("{{{},\"homes\":[{}]}}", json(&whole), homes.join(","));
+        let air = air.map_or(String::new(), |a| {
+            format!(
+                ",\"brought\":{{\"hours\":{hours},\"heat\":{:.1},\"fans\":{:.1}}}",
+                a.heat, a.fans
+            )
+        });
+        println!("{{{}{air},\"homes\":[{}]}}", json(&whole), homes.join(","));
         return ExitCode::SUCCESS;
     }
     if whole.area <= 0.0 {
@@ -94,6 +153,18 @@ pub fn run(path: &str, as_json: bool) -> ExitCode {
         .map(|(n, v)| format!("{n} {v:.0} %"))
         .collect();
     println!("  goes out: {}", shares.join(", "));
+    if let Some(a) = air {
+        println!(
+            "  beside it, not in these numbers: air that ducts bring takes {:.0} kWh to warm after what units get back, fans {:.0} kWh of current, {hours:.0} hours a day{}",
+            a.heat,
+            a.fans,
+            if hours < 24.0 {
+                ""
+            } else {
+                " (--hours 8-18: fewer)"
+            }
+        );
+    }
     println!("  kWh     outside     lost      sun   people  of use    needs");
     for (m, name) in whole.months.iter().zip(NAMES) {
         println!(

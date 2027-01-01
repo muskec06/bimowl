@@ -16,6 +16,8 @@ map  PLASTER   wall type W2* level L0* measure net_side_area
 - `item <code> "<description>" unit <…> [price <number>] carbon <kg> [from "<source>"]`: kg of CO2 (equivalent) for
   one unit, as the user read it in a declaration of a maker or a database; less than nothing for what has taken some in.
   A book of carbon alone needs neither prices nor a currency. bimowl ships no values (D-329); those of the sample are made up.
+- `energy heat|power carbon <kg for a kWh> [from "<source>"]`: what a year gives off (`bimowl carbon --years 50`): a kWh of heat as rooms
+  get it, so the boiler or heat pump is in the value, and one of current.
 - `map <code> <kind> [type <pat>] [level <pat>] [material <pat>] measure <measure>`: every
   element of that kind whose type, level and material match adds its measure to the item.
   Patterns use `*` for any text. An element may count toward several items (concrete and
@@ -108,6 +110,8 @@ for a m2, W0205 a `price home` line that fits no home.
 `bimowl carbon <model> --prices <book> [--json]` adds up the kg by the same `map` lines: by item, for a m2 gross, and what is not
 in it: items without a value, elements no item with a value takes. It is a sum of what the sources say and no certificate: whether
 a value holds the making alone or a whole life is for the book.
+`--years 50 [--hours 8-18]` adds what heating (`heat --year`), the air ducts bring, fans and lamps (`light --year`) give off by the `energy` lines; what the
+model does not say enough for is named and left out.
 
 Export: `bimowl cost <model> --prices <book> --csv budget.csv --xlsx budget.xlsx`. The CSV
 is UTF-8 with a byte-order mark and CRLF line ends (one row per item and a TOTAL row); the

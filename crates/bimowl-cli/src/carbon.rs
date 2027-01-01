@@ -3,13 +3,83 @@
 //! `bimowl carbon`: kg of CO2 of what is built, from the values in the user's book.
 
 use crate::load;
+use bimowl_core::model::Project;
 use bimowl_cost::{decimal, milli, money};
+use bimowl_geom::Geometry;
 use std::process::ExitCode;
 
 /// Kinds and items told by name.
 const SHOWN: usize = 8;
 
-pub fn carbon(path: &str, prices: &str, as_json: bool) -> ExitCode {
+/// What takes energy through a year.
+struct Takes {
+    what: &'static str,
+    /// Of the book: `heat` or `power`.
+    of: &'static str,
+    /// kWh a year, or what the model lacks for it.
+    kwh: Result<f64, &'static str>,
+}
+
+/// Heating, the air ducts bring, fans and lamps; `hours` are those of ducts and lamps.
+fn takes(p: &Project, g: &Geometry, hours: Option<&str>) -> Option<Vec<Takes>> {
+    use bimowl_day::lamps::{self, Lacks};
+    let long = crate::year::long(hours)?;
+    let (from, to) = match hours.and_then(|t| t.split_once('-')) {
+        Some((a, b)) => (a.trim().parse().ok()?, b.trim().parse().ok()?),
+        None => lamps::HOURS,
+    };
+    let e = bimowl_heat::envelope(p, g);
+    let nets = bimowl_homes::nets(p, g, None);
+    let net = |i: usize| nets.get(&i).copied().unwrap_or(0.0);
+    let heat = bimowl_heat::year(p, g, &e, net, &[]).map(|y| y.0.needs());
+    let air = crate::year::brought(p, g, long);
+    let lit =
+        lamps::year(p, g, (from, to)).map(|all| all.iter().map(|r| r.all() - r.saved()).sum());
+    let mut out = vec![Takes {
+        what: "heating",
+        of: "heat",
+        kwh: heat.ok_or("site months -1 1 6 11 16 20 23 23 18 13 7 2"),
+    }];
+    if let Some(a) = air {
+        for (what, of, v) in [
+            ("air that ducts bring", "heat", a.heat),
+            ("fans", "power", a.fans),
+        ] {
+            if v > 0.0 {
+                out.push(Takes {
+                    what,
+                    of,
+                    kwh: Ok(v),
+                });
+            }
+        }
+    }
+    out.push(Takes {
+        what: "lamps",
+        of: "power",
+        kwh: lit.map_err(|lacks| match lacks {
+            Lacks::Place => "site latitude 41.0 longitude 29.0 zone 3",
+            Lacks::Sun => "site sun 50 70 115 145 185 200 215 190 150 100 60 45",
+            Lacks::Watts => "type lamp light lumens 1200 watts 10",
+        }),
+    });
+    Some(out)
+}
+
+pub fn carbon(
+    path: &str,
+    prices: &str,
+    (years, hours): (Option<&str>, Option<&str>),
+    as_json: bool,
+) -> ExitCode {
+    let years: Option<u32> = match years.map(str::parse) {
+        None => None,
+        Some(Ok(n @ 1..=200)) => Some(n),
+        Some(_) => {
+            eprintln!("bimowl carbon: --years takes a number of years\n  hint: --years 50");
+            return ExitCode::from(2);
+        }
+    };
     use bimowl_core::diag::{Severity, summary};
     let (book, diags) = bimowl_cost::parse(prices, &bimowl_core::resolve::FsLoader);
     if diags.iter().any(|d| d.severity == Severity::Error) {
@@ -33,6 +103,17 @@ pub fn carbon(path: &str, prices: &str, as_json: bool) -> ExitCode {
     let area = bimowl_qto::summary::summary(&p, &g, &t).gross;
     let of = |code: &str| book.item(code).and_then(|i| i.from.as_deref());
     let each = c.of.total as f64 / 100.0 / area.max(1e-9);
+    let used = match years.map(|n| (n, takes(&p, &g, hours))) {
+        None => None,
+        Some((n, Some(all))) => Some((n, all)),
+        Some((_, None)) => {
+            eprintln!("bimowl carbon: --hours takes from and to o'clock\n  hint: --hours 8-18");
+            return ExitCode::from(2);
+        }
+    };
+    let by = |of: &str| book.energy.iter().find(|e| e.of == of);
+    let kg = |t: &Takes| Some(t.kwh.ok()? * by(t.of)?.carbon);
+    let a_year: f64 = used.iter().flat_map(|u| &u.1).filter_map(kg).sum();
     let bare = (c.of.unpriced.iter()).map(|(k, ty, n)| {
         let ty = if ty == "-" {
             String::new()
@@ -64,8 +145,24 @@ pub fn carbon(path: &str, prices: &str, as_json: bool) -> ExitCode {
         let bare = bare
             .iter()
             .map(|(x, n)| format!("{{\"what\":\"{}\",\"elements\":{n}}}", text(x)));
+        let years = used.as_ref().map_or(String::new(), |(n, all)| {
+            let one = |t: &Takes| {
+                let num = |v: Option<f64>| v.map_or("null".into(), |v| format!("{v:.1}"));
+                format!(
+                    "{{\"what\":\"{}\",\"kwh\":{},\"kg\":{}}}",
+                    t.what,
+                    num(t.kwh.ok()),
+                    num(kg(t))
+                )
+            };
+            let all: Vec<String> = all.iter().map(one).collect();
+            format!(
+                "\"years\":{n},\"kg_a_year\":{a_year:.1},\"takes\":[{}],",
+                all.join(",")
+            )
+        });
         println!(
-            "{{\"building\":\"{}\",\"kg\":{},\"m2\":{area:.1},\"lines\":[\n{}\n],\"without\":[{}],\"elements\":[{}]}}",
+            "{{\"building\":\"{}\",\"kg\":{},\"m2\":{area:.1},{years}\"lines\":[\n{}\n],\"without\":[{}],\"elements\":[{}]}}",
             text(&p.name),
             decimal(c.of.total),
             lines.collect::<Vec<_>>().join(",\n"),
@@ -131,8 +228,46 @@ pub fn carbon(path: &str, prices: &str, as_json: bool) -> ExitCode {
         bare.iter().map(|(x, n)| format!("{n} {x}")).collect(),
         "a `map` line for an item that has `carbon`",
     );
+    if let Some((n, all)) = &used {
+        println!("what it takes each year, as `heat --year` and `light --year` estimate it:");
+        for t in all {
+            let (of, e) = (t.of, by(t.of));
+            match (t.kwh, e) {
+                (Err(hint), _) => println!(
+                    "  {}: not in it, the model does not say enough\n  hint: {hint}",
+                    t.what
+                ),
+                (Ok(v), None) => println!(
+                    "  {}: {v:.0} kWh, not in it\n  hint: energy {of} carbon <kg for a kWh> from \"<source>\" in the book",
+                    t.what
+                ),
+                (Ok(v), Some(e)) => println!(
+                    "  {}: {v:.0} kWh of {of} x {} = {:.0} kg{}",
+                    t.what,
+                    e.carbon,
+                    v * e.carbon,
+                    e.from.as_ref().map_or(String::new(), |x| format!(" [{x}]"))
+                ),
+            }
+        }
+        let built = c.of.total as f64 / 100.0;
+        let whole = |v: f64| whole((v * 100.0).round() as i64);
+        println!(
+            "in {n} years {} kg, with what is built {} kg{}",
+            whole(a_year * f64::from(*n)),
+            whole(a_year * f64::from(*n) + built),
+            match a_year > 0.0 && built > 0.0 {
+                true => format!("; building it is worth {:.0} years of use", built / a_year),
+                false => String::new(),
+            }
+        );
+    }
+    let more = match used {
+        Some(_) => "the same values for all the years; no cooling, no hot water, no repairs",
+        None => "what a year gives off is not in it (--years 50)",
+    };
     println!(
-        "note: a sum, no certificate: what the book says of each item, so its sources count (a whole life or only the making); what a year gives off is not in it"
+        "note: a sum, no certificate: what the book says of each item, so its sources count (a whole life or only the making); {more}"
     );
     ExitCode::SUCCESS
 }
