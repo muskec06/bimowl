@@ -10,6 +10,13 @@
 | 04 The sheet of cars | 04-the-sheet-of-cars.md | done |
 | 05 Phase end | 05-phase-end.md | done |
 
+### phase-41/04-the-sheet-of-cars — done (HASH140)
+- What exists: `draw --level B1 --cars` and in `--all` (bimowl-draw `cars.rs`, `View::Cars`, sheet kind 20; layers `A-PRKG-WAYS`, `A-PRKG-NONE`), `bimowl_cars::worst` with the smoothest way (`Car::way`, `swept`), count in words en, tr, de; `bimowl forms cars`
+- Fixed: a tree kept cars off by the height of its crown instead of its stem (`Tree::trunk`); three recorded eval runs found it
+- Next step will use: evals/tasks/garage-new
+- Run: `cargo run -q -p bimowl-cli -- draw examples/podium-tower --level B1 --cars`
+- Open: the site plan itself shows no way; a level with bays on the ground has its own sheet
+
 ### phase-41/03-turning-into-a-bay — done (HASH139)
 - What exists: hint of W0625 that names the column or wall without which a car turns in (each near one tried) and the mm that lack (`Way::Tight(Option<Mm>)`, `Cars.blocked`), W0627 bays where no door opens (`Cars.shut_in`); corners of the body and the middle of an arc are exact
 - Next step will use: `worst(p, g, level)`, a sheet beside `For::Ways` in bimowl-draw

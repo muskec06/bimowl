@@ -1,0 +1,19 @@
+[package]
+name = "bimowl-access"
+description = "Which rooms of a bimowl model one reaches from the street on wheels, and what ends the way. No external dependencies."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+bimowl-cars = { path = "../bimowl-cars" }
+bimowl-core = { path = "../bimowl-core" }
+bimowl-geom = { path = "../bimowl-geom" }
+bimowl-homes = { path = "../bimowl-homes" }
+
+[lints]
+workspace = true

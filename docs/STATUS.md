@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-42/01 (docs/steps/phase-42/01-a-way-without-steps.md)
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-42/02 (docs/steps/phase-42/02-room-to-turn.md)
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-01-phase-41-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41
 
@@ -61,7 +61,7 @@ Rules: CLAUDE.md → "Session routine".
 | Step | File | Status |
 | --- | --- | --- |
 | 00 What the garage runs met | 00-what-the-garage-runs-met.md | done |
-| 01 A way without steps | 01-a-way-without-steps.md | pending |
+| 01 A way without steps | 01-a-way-without-steps.md | done |
 | 02 Room to turn | 02-room-to-turn.md | pending |
 | 03 Slopes for people | 03-slopes-for-people.md | pending |
 | 04 Lifts and bays | 04-lifts-and-bays.md | pending |
@@ -69,6 +69,13 @@ Rules: CLAUDE.md → "Session routine".
 | 06 Phase end | 06-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-42/01-a-way-without-steps — done (HASH144)
+- What exists: crate `bimowl-access` (`access`, `Way::Barred(Vec<Bar>)`, `Access::bars`, `told`; `ground.rs`: one raster of the plot and all floors, fewest bars first), `rule room step max 20 [for office]` (W0628), `bimowl access <model> [--json]`
+- Next step will use: `ground::ways` (cells `WIDE`/`SLIM`, `solid`), `bimowl_cars` for the hint that tries without what stands in the way
+- Run: `cargo run -q -p bimowl-cli -- access examples/podium-tower`
+- Decision: D-320; only a model with the rule is warned
+- Open: nearly every example has a step of 150 mm at its door; a curved ramp is one link from end to end; furniture and turning are 02
 
 ### phase-42/00-what-the-garage-runs-met — done (HASH143)
 - What exists: W0625 for a whole row names the foot of the ramp (`FOOT` 8000 mm) where cars cannot turn off it; W0572 says the edge beside an arriving flight is the one to guard; `bimowl forms lifts` (a core with lift and stair)
@@ -82,13 +89,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `BIMOWL=target/release/bimowl python3 scripts/eval.py garage-new`
 - Decision: D-319: phase 42, ways without steps
 - Open: W0625 for a whole row says "a wider aisle" where the foot of the ramp is too near a wall or core; a topic for lifts in `forms`; the hint of W0572 also names the edge where the stair arrives; W0518 may hint a column that costs a bay
-
-### phase-41/04-the-sheet-of-cars — done (HASH140)
-- What exists: `draw --level B1 --cars` and in `--all` (bimowl-draw `cars.rs`, `View::Cars`, sheet kind 20; layers `A-PRKG-WAYS`, `A-PRKG-NONE`), `bimowl_cars::worst` with the smoothest way (`Car::way`, `swept`), count in words en, tr, de; `bimowl forms cars`
-- Fixed: a tree kept cars off by the height of its crown instead of its stem (`Tree::trunk`); three recorded eval runs found it
-- Next step will use: evals/tasks/garage-new
-- Run: `cargo run -q -p bimowl-cli -- draw examples/podium-tower --level B1 --cars`
-- Open: the site plan itself shows no way; a level with bays on the ground has its own sheet
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

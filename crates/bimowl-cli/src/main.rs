@@ -3,6 +3,7 @@
 //! The `bimowl` command. Commands are added phase by phase (docs/PROJECT.md §5).
 
 use bimowl_core::math::Exact;
+mod access;
 mod air;
 mod also;
 mod areas;
@@ -212,6 +213,9 @@ Commands:
                      the ways of extract to a shaft for air, their sizes and what they
                      need under the slab. --shaft: places for a shaft for those
                      that have none; --write puts the best into the model.
+  access <file|dir> [--json]
+                     Which rooms one reaches from the street on wheels: over the plot,
+                     through doors, by lifts and ramps; what ends the way to others.
   cars <file|dir> [--json]
                      Whether a car gets from the street to each parking bay: through
                      gates, down ramps, along aisles, with cars in the other bays.
@@ -976,6 +980,15 @@ fn run(args: &[String]) -> ExitCode {
                 ExitCode::from(2)
             }
         },
+        Some("access") => match positional(args) {
+            Some(path) => access::run(path, args.iter().any(|a| a == "--json")),
+            None => {
+                eprintln!(
+                    "bimowl access: missing <file|dir>\n  hint: bimowl access examples/podium-tower"
+                );
+                ExitCode::from(2)
+            }
+        },
         Some("cars") => match positional(args) {
             Some(path) => cars::run(path, args.iter().any(|a| a == "--json")),
             None => {
@@ -1256,6 +1269,7 @@ fn lints(
     v.extend(bimowl_air::warnings(p, &bimowl_air::rooms(p, g), origins));
     v.extend(bimowl_air::untold(p, &bimowl_air::ways(p, g), origins));
     v.extend(bimowl_cars::warnings(p, g, origins));
+    v.extend(bimowl_access::warnings(p, g, origins));
     let over = bimowl_ceilings::over(p, g);
     v.extend(bimowl_ceilings::warnings(p, g, &over, origins));
     let drops = bimowl_ceilings::drops(&over);

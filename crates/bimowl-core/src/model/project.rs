@@ -625,6 +625,7 @@ pub fn rule_measures(kind: Kind) -> &'static [&'static str] {
             "light",
             "even",
             "glare",
+            "step",
         ],
         Kind::Piece => &["front", "litres"],
         Kind::Lift => &[

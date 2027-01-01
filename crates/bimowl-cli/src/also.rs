@@ -7,7 +7,8 @@ use crate::{flag, load, options, positional, run};
 use std::process::ExitCode;
 
 /// The commands that can be asked so: they read the model and print.
-const READ: [&str; 24] = [
+const READ: [&str; 25] = [
+    "access",
     "air",
     "areas",
     "cars",

@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+# Two floors and a lift: one step at the front door, one door too narrow for a chair.
+building "Access"
+grid x A..C every 6000
+grid y 1..2 every 8000
+
+site ground 5000 at -100
+site street south width 7000
+site paving south size 6000x2000 at 0 level -50 drive south width 1500 to street
+
+type slab S20 thickness 200 material concrete
+type wall W20 thickness 200 material masonry
+type door D90 size 900x2100
+type door D80 size 800x2100
+type lift P8 size 1100x1400 door D90 persons 8 speed 1.0
+
+level L00 at 0 use floor
+level L01 at 3000 use floor
+level RF at 6000 use roof
+
+region well within A/1+(3500,200) .. A/1+(5500,2200)
+shaft lift within well levels L00..L01 cars P8 doors north
+
+rule room step max 20
+
+template floor
+  slab S20 within A/1 .. C/2
+  wall W20 loop A/1 .. C/2 as out
+  wall W20 from A/1+(3500,0) to well.nw as side
+  wall W20 from well.nw to well.ne as front
+  wall W20 from well.ne to A/1+(5500,0) as other
+  wall W20 along B from 1 to 2
+  door D90 on B between 1 and 2 at 2000 as in
+  wall W20 from B/1+(3000,0) to B/2+(3000,0) as w
+  space office within A/1 .. B/2 as office
+  space hall within B/1 .. B/2+(3000,0) as hall
+  space wc within B/1+(3000,0) .. C/2 as wc
+
+template roof
+  slab S20 within A/1 .. C/2
+
+override L00
+  door D90 on 1 between A and B at 1500 as entrance
+  door D90 in w at 2000 as wide
+
+override L01
+  door D80 in w at 2000 as narrow

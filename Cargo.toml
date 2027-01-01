@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/bimowl-math", "crates/bimowl-photo", "crates/bimowl-core", "crates/bimowl-geom", "crates/bimowl-ifc", "crates/bimowl-glb", "crates/bimowl-qto", "crates/bimowl-cost", "crates/bimowl-brief", "crates/bimowl-lint", "crates/bimowl-layout", "crates/bimowl-product", "crates/bimowl-finish", "crates/bimowl-structure", "crates/bimowl-services", "crates/bimowl-schedule", "crates/bimowl-changes", "crates/bimowl-homes", "crates/bimowl-areas", "crates/bimowl-heat", "crates/bimowl-sides", "crates/bimowl-energy", "crates/bimowl-fire", "crates/bimowl-sound", "crates/bimowl-escape", "crates/bimowl-fds", "crates/bimowl-points", "crates/bimowl-pipes", "crates/bimowl-power", "crates/bimowl-plant", "crates/bimowl-epanet", "crates/bimowl-air", "crates/bimowl-cars", "crates/bimowl-light", "crates/bimowl-lux", "crates/bimowl-mcp", "crates/bimowl-draw", "crates/bimowl-dxf", "crates/bimowl-dwg", "crates/bimowl-svg", "crates/bimowl-pdf", "crates/bimowl-png", "crates/bimowl-page", "crates/bimowl-ifcin", "crates/bimowl-render", "crates/bimowl-ceilings", "crates/bimowl-cli"]
+members = ["crates/bimowl-math", "crates/bimowl-photo", "crates/bimowl-core", "crates/bimowl-geom", "crates/bimowl-ifc", "crates/bimowl-glb", "crates/bimowl-qto", "crates/bimowl-cost", "crates/bimowl-brief", "crates/bimowl-lint", "crates/bimowl-layout", "crates/bimowl-product", "crates/bimowl-finish", "crates/bimowl-structure", "crates/bimowl-services", "crates/bimowl-schedule", "crates/bimowl-changes", "crates/bimowl-homes", "crates/bimowl-areas", "crates/bimowl-heat", "crates/bimowl-sides", "crates/bimowl-energy", "crates/bimowl-fire", "crates/bimowl-sound", "crates/bimowl-escape", "crates/bimowl-fds", "crates/bimowl-points", "crates/bimowl-pipes", "crates/bimowl-power", "crates/bimowl-plant", "crates/bimowl-epanet", "crates/bimowl-air", "crates/bimowl-cars", "crates/bimowl-access", "crates/bimowl-light", "crates/bimowl-lux", "crates/bimowl-mcp", "crates/bimowl-draw", "crates/bimowl-dxf", "crates/bimowl-dwg", "crates/bimowl-svg", "crates/bimowl-pdf", "crates/bimowl-png", "crates/bimowl-page", "crates/bimowl-ifcin", "crates/bimowl-render", "crates/bimowl-ceilings", "crates/bimowl-cli"]
 
 [workspace.package]
 version = "0.1.0"
@@ -21,6 +21,9 @@ opt-level = 1
 [profile.dev.package.bimowl-cars]
 opt-level = 3
 
+[profile.dev.package.bimowl-access]
+opt-level = 3
+
 [profile.release]
 lto = "thin"
 codegen-units = 1
@@ -34,6 +37,9 @@ strip = true
 
 # what `check` spends its time in is worth its size on the page
 [profile.web.package.bimowl-cars]
+opt-level = 3
+
+[profile.web.package.bimowl-access]
 opt-level = 3
 [profile.web.package.bimowl-lint]
 opt-level = 3
