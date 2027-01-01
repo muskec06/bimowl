@@ -8,10 +8,10 @@ important finding: with the checks there, both models met the same limits of CO2
 ## Completed steps
 | Step | Commit | One sentence |
 | --- | --- | --- |
-| 45/00 to 03a | HASH165, HASH166, HASH167, HASH168 | see the interim report: what carries, sizes, grain on plans |
-| 45/03b | HASH170 | massive timber carries beside posts too; glued timber is timber everywhere; trees before a shot (W0635) |
-| 45/03c | HASH171 | examples/timber-house; it found a loss of 86 kN in the analytical model under roofs on a level of their own, mended |
-| 45/04 | HASH169 | the runs below |
+| 45/00 to 03a | 8f6324c, dc13218, 90fde48, dd7deae | see the interim report: what carries, sizes, grain on plans |
+| 45/03b | 515d285 | massive timber carries beside posts too; glued timber is timber everywhere; trees before a shot (W0635) |
+| 45/03c | 2ddef39 | examples/timber-house; it found a loss of 86 kN in the analytical model under roofs on a level of their own, mended |
+| 45/04 | 3bd87a4 | the runs below |
 
 ## The live task `carbon-less` (30 calls allowed, limits 90 kg/m2 and 4.3 M TRY)
 | Model | Calls, before → now | kg CO2 a m2, 149.5 at the start | Cost | Heating, 176,156 kWh at the start | Result |
