@@ -4,7 +4,7 @@
 //! to bodies.
 
 use crate::step::{Entity, StepFile, Value};
-use bimowl_core::model::{Finish, Worn};
+use bimowl_core::model::{Finish, StairType, Worn};
 use std::collections::{BTreeMap, HashMap};
 
 /// Colours of a file.
@@ -112,6 +112,30 @@ pub(crate) fn asked(f: &StepFile, ty: u64) -> Option<Worn> {
         }
     }
     Some(worn)
+}
+
+/// What our own files say of a type of stair besides its material.
+pub(crate) fn stair(f: &StepFile, ty: u64) -> Option<StairType> {
+    let set = each(f, f.get(ty)?.arg(5))
+        .find(|s| s.name == "IFCPROPERTYSET" && s.arg(2).as_str() == Some("Bimowl_Stair"))?;
+    let mut t = StairType {
+        material: String::new(),
+        thickness: 0.0,
+        open: false,
+        strings: String::new(),
+    };
+    for x in each(f, set.arg(4)) {
+        match x.arg(0).as_str() {
+            Some("Thickness") => t.thickness = x.arg(2).as_f64().unwrap_or_default(),
+            Some("Open") => t.open = x.arg(2).as_enum() == Some("T"),
+            Some("Strings") => {
+                let word = f.follow(x.arg(3)).and_then(|m| m.arg(0).as_str());
+                t.strings = word.unwrap_or_default().to_string();
+            }
+            _ => {}
+        }
+    }
+    Some(t)
 }
 
 #[cfg(test)]

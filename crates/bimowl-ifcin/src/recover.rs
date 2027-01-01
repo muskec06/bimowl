@@ -10,8 +10,8 @@ use bimowl_core::model::{
     DrainType, Element, ElementData, Footing, FootingType, Frame, Grade, GridRef, Hang, Infill,
     Kind, Layer, Legs, Level, Lies, Lift, LiftType, Look, Mm, Opening, OpeningHost, Parking, Piece,
     PiecePlace, PieceType, Point2, Product, Project, Railing, RailingType, Ramp, Run, RunType,
-    Section, Slab, SlabType, Space, Spot, Stair, Track, Wall, WallPath, WallType, Window,
-    WindowType, Worn,
+    Section, Slab, SlabType, Space, Spot, Stair, StairType, Track, Wall, WallPath, WallType,
+    Window, WindowType, Worn,
 };
 use bimowl_geom::{Geometry, Item, Prism, Profile};
 use std::collections::BTreeMap;
@@ -43,6 +43,8 @@ pub(crate) struct Said {
     pub look: Option<String>,
     /// The looks the type of anything else names.
     pub worn: Option<Worn>,
+    /// What the type of a stair says, without its material.
+    pub stair: Option<StairType>,
     /// The way a door opens, and whether its hinges are on the left then; `None`: two leaves.
     pub swing: Option<(Point2, Option<bool>)>,
     /// A door that slides.
@@ -313,6 +315,23 @@ fn turning(solids: &[Prism]) -> Option<(Point2, Point2, Mm, Back)> {
         landing: landing / (beside.abs() + width),
     };
     (beside.abs() > width - 1.0).then_some((on(a, -tread / 2.0), on(b, tread / 2.0), width, back))
+}
+
+/// The type of a stair, if our own file tells one.
+fn made(all: &mut BTreeMap<String, StairType>, s: &Said, material: &str) -> String {
+    let Some(own) = s.stair.as_ref().filter(|_| !s.ty.is_empty()) else {
+        return String::new();
+    };
+    let t = StairType {
+        material: material.to_string(),
+        strings: match own.strings.as_str() {
+            "" => material.to_string(),
+            w => w.to_string(),
+        },
+        ..own.clone()
+    };
+    all.entry(s.ty.clone()).or_insert(t);
+    s.ty.clone()
 }
 
 /// The most a step of the stair may have: bimowl's own unless there are more steps than that needs.
@@ -1447,6 +1466,7 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                 })
             }
             Kind::Stair if turning(&it.solids).is_some() => {
+                let mut made = || made(&mut t.stair, s, &it.material);
                 let Some((start, end, width, back)) = turning(&it.solids) else {
                     continue;
                 };
@@ -1454,6 +1474,7 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                 let above = p.levels.iter().filter(|l| l.elevation > elevation + 1.0);
                 let to = above.min_by(|a, b| near(a).total_cmp(&near(b)));
                 ElementData::Stair(Stair {
+                    stair_type: made(),
                     start: anchor(start),
                     end: anchor(end),
                     width,
@@ -1490,6 +1511,7 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                     });
                 let to_level = to.map_or(String::new(), |l| l.name.clone());
                 let (start, end) = b.ends();
+                let mut made = || made(&mut t.stair, s, &it.material);
                 if it.kind == Kind::Ramp {
                     let z0 = it.solids.iter().map(|s| s.z0).fold(f64::MAX, f64::min);
                     let up = to.map_or(0.0, |l| l.elevation - elevation);
@@ -1519,6 +1541,7 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                     })
                 } else {
                     ElementData::Stair(Stair {
+                        stair_type: made(),
                         start: anchor(start),
                         end: anchor(end),
                         width: b.width(),

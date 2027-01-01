@@ -12,6 +12,13 @@
 | 03c A house of timber | 03c-a-house-of-timber.md | done |
 | 04 Phase end | 04-phase-end.md | done |
 
+### phase-45/04-phase-end — done (HASH169)
+- What exists: runs `carbon-less/opus-2` (15 calls) and `sonnet-2` (17), both pass; report; steps of phase 46
+- Next step will use: `qto --by layer`, `carbon::left_out`, `assets` of `forms` (docs/FORMS.md)
+- Run: `python3 scripts/eval.py carbon-less`
+- Decision: D-335
+- Open: see 46/00
+
 ### phase-45/03c-a-house-of-timber — done (HASH171)
 - What exists: examples/timber-house (walls and floors of CLT, glued beams and posts, four shots), in the gallery, the README's table and every check that walks the examples
 - Next step will use: `carbon-less` with timber that is sized

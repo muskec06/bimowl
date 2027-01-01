@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-46/02 (docs/steps/phase-46/02-stairs-one-can-build.md)
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-46/03 (docs/steps/phase-46/03-gardens-one-uses.md)
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-01-phase-45-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45
 
@@ -66,11 +66,18 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | 00 What the runs met | 00-what-the-runs-met.md | done |
 | 01 Facades in detail | 01-facades-in-detail.md | done |
-| 02 Stairs one can build | 02-stairs-one-can-build.md | pending |
+| 02 Stairs one can build | 02-stairs-one-can-build.md | done |
 | 03 Gardens one uses | 03-gardens-one-uses.md | pending |
 | 04 Phase end | 04-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-46/02-stairs-one-can-build — done (HASH174)
+- What exists: `type stair OAK material oak strings steel steps open` or `… material concrete thickness 150`, `stair OAK within …` (`model::StairType`, `geom::steps::made`: parts of treads, boards, strings or a leaning slab); volume, weight, IfcStairType with `Bimowl_Stair` and back, sections (`draw::strings::outline`: only lines around what lies together), headroom counts the slab; a file's ids with `\` on Windows
+- Next step will use: `model::site` (`Trees`, `Patch`), `geom::site::site` (bodies by name)
+- Run: `bimowl render examples/timber-house --shot stairs --draft`
+- Decision: D-337, D-338
+- Open: the volume of a stair is one sum under its material, also if its strings are of another; elevations show treads, not strings; the plain IFC has the steps, `--detail high` the whole body
 
 ### phase-46/01-facades-in-detail — done (HASH173)
 - What exists: `look … joints upright 120 | lying 200 | 1200x600` (`model::Joints`), on elevations (`section::joint_lines`, `on_slope`: walls, gables, sloping roofs, fewer on small scales) and in `render` (`jointed()` in render.py, no two boards alike); the timber house has boards and tiles
@@ -84,13 +91,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl forms walls`; `bimowl qto <model> --by layer`
 - Decision: D-336
 - Open: a floor on joists has no form; studs of steel are a bridge nobody counts
-
-### phase-45/04-phase-end — done (HASH169)
-- What exists: runs `carbon-less/opus-2` (15 calls) and `sonnet-2` (17), both pass; report; steps of phase 46
-- Next step will use: `qto --by layer`, `carbon::left_out`, `assets` of `forms` (docs/FORMS.md)
-- Run: `python3 scripts/eval.py carbon-less`
-- Decision: D-335
-- Open: see 46/00
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

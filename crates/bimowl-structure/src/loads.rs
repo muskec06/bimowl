@@ -688,7 +688,11 @@ pub(crate) fn weight(p: &Project, i: usize, it: &Item, unknown: &mut BTreeSet<St
         _ => &it.material,
     };
     if let Some(d) = p.types.density.get(&(it.kind, name.to_string())) {
-        return it.net_volume() / 1e9 * d * G;
+        let mm3 = match it.kind {
+            Kind::Stair => it.parts.iter().map(bimowl_geom::Part::volume).sum(),
+            _ => it.net_volume(),
+        };
+        return mm3 / 1e9 * d * G;
     }
     let mut of = |word: &str, mm3: f64| {
         let d = density(word).unwrap_or_else(|| {
@@ -725,7 +729,7 @@ pub(crate) fn weight(p: &Project, i: usize, it: &Item, unknown: &mut BTreeSet<St
                 let named =
                     density(&x.material).is_none() && p.types.looks.contains_key(&x.material);
                 let word = if named { "glass" } else { &x.material };
-                of(word, x.solids.iter().map(Prism::volume).sum())
+                of(word, x.volume())
             })
             .sum()
     }

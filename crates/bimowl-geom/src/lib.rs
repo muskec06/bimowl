@@ -43,6 +43,7 @@ pub mod shots;
 pub mod site;
 mod skylight;
 pub mod slope;
+pub mod steps;
 pub mod sun;
 pub mod terraces;
 
@@ -178,6 +179,15 @@ pub struct Part {
     pub faces: Vec<Face>,
     /// … and that of a window or a door in a leaning wall.
     pub rakes: Vec<Rake>,
+}
+
+impl Part {
+    /// Without what lies in a slope.
+    pub fn volume(&self) -> Mm {
+        let leaning = self.rakes.iter().flat_map(Rake::slices);
+        let all = self.solids.iter().map(Prism::volume);
+        all.sum::<Mm>() + leaning.map(|s| s.volume()).sum::<Mm>()
+    }
 }
 
 impl Item {
@@ -1128,6 +1138,13 @@ pub fn build(p: &Project) -> Geometry {
                     });
                 }
             }
+        }
+        if let ElementData::Stair(s) = &e.data
+            && let Some(st) = t.stair.get(&s.stair_type)
+        {
+            material = st.material.clone();
+            parts = steps::made(p, e, &solids).unwrap_or_default();
+            steps::thin(st, &mut solids);
         }
         items.push(Item {
             id: e.id(),

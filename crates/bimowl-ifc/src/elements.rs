@@ -409,7 +409,17 @@ impl Ifc<'_> {
                 rakes.extend(&part.rakes);
             }
             if !rakes.is_empty() {
-                let all: Vec<Ref> = rakes.into_iter().map(|r| self.faces(r, base)).collect();
+                // one body is of one sort
+                let level = it.parts.iter().flat_map(|x| &x.solids).map(|s| Rake {
+                    foot: s.profile.clone(),
+                    lean: Point2::new(0.0, 0.0),
+                    head: None,
+                    z0: s.z0,
+                    z1: s.z1,
+                });
+                let level: Vec<Rake> = level.filter(|_| it.kind == Kind::Stair).collect();
+                let all = rakes.into_iter().chain(&level);
+                let all: Vec<Ref> = all.map(|r| self.faces(r, base)).collect();
                 return self.bodies("Tessellation", &all);
             }
             self.swept(&all)
@@ -973,7 +983,11 @@ impl Ifc<'_> {
                 ),
                 Kind::Stair => (
                     "Qto_StairBaseQuantities",
-                    &[(Length, "Length"), (Risers, "NumberOfRiser")],
+                    &[
+                        (Length, "Length"),
+                        (Risers, "NumberOfRiser"),
+                        (Volume, "NetVolume"),
+                    ],
                 ),
                 // the standard has a set for ramp flights only
                 Kind::Ramp => (
@@ -1143,6 +1157,29 @@ impl Ifc<'_> {
         let g = self.gid(&format!("{path}/looks"));
         let args = format!("{g},$,'Bimowl_Looks',$,{}", list(&all));
         Some(self.st.add("IFCPROPERTYSET", &args))
+    }
+
+    /// Property set list of a type of stair: what it says besides its material.
+    fn steps(&mut self, name: &str, path: &str, materials: &mut BTreeMap<String, Ref>) -> String {
+        let Some(x) = self.p.types.stair.get(name) else {
+            return "$".into();
+        };
+        let value = |w: &mut Self, what: &str, v: String| {
+            let args = format!("'{what}',$,{v},$");
+            w.st.add("IFCPROPERTYSINGLEVALUE", &args)
+        };
+        let thick = format!("IFCPOSITIVELENGTHMEASURE({})", real(x.thickness));
+        let mut all = vec![value(self, "Thickness", thick)];
+        if !x.cast() {
+            let open = if x.open { ".T." } else { ".F." };
+            all.push(value(self, "Open", format!("IFCBOOLEAN({open})")));
+            let m = self.matter(&x.strings, materials);
+            let args = format!("'Strings',$,$,{m}");
+            all.push(self.st.add("IFCPROPERTYREFERENCEVALUE", &args));
+        }
+        let g = self.gid(&format!("{path}/stair"));
+        let args = format!("{g},$,'Bimowl_Stair',$,{}", list(&all));
+        format!("({})", self.st.add("IFCPROPERTYSET", &args))
     }
 
     /// Property set list of a window or door type: the share of glass in it; `$` if none.
@@ -1360,6 +1397,7 @@ impl Ifc<'_> {
                     (x, size) => format!("({size},{}", &x[1..]),
                 },
                 Kind::Lift => self.lift(&name),
+                Kind::Stair => self.steps(&name, &path, &mut materials),
                 Kind::Drain => self.rain_size(&name, turns),
                 k if k.is_run() => self.section(kind, &name),
                 _ => self.glazing(kind, &name, &path),
@@ -1422,6 +1460,12 @@ impl Ifc<'_> {
                         .get(&name)
                         .map(|x| x.material.clone())
                         .unwrap_or_default(),
+                    None,
+                ),
+                Kind::Stair => (
+                    "IFCSTAIRTYPE",
+                    ".NOTDEFINED.",
+                    (t.stair.get(&name)).map_or(String::new(), |x| x.material.clone()),
                     None,
                 ),
                 Kind::Railing => (

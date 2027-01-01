@@ -54,6 +54,7 @@ pub mod say;
 pub mod section;
 pub mod set;
 mod sound;
+mod strings;
 pub mod svg;
 pub mod works;
 pub use svg::Paper;

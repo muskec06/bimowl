@@ -1019,6 +1019,7 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
             glazing: ty.and_then(|t| glazing(&f, t)),
             look: made_of.and_then(|m| finish(&f, m)),
             worn: ty.and_then(|t| crate::looks::asked(&f, t)),
+            stair: ty.and_then(|t| crate::looks::stair(&f, t)),
             swing: (kind == Kind::Door)
                 .then(|| swing(&f, &mut geo, e, ty))
                 .flatten(),
@@ -1136,6 +1137,11 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
     ratings(&f, &rels, &mut project, &ids);
     let stuff: Vec<String> = geometry.items.iter().map(|i| i.material.clone()).collect();
     furniture::set(&project, &mut geometry.items);
+    for (it, e) in geometry.items.iter_mut().zip(&project.elements) {
+        if let Some(parts) = bimowl_geom::steps::made(&project, e, &it.solids) {
+            it.parts = parts;
+        }
+    }
     // a box is of what the file says
     for ((it, e), m) in geometry.items.iter_mut().zip(&project.elements).zip(stuff) {
         if e.kind() != Kind::Piece {

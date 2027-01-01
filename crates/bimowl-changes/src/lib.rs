@@ -207,6 +207,10 @@ fn defined(p: &Project, kind: Kind, name: &str) -> String {
         Kind::Window => format!("{:?}", t.window.get(name)),
         Kind::Railing => format!("{:?}", t.railing.get(name)),
         Kind::Lift => format!("{:?}", t.lift.get(name)),
+        Kind::Stair => t
+            .stair
+            .get(name)
+            .map_or(String::new(), |x| format!("{x:?}")),
         Kind::Footing => format!("{:?}", t.footing.get(name)),
         Kind::Drain => format!("{:?}", t.drain.get(name)),
         Kind::Duct | Kind::Pipe | Kind::Tray => {
@@ -214,13 +218,9 @@ fn defined(p: &Project, kind: Kind, name: &str) -> String {
         }
         Kind::Piece => format!("{:?} {:?}", t.piece(name), t.products.get(name)),
         // what rooms wear is told by room
-        Kind::Space
-        | Kind::Opening
-        | Kind::Stair
-        | Kind::Ramp
-        | Kind::Parking
-        | Kind::Cable
-        | Kind::Lamp => String::new(),
+        Kind::Space | Kind::Opening | Kind::Ramp | Kind::Parking | Kind::Cable | Kind::Lamp => {
+            String::new()
+        }
     };
     let key = (kind, name.to_string());
     let bears = (kind == Kind::Wall).then(|| t.bears.get(name)).flatten();

@@ -86,7 +86,7 @@ Written by `scripts/readme-numbers.py` from `bimowl stats` and checked on every 
 | [school](examples/school) | 4 | 690 | 198 (1) | 174 beams, 118 windows, 105 columns |
 | [bend](examples/bend) | 5 | 1,117 | 346 (3) | 361 pieces, 183 walls, 124 spaces |
 | [villa](examples/villa) | 3 | 175 | 219 (2) | 75 pieces, 27 walls, 15 doors |
-| [timber-house](examples/timber-house) | 3 | 143 | 147 (1) | 47 pieces, 16 walls, 14 beams |
+| [timber-house](examples/timber-house) | 3 | 143 | 149 (1) | 47 pieces, 16 walls, 14 beams |
 | [tower-30](examples/tower-30) | 32 | 6,152 | 149 (1) | 2,542 beams, 1,488 columns, 1,073 walls |
 <!-- numbers:end -->
 
@@ -112,7 +112,7 @@ the brief, has no clashes and stayed within the calls allowed. Recorded sessions
 - claude haiku (subagent): 13/40 runs pass, median 15.5 tool calls, median 101,868 tokens per task.
 - claude opus (subagent): 13/51 runs pass, median 38 tool calls, median 98,811 tokens per task.
 - claude sonnet (subagent): 36/89 runs pass, median 23 tool calls, median 85,958 tokens per task.
-- reference (hand-written): 37/37 runs pass, median 4 tool calls, median 4,358 tokens per task.
+- reference (hand-written): 37/37 runs pass, median 4 tool calls, median 4,357 tokens per task.
 <!-- evals:end -->
 
 Small samples, one to three runs of a task: they show where it breaks, not a rate to rely on.

@@ -47,6 +47,7 @@ type window F16 size 1600x1350 sill 800 u 1.1
 type window F12 size 1200x1300 sill 800 u 1.1
 type window F8 size 800x800 sill 1400 u 1.1
 type railing R10 height 1100 infill bars material timber
+type stair OAK material timber look oiled-oak steps open
 type piece HALLCUP shape wardrobe size 1200x450
 finish living, kitchen, hall, bedroom floor oiled-oak
 load * live 2.0 dead 1.5
@@ -69,7 +70,7 @@ template ground
   wall ST from A/3+(0,2550) to B/3+(0,2550) as wet
   space utility within A/3 .. B/3+(0,2550) as house.utility
   space wc within A/3+(0,2550) .. B/4 as house.wc
-  stair within flight from south turn right width 1000 riser 160 tread 280 railing R10 both as st
+  stair OAK within flight from south turn right width 1000 riser 160 tread 280 railing R10 both as st
   space living within A/2 .. E/3 as house.living
   space kitchen within D/3 .. E/4 as house.kitchen
   space hall within B/3 .. D/4 as house.hall
@@ -145,3 +146,4 @@ shot garden from se sun 06-21 11:00 size 2400x1200
 shot evening from s mood dusk size 2400x1200
 shot living in L00/space/house.living look nw
 shot table in L00/space/house.living look ne mood dusk
+shot stairs at C/3+(200,800) level L00 look ne size 1200x1200

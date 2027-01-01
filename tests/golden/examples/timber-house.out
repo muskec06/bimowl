@@ -3,7 +3,7 @@ ok: 3 levels, 16 walls, 5 slabs, 5 columns, 14 beams, 1 opening, 10 doors, 13 wi
 note: rules of fire not judged, no type says how long it holds: `type column … fire R 60 by "…"`
 note: rules of sound not judged, no type says its dB: `type wall … sound Rw 55 C -2 by "…"`
 $ bimowl stats
-House of timber: 3 levels, 143 elements, 147 source lines in 1 file, resolved in <t> ms
+House of timber: 3 levels, 143 elements, 149 source lines in 1 file, resolved in <t> ms
   wall              16
   slab               5
   column             5
@@ -50,7 +50,7 @@ space kitchen x1: area 14.080 m2, net_area 12.542 m2, perimeter 15.200 m, volume
 space living x1: area 48.400 m2, net_area 44.610 m2, perimeter 30.800 m, volume 139.392 m3
 space utility x1: area 6.630 m2, net_area 5.742 m2, perimeter 10.300 m, volume 19.094 m3
 space wc x1: area 4.810 m2, net_area 3.859 m2, perimeter 8.900 m, volume 13.853 m3
-stair - x1: count 1, length 6.950 m, risers 18
+stair OAK x1: count 1, length 6.950 m, volume 0.478 m3, risers 18
 railing R10 x9: length 19.160 m
 piece HALLCUP x1: count 1
 piece armchair x2: count 2

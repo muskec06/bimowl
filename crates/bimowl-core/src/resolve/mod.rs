@@ -34,8 +34,8 @@ use crate::model::{
     DrainType, Element, ElementData, FALL, Finish, Fire, FootingType, Frame, Grid, GridRef,
     HEAT_PARTS, HeatRule, Infill, Kind, Layer, Level, LiftType, Load, Look, Mm, OWN, PartRule,
     People, Per, PieceType, Point2, Product, Project, Quiet, RailingType, Rule, RunType, Section,
-    SectionCut, Services, Shot, Site, SlabType, Stand, Style, Tour, Turned, Types, WINDOW_OPENS,
-    WallType, WindowType, Works, Worn, styles,
+    SectionCut, Services, Shot, Site, SlabType, StairType, Stand, Style, Tour, Turned, Types,
+    WINDOW_OPENS, WallType, WindowType, Works, Worn, styles,
 };
 use std::collections::{BTreeSet, HashMap};
 
@@ -1248,6 +1248,29 @@ impl<'a> Ctx<'a> {
                         },
                     )
                     .is_some()
+            }
+            Kind::Stair => {
+                let word = |k: &str| {
+                    props.iter().find_map(|p| match &p.value {
+                        PropValue::Word(w) if p.key == k => Some(w.as_str()),
+                        _ => None,
+                    })
+                };
+                let strings = word("strings").map(|w| self.stuff(w));
+                if let Some(w) = &strings {
+                    self.look_refs.push((None, w.clone()));
+                }
+                let usual = match material.as_str() {
+                    "concrete" => 150.0,
+                    _ => 45.0,
+                };
+                let of = StairType {
+                    thickness: num("thickness").unwrap_or(usual),
+                    open: word("steps") == Some("open"),
+                    strings: strings.unwrap_or_else(|| material.clone()),
+                    material,
+                };
+                self.types.stair.insert(n, of).is_some()
             }
             Kind::Lift => {
                 let (width, depth) = size("size").unwrap_or_default();
@@ -2471,6 +2494,7 @@ impl<'a> Ctx<'a> {
                     let of = t.run.keys().filter(|(k, _)| k == kind);
                     of.map(|(_, n)| n.clone()).collect()
                 }
+                Kind::Stair => t.stair.keys().cloned().collect(),
                 Kind::Lift => {
                     let part = ["half", "one"].map(String::from);
                     t.lift.keys().cloned().chain(part).collect()

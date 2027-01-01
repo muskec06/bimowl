@@ -1,0 +1,9 @@
+type stair S1 thickness 45
+type stair S2 material oak steps half
+type stair S3 material concrete steps open
+type stair S4 material concrete strings steel
+type stair S5 material oak strings steel steps open look pale
+type stair S6 material oak width 900
+template t
+  stair S5 width 900 from A/1 to B/1 as x
+  stair S5 thickness 40 from A/1 to B/1 as y

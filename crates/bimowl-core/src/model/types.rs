@@ -660,6 +660,26 @@ pub struct RailingType {
     pub material: String,
 }
 
+/// What a stair is made of. One of concrete is cast with a leaning slab; any other has treads
+/// between two strings.
+#[derive(Debug, Clone, PartialEq)]
+pub struct StairType {
+    pub material: String,
+    /// Of a tread; of the leaning slab of a cast one, at right angles to it.
+    pub thickness: Mm,
+    /// Nothing closes it between one tread and the next.
+    pub open: bool,
+    /// Material of the strings.
+    pub strings: String,
+}
+
+impl StairType {
+    /// One casts it.
+    pub fn cast(&self) -> bool {
+        self.material == "concrete"
+    }
+}
+
 /// A lift: what its maker's sheet says.
 #[derive(Debug, Clone, PartialEq)]
 pub struct LiftType {
@@ -997,6 +1017,7 @@ pub struct Types {
     pub door: BTreeMap<String, DoorType>,
     pub window: BTreeMap<String, WindowType>,
     pub railing: BTreeMap<String, RailingType>,
+    pub stair: BTreeMap<String, StairType>,
     pub lift: BTreeMap<String, LiftType>,
     pub footing: BTreeMap<String, FootingType>,
     pub drain: BTreeMap<String, super::DrainType>,

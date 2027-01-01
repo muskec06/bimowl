@@ -928,6 +928,7 @@ impl B<'_, '_> {
             Kind::Window => t.window.contains_key(name),
             Kind::Railing => t.railing.contains_key(name),
             Kind::Lift => t.lift.contains_key(name),
+            Kind::Stair => t.stair.contains_key(name),
             Kind::Footing => t.footing.contains_key(name),
             Kind::Drain => t.drain.contains_key(name),
             Kind::Piece => t.piece(name).is_some(),
@@ -950,6 +951,7 @@ impl B<'_, '_> {
             Kind::Window => t.window.keys().collect(),
             Kind::Railing => t.railing.keys().collect(),
             Kind::Lift => t.lift.keys().collect(),
+            Kind::Stair => t.stair.keys().collect(),
             Kind::Footing => t.footing.keys().collect(),
             Kind::Drain => t.drain.keys().collect(),
             k if k.is_run() => {
@@ -964,6 +966,7 @@ impl B<'_, '_> {
                 Kind::Column | Kind::Beam => "section 600x600",
                 Kind::Railing => "height 1100",
                 Kind::Footing => "size 2500x2500 thickness 600",
+                Kind::Stair => "material timber",
                 Kind::Drain => "diameter 100",
                 Kind::Lift => "size 1100x2100 door D90 persons 13 speed 1.6",
                 k if k.is_run() => "section 500x300 medium air",
@@ -2044,6 +2047,7 @@ impl B<'_, '_> {
                         _ => None,
                     });
                     ElementData::Stair(Stair {
+                        stair_type: head.clone().unwrap_or_default(),
                         start,
                         end,
                         width: num("width").unwrap_or(1200.0),
@@ -2052,7 +2056,7 @@ impl B<'_, '_> {
                         riser: riser.unwrap_or(Stair::MAX_RISER),
                     })
                 };
-                self.push(li, e.kind, name, loc, None, refs, Body::Ready(data));
+                self.push(li, e.kind, name, loc, head, refs, Body::Ready(data));
                 self.guards(li, e);
             }
         }
@@ -2146,7 +2150,9 @@ impl B<'_, '_> {
                 dy: base.dy + q.y - from_base.y,
             }
         };
+        let head = e.head.as_ref().map(|n| n.text.clone());
         let data = ElementData::Stair(Stair {
+            stair_type: head.clone().unwrap_or_default(),
             start: place(0.0),
             end: place(going),
             width,
@@ -2155,7 +2161,7 @@ impl B<'_, '_> {
             riser,
         });
         let refs = vec![corners[0].grid.clone(), corners[2].grid.clone()];
-        self.push(li, e.kind, name, loc, None, refs, Body::Ready(data));
+        self.push(li, e.kind, name, loc, head, refs, Body::Ready(data));
         self.guards(li, e);
     }
 

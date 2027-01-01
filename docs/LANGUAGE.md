@@ -45,6 +45,8 @@ type lift   P13 size 1600x1400 door L90 persons 13 speed 1.6   # car: along the 
 type footing P18 size 1800x1800 thickness 500   # a pad; a strip has `width 900`, a raft neither; [material] [density]
 type drain R100 diameter 100 gutter 150x100 material zinc   # downpipe, and gutter width x depth (150x100 unless said)
 type railing R11 height 1100 infill bars material steel   # [post 40] [every 1200]; bars, glass, open
+type stair   OAK material oak strings steel steps open    # [thickness 45] of a tread; steps closed; strings of the same material
+type stair   CS  material concrete thickness 150          # cast: steps on a leaning slab as thick; [density] [look] for both
 site latitude 41.01 longitude 28.98 zone 3 north 15   # hours ahead of UTC; true north, degrees clockwise from +y
 site climate 3                                    # zone of the climate, for `rule heat … in climate 3`; see Heat
 site ground 8000 south 12000 at -150              # plot: mm beyond the outer axes; [falls 3000 south] [look grass]
@@ -891,8 +893,8 @@ and kind and must not contain `/`.
 | `opening on 1 between B and C size 1200x600 sill 900` | `1.B-C` |
 | `void within C/3 .. D/4 [in A-1.H-6] as lift` | needs `as` |
 | `space office within A/1 .. H/3 as open-s` | `A-1.H-3` |
-| `stair [width 1200] within well from south turn right [tread 280] [riser 175] [up to L02 or up half] [railing R11] as st` | two flights and a landing, needs `as` |
-| `stair [width 1200] from C/4+(400,-2000) to D/4+(-400,-2000) [riser 175] [up to L02 or up half] [railing R11 left] as st` | needs `as` |
+| `stair [OAK] [width 1200] within well from south turn right [tread 280] [riser 175] [up to L02 or up half] [railing R11] as st` | two flights and a landing, needs `as`; with a `type stair` it has its real body, a volume and a weight |
+| `stair [OAK] [width 1200] from C/4+(400,-2000) to D/4+(-400,-2000) [riser 175] [up to L02 or up half] [railing R11 left] as st` | needs `as` |
 | `ramp width 3500 from E/2+(0,2500) [arc 7000] to B/2+(0,2500) [thickness 200] [ease 3000 or for people] [up to L02] [railing R11 both] as car` | needs `as` |
 | `dormer W15 on house to south at B, C width 1900 height 1700 window F12 [gable 60 or fall 15] [inset 1200] [offset 2000] [eaves 150] [as wide]` | `house.dormer-B.roof`, `.front`, `.east`, `.west`, `.window`, `.hole`; with `as`: `wide-B.roof` |
 | `drain R100 on house [at A, C]` (gutters and downpipes of a slab with `fall` or `vault`) | `house.gutter-north`, `house.pipe-north-A` |

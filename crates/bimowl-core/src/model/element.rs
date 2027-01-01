@@ -288,6 +288,8 @@ pub struct Space {
 /// flight, the only one without `back`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Stair {
+    /// Empty: nothing is said of what it is made of.
+    pub stair_type: String,
     pub start: Anchor,
     pub end: Anchor,
     pub width: Mm,
@@ -643,9 +645,9 @@ impl Element {
             ElementData::Drain(x) => Some(&x.drain_type),
             ElementData::Opening(_)
             | ElementData::Space(_)
-            | ElementData::Stair(_)
             | ElementData::Ramp(_)
             | ElementData::Parking(_) => None,
+            ElementData::Stair(x) => Some(x.stair_type.as_str()).filter(|t| !t.is_empty()),
         }
     }
 }

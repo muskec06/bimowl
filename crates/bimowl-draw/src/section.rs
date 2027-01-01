@@ -117,6 +117,40 @@ impl Plane {
             |(a, b): (Point2, Point2)| [Point2::new(self.s(a), r.z0), Point2::new(self.s(b), r.z1)];
         Some(vec![hull(r.edges().into_iter().flat_map(ends).collect())])
     }
+    /// What of a stair is cut, and what stands behind: its steps, its slab or its strings.
+    fn stair(&self, it: &Item, depth: f64) -> [Vec<Vec<Point2>>; 2] {
+        let mut out = [Vec::new(), Vec::new()];
+        let quad = |(a, b): (f64, f64), z0: Mm, (c, e): (f64, f64), z1: Mm| {
+            vec![
+                Point2::new(a, z0),
+                Point2::new(b, z0),
+                Point2::new(e, z1),
+                Point2::new(c, z1),
+            ]
+        };
+        let seen = |d: (f64, f64)| d.1 > 0.0 && d.0 <= depth;
+        for s in it.parts.iter().flat_map(|x| &x.solids) {
+            let hit = self.cut(&s.profile);
+            out[0].extend(hit.iter().map(|x| quad(*x, s.z0, *x, s.z1)));
+            let (d, x) = self.extent(&s.profile);
+            if hit.is_empty() && seen(d) {
+                out[1].push(quad(x, s.z0, x, s.z1));
+            }
+        }
+        for r in it.parts.iter().flat_map(|x| &x.rakes) {
+            let (foot, head) = (r.at(r.z0), r.at(r.z1));
+            let hit = (self.cut(&foot), self.cut(&head));
+            if let ([a], [b]) = (&hit.0[..], &hit.1[..]) {
+                out[0].push(quad(*a, r.z0, *b, r.z1));
+                continue;
+            }
+            let ((d, a), (_, b)) = (self.extent(&foot), self.extent(&head));
+            if seen(d) {
+                out[1].push(quad(a, r.z0, b, r.z1));
+            }
+        }
+        out
+    }
     /// Where the plane cuts a leaning column.
     fn through(&self, r: &Rake) -> Vec<Point2> {
         let edges = r.edges();
@@ -576,6 +610,27 @@ pub(crate) fn cut_on(
                 d.push("S-SLAB-HATCH", Some(&id), fill);
                 d.push("S-SLAB", Some(&id), Shape::Polygon(shape));
             }
+            continue;
+        }
+        if it.kind == Kind::Stair && !it.parts.is_empty() {
+            let inside = |q: &Point2| q.x > lo - 1e-6 && q.x < hi + 1e-6;
+            for (i, mut all) in pl.stair(it, depth).into_iter().enumerate() {
+                all.retain(|r| r.iter().all(inside));
+                for r in &all {
+                    for q in r {
+                        (zmin, zmax) = (zmin.min(q.y), zmax.max(q.y));
+                    }
+                    if i == 0 {
+                        let fill = Shape::Hatch(r.clone(), it.material.clone());
+                        d.push("S-SLAB-HATCH", Some(&id), fill);
+                    }
+                }
+                let line = ["S-SLAB", "A-WALL-PRJ"][i];
+                for (a, b) in super::strings::outline(&all) {
+                    d.push(line, Some(&id), Shape::Line(a, b));
+                }
+            }
+            cut[k] = true;
             continue;
         }
         // a skylight: its frame and its panes

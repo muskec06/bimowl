@@ -3145,6 +3145,14 @@ fn type_props(kind: Kind) -> &'static [(&'static str, bool)] {
             ("material", false),
             ("look", false),
         ],
+        Kind::Stair => &[
+            ("material", false),
+            ("thickness", false),
+            ("steps", false),
+            ("strings", false),
+            ("density", false),
+            ("look", false),
+        ],
         Kind::Lift => &[
             ("size", true),
             ("height", false),
@@ -3269,7 +3277,7 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
         _ => {
             return Err(
                 err(span, "E0015", format!("unknown type kind \"{k}\"")).hint(
-                    "type kinds: wall, slab, column, beam, door, window, railing, duct, pipe, tray, piece, lamp, lift",
+                    "type kinds: wall, slab, column, beam, door, window, railing, stair, duct, pipe, tray, piece, lamp, lift",
                 ),
             );
         }
@@ -3315,8 +3323,15 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
             PropValue::Word(w)
         } else if ["look", "outside", "inside"].contains(&key) {
             PropValue::Word(c.name("a look or material name")?.text)
-        } else if key == "material" {
+        } else if key == "material" || key == "strings" {
             PropValue::Word(c.ident("a material name")?.0)
+        } else if key == "steps" {
+            let (w, wspan) = c.ident("open or closed")?;
+            if !["open", "closed"].contains(&w.as_str()) {
+                return Err(err(wspan, "E0016", format!("unknown steps \"{w}\""))
+                    .hint("steps: open, closed"));
+            }
+            PropValue::Word(w)
         } else if key == "shape" {
             let (w, wspan) = c.ident("a shape such as sofa")?;
             if PieceType::built_in(&w).is_none() {
@@ -3435,6 +3450,7 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
         Kind::Footing => &["thickness"],
         Kind::Drain => &["diameter"],
         Kind::Railing => &["height"],
+        Kind::Stair => &["material"],
         Kind::Window => &["size", "height"],
         _ => &["size"],
     };
@@ -3487,6 +3503,7 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
             Kind::Footing => "e.g. size 2500x2500 thickness 600 (a pad), width 1000 thickness 400 (a strip), thickness 1200 (a raft)",
             Kind::Drain => "the downpipe, and the gutter if not 150x100: diameter 100 gutter 150x100",
             Kind::Column | Kind::Beam => "e.g. section 600x600",
+            Kind::Stair => "e.g. material timber, material oak strings steel steps open, material concrete thickness 150",
             Kind::Railing => "e.g. height 1100 infill bars material steel",
             k if k.is_run() => "e.g. section 500x300 medium air, or diameter 110 medium drain",
             _ => "e.g. size 900x2100",
@@ -3504,6 +3521,16 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
         let msg = format!("type lift {name} needs `{k}`");
         let hint = "e.g. type lift P13 size 1100x2100 door D90 persons 13 speed 1.6";
         return Err(err(c.eol, "E0017", msg).hint(hint));
+    }
+    let cast = |p: &&Prop| p.key == "material" && p.value == PropValue::Word("concrete".into());
+    if kind == Kind::Stair
+        && props.iter().any(|p| cast(&p))
+        && let Some(p) = props.iter().find(|p| ["steps", "strings"].contains(&p.key))
+    {
+        let msg = format!("a stair of concrete is cast: it has no `{}`", p.key);
+        let hint =
+            "`thickness` is that of its leaning slab: type stair S material concrete thickness 150";
+        return Err(err(p.span, "E0018", msg).hint(hint));
     }
     // a window has a size, or a height and runs along its wall
     if kind == Kind::Window {
@@ -3971,10 +3998,12 @@ fn elem_stmt(c: &mut Cursor) -> R<ElemStmt> {
     let (kw, kspan) = c.ident("an element")?;
     let kind = ElemKind::parse(&kw).expect("caller checked the keyword");
     let (has_head, allowed, required) = elem_rules(kind);
-    if has_head
-        && c.peek()
-            .is_none_or(|t| matches!(&t.tok, Tok::Ident(w) if allowed.contains(&w.as_str())))
-    {
+    let clause_next = c
+        .peek()
+        .is_none_or(|t| matches!(&t.tok, Tok::Ident(w) if allowed.contains(&w.as_str())));
+    // what a stair is made of may be left open
+    let has_head = has_head || kind == ElemKind::Stair && !clause_next;
+    if has_head && clause_next {
         let what = if kind == ElemKind::Space {
             "a usage such as office"
         } else {

@@ -1058,6 +1058,8 @@ override RF
 ```
 `look`, `outside` and `inside` of a type name a look; `joints` shows on elevations and in `render`, on walls and sloping roofs, and is counted by nothing.
 Words that stand: concrete, masonry, brick, steel, timber (also clt, glulam, lvl, larch, spruce, pine, fir), stud; others are free, known are wool, eps, xps, board, plaster, render, screed, tile, stone, membrane, air.
+Stairs: `type stair OAK material oak [thickness 45] [steps open] [strings steel] [look pale]`, or `type stair S material concrete thickness 150` (cast, on a leaning slab as
+thick), then `stair OAK within flight from south turn right … as st`. With a type a stair has a volume, a weight and its real body in sections and pictures; without one it is steps only.
 Studs of timber take 15 % of their layer, of steel half a percent; the rest is the fill. Without `timber` or `steel` nobody knows what they are of, and they are in no quantity. `bimowl qto <file> --by layer` lists all; a book prices them with `map … layer on wall material timber measure volume`.
 Sizes: `forms structure`; warmth and damp: `forms heat`; quiet: `forms sound`.
 

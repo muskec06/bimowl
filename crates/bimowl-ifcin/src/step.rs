@@ -68,6 +68,7 @@ impl Value {
     pub fn as_enum(&self) -> Option<&str> {
         match self {
             Value::Enum(e) => Some(e),
+            Value::Typed(_, v) => v.as_enum(),
             _ => None,
         }
     }

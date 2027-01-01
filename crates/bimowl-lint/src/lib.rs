@@ -1784,7 +1784,13 @@ fn over_steps(g: &Geometry, i: usize) -> Option<(Mm, usize)> {
         if j == i || !over || it.pitched.is_some() {
             continue;
         }
-        for s in it.solids.iter().filter(|s| s.z0 < top + OVER_STEPS * 2.0) {
+        // the slab or the strings of a stair too
+        let leaning = it.parts.iter().filter(|_| it.kind == Kind::Stair);
+        let leaning: Vec<Prism> = (leaning.flat_map(|x| &x.rakes))
+            .flat_map(|r| r.slices())
+            .collect();
+        let all = it.solids.iter().chain(&leaning);
+        for s in all.filter(|s| s.z0 < top + OVER_STEPS * 2.0) {
             // below every step, or not nearer than what is found
             if s.z0 < foot || best.is_some_and(|b| s.z0 - top >= b.0) {
                 continue;

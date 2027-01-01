@@ -1,0 +1,16 @@
+5:1 type stair S5 material oak strings steel steps open look pale
+7:1 template t
+  8:3 stair S5 width 900 from A/1 to B/1 as x
+--- diagnostics
+err-stairs.bimowl:1:27 error E0017 type stair S1 needs `material`
+  hint: e.g. material timber, material oak strings steel steps open, material concrete thickness 150
+err-stairs.bimowl:2:34 error E0016 unknown steps "half"
+  hint: steps: open, closed
+err-stairs.bimowl:3:33 error E0018 a stair of concrete is cast: it has no `steps`
+  hint: `thickness` is that of its leaning slab: type stair S material concrete thickness 150
+err-stairs.bimowl:4:33 error E0018 a stair of concrete is cast: it has no `strings`
+  hint: `thickness` is that of its leaning slab: type stair S material concrete thickness 150
+err-stairs.bimowl:6:28 error E0016 unknown property "width" for type stair
+  hint: stair properties: material, thickness, steps, strings, density, look
+err-stairs.bimowl:9:12 error E0019 `thickness` is not allowed on stair
+  hint: stair takes: within, from, to, width, turn, tread, riser, up, railing, as

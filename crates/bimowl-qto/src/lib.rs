@@ -124,7 +124,7 @@ impl Measure {
             Kind::Column | Kind::Beam => &[Count, Length, Volume],
             Kind::Door | Kind::Window => &[Count, Area, GlassArea],
             Kind::Opening => &[Count, Area],
-            Kind::Stair => &[Count, Risers, Length],
+            Kind::Stair => &[Count, Risers, Length, Volume],
             Kind::Railing => &[Length, Height],
             Kind::Parking => &[Count, Area],
             Kind::Piece | Kind::Lift | Kind::Lamp => &[Count],
@@ -664,6 +664,10 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
                         q.extend(risers(it).map(|n| (Risers, n as f64)));
                         q.push((Length, flat(pt(&s.start), pt(&s.end)) * M));
                     }
+                }
+                if !it.parts.is_empty() {
+                    let of = it.parts.iter().map(bimowl_geom::Part::volume);
+                    q.push((Volume, of.sum::<f64>() * M3));
                 }
                 q
             }

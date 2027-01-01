@@ -1191,3 +1191,44 @@ fn the_nearest_finish_counts() {
     let hung: Vec<usize> = g.items.iter().map(|i| i.parts.len()).collect();
     assert_eq!(hung.iter().filter(|n| **n > 0).count(), 1, "{hung:?}");
 }
+
+/// One flight of 18 steps of 166.7 x 222.2 mm, 4000 long and 1000 wide.
+fn flight(kind: &str) -> Geometry {
+    let src = format!(
+        "building \"T\"\ngrid x A B at 0 6000\ngrid y 1 2 at 0 4000\nlevel L00 at 0\nlevel L01 at 3000\n\
+         type stair S {kind}\noverride L00\n  \
+         stair S width 1000 from A/1+(1000,2000) to A/1+(5000,2000) as st\n"
+    );
+    build(&project(&src))
+}
+
+#[test]
+fn a_cast_stair_is_steps_on_a_leaning_slab() {
+    let g = flight("material concrete thickness 150");
+    let it = g.get(&id("L00/stair/st")).unwrap();
+    // 150 at right angles are 187.5 upright; the foot is cut level 250 long
+    let side = 4000.0 * 166.667 / 2.0 + 4000.0 * 187.5 - 187.5 * 250.0 / 2.0;
+    close(it.parts.iter().map(Part::volume).sum(), side * 1000.0);
+}
+
+#[test]
+fn a_stair_of_timber_has_treads_and_strings() {
+    let g = flight("material oak strings steel steps open");
+    let it = g.get(&id("L00/stair/st")).unwrap();
+    let [treads, strings] = &it.parts[..] else {
+        panic!("{:?}", it.parts)
+    };
+    // between two plates of 12
+    close(treads.volume(), 45.0 * 4000.0 * 976.0);
+    assert_eq!(
+        (treads.material.as_str(), strings.material.as_str()),
+        ("oak", "steel")
+    );
+    let top = strings.rakes.iter().map(|r| r.z1).fold(0.0, Mm::max);
+    close(top, 3000.0);
+    let closed = flight("material oak strings steel");
+    let closed = closed.get(&id("L00/stair/st")).unwrap();
+    // 18 boards of 20 under the fronts
+    let more = closed.parts[0].volume() - treads.volume();
+    close(more, 18.0 * 20.0 * (3000.0 / 18.0 - 45.0) * 976.0);
+}

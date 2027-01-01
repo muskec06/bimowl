@@ -415,6 +415,7 @@ mod tests {
                 "L00",
                 "ST1",
                 Stair {
+                    stair_type: String::new(),
                     start: core(500.0, 1500.0),
                     end: core(500.0, 4000.0),
                     width: 1200.0,

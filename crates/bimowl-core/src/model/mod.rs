@@ -54,7 +54,7 @@ pub use site::{
 pub use types::{
     BeamType, Blades, ColumnType, Curtain, DoorType, Finish, Fire, FootingType, Frame, Infill,
     Joints, LiftType, MINUTES, PIECES, PieceType, Product, RailingType, RunType, Section, SlabType,
-    TEXTURES, Types, Vapour, WINDOW_OPENS, WallType, WindowType, Worn,
+    StairType, TEXTURES, Types, Vapour, WINDOW_OPENS, WallType, WindowType, Worn,
 };
 pub use words::{part, usual};
 
