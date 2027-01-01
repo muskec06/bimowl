@@ -1187,7 +1187,10 @@ impl<'a> Ctx<'a> {
                 .is_some(),
             Kind::Door => {
                 let (width, height) = size("size").unwrap_or_default();
-                let frame = framed(Frame::door(width, height), false);
+                let slides = (props.iter())
+                    .any(|p| p.key == "opens" && p.value == PropValue::Word("slide".into()));
+                let mut frame = framed(Frame::door(width, height), false);
+                frame.tracks = slides && frame.glass && frame.panes.0 > 1 && frame.width > 0.0;
                 t.door
                     .insert(
                         n,
@@ -1195,9 +1198,7 @@ impl<'a> Ctx<'a> {
                             width,
                             height,
                             frame,
-                            slides: props.iter().any(|p| {
-                                p.key == "opens" && p.value == PropValue::Word("slide".into())
-                            }),
+                            slides,
                             sill: num("sill").unwrap_or_default(),
                         },
                     )

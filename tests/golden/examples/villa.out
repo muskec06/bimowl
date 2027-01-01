@@ -18,7 +18,7 @@ Garden villa: 3 levels, 189 elements, 233 source lines in 2 files, resolved in <
   drain              3
   shaft soil L00..L01 for drain
   shaft soil-2 L00..L01 for drain
-  site: ground 992 m2, 1 street, 0 neighbours, 6 trees, 1 pool, 3 terraces, 3 hedges, 1 fence, 2 beds
+  site: ground 992 m2, 1 street, 0 neighbours, 7 trees, 1 pool, 3 terraces, 3 hedges, 1 fence, 2 beds
   plot: 160.8 m2 covered (16.2 %), 321.6 m2 of floor in 2 storeys (ratio 0.32), free north 6.85, south 16.85, east 6.85, west 6.85 m
   L00              107
   L01               74
@@ -39,7 +39,7 @@ door BALC x3: count 3, area 12.420 m2, glass_area 10.144 m2
 door D80 x4: count 4, area 6.880 m2
 door D90 x4: count 4, area 7.740 m2
 door ENT x1: count 1, area 2.530 m2
-door SLIDE x3: count 3, area 25.920 m2, glass_area 22.453 m2
+door SLIDE x3: count 3, area 25.920 m2, glass_area 19.553 m2
 window W12 x2: count 2, area 3.120 m2, glass_area 2.407 m2
 window W18 x4: count 4, area 9.360 m2, glass_area 7.646 m2
 window W8 x2: count 2, area 1.120 m2, glass_area 0.789 m2
@@ -112,10 +112,10 @@ lamp DROP x2: count 2
 lamp SPOT x18: count 18
 lamp light x16: count 16
 hedge x3: length 95.600 m
-fence x1: length 27.300 m
+fence x1: length 28.900 m
 bed x2: length 10.400 m, area 9.320 m2
 $ bimowl cost --prices examples/sample.prices
-Garden villa: cost from sample.prices, 16 items, total TRY 1,889,734.05
+Garden villa: cost from sample.prices, 16 items, total TRY 1,893,254.05
 CONC-WALL           3.780 m3  x     4,000.00 =        15,120.00  Reinforced concrete walls
 MAS-WALL          427.771 m2  x       900.00 =       384,993.90  Masonry walls (one face area)
 CONC-FOOT          27.576 m3  x     3,600.00 =        99,273.60  Foundations, reinforced concrete
@@ -130,9 +130,9 @@ RAILING            37.050 m   x     2,500.00 =        92,625.00  Steel railings
 PIPE              714.555 m   x       450.00 =       321,549.75  Pipes, hung
 DOWNPIPE            6.200 m   x       600.00 =         3,720.00  Gutters and downpipes, with outlets
 HEDGE              95.600 m   x       900.00 =        86,040.00  Hedges, planted (site)
-FENCE              27.300 m   x     2,200.00 =        60,060.00  Fences (site)
+FENCE              28.900 m   x     2,200.00 =        63,580.00  Fences (site)
 BED                 9.320 m2  x       800.00 =         7,456.00  Beds with shrubs (site)
-of it TRY 153,556.00 on the plot, 1,736,178.05 the building
+of it TRY 157,076.00 on the plot, 1,736,178.05 the building
 examples/sample.prices:1:1 warning W0201 no price for 8 walls of type IW
   hint: map <item> wall type IW measure <...>
 examples/sample.prices:1:1 warning W0201 no price for 1 piece of type AC25

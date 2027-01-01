@@ -440,7 +440,7 @@ fn members(p: &Project, g: &Geometry, warn: &mut Warn) {
         let who = format!("{kind} type {name} ({n}, first {})", p.elements[i].id());
         if let (Kind::Door, Some(t)) = (kind, p.types.door.get(name)) {
             // the frame is on both sides and above
-            let clear = (t.width - 2.0 * t.frame.width, t.height - t.frame.width);
+            let clear = (t.passage() - 2.0 * t.frame.width, t.height - t.frame.width);
             found.look(p, i, (kind, "width", name), ("clear width", clear.0), &who);
             found.look(
                 p,

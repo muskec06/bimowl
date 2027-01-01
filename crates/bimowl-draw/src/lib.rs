@@ -1369,7 +1369,32 @@ fn drawn(
         };
         match &p.elements[*i].data {
             ElementData::Door(door) => {
-                if p.types.door.get(&door.door_type).is_some_and(|t| t.slides) {
+                let ty = p.types.door.get(&door.door_type);
+                if let Some(t) = ty.filter(|t| t.frame.tracks) {
+                    // sashes on two tracks, those that slide on the inner one, with the way they go
+                    let n = t.frame.panes.0;
+                    let ((u0, u1), v) = (f.u, (f.v.0 + f.v.1) / 2.0);
+                    let wide = (u1 - u0) / f64::from(n);
+                    for k in 0..n {
+                        let moves = k % 2 == 1;
+                        let (a, b) = (u0 + wide * f64::from(k), u0 + wide * f64::from(k + 1));
+                        let v = if moves { v + 5.0 } else { v - 45.0 };
+                        let ring = [(a, v), (b, v), (b, v + 40.0), (a, v + 40.0)];
+                        let ring = ring.map(|(u, v)| f.at(u, v)).to_vec();
+                        d.push("A-DOOR", Some(&id), Shape::Polygon(ring));
+                        if moves {
+                            let (from, to, v) = (b - wide * 0.3, a + wide * 0.3, v + 110.0);
+                            for (p, q) in [
+                                ((from, v), (to, v)),
+                                ((to, v), (to + 90.0, v - 45.0)),
+                                ((to, v), (to + 90.0, v + 45.0)),
+                            ] {
+                                let line = Shape::Line(f.at(p.0, p.1), f.at(q.0, q.1));
+                                d.push("A-DOOR", Some(&id), line);
+                            }
+                        }
+                    }
+                } else if ty.is_some_and(|t| t.slides) {
                     // two leaves, one behind the other half way
                     let ((u0, u1), v) = (f.u, (f.v.0 + f.v.1) / 2.0);
                     for (a, b, v) in [

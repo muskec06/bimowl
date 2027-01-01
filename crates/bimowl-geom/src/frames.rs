@@ -47,7 +47,68 @@ pub(super) fn parts(h: &Hole, f: &Frame, sill: bool) -> Vec<Part> {
         z1: h.z + z1,
     };
     let own = |part: &mut Part, all| part.solids = all;
+    if f.tracks {
+        return sliding(h, f);
+    }
     laid((h.width, h.height), f, sill, part, own)
+}
+
+/// How far a track lies from the middle of the frame, and how deep a sash on it is.
+const TRACK: Mm = 25.0;
+const SASH: Mm = 40.0;
+
+/// Sashes on two tracks in a frame: every other one stands before the next, and their stiles meet.
+fn sliding(h: &Hole, f: &Frame) -> Vec<Part> {
+    let (n, w) = (f.panes.0, f.width);
+    let piece = |off: Mm, depth: Mm, (u0, u1): (Mm, Mm), (z0, z1): (Mm, Mm)| {
+        let a = h.line.at(h.at + u0, off).0;
+        let b = h.line.at(h.at + u1, off).0;
+        let strip = Track::line(a, b).strip((-depth / 2.0, depth / 2.0), 0.0, dist(a, b));
+        Prism {
+            profile: Profile::poly(strip.0),
+            z0: h.z + z0,
+            z1: h.z + z1,
+        }
+    };
+    let deep = (2.0 * (TRACK + SASH / 2.0)).min(h.thickness);
+    let (left, right, top) = (w, h.width - w, h.height - w);
+    let wide = (right - left) / f64::from(n);
+    if wide <= 2.0 * w || top <= 2.0 * w {
+        return Vec::new();
+    }
+    let mut bars = vec![
+        piece(0.0, deep, (0.0, left), (0.0, h.height)),
+        piece(0.0, deep, (right, h.width), (0.0, h.height)),
+        piece(0.0, deep, (left, right), (top, h.height)),
+    ];
+    let mut glass = Vec::new();
+    for k in 0..n {
+        let off = if k % 2 == 1 { TRACK } else { -TRACK };
+        // the stiles of two neighbours cover each other
+        let lap = |edge: bool| if edge { 0.0 } else { w / 2.0 };
+        let a = left + wide * f64::from(k) - lap(k == 0);
+        let b = left + wide * f64::from(k + 1) + lap(k + 1 == n);
+        for (u, z) in [
+            ((a, a + w), (0.0, top)),
+            ((b - w, b), (0.0, top)),
+            ((a + w, b - w), (0.0, w)),
+            ((a + w, b - w), (top - w, top)),
+        ] {
+            bars.push(piece(off, SASH, u, z));
+        }
+        glass.push(piece(off, GLASS, (a + w, b - w), (w, top - w)));
+    }
+    let part = |pane: bool, material: &str, solids| Part {
+        pane,
+        glass: pane,
+        own: false,
+        material: material.to_string(),
+        look: None,
+        solids,
+        faces: Vec::new(),
+        rakes: Vec::new(),
+    };
+    vec![part(false, &f.material, bars), part(true, "glass", glass)]
 }
 
 /// Frame and panes in the upright box a file gives for a window or door; none in another shape.

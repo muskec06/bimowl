@@ -1,5 +1,12 @@
 # Phase 46
 
+### phase-46/03b-furniture-outdoors — done (HASH177)
+- What exists: `site paving … as patio` is a region; a `space terrace|garden|patio|court` beside all floors stands on the paving or ground there (`furniture::in_garden`, `site::surface`), its pieces too, no W0507, no m2 in `areas`, no screed in `cost`, drawn on layer L-FURN under the sizes (`furniture::garden`); pieces `lounger`, `parasol` (over a table), `bench`; villa with a table, loungers by the pool, timber house with a bench on its veranda
+- Next step will use: docs/steps/phase-46/04-phase-end.md; frozen binary for live runs
+- Run: `bimowl render examples/villa --shot pool --draft`
+- Decision: D-340
+- Open: `layout` does not furnish terraces; on ground that falls a room of the garden is level; paving is not read back from IFC, so what stood on it then stands on its level
+
 ### phase-46/03a-hedges-fences-beds — done (HASH175)
 - What exists: `site hedge|fence|bed <side> [gap … [from house]] [at … length …] [gate …]` (`model::Edging`, `geom::borders`: `parts`, `shut`, `blocks`, `sprigs`), open where paving goes through, on falling ground, on the site plan, in `tell`, `stats`, `qto`, `cost` (`map … hedge`), IFC and back, leaves in `render`; W0636 no way in, W0635 counts hedges; a shot `at` a point beside all floors is one from outside (`shots::outside`); a path up to the street no longer closes the holes of pools and floors in the ground
 - Next step will use: `Site.patches`, `patch_top`, `PIECES` (core types.rs), W0507 in lint

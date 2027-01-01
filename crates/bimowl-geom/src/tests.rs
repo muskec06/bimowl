@@ -226,6 +226,44 @@ fn railing_bars_are_close_enough() {
 }
 
 #[test]
+fn a_door_of_sashes_stands_on_two_tracks() {
+    let src = |opens: &str| {
+        format!(
+            "grid x A..B every 6000\ngrid y 1..2 every 5000\nlevel L at 0 use t\n\
+             type wall W thickness 200 material concrete\n\
+             type door G size 3600x2400 {opens} infill glass panes 3x1 frame 50\n\
+             template t\n  wall W along *\n  door G on 1 between A and B at 1000\n"
+        )
+    };
+    let read = |opens: &str| {
+        let p = project(&src(opens));
+        let it = build(&p).items.into_iter().find(|i| i.kind == Kind::Door);
+        let t = p.types.door["G"].clone();
+        (it.unwrap(), t)
+    };
+    let (it, t) = read("opens slide");
+    // one of three slides away
+    assert_eq!(t.passage(), 1200.0);
+    let glass = it.parts.iter().find(|x| x.pane).unwrap();
+    let box_of = |s: &Prism| match &s.profile {
+        Profile::Polygon { outer, .. } => {
+            let (x, y) = (outer.iter().map(|q| q.x), outer.iter().map(|q| q.y));
+            (crate::site::ends(x), crate::site::ends(y))
+        }
+        Profile::Circle { .. } => panic!(),
+    };
+    let all: Vec<_> = glass.solids.iter().map(box_of).collect();
+    assert_eq!(all.len(), 3);
+    assert!((all[0].1.0 - all[1].1.0).abs() > 40.0, "{all:?}");
+    assert!((all[0].1.0 - all[2].1.0).abs() < 1e-6, "{all:?}");
+    let area: f64 = (glass.solids.iter().zip(&all))
+        .map(|(s, b)| (b.0.1 - b.0.0) * (s.z1 - s.z0))
+        .sum();
+    assert!((area - t.frame.glass_area(t.width, t.height, false)).abs() < 1.0);
+    assert_eq!(read("").1.passage(), 3600.0);
+}
+
+#[test]
 fn frame_and_panes_fill_the_hole_of_a_window() {
     let p = example("house");
     let g = build(&p);

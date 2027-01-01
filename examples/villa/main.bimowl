@@ -17,9 +17,9 @@ site paving south size 15000x5000 as patio             # the terrace before the 
 site pool south gap 7000 size 10000x4000 depth 1400
 site paving south gap 7000 size 2600x4000 at 13000 as poolside
 site trees east every 9000 height 6000 gap 3000
-site trees north every 8000 height 5500 gap 2500
+site trees north every 6600 height 5500 gap 2500
 site paving north size 1600x7000 at 6200              # the path to the door, and the gate in the fence
-site fence north height 1200 look oak
+site fence north height 1200 gate 1600 at 13200 look oak
 site hedge west height 1900
 site hedge east height 1900
 site hedge south height 1200

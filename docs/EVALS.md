@@ -34,7 +34,7 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | flat-interior | reference (hand-written) | 1 | 1/1 | 6 | 5 | 5,284 (est.) |
 | garage-new | claude opus (subagent) | 1 | 1/1 | 19 | 18 | 86,427 |
 | garage-new | claude sonnet (subagent) | 1 | 1/1 | 15 | 14 | 85,639 |
-| garden-new | claude opus (subagent) | 1 | 0/1 | 43 | 28 | 138,296 |
+| garden-new | claude opus (subagent) | 1 | 0/1 | 43 | 33 | 138,296 |
 | garden-new | claude sonnet (subagent) | 1 | 1/1 | 32 | 23 | 106,824 |
 | hall-new | claude haiku (subagent) | 1 | 0/1 | 7 | – | 84,808 |
 | hall-new | claude sonnet (subagent) | 1 | 0/1 | 19 | – | 75,721 |

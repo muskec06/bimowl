@@ -844,9 +844,10 @@ pub(crate) fn cut_on(
             }
         }
     }
+    let garden = bimowl_geom::furniture::garden(p, &g.items);
     for (k, it) in g.items.iter().enumerate() {
         // what is over the ceiling farther back would only hide what is cut
-        if !cut[k] && !it.kind.is_run() {
+        if !cut[k] && !garden.contains(&k) && !it.kind.is_run() {
             let ctx = Behind {
                 pl: &pl,
                 depth,
@@ -1451,7 +1452,12 @@ pub(crate) fn facade(
     }
     let mut seen: Vec<Seen> = Vec::new();
     let outs = super::dormers::Outs::of(p, g);
-    for (e, it) in p.elements.iter().zip(&g.items) {
+    // what stands in the garden would only hide the front
+    let garden = bimowl_geom::furniture::garden(p, &g.items);
+    for (i, (e, it)) in p.elements.iter().zip(&g.items).enumerate() {
+        if garden.contains(&i) {
+            continue;
+        }
         let opaque = matches!(it.kind, Kind::Wall | Kind::Column | Kind::Slab);
         if line_layer(it.kind).is_none() && it.kind != Kind::Slab {
             continue;

@@ -41,6 +41,7 @@ type window F24 size 2400x1500 sill 900 frame 70 panes 3x2 material wood   # pan
 type window RB height 1100 every 1500 sill 900      # ribbon: as wide as its stretch of wall
 type door   H50 size 500x900 sill 900             # a hatch to a riser: over 300 mm from the floor it is no way for people
 type door   L90 size 1000x2150 opens slide           # two leaves that slide apart; `turn` (default) swings
+type door   SL36 size 3600x2400 opens slide infill glass panes 3x1   # sashes of glass on two tracks: every other one slides before its neighbour
 type lift   P13 size 1600x1400 door L90 persons 13 speed 1.6   # car: along the doors x deep; [height 2200]; speed in m/s
 type footing P18 size 1800x1800 thickness 500   # a pad; a strip has `width 900`, a raft neither; [material] [density]
 type drain R100 diameter 100 gutter 150x100 material zinc   # downpipe, and gutter width x depth (150x100 unless said)
@@ -1027,7 +1028,7 @@ Meaning of the clauses:
   80 thick, gap 50, posts and boards, look `timber`) and `site bed …` (earth with shrubs 500 high, 800 wide, gap 300, look `shrubs`) are rows along a side:
   `gap` is from the edge of the plot, with `from house` from the outer axis; `at` from the west or south end of the plot (or building) on that side, `length`
   alone stands in the middle. Paving, pools and ways go through a row, a `gate` opens it (without `at` in the middle); several gates are several `gate`s. They follow ground that
-  falls. W0636 when hedges and fences leave no opening of 900 mm to any street. Their lengths are in `qto` and `cost` (`map … hedge`), not elements.
+  falls. W0636 when hedges and fences leave no opening of 900 mm to any street. Their lengths are in `qto` and `cost` (`map … hedge`), not elements. The gate of a fence has leaves of the same boards, two over 1600 mm, and counts with its length.
   `site pool south gap 7000 size 10000x4000 [at 2000] [rim 500] [depth 1400] [look pool]` and `site paving south [gap 0] size 15000x5000
   [at 0] [level -3000] [wall 250] [guard 1000] [look paving] [steps east] [drive west] [ramp south]` lie beside the building: `gap` from its outer axis, `size` along that side by away from it, `at` from the
   west or south end of that side (default: before its middle). A pool stands whole in a paving or beside it, both in the plot (else E0031).

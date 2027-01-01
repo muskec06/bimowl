@@ -26,6 +26,8 @@ struct Row {
     /// All of it, gates too.
     whole: (Mm, Mm),
     runs: Vec<(Mm, Mm)>,
+    /// The gates it says, where nothing of the row stands.
+    gates: Vec<(Mm, Mm)>,
 }
 
 impl Row {
@@ -69,7 +71,8 @@ fn row(p: &Project, x: &Edging) -> Option<Row> {
         let from = at.map_or((lo + hi - w) / 2.0, |at| start + at);
         (from, from + w)
     };
-    let mut cuts: Vec<(Mm, Mm)> = x.gates.iter().map(gate).collect();
+    let gates: Vec<(Mm, Mm)> = x.gates.iter().map(gate).collect();
+    let mut cuts = gates.clone();
     let mut through = |ring: &[Point2]| {
         let (w, e) = ends(ring.iter().map(|q| q.x));
         let (s, n) = ends(ring.iter().map(|q| q.y));
@@ -103,6 +106,7 @@ fn row(p: &Project, x: &Edging) -> Option<Row> {
         across,
         whole: (lo, hi),
         runs,
+        gates,
     })
 }
 
@@ -121,8 +125,46 @@ fn on_ground(p: &Project, ring: Vec<Point2>, z0: Mm, z1: Mm) -> Piece {
     }
 }
 
-fn pieces(p: &Project, x: &Edging, r: &Row) -> Vec<Piece> {
+/// The leaves of the gates of a fence, shut: boards as those of the fence on two stiles, two leaves over
+/// this width.
+const LEAF: Mm = 1600.0;
+
+fn gates(p: &Project, x: &Edging, r: &Row) -> Vec<Piece> {
     let mut out = Vec::new();
+    if x.kind != EdgingKind::Fence {
+        return out;
+    }
+    let mid = f64::midpoint(r.across.0, r.across.1);
+    let (high, slit, thick) = BOARD;
+    let out_of = match x.side {
+        Look::South | Look::West => (mid - POST / 2.0 - thick, mid - POST / 2.0),
+        Look::North | Look::East => (mid + POST / 2.0, mid + POST / 2.0 + thick),
+    };
+    for &(s, e) in &r.gates {
+        let n = if e - s > LEAF { 2 } else { 1 };
+        let wide = (e - s) / f64::from(n);
+        for k in 0..n {
+            let a = s + wide * f64::from(k) + AJAR;
+            let b = a + wide - 2.0 * AJAR;
+            for u in [a, b - POST] {
+                let ring = r.ring((u, u + POST), (mid - POST / 4.0, mid + POST / 2.0));
+                out.push(on_ground(p, ring, 2.0 * slit, x.height));
+            }
+            let mut z = 2.0 * slit;
+            while z + high <= x.height {
+                out.push(on_ground(p, r.ring((a, b), out_of), z, z + high));
+                z += high + slit;
+            }
+        }
+    }
+    out
+}
+
+/// Beside and between the leaves of a gate.
+const AJAR: Mm = 10.0;
+
+fn pieces(p: &Project, x: &Edging, r: &Row) -> Vec<Piece> {
+    let mut out = gates(p, x, r);
     for &(s, e) in &r.runs {
         match x.kind {
             EdgingKind::Hedge => out.push(on_ground(p, r.ring((s, e), r.across), 0.0, x.height)),
@@ -159,7 +201,9 @@ pub fn parts(p: &Project) -> Vec<Part> {
     for x in &p.site.edgings {
         count[x.kind as usize] += 1;
         let Some(r) = row(p, x) else { continue };
-        let length = r.runs.iter().map(|(s, e)| e - s).sum::<Mm>() / 1000.0;
+        // a gate of a fence has leaves of the same boards
+        let leaves = r.gates.iter().filter(|_| x.kind == EdgingKind::Fence);
+        let length = r.runs.iter().chain(leaves).map(|(s, e)| e - s).sum::<Mm>() / 1000.0;
         let (sort, look) = match x.kind {
             EdgingKind::Hedge => (Sort::Hedge, x.look.as_str()),
             EdgingKind::Fence => (Sort::Fence, x.look.as_str()),
@@ -363,6 +407,23 @@ mod tests {
         let bed = crate::site::ends(all[2].strip.iter().map(|q| q.y));
         let wide = crate::site::ends(all[2].strip.iter().map(|q| q.x));
         assert_eq!((bed, wide), ((-1300.0, -300.0), (1000.0, 5000.0)));
+    }
+
+    #[test]
+    fn the_gate_of_a_fence_has_leaves() {
+        let bodies = |gate: &str| {
+            let (p, all) = rows(&format!(
+                "site ground 4000 at -100\nsite street north width 7000\nsite fence north height 1000{gate}"
+            ));
+            assert_eq!(shut(&p), if gate.is_empty() { Some(0) } else { None });
+            (all[0].pieces.len(), (all[0].length * 1000.0).round())
+        };
+        let (bare, whole) = bodies("");
+        let (one, same) = bodies(" gate 1200");
+        let (two, _) = bodies(" gate 3000");
+        // it is as long with its gate; the leaf has two stiles and the boards of the fence, the fence is in two
+        assert_eq!(same, whole);
+        assert!(one > bare && two > one, "{bare} {one} {two}");
     }
 
     #[test]

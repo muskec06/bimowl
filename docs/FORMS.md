@@ -227,7 +227,7 @@ site paving north size 6000x5000 as patio   # a terrace along that side of the b
 site paving south size 6000x3000 level -700 wall 250 guard 1000   # a terrace of its own height, e.g. where `site ground … falls 4000 south`: walls hold the earth
 site paving east gap 1000 size 2000x1500 wall 250 guard 1000 steps east width 1200   # steps, `drive` or `ramp` (for people), down or up to the ground, or `steps east to street`: [width] [at], risers counted for you
 site hedge east                             # also `fence`, `bed`; [height 1800] [thick 600] [gap 300] from the edge of the plot; paving and ways go through
-site fence south height 1200 gate 1200      # [at 3000] from the west or south end of the plot, after `gate` or of the row, with `length`; W0636 no way in
+site fence south height 1200 gate 1200      # the gate has leaves; [at 3000] from the west or south end of the plot, after `gate` or of the row, with `length`; W0636 no way in
 site bed south gap 300 from house length 3000 at 6000   # shrubs, here measured from the building
 site pool west gap 2500 size 2000x1800     # [depth 1400]; gap from the outer axis; `size` along that side by away from it
 shot street from sw sun 06-21 17:00         # [eye 1600] [lens 28] [size 1920x1080] [mood dusk | overcast]
@@ -1050,10 +1050,12 @@ type slab GND layers oak 15, screed 50, xps 120, concrete 200
 type slab FLT layers oak 15, screed 50, board 20, clt 180                        # a floor of massive timber, seen from below
 type slab ROT layers gravel 50, membrane 3, wool 220, membrane 1, clt 180 look zinc   # the lower membrane keeps damp out
 type door D size 900x2100
+type door G size 3200x2300 opens slide infill glass panes 2x1 look zinc        # sashes on two tracks: every other one slides, half of it opens
 override L00
   slab GND within A/1 .. B/2
   wall OUM loop A/1 .. B/2 as out
-  door D on 1 between A and B at 2000 into outside
+  door D on 2 between A and B at 2000 into outside
+  door G on 1 between A and B at 900
 override L01
   slab FLT within A/1 .. B/2
   wall OUT loop A/1 .. B/2 as out

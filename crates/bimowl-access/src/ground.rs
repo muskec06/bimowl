@@ -329,12 +329,12 @@ fn takes(p: &Project, name: &str) -> bool {
     slim >= CLEAR && long >= LONG && door.is_none_or(|w| w >= CLEAR)
 }
 
-/// The size of a door from jamb to jamb.
+/// The size of a door from jamb to jamb, of one that slides what opens.
 pub fn door(p: &Project, i: usize) -> Option<Mm> {
     let ElementData::Door(d) = &p.elements[i].data else {
         return None;
     };
-    p.types.door.get(&d.door_type).map(|t| t.width)
+    p.types.door.get(&d.door_type).map(|t| t.passage())
 }
 
 pub(crate) fn ring(f: &Profile) -> Vec<Point2> {

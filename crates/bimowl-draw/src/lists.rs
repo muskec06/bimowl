@@ -85,6 +85,7 @@ impl Type<'_> {
     /// Leaves of a door as plans show them.
     fn leaves(&self) -> u32 {
         match self.opens {
+            "slide" if self.frame.tracks => self.frame.panes.0,
             "slide" => 2,
             _ => self.frame.panes.0.min(2),
         }
@@ -503,7 +504,11 @@ fn face(s: &mut Sheet, t: &Type, (x, floor): (Mm, Mm)) {
         let wide = (w - 2.0 * f - bar * f64::from(leaves - 1)) / f64::from(leaves);
         for i in 0..leaves {
             let at = (x + f + f64::from(i) * (wide + bar), z);
-            opening(s, t.opens, at, (wide, h - f), i == 0);
+            // of sashes on tracks every other one slides, before the one on its left
+            if !t.frame.tracks || i % 2 == 1 {
+                let left = i == 0 || t.frame.tracks;
+                opening(s, t.opens, at, (wide, h - f), left);
+            }
         }
     }
     // the floor, and the sizes

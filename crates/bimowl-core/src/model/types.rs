@@ -520,6 +520,8 @@ pub struct Frame {
     pub material: String,
     /// Panes are glass; otherwise they are of the frame's material.
     pub glass: bool,
+    /// The panes are sashes on two tracks: every other one slides before the one beside it.
+    pub tracks: bool,
 }
 
 impl Frame {
@@ -530,6 +532,7 @@ impl Frame {
             panes: ((width / 1200.0).ceil().max(1.0) as u32, 1),
             material: "aluminium".into(),
             glass: true,
+            tracks: false,
         }
     }
 
@@ -540,6 +543,7 @@ impl Frame {
             panes: (if width >= 1400.0 { 2 } else { 1 }, 1),
             material: "wood".into(),
             glass: false,
+            tracks: false,
         }
     }
 
@@ -556,6 +560,7 @@ impl Frame {
             panes: (1, 1),
             material: String::new(),
             glass: g.is_some(),
+            tracks: false,
         }
     }
 
@@ -589,6 +594,12 @@ impl Frame {
 
     /// Glass in one window or door of the given size, in mm².
     pub fn glass_area(&self, width: Mm, height: Mm, sill: bool) -> Mm {
+        if self.tracks {
+            // every sash has stiles of its own, which cover those of its neighbours
+            let n = f64::from(self.panes.0);
+            let wide = width - (n + 3.0) * self.width;
+            return wide.max(0.0) * (height - 3.0 * self.width).max(0.0);
+        }
         let (w, h) = self.pane(width, height, sill);
         if self.glass {
             w * h * f64::from(self.panes.0 * self.panes.1)
@@ -603,7 +614,7 @@ pub struct DoorType {
     pub width: Mm,
     pub height: Mm,
     pub frame: Frame,
-    /// Two leaves that slide apart instead of one or two that turn.
+    /// Two leaves that slide apart instead of one or two that turn; of glass in panes: sashes on tracks.
     pub slides: bool,
     /// Its foot over the floor.
     pub sill: Mm,
@@ -613,6 +624,15 @@ impl DoorType {
     /// One that begins more than a high step over the floor is a hatch: no way for people.
     pub fn hatch(&self) -> bool {
         self.sill > 300.0
+    }
+
+    /// How wide it stands open, from jamb to jamb: of sashes on tracks only what slides away.
+    pub fn passage(&self) -> Mm {
+        let n = self.frame.panes.0;
+        match self.frame.tracks {
+            true => self.width * f64::from(n / 2) / f64::from(n),
+            false => self.width,
+        }
     }
 }
 

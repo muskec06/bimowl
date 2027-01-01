@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-47/01 (docs/steps/phase-47/01-doors-that-slide.md)
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-47/02 (docs/steps/phase-47/02-a-garden-by-night.md)
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-01-phase-46-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46
 
@@ -66,12 +66,19 @@ Rules: CLAUDE.md → "Session routine".
 | Step | File | Status |
 | --- | --- | --- |
 | 00 What the runs met | 00-what-the-runs-met.md | done |
-| 01 Doors that slide, gates | 01-doors-that-slide.md | pending |
+| 01 Doors that slide, gates | 01-doors-that-slide.md | done |
 | 02 A garden by night | 02-a-garden-by-night.md | pending |
 | 03 A planting plan | 03-a-planting-plan.md | pending |
 | 04 Phase end | 04-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-47/01-doors-that-slide — done (HASH179)
+- What exists: `type door … opens slide infill glass panes 3x1` is sashes on two tracks (`Frame::tracks`, `frames::sliding`): every other one slides, `DoorType::passage` is what opens, for `access` and `rule door width`; on plans with an arrow, in schedules, glass in `qto`, pictures and IFC; the `gate` of a fence has leaves (`borders::gates`), counted with its length; garden furniture is left out of elevations and sections; `forms doors` leads to `layers`
+- Next step will use: `geom::borders`, `site paving`, the lamps of `bimowl-light`; `mood dusk` in render
+- Run: `bimowl draw examples/villa --level L00`
+- Decision: D-343
+- Open: the number of sashes does not come back from IFC; no pocket doors, no leaf for a gate in a hedge; a tree on a path is not told (the villa had one)
 
 ### phase-47/00-what-the-runs-met — done (HASH178)
 - What exists: W0637, a wall of masonry from 150 mm on that carries and goes over more than 2 m with neither wall nor beam below (`structure::Path::leaps`, `leap`); concrete and massive timber span as beams, thinner masonry is a partition; W0635 names the `eye` that sees over the row; a missing home with a `study` says that it counts as a room; `forms stairs|facades|terrace|hedge …`; `draw --view` names `--elevation`
@@ -86,13 +93,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `python3 scripts/eval.py garden-new`
 - Decision: D-341
 - Open: what the runs met is the list of docs/steps/phase-47/00-what-the-runs-met.md
-
-### phase-46/03b-furniture-outdoors — done (HASH177)
-- What exists: `site paving … as patio` is a region; a `space terrace|garden|patio|court` beside all floors stands on the paving or ground there (`furniture::in_garden`, `site::surface`), its pieces too, no W0507, no m2 in `areas`, no screed in `cost`, drawn on layer L-FURN under the sizes (`furniture::garden`); pieces `lounger`, `parasol` (over a table), `bench`; villa with a table, loungers by the pool, timber house with a bench on its veranda
-- Next step will use: docs/steps/phase-46/04-phase-end.md; frozen binary for live runs
-- Run: `bimowl render examples/villa --shot pool --draft`
-- Decision: D-340
-- Open: `layout` does not furnish terraces; on ground that falls a room of the garden is level; paving is not read back from IFC, so what stood on it then stands on its level
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).
