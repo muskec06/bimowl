@@ -72,7 +72,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-42/03a-a-ramp-to-the-door — done (HASH147)
+### phase-42/03a-a-ramp-to-the-door — done (157af95)
 - What exists: `site paving … ramp south` (`Descent::{Steps,Drive,Ramp}`, `Project::walked`, `Project::for_people`), `rule ramp slope|rise|landing … for people`; `Sort::Ramp` in IFC and back, plan, section, quantities, price book
 - Next step will use: `for_people`, `WALKED`/`LEG`/`REST`, `Slope` of bimowl-geom (its `ease` becomes a list of knots: u, z)
 - Run: `cargo run -q -p bimowl-cli -- stats tests/fixtures/approach`
