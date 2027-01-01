@@ -116,9 +116,10 @@ pub fn run(path: &str, as_json: bool) -> ExitCode {
         watts / area.max(0.1),
         format!("{hour}:00")
     );
-    if let Some((m3, w)) = crate::heat::brought(&p, &g, hot, COOLED).filter(|_| hot > COOLED) {
+    if let Some((m3, w, back)) = crate::heat::brought(&p, &g, hot, COOLED).filter(|_| hot > COOLED)
+    {
         println!(
-            "  air that ducts bring: {} m3/h, {w:.0} W more to cool it from {hot} to {COOLED} C, by its unit and not in the rooms",
+            "  air that ducts bring: {} m3/h, {w:.0} W more to cool it from {hot} to {COOLED} C{back}, by its unit and not in the rooms",
             bimowl_services::say(m3)
         );
     }

@@ -62,6 +62,9 @@ pub(crate) struct SaidPiece {
     /// What it gives, or a cooler takes out.
     pub watts: Option<f64>,
     pub litres: Option<f64>,
+    /// m³ of air an hour, and the share of heat it gets back.
+    pub moves: Option<f64>,
+    pub recovers: Option<f64>,
     pub product: Option<Product>,
 }
 
@@ -1214,6 +1217,12 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                 }
                 if let Some(l) = x.litres {
                     t.litres.insert(name.clone(), l);
+                }
+                if let Some(m3) = x.moves {
+                    t.moves.insert(name.clone(), m3);
+                }
+                if let Some(v) = x.recovers {
+                    t.recovers.insert(name.clone(), v);
                 }
                 if let Some(x) = &x.product {
                     t.products.insert(name.clone(), x.clone());

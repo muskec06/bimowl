@@ -646,6 +646,9 @@ fn piece(
         t,
         spot,
         watts,
+        moves: (kind.get("AirFlowRate").and_then(|v| v.as_f64()))
+            .map(|v| (v * 36_000.0).round() / 10.0),
+        recovers: kind.get("HeatRecovery").and_then(|v| v.as_f64()),
         litres: keeps.map(|v| (v * 1e4).round() / 10.0),
         product,
     };

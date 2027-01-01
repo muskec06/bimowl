@@ -524,6 +524,56 @@ override L00
     );
 }
 
+/// Of 120 m3/h brought a quarter of the heat is left; 80 more go out through a fan: 30 + 80 m3/h.
+#[test]
+fn a_unit_gets_heat_back() {
+    let src = |wc: u32, unit: &str| {
+        format!(
+            r#"building "Unit"
+grid x A B C D at 0 4000 10000 14000
+grid y 1 2 at 0 6000
+type piece AHU shape air-unit size 1200x600 height 1500 {unit}
+demand office air 2 per m2
+demand wc air {wc} per room
+region riser within A/2+(-500,0) .. A/2+(0,500)
+shaft riser within riser levels L00..L01 for air
+levels L00..L01 from 0 step 3000
+override L00
+  space office within A/1 .. C/2 as office
+  space wc within C/1 .. D/2 as wc
+  furnish wc: AHU on east as unit
+"#
+        )
+    };
+    let of = |wc: u32, unit: &str| {
+        let (p, g, o) = load(&src(wc, unit));
+        let f = fresh(&p, &g, &rooms(&p, &g), &takes(&p, &g)).unwrap();
+        let w = fresh_warnings(&p, &f, &o);
+        (f, w)
+    };
+    let (f, w) = of(50, "air 120 recovers 75 percent");
+    assert!(
+        (f.watts(0.0, 20.0) - 30.0 * 0.34 * 20.0).abs() < 1e-6,
+        "{f:?}"
+    );
+    assert!(w.is_empty(), "{w:?}");
+    let (f, _) = of(200, "recovers 75");
+    assert!(
+        (f.watts(0.0, 20.0) - 110.0 * 0.34 * 20.0).abs() < 1e-6,
+        "{f:?}"
+    );
+    let (f, w) = of(50, "air 100");
+    assert!(
+        (f.watts(0.0, 20.0) - 120.0 * 0.34 * 20.0).abs() < 1e-6,
+        "{f:?}"
+    );
+    assert_eq!(w[0].code, "W0624");
+    assert_eq!(
+        w[0].hint.as_deref(),
+        Some("`air 150` on its type, or one more")
+    );
+}
+
 /// Two rooms of 24 and 36 m2 with 2 m3/h each m2, a wc with 50; 1 m3 takes 0.34 Wh a degree.
 #[test]
 fn what_air_from_outside_takes() {

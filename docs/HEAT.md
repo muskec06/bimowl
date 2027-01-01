@@ -82,6 +82,12 @@ demand wc air 100 per room                  # goes out: rooms one washes or cook
 ```
   air that ducts bring: 1,136 m3/h, 8885 W more to warm it to 20 C, by its unit and not by radiators
 ```
+```
+type piece AHU shape air-unit size 1800x900 height 1500 air 1200 recovers 75 percent   # what its maker says; without the words nothing is judged
+furnish plant: AHU on north
+```
+- **A unit that gets heat back:** of the air it brings a quarter is then left to warm and to cool; as much goes back through it as it brings. What fans of baths take out besides gives nothing back.
+  Several units count by the air each moves. W0624: they move less than their rooms are brought.
 - **How much:** what is brought to all rooms or what goes out of the others, the larger of both: what goes out has come in. All rooms at once, full of people.
 - **What it takes:** 0.34 Wh for a m3 and a degree, from `site cold` to 20 C, from `site hot` to 26 C.
 - **Apart from the rooms:** the unit does it, not the radiators. What the rooms lose by gaps (`rule room air`, half their volume an hour) stays theirs beside it; in a tight house with such

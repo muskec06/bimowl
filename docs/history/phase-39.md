@@ -13,6 +13,13 @@
 | 05 Errors that show the line | 05-errors-that-show-the-line.md | done |
 | 06 Phase end | 06-phase-end.md | done |
 
+### phase-39/05-errors-that-show-the-line — done (HASH128)
+- What exists: `ends_beside` in `resolve/elements.rs`, hints of `rule ratio … max` and `out` with their numbers, `told` in the CLI runs the report of a sheet that has one, more names of topics
+- Next step will use: all of the phase, in runs of Opus and Sonnet
+- Run: `cargo test -p bimowl-cli --test words`
+- Decision: D-309
+- Open: an edit script that puts its own answer in again (`toilet on toilet on west`) is told only the sides
+
 ### phase-39/04-doors-told-where-they-are-free — done (HASH127)
 - What exists: `against` (what is wrong with one door), `better` (jamb, up to 800 along the wall, other side) in `usable.rs`
 - Next step will use: nothing of it

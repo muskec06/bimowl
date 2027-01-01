@@ -1250,6 +1250,15 @@ impl Ifc<'_> {
                 all.push(self.measure(word, v));
             }
         }
+        if let Some(m3) = self.p.types.moves.get(name) {
+            let v = format!("{:.6}", m3 / 3600.0);
+            let v = format!("'AirFlowRate',$,IFCVOLUMETRICFLOWRATEMEASURE({v}),$");
+            all.push(self.st.add("IFCPROPERTYSINGLEVALUE", &v));
+        }
+        if let Some(v) = self.p.types.recovers.get(name) {
+            let v = format!("'HeatRecovery',$,IFCNORMALISEDRATIOMEASURE({}),$", real(*v));
+            all.push(self.st.add("IFCPROPERTYSINGLEVALUE", &v));
+        }
         // as the model says it: IFC4 has no other place for the price of a type
         if let Some(v) = (self.p.types.products.get(name)).and_then(|x| x.price) {
             let v = format!("'Price',$,IFCMONETARYMEASURE({}),$", real(v));

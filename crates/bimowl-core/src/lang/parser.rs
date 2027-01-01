@@ -3118,6 +3118,8 @@ fn type_props(kind: Kind) -> &'static [(&'static str, bool)] {
             ("watts", false),
             ("cools", false),
             ("litres", false),
+            ("air", false),
+            ("recovers", false),
             ("model", false),
             ("licence", false),
             ("turn", false),
@@ -3324,6 +3326,12 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
             PropValue::Number(between(c, "density", 1.0, 25_000.0)?)
         } else if ["watts", "cools", "litres"].contains(&key) {
             PropValue::Number(between(c, key, 1.0, 100_000.0)?)
+        } else if key == "air" {
+            PropValue::Number(between(c, key, 10.0, 200_000.0)?)
+        } else if key == "recovers" {
+            let v = between(c, key, 1.0, 95.0)?;
+            c.eat_word("percent");
+            PropValue::Number(v)
         } else if key == "fire" {
             let mut fire = fire_class(c)?;
             if c.eat_word("by") {
@@ -3364,7 +3372,7 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
         let msg = format!("type piece {name} needs `shape`");
         return Err(err(c.eol, "E0017", msg).hint(shapes()));
     }
-    let gives = |p: &&Prop| ["watts", "cools", "litres"].contains(&p.key);
+    let gives = |p: &&Prop| ["watts", "cools", "litres", "air", "recovers"].contains(&p.key);
     if let (Some(p), Kind::Piece) = (props.iter().find(gives), kind) {
         let shape = props.iter().find_map(|p| match (&p.value, p.key) {
             (PropValue::Word(w), "shape") => Some(w.clone()),
@@ -3381,6 +3389,11 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
                 made.is_some_and(|t| ["boiler", "tank"].contains(&t.shape)),
                 "only a boiler or a tank has `litres`",
                 "e.g. type piece K24 shape boiler watts 24000 litres 150",
+            ),
+            "air" | "recovers" => (
+                made.is_some_and(|t| t.shape == "air-unit"),
+                "only an air-unit has `air` and `recovers`",
+                "e.g. type piece AHU shape air-unit size 1800x900 height 1500 air 1500 recovers 75 percent",
             ),
             _ => (
                 made.is_some_and(|t| t.cooler()),

@@ -82,9 +82,9 @@ fn rooms_json(
     p: &Project,
     homes: &[(String, f64, f64)],
     h: &Heat,
-    air: Option<(f64, f64)>,
+    air: Option<(f64, f64, String)>,
 ) -> String {
-    let air = air.map_or(String::new(), |(m3, w)| {
+    let air = air.map_or(String::new(), |(m3, w, _)| {
         format!(",\"brought\":{{\"m3/h\":{m3:.0},\"watts\":{w:.0}}}")
     });
     let rooms = h.rooms.iter().map(|n| {
@@ -106,11 +106,23 @@ fn rooms_json(
     )
 }
 
-/// The air ducts bring from outside, and what it takes to have it at `inside` °C.
-pub fn brought(p: &Project, g: &Geometry, at: f64, inside: f64) -> Option<(f64, f64)> {
+/// The air ducts bring from outside, m³ an hour and what it takes to have it at `inside` °C, and what
+/// gets heat back: `, after L01/piece/plant.ahu gets 75 % back`.
+pub fn brought(p: &Project, g: &Geometry, at: f64, inside: f64) -> Option<(f64, f64, String)> {
     let rooms = bimowl_services::rooms(p, g);
     let f = bimowl_services::fresh(p, g, &rooms, &bimowl_services::takes(p, g))?;
-    Some((f.outside(), f.watts(at, inside)))
+    let who = f.units.first().filter(|_| f.back > 0.0).map(|i| {
+        let more = match f.units.len() {
+            1 => "gets".to_string(),
+            n => format!("and {} more get", n - 1),
+        };
+        format!(
+            ", after {} {more} {:.0} % back",
+            p.elements[*i].id(),
+            f.back * 100.0
+        )
+    });
+    Some((f.outside(), f.watts(at, inside), who.unwrap_or_default()))
 }
 
 fn by_room(p: &Project, g: &Geometry, e: &Envelope, as_json: bool) -> ExitCode {
@@ -200,12 +212,18 @@ fn by_room(p: &Project, g: &Geometry, e: &Envelope, as_json: bool) -> ExitCode {
         has(Some(h.rooms.iter().filter_map(Need::gives).sum())),
         h.watts() / area.max(0.1)
     );
-    if let Some((m3, w)) = brought(p, g, at, bimowl_heat::WARM) {
+    if let Some((m3, w, back)) = brought(p, g, at, bimowl_heat::WARM) {
         println!(
-            "  air that ducts bring: {} m3/h, {w:.0} W more to warm it to {} C, by its unit and not by radiators",
+            "  air that ducts bring: {} m3/h, {w:.0} W more to warm it to {} C{back}, by its unit and not by radiators",
             bimowl_services::say(m3),
             bimowl_heat::WARM
         );
+        if back.is_empty() {
+            println!(
+                "  hint: a unit gets most of it back: type piece AHU shape air-unit size 1800x900 height 1500 air {:.0} recovers 75 percent, furnish plant: AHU on north",
+                (m3 / 50.0).ceil() * 50.0
+            );
+        }
     }
     for n in &h.rooms {
         if let Some(f) = &n.floor {

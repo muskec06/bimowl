@@ -1167,6 +1167,27 @@ pub fn parts(t: &PieceType, f: &Frame, room: &Around) -> Vec<Part> {
                 }
             }
         }
+        "air-unit" => {
+            // on a frame, with doors in front and four short ducts on top where there is room
+            m.extra(
+                "charcoal",
+                (30.0 - w, w - 30.0),
+                (30.0, d - 30.0),
+                (0.0, 100.0),
+            );
+            m.main("steel", all, (0.0, d), (100.0, h));
+            let n = ((w * 2.0 / 700.0).round()).max(1.0);
+            let each = w * 2.0 / n;
+            for k in 0..n as usize {
+                let x = -w + each * k as f64;
+                let door = (x + 20.0, x + each - 20.0);
+                m.extra("white", door, (d, d + 6.0), (130.0, h - 30.0));
+            }
+            let r = (w / 2.0).min(d) * 0.18;
+            for (x, y) in [(-0.5, 0.28), (0.5, 0.28), (-0.5, 0.72), (0.5, 0.72)] {
+                m.disc("steel", (w * x, d * y), r, (h, h + 60.0));
+            }
+        }
         "cooler" => {
             let z = heights(t, room.height);
             m.main("ceramic", all, (0.0, d), z);
@@ -1387,7 +1408,7 @@ pub fn material(types: &Types, name: &str) -> &'static str {
         "floor-lamp" | "pendant" => "shade",
         "plant" => "leaf",
         "planter" => "clay",
-        "radiator" | "meter" | "fuseboard" | "manifold" => "steel",
+        "radiator" | "meter" | "fuseboard" | "manifold" | "air-unit" => "steel",
         "boiler" | "cooler" | "tank" => "ceramic",
         _ => "wood",
     }

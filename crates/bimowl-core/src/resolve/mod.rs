@@ -1064,6 +1064,12 @@ impl<'a> Ctx<'a> {
         if let Some(w) = num("cools") {
             self.types.cools.insert(n.clone(), w);
         }
+        if let Some(m3) = num("air") {
+            self.types.moves.insert(n.clone(), m3);
+        }
+        if let Some(v) = num("recovers") {
+            self.types.recovers.insert(n.clone(), v / 100.0);
+        }
         if let Some(u) = num("u") {
             self.types.u.insert((kind, n.clone()), u);
         }

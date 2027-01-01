@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-40/02 (docs/steps/phase-40/02-a-unit-that-gets-heat-back.md)
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-40/03 (docs/steps/phase-40/03-ways-of-supply.md)
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-01-phase-39-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39
 
@@ -59,13 +59,20 @@ Rules: CLAUDE.md → "Session routine".
 | Step | File | Status |
 | --- | --- | --- |
 | 01 What the air takes | 01-what-the-air-takes.md | done |
-| 02 A unit that gets heat back | 02-a-unit-that-gets-heat-back.md | pending |
+| 02 A unit that gets heat back | 02-a-unit-that-gets-heat-back.md | done |
 | 03 Ways of supply | 03-ways-of-supply.md | pending |
 | 04 Supply in sheets and IFC | 04-supply-in-sheets-and-ifc.md | pending |
 | 05 What the fan must press | 05-what-the-fan-must-press.md | pending |
 | 06 Phase end | 06-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-40/02-a-unit-that-gets-heat-back — done (HASH131)
+- What exists: piece `air-unit` with `air` and `recovers` (`Types.moves`, `.recovers`), `Fresh.units`, `.back`, `.moves`, W0624 (`fresh_warnings`); IFC `IfcUnitaryEquipment` AIRHANDLER with `AirFlowRate` and `HeatRecovery` in `Bimowl_Piece`
+- Next step will use: the unit as the place where ducts of supply begin
+- Run: `cargo test -p bimowl-services a_unit_gets`
+- Decision: none lasting; without `air` or `recovers` nothing is assumed
+- Open: as much air goes back through the unit as it brings, whatever fans take out besides
 
 ### phase-40/01-what-the-air-takes — done (HASH130)
 - What exists: `bimowl_services::fresh` (`Fresh`: `rooms`, `out`, `outside`, `watts(at, inside)`, `share`), `Plant.air`, `heat::brought` in the CLI; lines in `heat --rooms`, `--cool`, `--pipes`, `test --final`; W0618 knows it
@@ -80,13 +87,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `BIMOWL=target/debug/bimowl python3 scripts/eval.py ratio-new office-climate`
 - Decision: D-311 (phase 40 is the air that is brought in)
 - Open: a boiler without `watts` is not told that its size is unknown; `heat --pipes` and `check` differ on the screed where pipes cross
-
-### phase-39/05-errors-that-show-the-line — done (HASH128)
-- What exists: `ends_beside` in `resolve/elements.rs`, hints of `rule ratio … max` and `out` with their numbers, `told` in the CLI runs the report of a sheet that has one, more names of topics
-- Next step will use: all of the phase, in runs of Opus and Sonnet
-- Run: `cargo test -p bimowl-cli --test words`
-- Decision: D-309
-- Open: an edit script that puts its own answer in again (`toilet on toilet on west`) is told only the sides
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

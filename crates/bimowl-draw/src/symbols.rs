@@ -357,6 +357,18 @@ pub(crate) fn symbol(
             let slot = format!("M{},{y}H{}", i(40.0 - half), i(half - 40.0));
             p.line(&tone(&m, -0.35), 9.0, &slot);
         }
+        "air-unit" => {
+            let m = of("steel");
+            p.fill(&m, &rounded(all, (0.0, d), 0.0));
+            // two ways of air that cross
+            let (l, r) = (i(60.0 - half), i(half - 60.0));
+            let (a, b) = (i(60.0), i(d - 60.0));
+            p.line(
+                &tone(&m, -0.5),
+                9.0,
+                &format!("M{l},{a}L{r},{b}M{l},{b}L{r},{a}"),
+            );
+        }
         "boiler" | "tank" => {
             let m = of("ceramic");
             p.fill(&m, &rounded(all, (0.0, d), 25.0));

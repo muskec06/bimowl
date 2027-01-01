@@ -1221,6 +1221,10 @@ fn lints(
     v.extend(bimowl_lint::flow::warnings(p, g, origins));
     v.extend(bimowl_heat::warnings(p, g, origins));
     v.extend(bimowl_plant::warnings(p, g, origins));
+    let rooms = bimowl_services::rooms(p, g);
+    if let Some(f) = bimowl_services::fresh(p, g, &rooms, &bimowl_services::takes(p, g)) {
+        v.extend(bimowl_services::fresh_warnings(p, &f, origins));
+    }
     v.extend(bimowl_areas::sums::warnings(p, g, origins));
     v.extend(bimowl_power::warnings(p, g, origins));
     v.extend(bimowl_air::warnings(p, &bimowl_air::rooms(p, g), origins));

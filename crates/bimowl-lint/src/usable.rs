@@ -1194,7 +1194,8 @@ fn ways(
             }
             s if flat(s) => continue,
             "kitchen" | "corner-kitchen" | "wardrobe" | "open-wardrobe" | "shelf" | "lowboard"
-            | "washer" | "boiler" | "tank" | "manifold" | "toilet" | "basin" | "shower" => {
+            | "washer" | "boiler" | "air-unit" | "tank" | "manifold" | "toilet" | "basin"
+            | "shower" => {
                 vec![frame.at(-w, d), frame.at(w, d)]
             }
             _ => x.ring.clone(),

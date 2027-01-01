@@ -153,6 +153,7 @@ stops nothing.
 | W0621 | a room with a warm floor and no `manifold` in its home on its level, where another floor has one: no loop is laid |
 | W0622 | fewer bays than the cars that `rule cars` lines ask |
 | W0623 | fewer trees on the plot than `rule trees` asks for |
+| W0624 | units for air (`air-unit`) that move less than the rooms they bring air to ask for, by the `demand … air` lines |
 
 ## Warnings about a file (W00 to W03)
 | Code | When |

@@ -653,7 +653,7 @@ pub struct FootingType {
 }
 
 /// Furniture bimowl can build from sizes: word, then width, depth and height of a usual one.
-pub const PIECES: [(&str, [Mm; 3]); 39] = [
+pub const PIECES: [(&str, [Mm; 3]); 40] = [
     ("sofa", [2200.0, 950.0, 800.0]),
     ("armchair", [850.0, 850.0, 800.0]),
     ("coffee-table", [1100.0, 600.0, 400.0]),
@@ -693,6 +693,8 @@ pub const PIECES: [(&str, [Mm; 3]); 39] = [
     ("tank", [1000.0, 1000.0, 1500.0]),
     // what blows cold air, high on a wall
     ("cooler", [800.0, 200.0, 300.0]),
+    // brings air from outside and gets heat back from what goes out
+    ("air-unit", [1800.0, 900.0, 1500.0]),
     // where water comes in
     ("meter", [300.0, 120.0, 200.0]),
     // where the circuits of a home begin
@@ -784,6 +786,7 @@ impl PieceType {
             "tank",
             "manifold",
             "cooler",
+            "air-unit",
             "meter",
             "fuseboard",
         ]
@@ -983,6 +986,9 @@ pub struct Types {
     pub litres: BTreeMap<String, f64>,
     /// `cools` of units that do, in W.
     pub cools: BTreeMap<String, f64>,
+    /// Of units for air: m³ an hour they move, and the share of heat they get back (0 to 1).
+    pub moves: BTreeMap<String, f64>,
+    pub recovers: BTreeMap<String, f64>,
 }
 
 /// What a lamp gives and takes; of [`COVE`] each metre.

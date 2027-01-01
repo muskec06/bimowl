@@ -21,7 +21,7 @@ pub const GIVES: f64 = 50.0;
 /// K the water of a loop loses on its way.
 pub const FALLS: f64 = 5.0;
 /// Shapes that stand for good, with nothing warm under them.
-pub const COVERS: [&str; 10] = [
+pub const COVERS: [&str; 11] = [
     "kitchen",
     "corner-kitchen",
     "wardrobe",
@@ -32,6 +32,7 @@ pub const COVERS: [&str; 10] = [
     "panel",
     "washer",
     "boiler",
+    "air-unit",
 ];
 /// Squares keep off walls by this, so there is room for ways along them.
 const OFF: Mm = 50.0;
