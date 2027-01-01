@@ -1029,6 +1029,9 @@ Meaning of the clauses:
   `gap` is from the edge of the plot, with `from house` from the outer axis; `at` from the west or south end of the plot (or building) on that side, `length`
   alone stands in the middle. Paving, pools and ways go through a row, a `gate` opens it (without `at` in the middle); several gates are several `gate`s. They follow ground that
   falls. W0636 when hedges and fences leave no opening of 900 mm to any street. Their lengths are in `qto` and `cost` (`map … hedge`), not elements. The gate of a fence has leaves of the same boards, two over 1600 mm, and counts with its length.
+- What grows: `site trees … plant "Olea europaea"`, `site hedge … plant "Laurus nobilis" 2.5 per m`, `site bed … plant "Salvia" 7 per m2 plant "Stipa" 2 per m2`. Name and number are the
+  author's, bimowl knows none. `draw --planting` marks them on the plot (T1, H1, B1) over a list with heights and numbers and what lawn, paving, water, beds and building cover; a
+  set has the sheet where a plant is named. `qto` and `cost` then count trees (`map … tree`) and plants (`measure plants`).
 - Lamps of the garden: `site lights paving|trees|pool|doors [north] [every 3000] [lamp POST]`, each by what it lights: posts along the longer side of paving, a spot at the foot
   of a tree, lamps under the water in the long wall of a pool, one beside each door to the garden. A side picks those there; `every` is for paving and pools; `lamp` names a
   `type lamp`, else they have bimowl's guess (500 lm 6 W, 700 lm 8 W, 1500 lm 18 W, 600 lm 7 W). They shine in pictures of the evening (`mood dusk`), stand on the site plan, count

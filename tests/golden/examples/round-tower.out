@@ -73,12 +73,12 @@ examples/sample.prices:1:1 warning W0201 no price for 6 parkings
   hint: map <item> parking measure <...>
 examples/sample.prices:1:1 warning W0201 no price for bronze on panel in 64 elements
   hint: map <item> layer on panel material bronze measure area
-examples/sample.prices:40:1 warning W0202 map MAS-WALL wall matches no element
-examples/sample.prices:41:1 warning W0202 map GYP-WALL wall matches no element
-examples/sample.prices:48:1 warning W0202 map WINDOW window matches no element
-examples/sample.prices:52:1 warning W0202 map LAMP lamp matches no element
-examples/sample.prices:54:1 warning W0202 map DUCT duct matches no element
-examples/sample.prices:55:1 warning W0202 map PIPE pipe matches no element
-examples/sample.prices:56:1 warning W0202 map TRAY tray matches no element
-examples/sample.prices:57:1 warning W0202 map DOWNPIPE drain matches no element
+examples/sample.prices:41:1 warning W0202 map MAS-WALL wall matches no element
+examples/sample.prices:42:1 warning W0202 map GYP-WALL wall matches no element
+examples/sample.prices:49:1 warning W0202 map WINDOW window matches no element
+examples/sample.prices:53:1 warning W0202 map LAMP lamp matches no element
+examples/sample.prices:55:1 warning W0202 map DUCT duct matches no element
+examples/sample.prices:56:1 warning W0202 map PIPE pipe matches no element
+examples/sample.prices:57:1 warning W0202 map TRAY tray matches no element
+examples/sample.prices:58:1 warning W0202 map DOWNPIPE drain matches no element
 10 warnings

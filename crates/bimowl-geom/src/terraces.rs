@@ -83,15 +83,20 @@ pub enum Sort {
     Bed,
     /// A lamp of the garden.
     Light,
+    /// One that the model names.
+    Tree,
 }
 
 impl Sort {
     /// Stands in the garden, not at a terrace.
     pub fn garden(self) -> bool {
-        matches!(self, Sort::Hedge | Sort::Fence | Sort::Bed | Sort::Light)
+        matches!(
+            self,
+            Sort::Hedge | Sort::Fence | Sort::Bed | Sort::Light | Sort::Tree
+        )
     }
 
-    pub const ALL: [Sort; 11] = [
+    pub const ALL: [Sort; 12] = [
         Sort::Wall,
         Sort::Guard,
         Sort::Steps,
@@ -103,6 +108,7 @@ impl Sort {
         Sort::Fence,
         Sort::Bed,
         Sort::Light,
+        Sort::Tree,
     ];
 
     pub fn name(self) -> &'static str {
@@ -118,6 +124,7 @@ impl Sort {
             Sort::Fence => "fence",
             Sort::Bed => "bed",
             Sort::Light => "light",
+            Sort::Tree => "tree",
         }
     }
 
@@ -142,6 +149,8 @@ pub struct Part {
     pub area: f64,
     pub volume: f64,
     pub risers: usize,
+    /// Of a hedge or a bed, where the model says how many a metre or m2 takes.
+    pub plants: usize,
 }
 
 /// The parts of every terrace.
@@ -181,6 +190,7 @@ fn made(p: &Project, x: &Patch, number: usize) -> Vec<Part> {
             area: 0.0,
             volume: if sort == Sort::Wall { bulk } else { 0.0 },
             risers: 0,
+            plants: 0,
             pieces,
         };
         if !part.pieces.is_empty() {
@@ -259,6 +269,7 @@ fn made(p: &Project, x: &Patch, number: usize) -> Vec<Part> {
                 area: 0.0,
                 volume,
                 risers: 0,
+                plants: 0,
             });
         }
     }
@@ -281,7 +292,7 @@ fn terrace(p: &Project, x: &Patch, number: usize) -> Option<Terrace> {
             Sort::Cut => t.cut += s.volume,
             Sort::Fill => t.fill += s.volume,
             Sort::Steps | Sort::Drive | Sort::Ramp => {}
-            Sort::Hedge | Sort::Fence | Sort::Bed | Sort::Light => {}
+            Sort::Hedge | Sort::Fence | Sort::Bed | Sort::Light | Sort::Tree => {}
         }
     }
     for s in walls(p, x) {

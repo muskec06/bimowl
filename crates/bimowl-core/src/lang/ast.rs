@@ -1866,6 +1866,13 @@ impl Display for StmtKind {
                         write!(f, " at {at}")?;
                     }
                 }
+                for x in &x.plants {
+                    write!(f, " plant \"{}\"", x.name)?;
+                    if let Some(n) = x.per {
+                        let unit = if kind == "bed" { "m2" } else { "m" };
+                        write!(f, " {n} per {unit}")?;
+                    }
+                }
                 write!(f, " look {}", x.look)
             }
             StmtKind::Site(SiteStmt::Lights(x)) => {
@@ -1881,14 +1888,18 @@ impl Display for StmtKind {
                 }
                 Ok(())
             }
-            StmtKind::Site(SiteStmt::Trees(t)) => write!(
-                f,
-                "site trees {} every {} height {} gap {}",
-                t.side.name(),
-                t.every,
-                t.height,
-                t.gap
-            ),
+            StmtKind::Site(SiteStmt::Trees(t)) => {
+                let (side, every) = (t.side.name(), t.every);
+                write!(
+                    f,
+                    "site trees {side} every {every} height {} gap {}",
+                    t.height, t.gap
+                )?;
+                match &t.plant {
+                    Some(x) => write!(f, " plant \"{x}\""),
+                    None => Ok(()),
+                }
+            }
             StmtKind::Grid {
                 dir,
                 axes,

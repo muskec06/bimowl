@@ -204,6 +204,10 @@ pub fn parts(p: &Project) -> Vec<Part> {
         // a gate of a fence has leaves of the same boards
         let leaves = r.gates.iter().filter(|_| x.kind == EdgingKind::Fence);
         let length = r.runs.iter().chain(leaves).map(|(s, e)| e - s).sum::<Mm>() / 1000.0;
+        let area = match x.kind {
+            EdgingKind::Bed => length * x.thick / 1000.0,
+            _ => 0.0,
+        };
         let (sort, look) = match x.kind {
             EdgingKind::Hedge => (Sort::Hedge, x.look.as_str()),
             EdgingKind::Fence => (Sort::Fence, x.look.as_str()),
@@ -216,12 +220,10 @@ pub fn parts(p: &Project) -> Vec<Part> {
             strip: r.ring(r.whole, r.across),
             pieces: pieces(p, x, &r),
             length,
-            area: match x.kind {
-                EdgingKind::Bed => length * x.thick / 1000.0,
-                _ => 0.0,
-            },
+            area,
             volume: 0.0,
             risers: 0,
+            plants: crate::plants::total(x, length, area),
         });
     }
     out.retain(|x| !x.pieces.is_empty());
@@ -253,6 +255,7 @@ pub fn bodies(p: &Project) -> Vec<Body> {
             area: 0.0,
             volume: 0.0,
             risers: 0,
+            plants: 0,
         });
     }
     out.extend(crate::terraces::standing(plants));

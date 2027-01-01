@@ -33,6 +33,7 @@ map  PLASTER   wall type W2* level L0* measure net_side_area
   twice, as that piece of the wall and as an `opening`: price one of them. Pipes and pieces that go need theirs too: examples/sample.prices. Example: tests/fixtures/refit/refit.prices.
 - `map <code> hedge|fence|bed [material <pat>] measure <measure>`: rows of `site hedge`, `site fence` and `site bed`.
 - `map <code> light measure count`: lamps of `site lights`.
+- `map <code> tree measure count`: trees that name a `plant`; `map <code> hedge|bed measure plants`: what a hedge or a bed takes, where its line says how many.
 - `map <code> terrace wall|guard|steps|drive|ramp|cut|fill [material <pat>] measure <measure>`: what terraces beside the
   building need (`site paving … level …`): walls that hold earth, guards, steps, drives, ramps for people, earth dug and filled in. They are on the
   plot: lines of their own marked `(site)`, even if the item is one of the building too, and `cost` says how much of the total

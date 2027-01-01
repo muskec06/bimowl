@@ -58,6 +58,8 @@ pub enum Measure {
     /// Of the layer that carries, in a wall or slab of layers.
     CoreVolume,
     Risers,
+    /// Of a hedge or a bed.
+    Plants,
 }
 
 impl Measure {
@@ -78,12 +80,13 @@ impl Measure {
             Measure::Volume => "volume",
             Measure::CoreVolume => "core_volume",
             Measure::Risers => "risers",
+            Measure::Plants => "plants",
         }
     }
 
     pub fn unit(self) -> &'static str {
         match self {
-            Measure::Count | Measure::Risers => "pcs",
+            Measure::Count | Measure::Risers | Measure::Plants => "pcs",
             Measure::Length | Measure::Height | Measure::Perimeter | Measure::MullionLength => "m",
             Measure::GrossSideArea
             | Measure::NetSideArea
@@ -137,7 +140,7 @@ impl Measure {
     }
 }
 
-pub const ALL: [Measure; 15] = [
+pub const ALL: [Measure; 16] = [
     Measure::Count,
     Measure::Length,
     Measure::Height,
@@ -153,6 +156,7 @@ pub const ALL: [Measure; 15] = [
     Measure::Volume,
     Measure::CoreVolume,
     Measure::Risers,
+    Measure::Plants,
 ];
 
 /// Quantities of one element, in output units.
@@ -269,12 +273,13 @@ impl Ground {
         use Measure::*;
         match sort {
             Sort::Wall => &[Length, Volume],
-            Sort::Guard | Sort::Hedge | Sort::Fence => &[Length],
-            Sort::Bed => &[Length, Area],
+            Sort::Guard | Sort::Fence => &[Length],
+            Sort::Hedge => &[Length, Plants],
+            Sort::Bed => &[Length, Area, Plants],
             Sort::Steps => &[Count, Risers, Length, Area],
             Sort::Drive | Sort::Ramp => &[Count, Length, Area],
             Sort::Cut | Sort::Fill => &[Volume],
-            Sort::Light => &[Count],
+            Sort::Light | Sort::Tree => &[Count],
         }
     }
 
@@ -289,10 +294,14 @@ impl Ground {
 }
 
 fn ground(x: &bimowl_geom::terraces::Part) -> Ground {
-    let q = Ground::measures(x.sort).iter().map(|m| {
+    let all = Ground::measures(x.sort).iter();
+    // nobody counts them unless the model says how many it takes
+    let all = all.filter(|m| **m != Measure::Plants || x.plants > 0);
+    let q = all.map(|m| {
         let v = match m {
             Measure::Count => 1.0,
             Measure::Risers => x.risers as f64,
+            Measure::Plants => x.plants as f64,
             Measure::Length => x.length,
             Measure::Area => x.area,
             _ => x.volume,

@@ -939,3 +939,17 @@ fn joints_of_a_look_divide_walls_and_roofs() {
     );
     assert!(few.len() <= many.len() + 2, "{} {}", few.len(), many.len());
 }
+
+#[test]
+fn the_planting_plan_is_free_of_collisions() {
+    let (p, g) = load("villa");
+    let all = bimowl_draw::planting(&p, &g).unwrap();
+    let d = &all.sheets[0];
+    assert_eq!(bimowl_draw::labels::collisions(d), Vec::<String>::new());
+    let text = |t: &str| {
+        let own = |x: &&bimowl_draw::Prim| matches!(&x.shape, bimowl_draw::Shape::Text(_, _, s) if s == t);
+        d.prims.iter().filter(own).count()
+    };
+    // three trees and two hedges on the plot, each mark with its line in the list
+    assert_eq!((text("T1"), text("H1"), text("B2, B3")), (4, 3, 1));
+}

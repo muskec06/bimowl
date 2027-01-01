@@ -307,6 +307,7 @@ pub(crate) fn parts(p: &Project, items: &[Item]) -> Vec<Part> {
         area: 0.0,
         volume: 0.0,
         risers: 0,
+        plants: 0,
     })
     .collect()
 }

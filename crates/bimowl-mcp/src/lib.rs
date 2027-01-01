@@ -540,6 +540,11 @@ const TOOLS: &[Tool] = &[
                 "--areas",
                 "Each storey with its parts numbered, tables of what is built, of the floor ratio and of what one can own",
             ),
+            switch(
+                "planting",
+                "--planting",
+                "The plot with a mark on every tree, hedge and bed, their list and what covers the ground",
+            ),
             opt(
                 "detail",
                 "--detail",

@@ -25,7 +25,7 @@ Garden villa: 3 levels, 189 elements, 237 source lines in 2 files, resolved in <
   L01               74
   RF                 8
 $ bimowl qto
-Garden villa: quantities by type, 189 elements (90 lines)
+Garden villa: quantities by type, 189 elements (91 lines)
 wall EW x8: length 100.800 m, gross_side_area 312.480 m2, net_side_area 258.010 m2, volume 78.693 m3, core_volume 49.022 m3
 wall IB x7: length 62.823 m, gross_side_area 194.750 m2, net_side_area 169.760 m2, volume 33.952 m3
 wall IW x8: length 18.685 m, gross_side_area 57.923 m2, net_side_area 51.043 m2, volume 5.104 m3
@@ -112,12 +112,13 @@ cable sockets x11: length 218.171 m
 lamp DROP x2: count 2
 lamp SPOT x18: count 18
 lamp light x16: count 16
-hedge x3: length 95.600 m
+hedge x3: length 95.600 m, plants 254
 fence x1: length 28.900 m
-bed x2: length 10.400 m, area 9.320 m2
+bed x2: length 10.400 m, area 9.320 m2, plants 58
 light x17: count 17
+tree x7: count 7
 $ bimowl cost --prices examples/sample.prices
-Garden villa: cost from sample.prices, 17 items, total TRY 1,969,754.05
+Garden villa: cost from sample.prices, 18 items, total TRY 2,053,754.05
 CONC-WALL              3.780 m3  x     4,000.00 =        15,120.00  Reinforced concrete walls
 MAS-WALL             427.771 m2  x       900.00 =       384,993.90  Masonry walls (one face area)
 CONC-FOOT             27.576 m3  x     3,600.00 =        99,273.60  Foundations, reinforced concrete
@@ -134,8 +135,9 @@ DOWNPIPE               6.200 m   x       600.00 =         3,720.00  Gutters and 
 HEDGE                 95.600 m   x       900.00 =        86,040.00  Hedges, planted (site)
 FENCE                 28.900 m   x     2,200.00 =        63,580.00  Fences (site)
 GARDEN-LIGHT          17.000 pcs x     4,500.00 =        76,500.00  Lamps outside, with their cable (site)
+TREE                   7.000 pcs x    12,000.00 =        84,000.00  Trees, planted and staked (site)
 BED                    9.320 m2  x       800.00 =         7,456.00  Beds with shrubs (site)
-of it TRY 233,576.00 on the plot, 1,736,178.05 the building
+of it TRY 317,576.00 on the plot, 1,736,178.05 the building
 examples/sample.prices:1:1 warning W0201 no price for 8 walls of type IW
   hint: map <item> wall type IW measure <...>
 examples/sample.prices:1:1 warning W0201 no price for 1 piece of type AC25
@@ -238,11 +240,11 @@ examples/sample.prices:1:1 warning W0201 no price for wool on wall in 8 elements
   hint: map <item> layer on wall material wool measure area
 examples/sample.prices:1:1 warning W0201 no price for xps on slab in 2 elements
   hint: map <item> layer on slab material xps measure area
-examples/sample.prices:41:1 warning W0202 map GYP-WALL wall matches no element
-examples/sample.prices:42:1 warning W0202 map CURTAIN wall matches no element
-examples/sample.prices:45:1 warning W0202 map CONC-COL column matches no element
-examples/sample.prices:49:1 warning W0202 map RAMP ramp matches no element
-examples/sample.prices:51:1 warning W0202 map LIFT lift matches no element
-examples/sample.prices:54:1 warning W0202 map DUCT duct matches no element
-examples/sample.prices:56:1 warning W0202 map TRAY tray matches no element
+examples/sample.prices:42:1 warning W0202 map GYP-WALL wall matches no element
+examples/sample.prices:43:1 warning W0202 map CURTAIN wall matches no element
+examples/sample.prices:46:1 warning W0202 map CONC-COL column matches no element
+examples/sample.prices:50:1 warning W0202 map RAMP ramp matches no element
+examples/sample.prices:52:1 warning W0202 map LIFT lift matches no element
+examples/sample.prices:55:1 warning W0202 map DUCT duct matches no element
+examples/sample.prices:57:1 warning W0202 map TRAY tray matches no element
 58 warnings

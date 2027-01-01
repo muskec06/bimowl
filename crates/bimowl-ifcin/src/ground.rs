@@ -30,6 +30,7 @@ fn sort(e: &Entity) -> Option<(Sort, &str)> {
         ("IFCRAILING", "fence") => Sort::Fence,
         ("IFCGEOGRAPHICELEMENT", "hedge") => Sort::Hedge,
         ("IFCGEOGRAPHICELEMENT", "bed") => Sort::Bed,
+        ("IFCGEOGRAPHICELEMENT", "tree") => Sort::Tree,
         ("IFCLIGHTFIXTURE", "light") => Sort::Light,
         ("IFCRAMP", "drive") => Sort::Drive,
         ("IFCRAMP", "ramp") => Sort::Ramp,
@@ -109,6 +110,7 @@ pub(crate) fn terraces(
         area: 0.0,
         volume: 0.0,
         risers: 0,
+        plants: 0,
     };
     let looks = looks(f);
     let mut out = Vec::new();
@@ -122,6 +124,7 @@ pub(crate) fn terraces(
         x.length = get("Length") * geo.scale / 1000.0;
         x.area = get("NetArea");
         x.risers = get("NumberOfRiser").round() as usize;
+        x.plants = get("Plants").round() as usize;
         if sort == Sort::Wall {
             match geo.volume(e) {
                 Ok(v) => x.volume = v / 1e9,

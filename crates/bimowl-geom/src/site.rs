@@ -368,6 +368,8 @@ pub struct Tree {
     pub z: Mm,
     pub height: Mm,
     pub side: Look,
+    /// What it is, in the words of the author.
+    pub plant: Option<String>,
 }
 
 impl Tree {
@@ -387,7 +389,7 @@ impl Tree {
     }
 
     /// A plain stand-in: a stem and a crown of three slices.
-    fn bodies(&self) -> impl Iterator<Item = Body> + '_ {
+    pub(crate) fn bodies(&self) -> impl Iterator<Item = Body> + '_ {
         let ring = move |r: Mm| {
             let corner = move |i: u32| {
                 let a = f64::from(2 * i + 1) * std::f64::consts::FRAC_PI_8;
@@ -447,6 +449,7 @@ pub fn trees(p: &Project) -> Vec<Tree> {
                 z: p.earth(at),
                 height: t.height,
                 side: t.side,
+                plant: t.plant.clone(),
             });
         }
     }

@@ -229,7 +229,10 @@ pub fn xlsx(c: &Cost, t: &Takeoff) -> Vec<u8> {
         None => Cell::Empty,
     };
     let mut names = vec!["Element", "Kind", "Type", "Level", "Material"];
-    names.extend(ALL.iter().map(|m| m.name()));
+    // most models count no plants
+    let grows = t.site.iter().any(|x| x.get(Measure::Plants).is_some());
+    let all = || ALL.into_iter().filter(|m| grows || *m != Measure::Plants);
+    names.extend(all().map(Measure::name));
     let mut takeoff = vec![head(&names)];
     let elements = t.rows.iter().map(|r| (None, r));
     for (face, r) in elements.chain(t.layers.iter().map(|x| (Some(x.0), &x.1))) {
@@ -244,7 +247,7 @@ pub fn xlsx(c: &Cost, t: &Takeoff) -> Vec<u8> {
             Cell::Text(r.level.clone()),
             Cell::Text(r.material.clone()),
         ];
-        row.extend(ALL.iter().map(|m| number(*m, r.get(*m))));
+        row.extend(all().map(|m| number(m, r.get(m))));
         takeoff.push(row);
     }
     for x in &t.site {
@@ -256,7 +259,7 @@ pub fn xlsx(c: &Cost, t: &Takeoff) -> Vec<u8> {
             x.material.clone(),
         ];
         let mut row: Vec<Cell> = text.map(Cell::Text).into();
-        row.extend(ALL.iter().map(|m| number(*m, x.get(*m))));
+        row.extend(all().map(|m| number(m, x.get(m))));
         takeoff.push(row);
     }
     let mut widths = vec![28, 9, 10, 8, 10];

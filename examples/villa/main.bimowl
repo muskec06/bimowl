@@ -16,15 +16,15 @@ site pit room 800 slope 60 degrees                    # how it is dug: `bimowl a
 site paving south size 15000x5000 as patio             # the terrace before the glass
 site pool south gap 7000 size 10000x4000 depth 1400
 site paving south gap 7000 size 2600x4000 at 13000 as poolside
-site trees east every 9000 height 6000 gap 3000
-site trees north every 6600 height 5500 gap 2500
+site trees east every 9000 height 6000 gap 3000 plant "Olea europaea"         # the list: `bimowl draw … --planting`
+site trees north every 6600 height 5500 gap 2500 plant "Cercis siliquastrum"
 site paving north size 1600x7000 at 6200              # the path to the door, and the gate in the fence
 site fence north height 1200 gate 1600 at 13200 look oak
-site hedge west height 1900
-site hedge east height 1900
-site hedge south height 1200
-site bed north gap 400 from house at 300 length 5400  # before the study
-site bed south gap 5300 from house at 0 length 5000 height 450 thick 1000
+site hedge west height 1900 plant "Laurus nobilis" 2.5 per m
+site hedge east height 1900 plant "Laurus nobilis" 2.5 per m
+site hedge south height 1200 plant "Myrtus communis" 3 per m
+site bed north gap 400 from house at 300 length 5400 plant "Salvia rosmarinus" 4 per m2  # before the study
+site bed south gap 5300 from house at 0 length 5000 height 450 thick 1000 plant "Lavandula angustifolia" 6 per m2 plant "Stipa tenuissima" 2 per m2
 site lights paving north every 2400                  # posts along the path; each lamp stands by what it lights
 site lights doors
 site lights trees

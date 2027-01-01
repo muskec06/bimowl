@@ -1806,6 +1806,7 @@ fn site(c: &mut Cursor) -> R<SiteStmt> {
                 every: 8000.0,
                 height: 7000.0,
                 gap: 2000.0,
+                plant: None,
             };
             while c.peek().is_some() {
                 if c.eat_word("every") {
@@ -1814,8 +1815,10 @@ fn site(c: &mut Cursor) -> R<SiteStmt> {
                     t.height = between(c, "height", 1000.0, 40_000.0)?;
                 } else if c.eat_word("gap") {
                     t.gap = between(c, "gap", 0.0, MM)?;
+                } else if c.eat_word("plant") {
+                    t.plant = Some(string(c, "what they are")?);
                 } else {
-                    return Err(unknown(c, "every, height, gap"));
+                    return Err(unknown(c, "every, height, gap, plant"));
                 }
             }
             Ok(SiteStmt::Trees(t))
@@ -1836,6 +1839,7 @@ fn site(c: &mut Cursor) -> R<SiteStmt> {
                 at: None,
                 length: None,
                 gates: Vec::new(),
+                plants: Vec::new(),
                 look: own.into(),
                 from: Default::default(),
             };
@@ -1860,10 +1864,25 @@ fn site(c: &mut Cursor) -> R<SiteStmt> {
                         Some(g) if g.1.is_none() => g.1 = Some(at),
                         _ => x.at = Some(at),
                     }
+                } else if kind != EdgingKind::Fence && c.eat_word("plant") {
+                    let name = string(c, "what it is")?;
+                    // `3 per m` of a hedge, `7 per m2` of a bed
+                    let unit = if kind == EdgingKind::Bed { "m2" } else { "m" };
+                    let mut per = None;
+                    if matches!(c.peek_at(0), Some(Tok::Num(..))) {
+                        per = Some(between(c, "plant", 0.01, 1000.0)?);
+                        let form = format!("plant \"{name}\" 3 per {unit}");
+                        c.word("per").map_err(|e| e.hint(&form))?;
+                        c.word(unit).map_err(|e| e.hint(&form))?;
+                    }
+                    x.plants.push(crate::model::Plant { name, per });
                 } else if c.eat_word("look") {
                     x.look = look(c)?;
                 } else {
-                    let all = "height, thick, gap … [from house], at, length, gate … [at …], look";
+                    let all = match kind {
+                        EdgingKind::Fence => "height, thick, gap … [from house], at, length, gate … [at …], look",
+                        _ => "height, thick, gap … [from house], at, length, gate … [at …], plant, look",
+                    };
                     return Err(unknown(c, all));
                 }
             }

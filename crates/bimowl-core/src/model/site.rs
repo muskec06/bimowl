@@ -77,6 +77,16 @@ pub struct Trees {
     pub height: Mm,
     /// From the edge of the plot to the trunks.
     pub gap: Mm,
+    /// What they are, in the words of the author.
+    pub plant: Option<String>,
+}
+
+/// What grows in a hedge or a bed.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Plant {
+    pub name: String,
+    /// So many a metre of a hedge, or a m2 of a bed.
+    pub per: Option<f64>,
 }
 
 /// What stands in a row in the garden.
@@ -115,6 +125,7 @@ pub struct Edging {
     pub length: Option<Mm>,
     /// Width, and where it begins as `at`; `None`: in the middle.
     pub gates: Vec<(Mm, Option<Mm>)>,
+    pub plants: Vec<Plant>,
     pub look: String,
     /// File, line and column of its line.
     pub from: (String, u32, u32),

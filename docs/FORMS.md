@@ -226,7 +226,7 @@ site trees south every 8000 height 7000 gap 2000
 site paving north size 6000x5000 as patio   # a terrace along that side of the building; [gap 0] [at 0]; `as`: a region too
 site paving south size 6000x3000 level -700 wall 250 guard 1000   # a terrace of its own height, e.g. where `site ground … falls 4000 south`: walls hold the earth
 site paving east gap 1000 size 2000x1500 wall 250 guard 1000 steps east width 1200   # steps, `drive` or `ramp` (for people), down or up to the ground, or `steps east to street`: [width] [at], risers counted for you
-site hedge east                             # also `fence`, `bed`; [height 1800] [thick 600] [gap 300] from the edge of the plot; paving and ways go through
+site hedge east plant "Laurus nobilis" 3 per m   # a `bed`: 7 per m2; `trees … plant "…"`; the list: `draw --planting`; also `fence`, `bed`; [height 1800] [thick 600] [gap 300] from the edge of the plot; paving and ways go through
 site lights doors                           # also `paving [north]`, `trees`, `pool` [every 3000] [lamp POST]: lamps by what they light, for `mood dusk`; W0638 dark way in
 site fence south height 1200 gate 1200      # the gate has leaves; [at 3000] from the west or south end of the plot, after `gate` or of the row, with `length`; W0636 no way in
 site bed south gap 300 from house length 3000 at 6000   # shrubs, here measured from the building

@@ -16,5 +16,5 @@ err-site.bimowl:10:6 error E0031 unknown `site` line "river"
   hint: site latitude …, site climate …, site cold …, site hot …, site months …, site sun …, site ground …, site pit …, site street …, site neighbour …, site trees …, site hedge …, site fence …, site bed …, site pool …, site paving …
 err-site.bimowl:11:24 error E0031 every 100: it cannot be less than 1000
 err-site.bimowl:12:29 error E0011 expected a clause of `site`, found "wide"
-  hint: trees takes every, height, gap
+  hint: trees takes every, height, gap, plant
 err-site.bimowl:13:24 error E0011 expected a number for `falls`, found "south"

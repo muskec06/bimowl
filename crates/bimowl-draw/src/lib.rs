@@ -43,7 +43,7 @@ mod lux;
 pub mod offer;
 mod outside;
 pub use outside::trimmed;
-pub use outside::{Allowed, site};
+pub use outside::{Allowed, planting, site};
 mod pipes;
 pub mod power;
 pub mod revised;

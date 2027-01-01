@@ -47,12 +47,12 @@ impl Ifc<'_> {
                     ".USERDEFINED.",
                     "Qto_RailingBaseQuantities",
                 ),
-                Sort::Hedge | Sort::Bed => (
+                Sort::Hedge | Sort::Bed | Sort::Tree => (
                     "IFCGEOGRAPHICELEMENT",
-                    if x.sort == Sort::Bed {
-                        "'BED'"
-                    } else {
-                        "'HEDGE'"
+                    match x.sort {
+                        Sort::Bed => "'BED'",
+                        Sort::Tree => "'TREE'",
+                        _ => "'HEDGE'",
                     },
                     ".USERDEFINED.",
                     "Bimowl_PlantingQuantities",
@@ -105,7 +105,7 @@ impl Ifc<'_> {
                 Sort::Drive | Sort::Ramp => "Pset_RampCommon",
                 _ => "Pset_WallCommon",
             };
-            if !matches!(x.sort, Sort::Hedge | Sort::Bed | Sort::Light) {
+            if !matches!(x.sort, Sort::Hedge | Sort::Bed | Sort::Light | Sort::Tree) {
                 self.terraces.push((x.name.clone(), common, r));
             }
             let q = own.q.iter().filter_map(|(m, v)| {
@@ -114,6 +114,7 @@ impl Ifc<'_> {
                     Measure::Area => ("IFCQUANTITYAREA", "NetArea", *v),
                     Measure::Volume => ("IFCQUANTITYVOLUME", "NetVolume", *v),
                     Measure::Risers => ("IFCQUANTITYCOUNT", "NumberOfRiser", *v),
+                    Measure::Plants => ("IFCQUANTITYCOUNT", "Plants", *v),
                     _ => return None,
                 })
             });
@@ -129,6 +130,8 @@ impl Ifc<'_> {
             };
             match lit {
                 Some(l) => self.shines(&x.name, l, r),
+                // a tree is one piece; a set without a quantity is not IFC
+                None if q.is_empty() => {}
                 None => self.counted(set, &format!("site/{}", x.name), &q, r),
             }
         }

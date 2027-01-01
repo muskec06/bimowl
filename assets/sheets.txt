@@ -12,6 +12,7 @@
 {0} services {1} | {0} {1} tesisat planı | {0} Haustechnik {1}
 {0} electricity {1} | {0} {1} elektrik planı | {0} Elektroinstallation {1}
 {0} ceilings {1} | {0} {1} tavan planı | {0} Deckenspiegel {1}
+{0} planting | {0} bitkilendirme planı | {0} Bepflanzungsplan
 {0} carbon | {0} karbon tablosu | {0} CO2-Bilanz
 {0} daylight {1} | {0} {1} gün ışığı planı | {0} Tageslicht {1}
 {0} light {1} | {0} {1} aydınlatma planı | {0} Beleuchtungsstärken {1}
@@ -337,3 +338,14 @@ wardrobe | vestiyer | Garderobe
 =white-metal | beyaz metal | weißes Metall
 =white-plaster | beyaz sıva | weißer Putz
 =white-stone | beyaz taş | weißer Stein
+# the planting plan
+mark | işaret | Zeichen
+plant | bitki | Pflanze
+length or area | uzunluk veya alan | Länge oder Fläche
+tree | ağaç | Baum
+hedge | yeşil çit | Hecke
+bed | tarh | Beet
+lawn | çim | Rasen
+paving | sert zemin | Pflaster
+beds and hedges | tarhlar ve yeşil çitler | Beete und Hecken
+building | bina | Gebäude

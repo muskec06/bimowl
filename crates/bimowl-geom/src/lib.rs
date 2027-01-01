@@ -36,6 +36,7 @@ pub mod lining;
 pub mod loft;
 pub mod parking;
 pub mod passes;
+pub mod plants;
 pub mod plot;
 pub mod poly;
 mod rake;
@@ -1321,6 +1322,7 @@ pub fn build(p: &Project) -> Geometry {
     }
     let mut site = terraces::parts(p);
     site.extend(garden::parts(p, &items));
+    site.extend(plants::parts(p));
     Geometry {
         items,
         passes,

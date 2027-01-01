@@ -75,7 +75,7 @@ Commands:
                      (check, test, clash, qto, cost, show, where, draw,
                      preview, stats) also take the .ifc in place of a model.
   draw <file|dir> (--level L01 [--services | --power | --ceilings | --lux | --day | --fire | --sound | --ways | --cars | --access | --foundations | --works [--services]] | --section S1 [--works] | --elevation north [--works] | --site [-o file]
-                  | --room kitchen | --risers | --boards | --areas | --carbon --prices my.prices | --detail <wall or window type> | --lists [--csv] [-o dir] | --all [--cover picture.jpg] [-o dir]) [--tell] [--since <old>] [--paper A1] [--pdf | --png [--width 1568] | --dxf | --lisp | --dwg [--converter program]]
+                  | --room kitchen | --risers | --boards | --areas | --planting | --carbon --prices my.prices | --detail <wall or window type> | --lists [--csv] [-o dir] | --all [--cover picture.jpg] [-o dir]) [--tell] [--since <old>] [--paper A1] [--pdf | --png [--width 1568] | --dxf | --lisp | --dwg [--converter program]]
                      Floor plans cut 1.2 m above the level, a declared section or
                      an elevation (the facade seen from north/south/east/west),
                      dimensioned, on an A3 sheet at the smallest standard scale
@@ -86,7 +86,8 @@ Commands:
                      replaces it on the next run. --site: the
                      ground floor in its plot, with `site` lines. --risers: heating, water
                      and waste from source to last tap, extract air by shaft, storey by storey, with sizes. --areas: each
-                     storey with its parts numbered, and the tables of `areas`. --detail: an outer wall from footing to roof at
+                     storey with its parts numbered, and the tables of `areas`. --planting: a mark
+                     on every tree, hedge and bed with their list. --detail: an outer wall from footing to roof at
                      1:20 with the layers of all it cuts, or sill, head and jamb of a type of window at 1:10 (all: each type). --lists:
                      each type of door and window once, from outside with its
                      sizes, opening and number per level, and the rooms with
@@ -559,6 +560,9 @@ fn run(args: &[String]) -> ExitCode {
                 }
                 (None, None, None, false) if args.iter().any(|a| a == "--areas") => {
                     Some(View::Areas)
+                }
+                (None, None, None, false) if args.iter().any(|a| a == "--planting") => {
+                    Some(View::Planting)
                 }
                 (None, None, None, false) if args.iter().any(|a| a == "--carbon") => {
                     Some(View::Carbon)
@@ -1669,7 +1673,8 @@ fn no_works(command: &str) -> ExitCode {
 }
 
 /// Flags that stand alone; every other one is followed by its value.
-const SWITCHES: [&str; 49] = [
+const SWITCHES: [&str; 50] = [
+    "--planting",
     "--carbon",
     "--areas",
     "--units",
@@ -2724,6 +2729,7 @@ fn qto(path: &str, by: &str, json: bool) -> ExitCode {
         let sum = |m: Measure| parts().filter_map(|x| x.get(m)).sum::<f64>();
         let q: Vec<_> = (bimowl_qto::Ground::measures(*sort).iter())
             .map(|m| (*m, sum(*m)))
+            .filter(|x| x.0 != Measure::Plants || x.1 > 0.0)
             .collect();
         let n = parts().count();
         let q = q.iter().map(|(m, v)| (m, v));
@@ -4148,7 +4154,7 @@ fn forms(asked: &[&str]) -> ExitCode {
             "furnish" | "piece" | "pieces" => "furniture",
             "paving" | "plot" | "garden" | "sun" | "shot" | "shots" => "site",
             "terrace" | "pool" | "hedge" | "hedges" | "fence" | "bed" | "beds" | "parasol"
-            | "lounger" | "gate" => "site",
+            | "lounger" | "gate" | "plant" | "plants" | "planting" => "site",
             "drawings" | "draw" | "section" | "sections" | "title" | "language" => "sheets",
             t => t,
         };
@@ -5262,6 +5268,8 @@ enum View {
     /// Doors, windows and rooms.
     Lists,
     Areas,
+    /// Trees, hedges and beds with their list.
+    Planting,
     /// kg of CO2 by item, with bars.
     Carbon,
     /// A strip through an outer wall of that type, or one for each.
@@ -5722,7 +5730,7 @@ fn draw(
     };
     let all = matches!(
         view,
-        View::All | View::Lists | View::Risers | View::Areas | View::Carbon
+        View::All | View::Lists | View::Risers | View::Areas | View::Carbon | View::Planting
     );
     let mut lists = match view {
         View::Lists | View::All => bimowl_draw::lists::lists(&p, &g),
@@ -5734,6 +5742,18 @@ fn draw(
     }
     if matches!(view, View::Areas) || matches!(view, View::All) && bimowl_draw::areas::asked(&p) {
         lists.extend(bimowl_draw::areas::list(&p, &g));
+    }
+    let planting = match view {
+        View::Planting => true,
+        View::All => bimowl_geom::plants::named(&p),
+        _ => false,
+    };
+    if planting {
+        lists.extend(bimowl_draw::planting(&p, &g));
+        if lists.is_empty() {
+            println!("bimowl draw: nothing is planted\n  hint: bimowl forms hedge");
+            return ExitCode::from(1);
+        }
     }
     if matches!(view, View::Carbon) {
         match wishes.prices.map(|book| carbon::sheet(&p, &g, book)) {
@@ -5923,7 +5943,7 @@ fn draw(
         View::Section(s) => vec![(s, 1)],
         View::Elevation(e) => vec![(e, 2)],
         View::Site => vec![("site".into(), 5)],
-        View::Lists | View::Areas | View::Carbon | View::Detail(_) => {
+        View::Lists | View::Areas | View::Carbon | View::Planting | View::Detail(_) => {
             sheets.iter().map(|s| (s.0.clone(), 6)).collect()
         }
         View::Risers => risers.iter().map(|s| (s.0.clone(), 11)).collect(),

@@ -8,6 +8,7 @@ use crate::say;
 use crate::{CUT, Drawing, Prim, Shape, TEXT, drawn, labels, outline};
 use bimowl_core::math::Exact;
 use bimowl_core::model::{Descent, ElementData, Kind, Look, Mm, Patch, Point2, Project};
+use bimowl_geom::plants::{self, Cover, Planted};
 use bimowl_geom::site::{Body, meets, site as bodies, trees};
 use bimowl_geom::{Geometry, Profile};
 
@@ -695,34 +696,7 @@ pub(crate) fn site_on(
     d.language = p.language.clone();
     let mut walls: Vec<Point2> = Vec::new();
     if let Some(l) = level {
-        for (id, r) in over(p, g, l) {
-            ring(&mut d, "A-OVHD", Some(&id), r, &own);
-        }
-        let plan = drawn(p, g, l, CUT, crate::For::Building, paper)?;
-        for x in plan.prims {
-            let kept = [
-                "A-WALL",
-                "A-WALL-HATCH",
-                "A-WALL-PRJ",
-                "S-COLS",
-                "S-COLS-HATCH",
-                "A-GLAZ",
-                "A-DOOR",
-                "A-PRKG",
-            ];
-            if !kept.contains(&x.layer) || matches!(x.shape, Shape::Text(..) | Shape::Dim(..)) {
-                continue;
-            }
-            if let Shape::Hatch(r, _) = &x.shape {
-                walls.extend(r);
-            }
-            d.prims.push(x);
-        }
-        d.arcs = plan.arcs;
-        for r in &own {
-            d.push("S-SLAB-EDGE", None, Shape::Polygon(r.to_vec()));
-            walls.extend(r.iter());
-        }
+        walls = house(p, g, l, (&own, paper), &mut d)?;
     }
     limit((a, b), allowed, &mut d);
     let under = notes(p, &all, (a, b), &mut d);
@@ -734,6 +708,224 @@ pub(crate) fn site_on(
         chains(p, &all, (a, b), (c, e), &mut d);
     }
     Some(d)
+}
+
+/// The ground floor in its plot, without texts, sizes and furniture; gives back where its walls are.
+fn house(
+    p: &Project,
+    g: &Geometry,
+    l: &str,
+    (own, paper): (&[&[Point2]], &crate::Paper),
+    d: &mut Drawing,
+) -> Option<Vec<Point2>> {
+    let mut walls: Vec<Point2> = Vec::new();
+    for (id, r) in over(p, g, l) {
+        ring(d, "A-OVHD", Some(&id), r, own);
+    }
+    let plan = drawn(p, g, l, CUT, crate::For::Building, paper)?;
+    for x in plan.prims {
+        let kept = [
+            "A-WALL",
+            "A-WALL-HATCH",
+            "A-WALL-PRJ",
+            "S-COLS",
+            "S-COLS-HATCH",
+            "A-GLAZ",
+            "A-DOOR",
+            "A-PRKG",
+        ];
+        if !kept.contains(&x.layer) || matches!(x.shape, Shape::Text(..) | Shape::Dim(..)) {
+            continue;
+        }
+        if let Shape::Hatch(r, _) = &x.shape {
+            walls.extend(r);
+        }
+        d.prims.push(x);
+    }
+    d.arcs = plan.arcs;
+    for r in own {
+        d.push("S-SLAB-EDGE", None, Shape::Polygon(r.to_vec()));
+        walls.extend(r.iter());
+    }
+    Some(walls)
+}
+
+/// The planting plan: a mark on every tree, hedge and bed, the list of what grows there and what the plot
+/// is covered with. `None` where nothing is planted.
+pub fn planting(p: &Project, g: &Geometry) -> Option<crate::lists::List> {
+    let rows = plants::planted(p);
+    if rows.is_empty() {
+        return None;
+    }
+    let paper = crate::Paper::default();
+    let on: Vec<&str> = (p.levels.iter().map(|l| l.name.as_str()))
+        .filter(|l| on_ground(p, g, l))
+        .collect();
+    let all = bodies(p, g);
+    let own: Vec<&[Point2]> = match on.first() {
+        Some(l) => floors(p, g, l).collect(),
+        None => Vec::new(),
+    };
+    let mut base = draw(p, &all, &own, None, (Mm::MAX, &|_| true), &[]);
+    // lamps and how steep paving is are on the site plan
+    let kept = |x: &Prim| x.layer != "L-LITE" && !matches!(x.shape, Shape::Text(..));
+    base.prims.retain(kept);
+    base.paper = paper;
+    base.title = say::say(&p.language, "{0} planting", &[&p.name]);
+    base.language = p.language.clone();
+    if let Some(l) = on.first() {
+        house(p, g, l, (&own, &paper), &mut base)?;
+    }
+    let cover = plants::cover(p, g, &on)?;
+    // the list makes the sheet wider, and its letters follow the scale
+    let mut n = crate::svg::scale(&base);
+    let mut d = base.clone();
+    for _ in 0..4 {
+        d = base.clone();
+        marked(p, &rows, &cover, n, &mut d);
+        let own = crate::svg::scale(&d);
+        if own == n {
+            break;
+        }
+        n = own;
+    }
+    Some(crate::lists::List {
+        name: "planting".into(),
+        sheets: vec![d],
+        csv: String::new(),
+    })
+}
+
+/// How far a wall stands out over the floor on it.
+const WALL: Mm = 400.0;
+
+fn marked(p: &Project, rows: &[Planted], cover: &Cover, n: f64, d: &mut Drawing) {
+    let say = |en: &str, with: &[&str]| say::say(&p.language, en, with);
+    let Some((a, b)) = p.plot() else { return };
+    let size = TEXT.max(1.25 * n);
+    let tall = crate::svg::text_size(size, n) * n;
+    let corner = |at: Point2, r: Mm| Rect(at.x - r, at.y - r, at.x + r, at.y + r);
+    let trees = trees(p);
+    let mut busy: Vec<Rect> = trees.iter().map(|t| corner(t.at, t.crown())).collect();
+    // no mark of the garden in the house
+    let walls = d.prims.iter().filter_map(|x| match &x.shape {
+        Shape::Polygon(r) if x.layer == "S-SLAB-EDGE" => Some(extent(r.iter())),
+        _ => None,
+    });
+    busy.extend(walls.map(|(c, e)| Rect(c.x - WALL, c.y - WALL, e.x + WALL, e.y + WALL)));
+    // beds with two kinds of plants have both marks
+    let mut strips: Vec<(&Vec<Point2>, String, bool)> = Vec::new();
+    for r in rows {
+        for q in &r.places {
+            match strips.iter_mut().find(|x| x.0 == q) {
+                Some(x) => x.1 += &format!(", {}", r.mark),
+                None => strips.push((q, r.mark.clone(), r.what == "tree")),
+            }
+        }
+    }
+    let mid = Point2::new(f64::midpoint(a.x, b.x), f64::midpoint(a.y, b.y));
+    for (q, text, tree) in strips {
+        let boxed = |at: Point2| {
+            let half = text.chars().count() as f64 * tall * 0.3 + 0.2 * tall;
+            Rect(
+                at.x - half,
+                at.y - 0.7 * tall,
+                at.x + half,
+                at.y + 0.7 * tall,
+            )
+        };
+        let at = match tree {
+            true => {
+                let high = trees
+                    .iter()
+                    .find(|t| t.at == q[0])
+                    .map_or(0.0, |t| t.crown());
+                // between its trunk and the edge of its crown, or under it
+                let down = if high > 2.0 * tall {
+                    high * 0.55
+                } else {
+                    high + tall
+                };
+                Point2::new(q[0].x, q[0].y - down)
+            }
+            false => {
+                let (c, e) = extent(q.iter());
+                let flat = e.x - c.x >= e.y - c.y;
+                let thick = if flat { e.y - c.y } else { e.x - c.x };
+                let half = text.chars().count() as f64 * tall * 0.3;
+                let off = match thick > 1.8 * tall {
+                    true => 0.0,
+                    false => thick / 2.0 + if flat { tall } else { half + 0.5 * tall },
+                };
+                let on = |t: f64, k: f64| match flat {
+                    true => Point2::new(c.x + (e.x - c.x) * t, f64::midpoint(c.y, e.y) + off * k),
+                    false => Point2::new(f64::midpoint(c.x, e.x) + off * k, c.y + (e.y - c.y) * t),
+                };
+                // on the side of the middle of the plot first
+                let at = on(0.5, 0.0);
+                let k = if (flat && at.y > mid.y) || (!flat && at.x > mid.x) {
+                    -1.0
+                } else {
+                    1.0
+                };
+                let places = [k, -k].into_iter();
+                let mut places = places.flat_map(|k| [0.5, 0.35, 0.65, 0.2, 0.8].map(|t| on(t, k)));
+                let free = |at: &Point2| {
+                    let own = boxed(*at);
+                    let inner = own.0 > a.x && own.1 > a.y && own.2 < b.x && own.3 < b.y;
+                    inner && !busy.iter().any(|x| x.meets(&own))
+                };
+                places.find(free).unwrap_or(on(0.5, k))
+            }
+        };
+        if !tree {
+            busy.push(boxed(at));
+        }
+        d.push("A-ANNO", None, Shape::Text(at, size, text));
+    }
+    let r = |v: f64| say::decimal(&p.language, format!("{v:.1}"));
+    let mut list = vec![vec![
+        say("mark", &[]),
+        say("plant", &[]),
+        say("height m", &[]),
+        say("number", &[]),
+        say("length or area", &[]),
+    ]];
+    for x in rows {
+        list.push(vec![
+            x.mark.clone(),
+            x.plant.clone().unwrap_or_else(|| say(x.what, &[])),
+            r(x.height / 1000.0),
+            x.count.map_or("-".into(), |n| n.to_string()),
+            match x.what {
+                "hedge" => format!("{} m", r(x.length)),
+                "bed" => say("{0} m2", &[&r(x.area)]),
+                _ => String::new(),
+            },
+        ]);
+    }
+    let far = window(p, 0.0).map_or(b, |w| w.1);
+    let at = |top: Mm| Place {
+        top,
+        edge: far.x + 10.0 * n,
+        left: false,
+        size,
+        tall,
+    };
+    let low = ruled(&list, &at(b.y), d);
+    let all = [
+        ("lawn", cover.lawn),
+        ("paving", cover.paved),
+        ("water", cover.water),
+        ("beds and hedges", cover.planted),
+        ("building", cover.house),
+        ("plot", cover.plot),
+    ];
+    let all = all.iter().filter(|x| x.1 > 0.05);
+    let all: Vec<_> = all
+        .map(|(w, v)| vec![say(w, &[]), say("{0} m2", &[&r(*v)])])
+        .collect();
+    ruled(&all, &at(low - 2.0 * tall), d);
 }
 
 /// Where the table goes: its top, its near edge and whether that is the right one, and the size of text.
@@ -806,10 +998,17 @@ fn table(p: &Project, g: &Geometry, allowed: &Allowed, at: Place, d: &mut Drawin
     if asked {
         rows.insert(0, [String::new(), say("built", &[]), say("allowed", &[])]);
     }
+    let rows: Vec<Vec<String>> = rows.iter().map(|r| r[..n].to_vec()).collect();
+    ruled(&rows, &at, d);
+}
+
+/// Rows of text with ruled lines; gives back how low it reaches.
+fn ruled(rows: &[Vec<String>], at: &Place, d: &mut Drawing) -> Mm {
     let wide = |i: usize| {
         let long = rows.iter().map(|r| r[i].chars().count()).max();
         (long.unwrap_or(0) as f64 * 0.6 + 2.0) * at.tall
     };
+    let n = rows.first().map_or(0, Vec::len);
     let widths: Vec<Mm> = (0..n).map(wide).collect();
     let all: Mm = widths.iter().sum();
     let left = if at.left { at.edge - all } else { at.edge };
@@ -837,6 +1036,7 @@ fn table(p: &Project, g: &Geometry, allowed: &Allowed, at: Place, d: &mut Drawin
             x += w;
         }
     }
+    low
 }
 
 /// The height of paving that has one of its own, by the name of its body.

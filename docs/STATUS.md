@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-47/03 (docs/steps/phase-47/03-a-planting-plan.md)
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2027-01-01-phase-46-phase-end.md
+**Next step:** phase-47/04 (docs/steps/phase-47/04-phase-end.md)
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2027-01-01-phase-47-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46
 
 ## Phases
@@ -68,10 +68,17 @@ Rules: CLAUDE.md → "Session routine".
 | 00 What the runs met | 00-what-the-runs-met.md | done |
 | 01 Doors that slide, gates | 01-doors-that-slide.md | done |
 | 02 A garden by night | 02-a-garden-by-night.md | done |
-| 03 A planting plan | 03-a-planting-plan.md | pending |
+| 03 A planting plan | 03-a-planting-plan.md | done |
 | 04 Phase end | 04-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-47/03-a-planting-plan — done (HASH181)
+- What exists: `plant "…"` on `site trees`, `hedge` (`3 per m`) and `bed` (`7 per m2`, more than one); `geom::plants` (`planted`, `cover`, `named`), `draw --planting` (`outside::planting`, list `planting` in a set, MCP too); `Measure::Plants`, `Sort::Tree` for named trees, IFC and back; the villa names its plants
+- Next step will use: task `garden-new`, `scripts/eval-live.py` with a frozen binary
+- Run: `bimowl draw examples/villa --planting`
+- Decision: D-345
+- Open: marks are not on the coloured plan, which shows the same beds and trees; names and numbers of plants do not come back from IFC as lines of the model
 
 ### phase-47/02-a-garden-by-night — done (HASH180)
 - What exists: `site lights paving|trees|pool|doors [north] [every 3000] [lamp POST]` (`Outdoors`, `Lights` in core; `geom::garden::lamps`, `dark`): posts, spots, lamps under water, one beside each garden door; in pictures at dusk (`render.py outdoors`), layer `L-LITE` on plans, `light` in `qto`/`cost`, IFCLIGHTFIXTURE and back, watts in `stats`; W0638 a way in that stays dark
@@ -86,13 +93,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl draw examples/villa --level L00`
 - Decision: D-343
 - Open: the number of sashes does not come back from IFC; no pocket doors, no leaf for a gate in a hedge; a tree on a path is not told (the villa had one)
-
-### phase-47/00-what-the-runs-met — done (HASH178)
-- What exists: W0637, a wall of masonry from 150 mm on that carries and goes over more than 2 m with neither wall nor beam below (`structure::Path::leaps`, `leap`); concrete and massive timber span as beams, thinner masonry is a partition; W0635 names the `eye` that sees over the row; a missing home with a `study` says that it counts as a room; `forms stairs|facades|terrace|hedge …`; `draw --view` names `--elevation`
-- Next step will use: `openings` of `type door` (`opens slide`), `model::Edging::gates`
-- Run: `bimowl check` of a house with a wall over an open kitchen
-- Decision: D-342
-- Open: furniture before a door to the garden was told already (W0542, W0543); before a window it is not
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).
