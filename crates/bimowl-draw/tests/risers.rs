@@ -202,3 +202,38 @@ fn extract_has_a_sheet_of_its_own() {
         .sum();
     assert!((said - long).abs() < 0.2, "{said} {long}");
 }
+
+/// What a unit brings and what wcs give stand in one shaft: two columns, the unit at its own level, no arrow
+/// over the roof for it, and its name beside what goes through it.
+#[test]
+fn supply_has_a_column_of_its_own() {
+    let p = load("tests/fixtures/supply");
+    let g = bimowl_geom::build(&p);
+    let all = risers::sheets(&p, &g, Paper::ALL.last().unwrap());
+    let (name, d) = &all[0];
+    assert_eq!(name, "air");
+    let t = texts(d);
+    assert!(t.contains(&"plant.ahu 2074 m3/h"), "{t:?}");
+    assert_eq!(t.iter().filter(|x| **x == "riser").count(), 2);
+    let long = |supply: bool| {
+        let all = bimowl_air::parts(&p, &g).into_iter();
+        all.filter(|x| x.supply == supply)
+            .map(|x| x.length)
+            .sum::<f64>()
+            / 1000.0
+    };
+    for (word, supply) in [("extract air: ", false), ("supply air: ", true)] {
+        let note = t.iter().find_map(|x| x.strip_prefix(word)).unwrap();
+        let sum = note
+            .split("; ")
+            .map(|x| x.split(' ').next().unwrap().parse::<f64>().unwrap());
+        let sum: f64 = sum.sum();
+        assert!(
+            (sum - long(supply)).abs() < 0.4,
+            "{word}{sum} {}",
+            long(supply)
+        );
+    }
+    let on = |layer: &str| d.prims.iter().filter(|x| x.layer == layer).count();
+    assert!(on("M-HVAC-SPLY") > 0 && on("M-HVAC-EXHS") > 0);
+}

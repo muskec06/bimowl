@@ -51,9 +51,13 @@ impl Column<'_> {
             let e = &p.elements[*i];
             format!("{} {}", e.name, flow(p, *takes))
         });
+        // and the unit where it stands
+        let unit = self.stack.unit.map(|u| &p.elements[u]);
+        let unit = unit.filter(|e| e.level == level);
+        let unit = unit.map(|e| format!("{} {}", e.name, flow(p, self.stack.total)));
         let most = f.legs.iter().map(|l| l.flow).fold(0.0, f64::max);
         Some(Arm {
-            rooms: of.collect(),
+            rooms: unit.into_iter().chain(of).collect(),
             size: size(w, most),
         })
     }
@@ -83,7 +87,7 @@ pub fn sheets(p: &Project, g: &Geometry, largest: &Paper) -> Vec<(String, Drawin
     let mut rows: Vec<(Vec<&str>, Vec<Option<Arm>>)> = Vec::new();
     for l in &p.levels {
         let arms: Vec<_> = (columns.iter()).map(|c| c.arm(p, &w, &l.name)).collect();
-        if columns.iter().all(|c| c.up(&l.name).is_none()) {
+        if columns.iter().all(|c| c.up(&l.name).is_none()) && arms.iter().all(Option::is_none) {
             continue;
         }
         let same = |a: &Option<Arm>, b: &Option<Arm>| match (a, b) {

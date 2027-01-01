@@ -1,0 +1,80 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+# Two storeys of offices and one for plant: a unit for air and one shaft for what it brings and what the
+# wcs give. No duct is written.
+building "Offices with brought air"
+grid x A B C D E at 0 6000 12000 18000 21000
+grid y 1 2 3 4 at 0 5400 7400 14000
+levels L00..L01 from 0 step 3600 use storey
+level L02 at 7200 use plant
+level RF at 10800 use roof
+
+type wall EXT layers plaster 20, wool 80, masonry 190, plaster 10
+type wall W10 thickness 100 material gypsum
+type wall M15 thickness 150 material masonry
+type slab S22 thickness 220 material concrete
+type door D90 size 900x2100
+type window F18 size 1800x1500 sill 900
+type railing R11 height 1100 infill bars material steel
+type piece AHU shape air-unit size 2000x900 height 1500 air 2200 recovers 75 percent
+
+region riser within D/2+(1700,300) .. E/3+(-300,-300)
+region flight within D/3+(300,1300) .. E/4+(-300,-200)
+shaft riser within riser levels L00..RF for air
+shaft stair within flight levels L00..L02
+people 10 m2 for office
+people 2 m2 for meeting
+demand office, meeting air 30 per person       # m3/h
+rule room extract min 40 for wc
+rule duct speed max 5
+site cold -12
+finish corridor ceiling board drop 500
+finish office, meeting, wc ceiling board drop 450
+
+template storey
+  slab S22 within A/1 .. E/4
+  wall EXT loop A/1 E/1 E/4 A/4 as ring
+  wall M15 along 2, 3
+  wall M15 along D from 3 to 4 as stair
+  wall W10 from D/2+(1600,0) to D/3+(1600,0) as riser
+  door D90 in riser at 500 as riser
+  door D90 on 3 between D and E at 600 into corridor as stair
+  wall W10 along C from 1 to 2
+  wall W10 along B, C from 3 to 4
+  wall W10 along D from 1 to 2
+  door D90 on 2 between A and C at 4500 as office-s
+  door D90 on 2 between C and D at 600 as meeting
+  door D90 on 2 between D and E at 300 into wc as wc
+  door D90 on 3 between A and D each bay at 600
+  window F18 on 1 between A and D each bay count 2
+  window F18 on 4 between A and D each bay count 2
+  space office within A/1 .. C/2 as south
+  space meeting within C/1 .. D/2 as meeting
+  space wc within D/1 .. E/2 as wc
+  space corridor within A/2 .. E/3 as corridor
+  space office within A/3 .. B/4 as n1
+  space office within B/3 .. C/4 as n2
+  space office within C/3 .. D/4 as n3
+
+template plant
+  slab S22 within A/1 .. E/4
+  wall EXT loop A/1 E/1 E/4 A/4 as ring
+  wall M15 along 2, 3
+  wall M15 along D from 3 to 4 as stair
+  wall W10 from D/2+(1600,0) to D/3+(1600,0) as riser
+  door D90 in riser at 500 as riser
+  door D90 on 3 between D and E at 600 into corridor as stair
+  wall W10 along C from 1 to 2
+  door D90 on 2 between C and E at 600 as plant
+  space plant within C/1 .. E/2 as plant
+  space corridor within A/2 .. E/3 as corridor
+  furnish plant: AHU on south as ahu
+
+override L00
+  door D90 on A between 2 and 3 at 500 into outside as entrance
+
+override L00..L01
+  stair width 1100 within flight from south turn right railing R11 as stair
+
+template roof
+  slab S22 within A/1 .. E/4
