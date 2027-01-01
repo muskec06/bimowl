@@ -707,6 +707,41 @@ fn place(p: &Project, q: Point2) -> String {
     )
 }
 
+/// In a model without columns and bearing walls: the lowest slab over rooms, and the types of walls there with
+/// their material.
+fn held_by_nothing(p: &Project) -> Option<(usize, Vec<String>)> {
+    if p.stage() != bimowl_core::model::Stage::Detail {
+        return None;
+    }
+    let height = |e: &Element| {
+        let l = p.levels.iter().find(|l| l.name == e.level);
+        l.map_or(0.0, |l| l.elevation)
+    };
+    let of = |k: Kind| {
+        p.elements
+            .iter()
+            .enumerate()
+            .filter(move |x| x.1.kind() == k)
+    };
+    let floor = of(Kind::Space)
+        .map(|x| height(x.1))
+        .fold(f64::MAX, f64::min);
+    let slab = (of(Kind::Slab).filter(|x| height(x.1) > floor))
+        .min_by(|a, b| height(a.1).total_cmp(&height(b.1)))?;
+    let mut walls: Vec<String> = Vec::new();
+    for (_, e) in of(Kind::Wall) {
+        if let ElementData::Wall(w) = &e.data
+            && let Some(t) = p.types.wall.get(&w.wall_type)
+        {
+            let name = format!("{} ({})", w.wall_type, t.material);
+            if !walls.contains(&name) {
+                walls.push(name);
+            }
+        }
+    }
+    Some((slab.0, walls))
+}
+
 /// Warnings for gaps in the load path, one per cause: beam ends that miss the same column are one
 /// finding, and so are the column and the beams above it. `origins` as for `bimowl_lint::lint`.
 pub fn findings(p: &Project, path: &Path, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
@@ -720,6 +755,26 @@ pub fn findings(p: &Project, path: &Path, origins: &[(String, u32, u32)]) -> Vec
         let mm = |v: Mm| v.round() as i64;
         (p.elements[i].level.as_str(), mm(q.x), mm(q.y))
     };
+    if path.columns.is_empty()
+        && path.walls.is_empty()
+        && let Some((i, walls)) = held_by_nothing(p)
+    {
+        let walls = match walls.is_empty() {
+            true => "there are none".to_string(),
+            false => format!("these do not: {}", walls.join(", ")),
+        };
+        warn(
+            i,
+            "W0634",
+            format!(
+                "nothing carries slab {}: no column and no bearing wall",
+                id(i)
+            ),
+            &format!(
+                "walls of concrete carry, and of masonry on a level without columns; {walls} (bimowl forms structure)"
+            ),
+        );
+    }
     let mut loose: BTreeMap<(&str, i64, i64), (Point2, Vec<usize>)> = BTreeMap::new();
     for (i, ends) in &path.beams {
         if let ElementData::Beam(b) = &p.elements[*i].data {

@@ -177,11 +177,11 @@ const TOOLS: &[Tool] = &[
         name: "forms",
         about: "Statement forms of topics, each as a model that resolves: services (shafts, ducts, pipes, \
                 trays), interiors (furnishing, styles), furniture, split (half storeys), site (plot, trees, sun, cameras), \
-                rules, foundations, roofs, wing, homes (to sell, boards) or works (on a standing building). Read it before writing any of it.",
+                rules, structure (what carries), carbon, foundations, roofs, wing, homes (to sell, boards) or works (on a standing building). Read it before writing any of it.",
         args: &[Arg {
             name: "topic",
             kind: "string",
-            about: "one or several, as in `site interiors`: services, air, interiors, furniture, split, site, rules, foundations, roofs, wing, homes, works",
+            about: "one or several, as in `site interiors`: services, air, interiors, furniture, split, site, rules, structure, carbon, foundations, roofs, wing, homes, works",
             required: true,
             flag: None,
             path: false,

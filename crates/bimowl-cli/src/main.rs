@@ -4064,6 +4064,9 @@ fn forms(asked: &[&str]) -> ExitCode {
             "points" | "finish" | "finishes" | "circuits" | "electricity" | "fuseboard"
             | "socket" | "sockets" | "power" | "circuit" | "cable" | "rooms" | "room"
             | "electric" => "interiors",
+            "co2" | "epd" | "price" | "prices" | "cost" | "book" => "carbon",
+            "bearing" | "carry" | "carries" | "load" | "loads" | "beam" | "beams" | "column"
+            | "columns" | "slab" | "slabs" | "span" | "timber" | "wood" | "frame" => "structure",
             "lights" | "lamp" | "lamps" | "lux" => "light",
             "ventilation" | "extract" | "supply" | "fan" | "fans" | "ahu" | "air-unit" => "air",
             "shaft" | "shafts" | "duct" | "ducts" => "services",

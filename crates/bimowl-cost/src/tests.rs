@@ -315,3 +315,10 @@ fn energy_lines() {
     assert_eq!(b.energy.len(), 2);
     assert!(b.energy[0].carbon == 0.201 && b.energy[0].from.as_deref() == Some("gas"));
 }
+
+#[test]
+fn wood_is_timber() {
+    let pat = |w: &str| Some(w.to_string());
+    assert!(of_material(&pat("timber"), "wood") && of_material(&pat("wood"), "timber"));
+    assert!(of_material(&None, "wood") && !of_material(&pat("timber"), "masonry"));
+}

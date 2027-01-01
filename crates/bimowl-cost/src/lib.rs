@@ -55,13 +55,23 @@ impl Cost {
     }
 }
 
+/// Whether a map takes a material. `wood` and `timber` are one.
+fn of_material(pat: &Option<String>, v: &str) -> bool {
+    let twin = match v {
+        "wood" => "timber",
+        "timber" => "wood",
+        v => v,
+    };
+    pat.as_ref().is_none_or(|p| glob(p, v) || glob(p, twin))
+}
+
 fn matches(m: &Map, r: &Row) -> bool {
     let ok = |pat: &Option<String>, v: &str| pat.as_ref().is_none_or(|p| glob(p, v));
     m.down == r.down
         && m.kind == Some(r.kind)
         && ok(&m.type_pat, &r.type_name)
         && ok(&m.level_pat, &r.level)
-        && ok(&m.material_pat, &r.material)
+        && of_material(&m.material_pat, &r.material)
 }
 
 fn matches_layer(m: &Map, face: Face, r: &Row) -> bool {
@@ -76,8 +86,7 @@ fn matches_layer(m: &Map, face: Face, r: &Row) -> bool {
 }
 
 fn matches_site(m: &Map, x: &Ground) -> bool {
-    let of = m.material_pat.as_ref();
-    m.down == x.down && m.site == Some(x.sort) && of.is_none_or(|p| glob(p, &x.material))
+    m.down == x.down && m.site == Some(x.sort) && of_material(&m.material_pat, &x.material)
 }
 
 /// What a quantity in thousandths costs at a price in minor units, rounded as [`cost`] does.

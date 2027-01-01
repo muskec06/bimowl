@@ -15,6 +15,7 @@ grid x A..C every 6000
 grid y 1 2 3 at 0 5000 7200
 type slab S20 thickness 200 material concrete
 type beam B30 section 300x500 material concrete
+type column C30 section 300x300 material concrete
 type wall W10 thickness 100 material gypsum
 type door D90 size 900x2100
 type door G90 size 900x2100 infill glass
@@ -40,6 +41,7 @@ level L01 at 3600 use typ
 level RF at 7200 use roof
 template typ
   slab S20 within A/1 .. C/3
+  column C30 at A..C/1..3
   beam B30 along 1, 2, 3
   wall W10 along 1, 2, 3
   wall W10 from riser.sw to riser.nw as hatch-wall
@@ -994,3 +996,63 @@ template roof
 ```
 `check` tells W0613 (a type), W0614 (loud by quiet, from the plan alone), W0615 (room to room, steps). `bimowl sound <model>` lists the worst pairs, what lets most through and how much goes round;
 `draw --level L00 --sound` the plan. What helps: a better door or a lobby before it; walls up to the slab; for steps a floating screed (`dLw` of the slab); for ways round heavy side walls. `rules tr` has the Turkish limits, a model line wins.
+
+## structure
+What carries a building, and how large it wants to be. Rules of thumb, no proof: an engineer sizes it.
+```bimowl
+building "Carried"
+grid x A..C every 6000
+grid y 1..3 every 5000
+level L00 at 0 use hall
+level RF at 3400 use roof
+type wall W20 thickness 200 material concrete       # carries; masonry too on a level without columns
+type wall P10 thickness 100 material gypsum         # never carries
+type column C30 section 300x300 material concrete
+type beam B50 section 300x500 material concrete     # width x depth, the slab is in the depth
+type slab S20 thickness 200 material concrete
+rule slab span/thickness max 28                     # yours instead of 30; also beam span/depth, column stress
+load * live 2.0 dead 1.5                            # kN/m2 on rooms; or: load office live 3.0
+template hall
+  column C30 at B/1..3
+  wall W20 from B/1 to A/1 to A/3 to B/3 as west
+  column C30 at C/1..3
+  wall P10 along 2 from A to B
+  space hall within A/1 .. C/3
+template roof
+  beam B50 along B from 1 to 3
+  beam B50 along 1..3 from A to C
+  slab S20 within A/1 .. C/3
+```
+`bimowl structure <file>` tells what stands on what, and the member of each type that works hardest beside its rule; `--loads` what comes to each footing. `check` warns: a column, wall or beam end on nothing (W0504, W0515, W0517), a slab with a free edge (W0516), a member too slender (W0518) or thick for nothing (W0519), a slab that nothing carries (W0634).
+Columns stand over each other, or on a beam or wall. Beams and slabs of a level lie on the columns and walls of the level below. Sizes of timber are not looked at yet: nothing warns of a floor that is too thin.
+
+## carbon
+Kilograms of CO2 of what is built and of what a year takes, by the values in a book of prices of your own.
+```bimowl
+building "Counted"
+site months -0.5 1 5.5 11 16 20 23.5 23.5 18.5 13 7 2       # for what a year takes
+grid x A B at 0 6000
+grid y 1 2 at 0 5000
+level L00 at 0
+level RF at 3000
+type wall W layers wool 120, masonry 190, plaster 15
+type slab S thickness 180 material concrete
+type door D size 900x2100
+override L00
+  slab S within A/1 .. B/2
+  wall W loop A/1 .. B/2 as out
+  door D on 1 between A and B at 2000 into outside
+  space living within A/1 .. B/2
+override RF
+  slab S within A/1 .. B/2
+```
+In the book `my.prices` (`bimowl forms` knows models only, docs/PRICEBOOK.md all of it):
+```
+currency TRY
+item MAS "Masonry"  unit m3 price 3000 carbon 180 from "EPD of its maker"   # kg for one unit
+item WOOL "Wool"    unit m3 price 1800 carbon 70
+energy heat carbon 0.2                         # kg for a kWh; also: energy power carbon 0.4
+map MAS  wall material masonry measure volume             # the core of a wall or slab, by its kind
+map WOOL layer on wall material wool measure volume       # layers beside the core: on wall, on slab
+```
+`bimowl carbon <file> --prices my.prices --years 50` sums by item and names what no item takes. `bimowl compare <file> --swap W30=W30T --prices my.prices`: one type for another, with cost, CO2 and heating. In a brief: `prices "my.prices"`, then `require carbon <= 400 kg/m2`. `draw <file> --carbon --prices my.prices`: a sheet.

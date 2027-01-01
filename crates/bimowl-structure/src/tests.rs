@@ -1060,3 +1060,21 @@ fn a_tank_weighs_what_it_keeps() {
     let more = own("  furnish plant: T on north\n") - own("");
     assert!((more - 2000.0 * 9.81e-3).abs() < 0.01, "{more}");
 }
+
+#[test]
+fn a_slab_on_light_walls() {
+    let model = |wall: &str| {
+        format!(
+            "building \"T\"\ngrid x A B at 0 5000\ngrid y 1 2 at 0 4000\nlevel L at 0\nlevel R at 3000\n\
+             type wall W {wall}\ntype slab S thickness 180 material concrete\noverride L\n  slab S within A/1 .. B/2\n  \
+             wall W loop A/1 .. B/2 as out\n  space living within A/1 .. B/2\noverride R\n  slab S within A/1 .. B/2\n"
+        )
+    };
+    let codes = |wall: &str| read(&model(wall)).2;
+    assert!(codes("thickness 200 material masonry").is_empty());
+    let said = codes("thickness 100 material gypsum");
+    assert!(
+        said.len() == 1 && said[0].contains("W0634 nothing carries slab R/"),
+        "{said:?}"
+    );
+}

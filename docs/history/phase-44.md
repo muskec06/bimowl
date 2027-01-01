@@ -11,6 +11,12 @@
 | 04 A limit and a sheet | 04-a-limit-and-a-sheet.md | done |
 | 05 Phase end | 05-phase-end.md | done |
 
+### phase-44/03-two-ways-to-build — done (HASH162)
+- What exists: `compare --swap W30=W30T[,S20=S22]` (`resolve/swap.rs`: `Swapped` loader, words changed while reading), rows `CO2 kg, built` and `heating kWh/year`, MCP option `swap`, interim report
+- Next step will use: `bimowl_cost::carbon::carbon`, `brief_total`, `bimowl_draw::areas` as a pattern for a sheet
+- Run: `bimowl compare examples/villa --swap EW=IB --prices examples/sample.prices`
+- Open: heating shows only for models with weather; a type of a template in another file is changed there too
+
 ### phase-44/02-what-a-year-gives-off — done (HASH161)
 - What exists: `energy heat|power carbon …` in a book (`Book.energy`), `carbon --years 50 [--hours 8-18]` (`takes` in carbon.rs), `heat --year` tells brought air and fans beside the rooms (`year::brought`)
 - Next step will use: `compare`, `Loader`, `bimowl_cost::carbon::carbon`, `heat::year`
