@@ -4,7 +4,7 @@ note: ducts hang in sight in L01/space/flat.1 (border east 750 drop 150), L01/sp
 note: rules of fire not judged, no type says how long it holds: `type column … fire R 60 by "…"`
 note: rules of sound not judged, no type says its dB: `type wall … sound Rw 55 C -2 by "…"`
 $ bimowl stats
-Residential 6: 7 levels, 788 elements, 199 source lines in 4 files, resolved in <t> ms
+Residential 6: 7 levels, 788 elements, 200 source lines in 4 files, resolved in <t> ms
   wall             163
   slab              32
   column            90
@@ -22,13 +22,14 @@ Residential 6: 7 levels, 788 elements, 199 source lines in 4 files, resolved in 
   shaft lift L00..L05
   shaft riser-1 L00..RF for water, drain, air
   shaft riser-3 L00..RF for water, drain, air
-  site: ground 877 m2, 2 streets, 2 neighbours, 21 trees
+  site: ground 877 m2, 2 streets, 2 neighbours, 21 trees, 1 terrace
+  terrace 1: ramp north 1.3 m wide, 1.9 m long, 8.0 %; earth 0.0 m3 dug, 0.7 m3 filled
   plot: 341.6 m2 covered (38.9 %), 2048.6 m2 of floor in 6 storeys (ratio 2.23 by the 1956.6 m2 that count), free north 4.75, south 6.75, east 4.75, west 4.75 m
   L00               54
   L01..L05         142 each
   RF                24
 $ bimowl qto
-Residential 6: quantities by type, 788 elements (35 lines)
+Residential 6: quantities by type, 788 elements (36 lines)
 wall W10 x68: length 136.300 m, gross_side_area 366.940 m2, net_side_area 300.220 m2, volume 30.022 m3
 wall W12 x25: length 247.750 m, gross_side_area 670.500 m2, net_side_area 611.000 m2, volume 73.320 m3
 wall W20 x46: length 268.680 m, gross_side_area 694.580 m2, net_side_area 657.480 m2, volume 131.496 m3
@@ -64,8 +65,9 @@ duct extract-200 x6: length 13.000 m, surface 8.168 m2
 lift P8 x1: count 1
 footing R6 x1: count 1, area 378.000 m2, volume 226.800 m3
 drain R100 x5: count 5, length 38.760 m
+terrace 1: ramp north 1.3 m wide, 1.9 m long, 8.0 %; earth 0.0 m3 dug, 0.7 m3 filled
 $ bimowl cost --prices examples/sample.prices
-Residential 6: cost from sample.prices, 15 items, total TRY 10,096,053.80
+Residential 6: cost from sample.prices, 17 items, total TRY 10,099,840.94
 CONC-WALL         131.496 m3  x     4,000.00 =       525,984.00  Reinforced concrete walls
 MAS-WALL         1115.250 m2  x       900.00 =     1,003,725.00  Masonry walls (one face area)
 GYP-WALL          911.220 m2  x       600.00 =       546,732.00  Gypsum board partitions
@@ -81,9 +83,17 @@ SCREED           1756.350 m2  x       700.00 =     1,229,445.00  Floor screed an
 RAILING           165.492 m   x     2,500.00 =       413,730.00  Steel railings
 DUCT               16.644 m2  x     1,800.00 =        29,959.20  Sheet steel ducts (surface)
 DOWNPIPE           38.760 m   x       600.00 =        23,256.00  Gutters and downpipes, with outlets
+TERR-WAY            2.438 m2  x     1,500.00 =         3,657.00  Steps and drives, laid (site)
+FILL                0.723 m3  x       180.00 =           130.14  Earth filled and compacted (site)
+of it TRY 3,787.14 on the plot (terraces), 10,096,053.80 the building
 examples/sample.prices:34:1 warning W0202 map CURTAIN wall matches no element
 examples/sample.prices:41:1 warning W0202 map RAMP ramp matches no element
 examples/sample.prices:44:1 warning W0202 map LAMP lamp matches no element
 examples/sample.prices:47:1 warning W0202 map PIPE pipe matches no element
 examples/sample.prices:48:1 warning W0202 map TRAY tray matches no element
-5 warnings
+examples/sample.prices:51:1 warning W0202 map TERR-WALL terrace wall matches no element
+examples/sample.prices:52:1 warning W0202 map TERR-GUARD terrace guard matches no element
+examples/sample.prices:53:1 warning W0202 map TERR-WAY terrace steps matches no element
+examples/sample.prices:54:1 warning W0202 map TERR-WAY terrace drive matches no element
+examples/sample.prices:56:1 warning W0202 map DIG terrace cut matches no element
+10 warnings

@@ -387,6 +387,33 @@ pub(crate) struct FileStmt {
     pub kind: StmtKind,
 }
 
+/// What `rule ramp rise max …` and `landing min … for people` say; no pack of rules speaks of them.
+fn walked(stmts: &[FileStmt]) -> (crate::model::Mm, crate::model::Mm) {
+    let own = |of: &str, most: bool| {
+        stmts.iter().find_map(|s| match &s.kind {
+            StmtKind::Rule {
+                kind: Kind::Ramp,
+                measure,
+                max,
+                min,
+                types,
+                ..
+            } if *measure == of && types.iter().any(|t| t.text == crate::model::PEOPLE) => {
+                if most {
+                    *max
+                } else {
+                    *min
+                }
+            }
+            _ => None,
+        })
+    };
+    (
+        own("rise", true).unwrap_or(crate::model::LEG),
+        own("landing", false).unwrap_or(crate::model::REST),
+    )
+}
+
 pub(crate) struct Ctx<'a> {
     /// What the files of lamps hold.
     photos: files::Photos,
@@ -414,6 +441,8 @@ pub(crate) struct Ctx<'a> {
     finishes_at: Vec<(Loc, String)>,
     /// `finish … levels …`: a use or a room, and where.
     finishes_on: Vec<FinishOn>,
+    /// How high a ramp for people goes without a landing, and how long that is (`rule ramp … for people`).
+    pub walked: (crate::model::Mm, crate::model::Mm),
     /// Points outside the grid, with what to say if no floor reaches there either.
     pub outside: Vec<(Loc, Point2, String)>,
     /// For the state after works: what stood before.
@@ -445,6 +474,7 @@ impl<'a> Ctx<'a> {
             patches_at: Vec::new(),
             look_refs: Vec::new(),
             own_looks: BTreeSet::new(),
+            walked: (crate::model::LEG, crate::model::REST),
             finishes_at: Vec::new(),
             finishes_on: Vec::new(),
         }
@@ -1748,6 +1778,7 @@ impl<'a> Ctx<'a> {
     fn build(&mut self, stmts: &'a [FileStmt]) -> Project {
         self.check_looks();
         self.check_site();
+        self.walked = walked(stmts);
         let (elements, loads, shafts, homes, units) = elements::build(self, stmts);
         self.check_outside(&elements);
         let rooms = self.check_finishes(&elements);

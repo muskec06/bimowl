@@ -6,7 +6,7 @@
 //! W0588: a room to live in that is too low on most of its floor.
 
 use bimowl_core::math::Exact;
-use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project, Rule};
+use bimowl_core::model::{ElementData, Kind, Mm, PEOPLE, Point2, Project, Rule};
 use bimowl_geom::poly::{inside, shared};
 use bimowl_geom::{Geometry, Prism, Profile};
 use std::collections::BTreeMap;
@@ -409,6 +409,14 @@ fn members(p: &Project, g: &Geometry, warn: &mut Warn) {
                 look("step", 2.0 * rise + tread, "two risers and a tread");
                 if let Some(x) = &s.back {
                     look("landing", x.landing, "landing");
+                }
+            }
+            ElementData::Ramp(r) if r.people.is_some() => {
+                let own = |r: &&Rule| r.kind == Kind::Ramp && r.measure == "width";
+                let own = p.rules.iter().filter(own);
+                if own.flat_map(|r| &r.types).any(|t| t == PEOPLE) {
+                    let of = (Kind::Ramp, "width", PEOPLE);
+                    found.look(p, i, of, ("width", r.width), &e.id().to_string());
                 }
             }
             ElementData::Ramp(r) => look("width", r.width, "width"),

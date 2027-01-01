@@ -39,9 +39,9 @@ pub use arc::{Arc, ArcEdge, Edge, Track};
 pub use builder::ProjectBuilder;
 pub use drain::{Drain, DrainPart, DrainType};
 pub use element::{
-    Back, Base, Beam, Column, Curve, Door, Element, ElementData, Footing, Hang, Kind, Lies, Lift,
-    Opening, OpeningHost, Parking, Piece, Pitch, Place as PiecePlace, Railing, Ramp, Run, Slab,
-    Space, Spot, Stair, Wall, WallPath, Window,
+    Back, Base, Beam, Column, Curve, Door, Element, ElementData, Footing, Grade, Hang, Kind, Legs,
+    Lies, Lift, Opening, OpeningHost, Parking, Piece, Pitch, Place as PiecePlace, Railing, Ramp,
+    Run, Slab, Space, Spot, Stair, Wall, WallPath, Window,
 };
 pub use grid::{Anchor, Axis, AxisDir, Grid, GridRef, Turned};
 pub use id::{ElementId, ifc_global_id, ifc_global_id_path};

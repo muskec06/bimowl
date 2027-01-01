@@ -271,6 +271,7 @@ fn a_ramp_leans_and_its_slices_weigh_the_same() {
         zb: 0.0,
         thickness: 200.0,
         ease: 0.0,
+        people: None,
     };
     assert_eq!(s.percent(), 15.0);
     assert_eq!(s.top(Point2::new(9000.0, 12000.0)), -1500.0);

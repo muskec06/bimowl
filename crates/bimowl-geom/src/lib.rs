@@ -1100,6 +1100,7 @@ pub fn build(p: &Project) -> Geometry {
                     zb: cx.elevation(&r.to_level),
                     thickness: r.thickness,
                     ease: r.ease,
+                    people: r.people,
                 };
                 solids = body.slices();
                 arcs = body.arcs();

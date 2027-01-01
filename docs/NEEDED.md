@@ -29,7 +29,7 @@ weather files stay with whoever has them: figures may be named here with their s
 | EN ISO 13790, DIN 4108-3 | year of heating, damp |
 | DIN 18015-2, EN 12464-1, CIE 117 | sockets, light, glare |
 | EN ISO 12354-1 and -2 | sound |
-| TS 9111 and what the Otopark Yönetmeliği says of cars: bays for people in wheelchairs (how many, how wide, how far from the lift), the car and its turning circle to reckon with | `bimowl cars` |
+| TS 9111 and what the Otopark Yönetmeliği says of cars: bays for people in wheelchairs (how many, how wide, how far from the lift), doors, ramps and their landings, room to turn, the car and its turning circle to reckon with | `bimowl cars`, `bimowl access` |
 | The licence of official Turkish price books | whether prices may be used |
 
 ## To decide

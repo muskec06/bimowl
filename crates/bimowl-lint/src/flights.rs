@@ -6,7 +6,7 @@
 use crate::falls::{GAP, HIGH, LOW, NEAR, PACE, STEP, Thing, covers};
 use crate::{free, overlap};
 use bimowl_core::math::Exact;
-use bimowl_core::model::{ElementData, FALL, Kind, Mm, Point2, Project, Ramp, Track};
+use bimowl_core::model::{ElementData, FALL, Kind, Mm, Point2, Project, Track};
 use bimowl_geom::Geometry;
 
 type Warn<'a> = dyn FnMut(usize, &'static str, String, &str) + 'a;
@@ -69,11 +69,11 @@ fn flights_of(p: &Project, level: &str, e: &ElementData) -> Vec<Flight> {
             let (Some(line), Some(top)) = (p.ramp_track(r), p.level(&r.to_level)) else {
                 return Vec::new();
             };
-            let of = (line.length(), top.elevation - z, r.ease);
+            let of = r.grade(line.length(), top.elevation - z);
             vec![Flight {
                 line,
                 width: r.width,
-                foot: Box::new(move |u| z + Ramp::climb(of, u)),
+                foot: Box::new(move |u| z + of.height(u)),
             }]
         }
         _ => Vec::new(),

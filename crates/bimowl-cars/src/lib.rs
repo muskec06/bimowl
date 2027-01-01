@@ -175,7 +175,9 @@ fn found(p: &Project, g: &Geometry) -> (Cars, Vec<Option<Floor>>) {
     }
     let ramps: Vec<(usize, usize, usize)> = (p.elements.iter().enumerate())
         .filter_map(|(i, e)| match &e.data {
-            ElementData::Ramp(r) => Some((i, level(&e.level)?, level(&r.to_level)?)),
+            ElementData::Ramp(r) if r.people.is_none() => {
+                Some((i, level(&e.level)?, level(&r.to_level)?))
+            }
             _ => None,
         })
         .collect();

@@ -5,7 +5,7 @@
 
 use crate::roof::{Face, Foot, Pitched};
 use crate::{Arc, Mm, Point2, Prism, Profile, Track, band};
-use bimowl_core::model::Ramp;
+use bimowl_core::model::{Grade, Legs};
 
 /// A slice climbs at most this much.
 const STEP: Mm = 50.0;
@@ -21,6 +21,8 @@ pub struct Slope {
     pub thickness: Mm,
     /// So long it is half as steep at both ends.
     pub ease: Mm,
+    /// One for people, with landings.
+    pub people: Option<Legs>,
 }
 
 impl Slope {
@@ -29,9 +31,28 @@ impl Slope {
         self.line.length()
     }
 
+    fn grade(&self) -> Grade {
+        Grade {
+            length: self.length(),
+            up: self.zb - self.za,
+            ease: self.ease,
+            legs: self.people,
+        }
+    }
+
+    /// Where its slope changes on the way.
+    pub fn breaks(&self) -> Vec<Mm> {
+        self.grade().breaks()
+    }
+
+    /// So long in plan it would climb `k` in a hundred.
+    pub fn longer(&self, k: f64) -> Mm {
+        self.ease + self.grade().flat() + (self.zb - self.za) / k.max(1e-9) * 100.0
+    }
+
     /// Climb by 100 along the plan, on the centre line, where it is steepest.
     pub fn percent(&self) -> f64 {
-        (self.zb - self.za) / (self.length() - self.ease).max(1e-9) * 100.0
+        self.grade().steep() * 100.0
     }
 
     /// The largest change of the climb by 100 on the way from floor to floor.
@@ -40,7 +61,7 @@ impl Slope {
     }
 
     fn height(&self, u: Mm) -> Mm {
-        self.za + Ramp::climb((self.length(), self.zb - self.za, self.ease), u)
+        self.za + self.grade().height(u)
     }
 
     /// Rise per millimetre to the east and to the north, of a straight one.
@@ -58,9 +79,11 @@ impl Slope {
 
     fn strip(&self) -> (Vec<Point2>, Vec<Arc>) {
         let half = self.width / 2.0;
-        if self.line.arc.is_none() && self.ease > 0.0 {
-            let l = self.length();
-            let along = [0.0, self.ease, l - self.ease, l];
+        let breaks = self.breaks();
+        if self.line.arc.is_none() && !breaks.is_empty() {
+            let mut along = vec![0.0];
+            along.extend(breaks);
+            along.push(self.length());
             let right = along.iter().map(|u| self.line.at(*u, -half).0);
             let left = along.iter().rev().map(|u| self.line.at(*u, half).0);
             return (right.chain(left).collect(), Vec::new());
@@ -86,9 +109,9 @@ impl Slope {
         [right, left]
     }
 
-    /// The body of a curved ramp or one with an ease in triangles, `None` for one that is a plane.
+    /// The body of a curved ramp or one whose slope changes in triangles, `None` for one that is a plane.
     pub fn winding(&self) -> Option<Pitched> {
-        if self.line.arc.is_none() && self.ease <= 0.0 {
+        if self.line.arc.is_none() && self.breaks().is_empty() {
             return None;
         }
         let [right, left] = self.sides();

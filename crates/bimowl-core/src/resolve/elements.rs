@@ -18,8 +18,8 @@ use crate::model::Level;
 use crate::model::project;
 use crate::model::{
     Anchor, Arc, ArcEdge, AxisDir, Base, Beam, Column, Curve, Door, Element, ElementData, Footing,
-    GridRef, Hang, Kind, Lies, Load, Look, Mm, Opening, OpeningHost, Parking, PiecePlace, Pitch,
-    Point2, Project, Railing, Ramp, Run, Shaft, Slab, Space, Stair, Wall, WallPath, Window,
+    GridRef, Hang, Kind, Legs, Lies, Load, Look, Mm, Opening, OpeningHost, Parking, PiecePlace,
+    Pitch, Point2, Project, Railing, Ramp, Run, Shaft, Slab, Space, Stair, Wall, WallPath, Window,
 };
 use std::collections::{BTreeMap, HashSet};
 
@@ -2003,6 +2003,31 @@ impl B<'_, '_> {
                             "`ease 3000` is the stretch at each end that climbs half as steep",
                         );
                     }
+                    let walks = e.clauses.iter().any(|c| matches!(c, Clause::ForPeople));
+                    if walks && (ease > 0.0 || rise != 0.0) {
+                        return combo(
+                            self,
+                            "a ramp for people is straight and has landings, not an `ease`",
+                            "several ramps with a floor between them, e.g. by `up half`, or without `for people`",
+                        );
+                    }
+                    let up = (self.cx.levels.iter().find(|l| l.0.name == to_level))
+                        .map_or(0.0, |l| l.0.elevation - self.cx.levels[li].0.elevation);
+                    let (leg, rest) = self.cx.walked;
+                    let people = walks.then(|| Legs {
+                        n: ((up / leg - 1e-9).ceil() as usize).max(1),
+                        rest,
+                    });
+                    let flat = people.map_or(0.0, Legs::flat);
+                    if flat > long - 1000.0 && flat > 0.0 {
+                        return combo(
+                            self,
+                            &format!(
+                                "a ramp {long:.0} mm long has no room for landings of {flat:.0} mm in all"
+                            ),
+                            "make it longer, or turn: one ramp `up half`, one from there; `rule ramp rise max 500 for people` is how high it goes without a landing",
+                        );
+                    }
                     ElementData::Ramp(Ramp {
                         start,
                         end,
@@ -2010,6 +2035,7 @@ impl B<'_, '_> {
                         width,
                         thickness,
                         ease,
+                        people,
                         to_level,
                     })
                 } else {
@@ -3895,7 +3921,12 @@ pub(super) fn dump(p: &Project) -> String {
                 r.thickness,
                 match r.ease > 0.0 {
                     true => format!(" ease {}", r.ease),
-                    false => String::new(),
+                    false => match r.people {
+                        Some(l) if l.n > 1 =>
+                            format!(" for people, {} legs, landings {}", l.n, l.rest),
+                        Some(_) => " for people".to_string(),
+                        None => String::new(),
+                    },
                 },
                 r.to_level
             ),

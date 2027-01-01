@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+# A hall 800 mm over its entrance, reached by a ramp for people with one landing.
+building "Inner ramp"
+grid x A..C at 0 4000 20000
+grid y 1..2 every 9000
+
+site ground 5000
+site street west width 7000
+
+type slab S20 thickness 350 material concrete
+type wall W20 thickness 200 material masonry
+type door D90 size 900x2100
+type railing R11 height 1100 infill bars material metal
+
+level L00 at 0
+level L01 at 800
+level RF at 4200 use roof
+
+rule room step max 20
+rule ramp width min 1200 for people
+
+template roof
+  slab S20 within A/1 .. C/2
+
+override L00
+  slab S20 within A/1 .. C/2
+  wall W20 loop A/1 .. C/2 as out height 4200
+  door D90 on A between 1 and 2 at 3000 as entrance
+  ramp width 1500 from B/1+(-1500,900) to B/1+(10000,900) for people railing R11 as up
+  space lobby within A/1 .. C/2 as lobby
+
+section S1 along 1 offset 900 from A to C look north
+
+override L01
+  slab S20 within B/1+(10000,0) .. C/2
+  space hall within B/1+(10000,0) .. C/2 as hall

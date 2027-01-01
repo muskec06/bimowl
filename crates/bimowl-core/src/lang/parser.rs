@@ -3604,6 +3604,7 @@ fn elem_rules(
                 "width",
                 "thickness",
                 "ease",
+                "for",
                 "up",
                 "railing",
                 "as",
@@ -4150,6 +4151,10 @@ fn clause(c: &mut Cursor, kind: ElemKind, w: &str) -> R<Clause> {
         },
         "thickness" => Clause::Thickness(c.number("a thickness")?),
         "ease" => Clause::Ease(between(c, "ease", 500.0, 10000.0)?),
+        "for" if kind == ElemKind::Ramp => {
+            c.word(crate::model::PEOPLE)?;
+            Clause::ForPeople
+        }
         "fall" => {
             let from = c.span();
             let percent = c.number("how steep it is, in percent")?;

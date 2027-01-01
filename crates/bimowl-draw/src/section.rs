@@ -62,7 +62,7 @@ impl Plane {
     }
     /// A ramp as it is seen: the hull of its corners; a curved one as its two sides.
     fn seen(&self, r: &Slope) -> Vec<Vec<Point2>> {
-        if r.line.arc.is_some() || r.ease > 0.0 {
+        if r.line.arc.is_some() || !r.breaks().is_empty() {
             return r
                 .sides()
                 .iter()

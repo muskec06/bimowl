@@ -11,6 +11,7 @@ grid y 1 2 3 at 0 6000 13800                          # the corridor lies north 
 
 site latitude 41.012 longitude 28.976 zone 3 north -20
 site ground 5000 south 7000 at -150
+site paving north size 2400x1500 at 13800 level 0 wall 200 ramp north width 1300   # the front door lies 150 over the ground
 site street south width 12000
 site street east width 9000
 site neighbour west gap 3000 size 14000x22000 height 15000

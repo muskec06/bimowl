@@ -873,7 +873,7 @@ and kind and must not contain `/`.
 | `space office within A/1 .. H/3 as open-s` | `A-1.H-3` |
 | `stair [width 1200] within well from south turn right [tread 280] [riser 175] [up to L02 or up half] [railing R11] as st` | two flights and a landing, needs `as` |
 | `stair [width 1200] from C/4+(400,-2000) to D/4+(-400,-2000) [riser 175] [up to L02 or up half] [railing R11 left] as st` | needs `as` |
-| `ramp width 3500 from E/2+(0,2500) [arc 7000] to B/2+(0,2500) [thickness 200] [ease 3000] [up to L02] [railing R11 both] as car` | needs `as` |
+| `ramp width 3500 from E/2+(0,2500) [arc 7000] to B/2+(0,2500) [thickness 200] [ease 3000 or for people] [up to L02] [railing R11 both] as car` | needs `as` |
 | `dormer W15 on house to south at B, C width 1900 height 1700 window F12 [gable 60 or fall 15] [inset 1200] [offset 2000] [eaves 150] [as wide]` | `house.dormer-B.roof`, `.front`, `.east`, `.west`, `.window`, `.hole`; with `as`: `wide-B.roof` |
 | `drain R100 on house [at A, C]` (gutters and downpipes of a slab with `fall` or `vault`) | `house.gutter-north`, `house.pipe-north-A` |
 | `drain R100 on plate to north [at B, D] [overflow south] [fall 2]`, `… into riser-1, riser-2 …` (a flat slab) | `plate.outlet-north-B`, `plate.pipe-riser-1`, `plate.overflow-south` |
@@ -1128,6 +1128,10 @@ Meaning of the clauses:
   begins or ends by more than 17.8 % at once the belly of a car touches: 120 mm of air under 2700 mm
   between its axles, 4 x 120 / 2700 (W0626; bimowl's own car; `rule ramp break max 15`), on ramps 2200
   wide or more.
+- `for people` makes it a ramp one walks or wheels up: straight, with a landing of 1500 after each 500 mm
+  of height (`rule ramp rise max 350 for people`, `rule ramp landing min 1800 for people`), 8 % at most
+  (W0520; `rule ramp slope max 6 for people`) and `rule ramp width min 1200 for people`. Limits without
+  `for people` are for cars and do not touch it. Two ramps and a floor between them turn: `up half`.
 - `arc 2000` after a corner of an `outline` bows the edge to the next corner: its middle is 2000 mm
   outside the straight edge (`arc -500`: inside). `circle <point> radius <n>` is a whole circle.
   IFC and DXF get true arcs. Everything else works with chords at most 10 mm off that enclose the

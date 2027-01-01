@@ -68,10 +68,43 @@ fn a_ramp_beside_the_steps_leads_to_the_door() {
     assert_eq!(line(&own), line(&back));
 }
 
+/// 800 up at 8 % with one landing of 1500 takes 11.5 m; on 10 m it is steeper, and the length is named.
+#[test]
+fn a_ramp_for_people_leads_to_the_floor_above() {
+    let model = "tests/fixtures/inner-ramp";
+    let said = run(&["check", model]);
+    assert!(said.starts_with("ok:"), "{said}");
+    assert!(run(&["access", model]).contains("reaches 2 of 2 rooms"));
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR"));
+    let ifc = dir.join("inner-ramp.ifc");
+    let ifc = ifc.to_str().expect("a path");
+    run(&["build", model, "-o", ifc]);
+    let ramp = "L00/ramp/up -: count 1, length 11.500 m, area 17.250 m2, volume 3.450 m3";
+    for of in [model, ifc] {
+        let all = run(&["qto", of, "--by", "element"]);
+        assert!(all.contains(ramp), "{all}");
+    }
+    let text = std::fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/inner-ramp/main.bimowl"),
+    );
+    let text = text.expect("the fixture");
+    let short = dir.join("inner-ramp.bimowl");
+    std::fs::write(&short, text.replace("B/1+(10000,900)", "B/1+(8500,900)")).expect("written");
+    let said = run(&["check", short.to_str().expect("a path")]);
+    let want = "W0520 ramp L00/ramp/up climbs 9.4 %, max 8";
+    assert!(
+        said.contains(want) && said.contains("11.5 m long"),
+        "{said}"
+    );
+}
+
 /// An example that does not ask is not warned; the command tells it all the same.
 #[test]
 fn a_tower_is_told_when_asked() {
-    assert!(!run(&["check", "examples/podium-tower"]).contains("W0628"));
+    assert!(!run(&["check", "examples/tower-30"]).contains("W0628"));
+    let said = run(&["access", "examples/tower-30"]);
+    assert!(said.contains("not 170: a step of 150 mm"), "{said}");
+    // one line with a `ramp` at the front door, and the lifts do the rest
     let said = run(&["access", "examples/podium-tower"]);
-    assert!(said.contains("not 76: a step of 150 mm"), "{said}");
+    assert!(said.contains("reaches 76 of 76 rooms"), "{said}");
 }

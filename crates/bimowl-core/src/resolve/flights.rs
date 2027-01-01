@@ -61,6 +61,7 @@ fn of_stair(s: &Stair, (a, b): (Point2, Point2), up: Mm, side: f64) -> Vec<Leg> 
 fn of_ramp(r: &Ramp, (a, b): (Point2, Point2), up: Mm, side: f64) -> Vec<Leg> {
     let line = Track::bow(a, b, r.rise);
     let (l, v) = (line.length(), -side * (r.width / 2.0 - INSET));
+    let grade = r.grade(l, up);
     let piece = |from: Mm, to: Mm| {
         let [a, m, b] = [from, f64::midpoint(from, to), to].map(|x| line.at(x, v).0);
         let rise = match r.rise == 0.0 {
@@ -74,17 +75,13 @@ fn of_ramp(r: &Ramp, (a, b): (Point2, Point2), up: Mm, side: f64) -> Vec<Leg> {
             a,
             b,
             rise,
-            foot: [from, to].map(|u| Ramp::climb((l, up, r.ease), u)),
+            foot: [from, to].map(|u| grade.height(u)),
         }
     };
-    match r.ease > 0.0 {
-        true => vec![
-            piece(0.0, r.ease),
-            piece(r.ease, l - r.ease),
-            piece(l - r.ease, l),
-        ],
-        false => vec![piece(0.0, l)],
-    }
+    let mut at = vec![0.0];
+    at.extend(grade.breaks());
+    at.push(l);
+    at.windows(2).map(|w| piece(w[0], w[1])).collect()
 }
 
 impl B<'_, '_> {

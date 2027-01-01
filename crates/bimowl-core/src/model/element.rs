@@ -334,19 +334,83 @@ pub struct Ramp {
     pub thickness: Mm,
     /// So long it climbs only half as steep at both ends, for the belly of a car; 0: nowhere.
     pub ease: Mm,
+    /// One for people, not for cars.
+    pub people: Option<Legs>,
     pub to_level: String,
 }
 
 impl Ramp {
-    /// How high a ramp of this length that climbs `up` is after `u`, with an `ease` at both ends.
-    pub fn climb((length, up, ease): (Mm, Mm, Mm), u: Mm) -> Mm {
-        let steep = up / (length - ease).max(1e-9);
+    pub fn grade(&self, length: Mm, up: Mm) -> Grade {
+        Grade {
+            length,
+            up,
+            ease: self.ease,
+            legs: self.people,
+        }
+    }
+}
+
+/// The landings of a ramp for people: it climbs in so many legs, with a level stretch between two.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Legs {
+    pub n: usize,
+    pub rest: Mm,
+}
+
+impl Legs {
+    /// What the landings take.
+    pub fn flat(self) -> Mm {
+        self.n.saturating_sub(1) as Mm * self.rest
+    }
+}
+
+/// How a ramp of this length climbs `up`: with an ease at both ends, or in legs.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Grade {
+    pub length: Mm,
+    pub up: Mm,
+    pub ease: Mm,
+    pub legs: Option<Legs>,
+}
+
+impl Grade {
+    /// What its landings take.
+    pub fn flat(&self) -> Mm {
+        self.legs.map_or(0.0, Legs::flat)
+    }
+
+    /// Rise per millimetre where it is steepest.
+    pub fn steep(&self) -> f64 {
+        self.up / (self.length - self.ease - self.flat()).max(1e-9)
+    }
+
+    /// How high it is after `u`.
+    pub fn height(&self, u: Mm) -> Mm {
+        let (steep, ease) = (self.steep(), self.ease);
+        if let Some(l) = self.legs.filter(|l| l.n > 1) {
+            let leg = (self.length - l.flat()) / l.n as Mm;
+            let done = (u / (leg + l.rest)).floor().clamp(0.0, l.n as Mm - 1.0);
+            return (done * leg + (u - done * (leg + l.rest)).min(leg)) * steep;
+        }
         if u < ease {
             steep / 2.0 * u
-        } else if u > length - ease {
-            up - steep / 2.0 * (length - u)
+        } else if u > self.length - ease {
+            self.up - steep / 2.0 * (self.length - u)
         } else {
             steep * (u - ease / 2.0)
+        }
+    }
+
+    /// Where its slope changes on the way.
+    pub fn breaks(&self) -> Vec<Mm> {
+        if let Some(l) = self.legs {
+            let leg = (self.length - l.flat()) / l.n.max(1) as Mm;
+            let at = |i: usize| i as Mm * (leg + l.rest);
+            return (1..l.n).flat_map(|i| [at(i) - l.rest, at(i)]).collect();
+        }
+        match self.ease > 0.0 {
+            true => vec![self.ease, self.length - self.ease],
+            false => Vec::new(),
         }
     }
 }

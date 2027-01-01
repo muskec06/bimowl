@@ -203,7 +203,7 @@ stops nothing.
 | W0517 | a bearing wall on nothing |
 | W0518 | a slender member, or a floor that a column would punch through (pre-sizing) |
 | W0519 | a type that is thick everywhere (pre-sizing) |
-| W0520 | a ramp steeper than the rule |
+| W0520 | a ramp steeper than the rule (15 %, one `for people` 8 %) |
 | W0521 | too low above a ramp |
 | W0522 | a parking aisle too narrow |
 | W0523 | a row in which no bay fits |

@@ -517,7 +517,9 @@ impl Ifc<'_> {
                             Sort::Strip => ("IFCFOOTING", ".STRIP_FOOTING."),
                             Sort::Raft => ("IFCSLAB", ".BASESLAB."),
                         },
-                        Kind::Ramp if it.pitched.is_some() => ("IFCRAMP", ".SPIRAL_RAMP."),
+                        Kind::Ramp if it.slope.as_ref().is_some_and(|s| s.line.arc.is_some()) => {
+                            ("IFCRAMP", ".SPIRAL_RAMP.")
+                        }
                         Kind::Ramp => ("IFCRAMP", ".STRAIGHT_RUN_RAMP."),
                         _ if matches!(&e.data, ElementData::Stair(s) if s.back.is_some()) => {
                             ("IFCSTAIR", ".HALF_TURN_STAIR.")

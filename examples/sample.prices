@@ -52,6 +52,7 @@ map TERR-WALL  terrace wall  measure volume
 map TERR-GUARD terrace guard measure length
 map TERR-WAY   terrace steps measure area
 map TERR-WAY   terrace drive measure area
+map TERR-WAY   terrace ramp measure area
 map DIG        terrace cut   measure volume
 map FILL       terrace fill  measure volume
 

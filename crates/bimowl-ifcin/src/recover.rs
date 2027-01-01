@@ -7,10 +7,11 @@
 use bimowl_core::math::Exact;
 use bimowl_core::model::{
     Anchor, Arc, Back, Base, Beam, BeamType, Column, ColumnType, Door, DoorType, Drain, DrainPart,
-    DrainType, Element, ElementData, Footing, FootingType, Frame, GridRef, Hang, Infill, Kind,
-    Layer, Level, Lies, Lift, LiftType, Look, Mm, Opening, OpeningHost, Parking, Piece, PiecePlace,
-    PieceType, Point2, Product, Project, Railing, RailingType, Ramp, Run, RunType, Section, Slab,
-    SlabType, Space, Spot, Stair, Track, Wall, WallPath, WallType, Window, WindowType, Worn,
+    DrainType, Element, ElementData, Footing, FootingType, Frame, Grade, GridRef, Hang, Infill,
+    Kind, Layer, Legs, Level, Lies, Lift, LiftType, Look, Mm, Opening, OpeningHost, Parking, Piece,
+    PiecePlace, PieceType, Point2, Product, Project, Railing, RailingType, Ramp, Run, RunType,
+    Section, Slab, SlabType, Space, Spot, Stair, Track, Wall, WallPath, WallType, Window,
+    WindowType, Worn,
 };
 use bimowl_geom::{Geometry, Item, Prism, Profile};
 use std::collections::BTreeMap;
@@ -245,6 +246,37 @@ fn long_band(solids: &[Prism]) -> Band {
     }
 }
 
+/// The smallest box along an edge of the solids: a ramp comes in triangles, with edges across.
+fn close_band(solids: &[Prism]) -> Band {
+    let edges = solids.iter().flat_map(|s| {
+        let q = points(&s.profile);
+        let n = q.len();
+        (0..n).map(move |i| {
+            let (a, b) = (q[i], q[(i + 1) % n]);
+            Point2::new(b.x - a.x, b.y - a.y)
+        })
+    });
+    let mut best: Option<(f64, Band)> = None;
+    for d in edges {
+        let l = d.x.hypotenuse(d.y);
+        if l < 1.0 {
+            continue;
+        }
+        let b = Band::new(solids, Point2::new(d.x / l, d.y / l));
+        let size = b.width() * b.length();
+        if best.as_ref().is_none_or(|x| size < x.0 * 0.999) {
+            best = Some((size, b));
+        }
+    }
+    let Some((_, b)) = best else {
+        return long_band(solids);
+    };
+    match b.width() > b.length() + 0.01 {
+        true => b.turned(),
+        false => b,
+    }
+}
+
 /// Two flights and a landing, as our own export writes them: steps of one size in two rows, and
 /// one larger piece half way. The first flight, its width, and the way back.
 fn turning(solids: &[Prism]) -> Option<(Point2, Point2, Mm, Back)> {
@@ -439,6 +471,34 @@ fn ease(solids: &[Prism], line: &Track, up: Mm) -> Mm {
     } else {
         0.0
     }
+}
+
+/// The legs of a ramp with landings, `None` for one without: its slices, each a band between two
+/// heights, lie where such a ramp would have them. It starts at `z`.
+fn legs(solids: &[Prism], line: &Track, z: Mm, up: Mm) -> Option<Legs> {
+    let middle = |s: &Prism| {
+        let q = points(&s.profile);
+        let u = q.iter().map(|q| line.local(*q).0);
+        let (a, b) = u.fold((f64::MAX, f64::MIN), |(a, b), u| (a.min(u), b.max(u)));
+        (f64::midpoint(a, b), s.z1 - z)
+    };
+    let mut all: Vec<(Mm, Mm)> = solids.iter().map(middle).collect();
+    all.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let first = *all.first()?;
+    let steep = first.1 / first.0.max(1e-9);
+    let flat = line.length() - up / steep.max(1e-9);
+    (2..=40usize).find_map(|n| {
+        let rest = (flat / (n - 1) as Mm / 10.0).round() * 10.0;
+        let legs = Legs { n, rest };
+        let grade = Grade {
+            length: line.length(),
+            up,
+            ease: 0.0,
+            legs: Some(legs),
+        };
+        let fits = |x: &(Mm, Mm)| (grade.height(x.0) - x.1).abs() < 2.0;
+        (rest > 400.0 && all.iter().all(fits)).then_some(legs)
+    })
 }
 
 /// Centre line and width of a ramp that goes up along an arc: its corners lie on two circles
@@ -1404,7 +1464,10 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
             }
             Kind::Stair | Kind::Ramp => {
                 // it climbs from its lowest step to its highest
-                let mut b = long_band(&it.solids);
+                let mut b = match it.kind {
+                    Kind::Ramp => close_band(&it.solids),
+                    _ => long_band(&it.solids),
+                };
                 let mid = |s: &Prism| {
                     let q = points(&s.profile);
                     let n = q.len().max(1) as f64;
@@ -1432,16 +1495,26 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                     let up = to.map_or(0.0, |l| l.elevation - elevation);
                     let thickness = (z1 - z0 - up).max(0.0);
                     let area = it.net_volume() / thickness.max(1.0);
-                    let wound = winding(&it.solids, area);
+                    // one with landings is straight
+                    let plain = Track::line(start, end);
+                    let wound = match legs(&it.solids, &plain, elevation, up) {
+                        Some(_) => None,
+                        None => winding(&it.solids, area),
+                    };
                     let (start, end) = wound.map_or((start, end), |(t, _)| (t.a, t.b));
                     let line = wound.map_or(Track::line(start, end), |w| w.0);
+                    let people = legs(&it.solids, &line, elevation, up);
                     ElementData::Ramp(Ramp {
                         start: anchor(start),
                         end: anchor(end),
                         rise: wound.and_then(|(t, _)| t.arc).map_or(0.0, |x| x.rise()),
                         width: wound.map_or(b.width(), |w| w.1),
                         thickness,
-                        ease: ease(&it.solids, &line, up),
+                        ease: match people {
+                            Some(_) => 0.0,
+                            None => ease(&it.solids, &line, up),
+                        },
+                        people,
                         to_level,
                     })
                 } else {

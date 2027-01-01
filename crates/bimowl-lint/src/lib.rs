@@ -49,7 +49,7 @@ use bimowl_core::diag::Diagnostic;
 use bimowl_core::math::Exact;
 use bimowl_core::model::{
     Arc, Edge, Element, ElementData, Kind, Mm, Mood, Opening, OpeningHost, Point2, Project,
-    Section, Shaft, Track,
+    Section, Shaft, Track, WALKED,
 };
 use bimowl_geom::joins::moved;
 use bimowl_geom::poly::{covers, inside};
@@ -794,14 +794,15 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
         );
     }
     // W0520, W0521: ramps
-    let rule = |measure: &str| {
-        p.rules
-            .iter()
-            .find(|r| r.kind == Kind::Ramp && r.measure == measure && r.types.is_empty())
+    let rule = |measure: &str, people: bool| {
+        let mut all = p.rules.iter();
+        all.find(|r| r.kind == Kind::Ramp && r.measure == measure && r.types.is_empty() != people)
     };
     for (i, it) in g.items.iter().enumerate() {
         let Some(r) = &it.slope else { continue };
-        let (max, min) = rule("slope").map_or((MAX_SLOPE, 0.0), |r| {
+        let people = r.people.is_some();
+        let most = if people { WALKED } else { MAX_SLOPE };
+        let (max, min) = rule("slope", people).map_or((most, 0.0), |r| {
             (r.max.unwrap_or(f64::MAX), r.min.unwrap_or(0.0))
         });
         let slope = r.percent();
@@ -812,16 +813,17 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
                 ("min", min)
             };
             let msg = format!("ramp {} climbs {slope:.1} %, {word} {limit}", it.id);
-            let long = (r.zb - r.za) / limit.max(1e-9) * 100.0;
+            let long = r.longer(limit);
             let hint = format!(
-                "{} m long in plan is {limit} %; or set your own limit: rule ramp slope {word} …{}",
+                "{} m long in plan is {limit} %; or set your own limit: rule ramp slope {word} …{}{}",
                 (long / 100.0).ceil() / 10.0,
+                if people { " for people" } else { "" },
                 p.by("ramp slope", "")
             );
             warn(i, "W0520", msg, &hint);
         }
-        let most = rule("break").map_or(KINK, |r| r.max.unwrap_or(f64::MAX));
-        if r.width >= LANE && r.kink() > most + 0.01 {
+        let most = rule("break", false).map_or(KINK, |r| r.max.unwrap_or(f64::MAX));
+        if !people && r.width >= LANE && r.kink() > most + 0.01 {
             let msg = format!(
                 "ramp {} breaks by {:.1} % at its ends, max {}",
                 it.id,
@@ -831,7 +833,7 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
             let hint = "a car touches the ground there: `ease 3000` makes 3 m at both ends half as steep (the rest gets steeper), or make the ramp longer";
             warn(i, "W0626", msg, hint);
         }
-        let need = rule("headroom").map_or(HEADROOM, |r| r.min.unwrap_or(0.0));
+        let need = rule("headroom", people).map_or(HEADROOM, |r| r.min.unwrap_or(0.0));
         if let Some((free, j)) = headroom(g, r).filter(|f| f.0 < need - 1.0) {
             let over = &g.items[j];
             let msg = format!(
