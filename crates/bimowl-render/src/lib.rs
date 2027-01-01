@@ -218,6 +218,7 @@ fn job(
     frames: &[String],
 ) -> String {
     let (mut glass, mut patterns, mut edges) = (Vec::new(), Vec::new(), Vec::new());
+    let mut joints = Vec::new();
     let packs: Vec<assets::Asset> = assets::all().into_iter().filter(|a| a.cached()).collect();
     for (name, f) in surfaces(p) {
         let colour = list(f.colour.map(bimowl_glb::glb::linear));
@@ -226,6 +227,17 @@ fn job(
             edges.push(text(name));
         }
         let head = format!("{{\"name\":{},\"colour\":{colour}", text(name));
+        // a pattern of bricks has its own
+        if let Some(j) = f.joints.filter(|_| f.texture != Some("brick")) {
+            joints.push(format!(
+                "{{\"name\":{},\"wide\":{},\"high\":{},\"seam\":{},\"wood\":{}}}",
+                text(name),
+                j.wide / 1000.0,
+                j.high / 1000.0,
+                f.metal > 0.3,
+                f.texture == Some("wood")
+            ));
+        }
         if f.opacity < 1.0 {
             glass.push(head + "}");
         } else if let Some(a) = packs.iter().find(|a| Some(a.texture) == f.texture)
@@ -271,13 +283,14 @@ fn job(
     format!(
         "{{\"glb\":{},\"size\":[{w},{h}],\"samples\":{samples},\"noise\":{noise},\
          \"sky_strength\":0.12,\"skies\":{{{}}},\"lamps\":[{}],\"edges\":[{}],\
-         \"glass\":[{}],\"patterns\":[{}],\"trees\":[{trees}],\"products\":[{}],{scene},\"frames\":[{}]}}",
+         \"glass\":[{}],\"patterns\":[{}],\"joints\":[{}],\"trees\":[{trees}],\"products\":[{}],{scene},\"frames\":[{}]}}",
         text(glb),
         skies.collect::<Vec<_>>().join(","),
         lamps.collect::<Vec<_>>().join(","),
         edges.join(","),
         glass.join(","),
         patterns.join(","),
+        joints.join(","),
         products::products(p),
         frames.join(",")
     )

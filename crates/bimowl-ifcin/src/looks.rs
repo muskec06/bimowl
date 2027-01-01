@@ -91,6 +91,7 @@ fn style(f: &StepFile, item: &Entity) -> Option<(String, Finish)> {
         metal: 0.0,
         opacity: 1.0 - clear,
         texture: None,
+        joints: None,
     };
     Some((name, finish))
 }

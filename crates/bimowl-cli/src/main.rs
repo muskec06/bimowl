@@ -4077,10 +4077,11 @@ fn forms(asked: &[&str]) -> ExitCode {
     for word in words.filter(|w| !w.is_empty()) {
         // what else one may call them
         let topic = match word {
-            "home" | "board" | "boards" | "sales" | "catalogue" => "homes",
+            "home" | "board" | "sales" | "catalogue" => "homes",
             "energy" | "insulation" | "warmth" | "thermal" | "conducts" | "lambda" => "heat",
-            "walls" | "wall" | "slab" | "slabs" | "floors" | "layer" | "stud" | "studs"
-            | "partition" | "partitions" | "material" | "materials" => "layers",
+            "look" | "looks" | "facade" | "cladding" | "boards" | "panels" | "joints" | "walls"
+            | "wall" | "slab" | "slabs" | "floors" | "layer" | "stud" | "studs" | "partition"
+            | "partitions" | "material" | "materials" => "layers",
             "radiator" | "radiators" | "heating" | "boiler" | "water" | "plumbing" | "pipes"
             | "pipe" | "waste" | "meter" | "manifold" | "damp" | "mould" | "cooling" | "warm"
             | "year" | "bridges" => "heat",

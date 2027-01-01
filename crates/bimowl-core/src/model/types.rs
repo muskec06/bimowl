@@ -879,6 +879,26 @@ pub const TEXTURES: [&str; 8] = [
     "brick", "concrete", "plaster", "wood", "grass", "asphalt", "paving", "earth",
 ];
 
+/// Lines that divide a surface, from the origin of the grid and the level at 0: boards, panels, seams.
+/// A side of 0 has none.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Joints {
+    /// From one upright line to the next.
+    pub wide: Mm,
+    /// From one level line to the next.
+    pub high: Mm,
+}
+
+impl std::fmt::Display for Joints {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match (self.wide, self.high) {
+            (w, 0.0) => write!(f, "upright {w}"),
+            (0.0, h) => write!(f, "lying {h}"),
+            (w, h) => write!(f, "{w}x{h}"),
+        }
+    }
+}
+
 /// How a surface looks. Colour is sRGB; the numbers are 0 to 1.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Finish {
@@ -888,6 +908,7 @@ pub struct Finish {
     pub opacity: f64,
     /// One of [`TEXTURES`]; it gives the pattern, `colour` stays the mean colour.
     pub texture: Option<&'static str>,
+    pub joints: Option<Joints>,
 }
 
 impl Finish {
@@ -953,6 +974,7 @@ impl Finish {
             metal,
             opacity,
             texture: TEXTURES.into_iter().find(|t| *t == pattern),
+            joints: None,
         })
     }
 }
@@ -1150,6 +1172,7 @@ impl Types {
             metal: 0.0,
             opacity: 1.0,
             texture: None,
+            joints: None,
         })
     }
 }

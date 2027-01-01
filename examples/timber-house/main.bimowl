@@ -21,10 +21,10 @@ level L00 at 0 use ground
 level L01 at storey use upper
 level RF at (storey + knee) use roof
 
-look boards colour "8f7660" rough 0.8 texture wood
+look boards colour "8f7660" rough 0.8 texture wood joints upright 120
 look pale colour "dcc39a" rough 0.7 texture wood
 look oiled-oak colour "c39a6b" rough 0.5 texture wood
-look slate colour "3c4043" rough 0.6
+look slate colour "3c4043" rough 0.6 joints 300x200
 type wall   EW layers larch 24, air 30, wool 140, clt clt outside boards inside pale
 type wall   IW thickness clt material clt look pale
 type wall   ST thickness 100 material gypsum

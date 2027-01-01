@@ -157,6 +157,86 @@ for look in job["patterns"]:
     if material:
         surface(material, look)
 
+def jointed(material, look):
+    """Boards, panels or sheets: a line at every joint, upright ones where a multiple of their width
+    along the face is, level ones by the way up it, as in the elevations; no two boards are quite alike."""
+    nodes, links = material.node_tree.nodes, material.node_tree.links
+    shader = next(n for n in nodes if n.type == "BSDF_PRINCIPLED")
+    place = nodes.new("ShaderNodeNewGeometry")
+
+    def vector(operation, a, b):
+        node = nodes.new("ShaderNodeVectorMath")
+        node.operation = operation
+        for k, v in enumerate((a, b)):
+            if isinstance(v, tuple):
+                node.inputs[k].default_value = v
+            elif v is not None:
+                links.new(v, node.inputs[k])
+        return node.outputs["Value" if operation == "DOT_PRODUCT" else "Vector"]
+
+    def maths(operation, a, b=0.0, c=0.0):
+        node = nodes.new("ShaderNodeMath")
+        node.operation = operation
+        for k, v in enumerate((a, b, c)):
+            if isinstance(v, float):
+                node.inputs[k].default_value = v
+            else:
+                links.new(v, node.inputs[k])
+        return node.outputs[0]
+
+    normal = place.outputs["True Normal"]
+    level = vector("NORMALIZE", vector("CROSS_PRODUCT", (0.0, 0.0, 1.0), normal), None)
+    along = vector("DOT_PRODUCT", place.outputs["Position"], level)
+    height = vector("DOT_PRODUCT", place.outputs["Position"], vector("CROSS_PRODUCT", normal, level))
+    # a face that lies flat has no upright
+    stands = maths("LESS_THAN", maths("ABSOLUTE", vector("DOT_PRODUCT", normal, (0.0, 0.0, 1.0))), 0.995)
+    half = 0.02 if look["seam"] else 0.006
+    lines, which = None, None
+    for at, size in ((along, look["wide"]), (height, look["high"])):
+        if not size:
+            continue
+        away = maths("PINGPONG", at, size / 2)
+        soft = nodes.new("ShaderNodeMapRange")
+        soft.interpolation_type = "SMOOTHSTEP"
+        soft.inputs["From Min"].default_value, soft.inputs["From Max"].default_value = half * 0.4, half
+        soft.inputs["To Min"].default_value, soft.inputs["To Max"].default_value = 1.0, 0.0
+        links.new(away, soft.inputs["Value"])
+        line = soft.outputs["Result"]
+        lines = line if lines is None else maths("MAXIMUM", lines, line)
+        number = maths("FLOOR", maths("DIVIDE", at, float(size)))
+        which = number if which is None else maths("ADD", maths("MULTIPLY", which, 57.0), number)
+    lines = maths("MULTIPLY", lines, stands)
+    chance = nodes.new("ShaderNodeTexWhiteNoise")
+    chance.noise_dimensions = "1D"
+    links.new(which, chance.inputs["W"])
+    spread = 0.34 if look["wood"] else 0.07
+    own = maths("MULTIPLY_ADD", chance.outputs["Value"], spread, 1.0 - spread / 2)
+    dark = maths("MULTIPLY", own, maths("MULTIPLY_ADD", lines, -0.35 if look["seam"] else -0.75, 1.0))
+    base = shader.inputs["Base Color"]
+    tint = nodes.new("ShaderNodeVectorMath")
+    tint.operation = "SCALE"
+    if base.links:
+        links.new(base.links[0].from_socket, tint.inputs[0])
+    else:
+        tint.inputs[0].default_value = tuple(base.default_value)[:3]
+    links.new(dark, tint.inputs["Scale"])
+    links.new(tint.outputs[0], base)
+    bump = nodes.new("ShaderNodeBump")
+    bump.invert = not look["seam"]
+    bump.inputs["Strength"].default_value = 0.8
+    bump.inputs["Distance"].default_value = 0.025 if look["seam"] else 0.012
+    links.new(lines, bump.inputs["Height"])
+    face = shader.inputs["Normal"]
+    if face.links:
+        links.new(face.links[0].from_socket, bump.inputs["Normal"])
+    links.new(bump.outputs["Normal"], face)
+
+
+for look in job["joints"]:
+    material = bpy.data.materials.get(look["name"])
+    if material and material.node_tree:
+        jointed(material, look)
+
 def principled(material):
     return next((n for n in material.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
 

@@ -23,7 +23,7 @@ grid y 11..13 every 6000 from -12000 turned 30 at H/6   # counted from the point
 level L00 at 0 use ground           # elevation = top of the structural floor
 levels L01..L29 from 5400 step 3400 use typical   # names count up, zero padding kept
 level E01 at 1500 use living part east   # floors of the part east, half a storey from the rest (see below)
-look brick-red colour "9a4b3c" rough 0.9          # [metal 0] [opacity 1]; 0 to 1; [texture brick]
+look brick-red colour "9a4b3c" rough 0.9          # [metal 0] [opacity 1]; 0 to 1; [texture brick] [joints upright 120 | lying 200 | 1200x600]
 style japandi                                     # looks of rooms and furniture; see Styles
 type wall   W30 thickness 300 material concrete   # [look <l>] [outside <l>] [inside <l>]
 type wall   CW thickness 150 material glass mullion 50 every 1500 spandrel 700   # curtain wall
@@ -985,7 +985,11 @@ Meaning of the clauses:
   no floor on either side `outside` twice. On windows, doors and curtain walls `look` is
   for the frame, glass stays `glass`. Looks reach GLB and preview, never takeoff or cost.
   `texture` (brick, concrete, plaster, wood, grass, asphalt, paving, earth) gives the surface that
-  pattern in `render`, in the mean colour of the look; material words have theirs already. Errors:
+  pattern in `render`, in the mean colour of the look; material words have theirs already.
+  `joints upright 120` (boards, seams of a metal roof), `joints lying 200`, `joints 1200x600` (panels, tiles)
+  divides outer faces of walls and sloping roofs: in elevations, and in `render` with boards that are not quite alike;
+  with `metal` over 0.3 a joint stands out, else it is a groove. They stand at multiples of their distance from the
+  origin of the grid and level 0, so they meet from storey to storey. Nothing is counted by them, and they are not in the IFC. Errors:
   E0030 not a colour or not 0 to 1, E0129 unknown look; W0004 a look nothing uses.
 - `layers` stand for `thickness` (their sum, centred on the axis; a slab hangs below its level)
   and `material`. The core is the thickest layer that can carry (concrete, masonry, brick, steel,

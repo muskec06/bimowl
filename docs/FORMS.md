@@ -1030,18 +1030,20 @@ Columns stand over each other, or on a beam or wall. Beams and slabs of a level 
 What walls and floors are made of: one material with a thickness, or layers; walls from outside to inside, slabs from the top down.
 ```bimowl
 building "Made of"
+look boards colour "9a7350" rough 0.8 texture wood joints upright 120   # boards; joints lying 200; joints 1200x600: panels
+look zinc colour "5c6468" rough 0.4 metal 0.7 joints upright 500         # seams of a metal roof
 grid x A B at 0 5000
 grid y 1 2 at 0 4000
 level L00 at 0
 level L01 at 3100
 level RF at 6200
-type wall OUT layers larch 25, air 30, stud 180 timber wool, board 15 x2 bears   # studs of timber (or steel), wool between them
+type wall OUT layers larch 25, air 30, stud 180 timber wool, board 15 x2 bears outside boards   # studs of timber (or steel), wool between them
 type wall OUM layers render 15, wool 120, masonry 190, plaster 15                # the thickest that can is the core and carries
 type wall P12 layers board 12.5 x2, stud 75 steel wool, board 12.5 x2            # x2: two sheets
 type wall P08 thickness 100 material timber bears no                             # massive, yet a partition
 type slab GND layers oak 15, screed 50, xps 120, concrete 200
 type slab FLT layers oak 15, screed 50, board 20, clt 180                        # a floor of massive timber, seen from below
-type slab ROT layers gravel 50, membrane 3, wool 220, membrane 1, clt 180        # the lower membrane keeps damp out
+type slab ROT layers gravel 50, membrane 3, wool 220, membrane 1, clt 180 look zinc   # the lower membrane keeps damp out
 type door D size 900x2100
 override L00
   slab GND within A/1 .. B/2
@@ -1054,6 +1056,7 @@ override L01
 override RF
   slab ROT within A/1 .. B/2
 ```
+`look`, `outside` and `inside` of a type name a look; `joints` shows on elevations and in `render`, on walls and sloping roofs, and is counted by nothing.
 Words that stand: concrete, masonry, brick, steel, timber (also clt, glulam, lvl, larch, spruce, pine, fir), stud; others are free, known are wool, eps, xps, board, plaster, render, screed, tile, stone, membrane, air.
 Studs of timber take 15 % of their layer, of steel half a percent; the rest is the fill. Without `timber` or `steel` nobody knows what they are of, and they are in no quantity. `bimowl qto <file> --by layer` lists all; a book prices them with `map … layer on wall material timber measure volume`.
 Sizes: `forms structure`; warmth and damp: `forms heat`; quiet: `forms sound`.

@@ -1357,7 +1357,10 @@ impl Display for StmtKind {
                     "look {name} colour \"{r:02x}{g:02x}{b:02x}\" rough {} metal {} opacity {}",
                     finish.rough, finish.metal, finish.opacity
                 )?;
-                finish.texture.map_or(Ok(()), |t| write!(f, " texture {t}"))
+                finish
+                    .texture
+                    .map_or(Ok(()), |t| write!(f, " texture {t}"))?;
+                finish.joints.map_or(Ok(()), |j| write!(f, " joints {j}"))
             }
             StmtKind::Style { name, sets } => {
                 let sets: Vec<String> = sets.iter().map(|(a, b)| format!("{a} {b}")).collect();

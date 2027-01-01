@@ -12,6 +12,12 @@
 | 03c A house of timber | 03c-a-house-of-timber.md | done |
 | 04 Phase end | 04-phase-end.md | done |
 
+### phase-45/03c-a-house-of-timber — done (HASH171)
+- What exists: examples/timber-house (walls and floors of CLT, glued beams and posts, four shots), in the gallery, the README's table and every check that walks the examples
+- Next step will use: `carbon-less` with timber that is sized
+- Run: `bimowl structure examples/timber-house`; `bimowl test examples/timber-house --final`
+- Open: the style's paint covers walls of timber inside, a `finish … walls` shows them; stairs have no material
+
 ### phase-45/03b-what-the-timber-runs-met — done (HASH170)
 - What exists: `model::kin` (glulam, clt, lvl, larch, spruce, pine, fir are timber to sizes, heat, damp, weight, cost, hatches and briefs), timber from 60 mm carries beside columns too, a wall under a slope counts with its mean height, W0635 trees before a shot (`shots::behind_trees`)
 - Next step will use: `timber-new/opus-1`, its model worked over as examples/timber-house

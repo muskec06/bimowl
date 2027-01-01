@@ -893,3 +893,49 @@ fn timber_has_its_grain() {
     let bare = "thickness 120 material timber";
     assert_ne!(drawn(bare).1, drawn(&format!("{bare} bears no")).1);
 }
+
+/// Boards and tiles on an elevation: at multiples of their distance from the origin, not over windows, the
+/// roof foreshortened by its slope, and fewer where they would run together.
+#[test]
+fn joints_of_a_look_divide_walls_and_roofs() {
+    let model = |boards: &str, tiles: &str| {
+        let src = format!(
+            "building \"J\"\ngrid x A B at 50 6050\ngrid y 1 2 at 0 4000\nlevel L0 at 0\nlevel R at 3000\n\
+             look boards colour \"9a7350\" {boards}\nlook tiles colour \"444444\" {tiles}\n\
+             type wall W thickness 200 material masonry outside boards\ntype slab S thickness 200 material concrete look tiles\n\
+             type window F size 1000x1000 sill 1000\n\
+             override L0\n  wall W loop A/1 .. B/2 as out\n  window F on 1 between A and B\n\
+             override R\n  slab S within A/1 .. B/2 fall 75 north south\n"
+        );
+        let l = MemLoader([("j.bimowl".to_string(), src)].into());
+        let loaded = load_sources("j.bimowl", &l);
+        let p = loaded
+            .project
+            .unwrap_or_else(|| panic!("{:?}", loaded.diags));
+        let d = elevation(&p, &bimowl_geom::build(&p), Look::South).unwrap();
+        let lines = d.prims.iter().filter(|x| x.layer == "A-WALL-LAYR");
+        let of = lines.filter_map(|x| match &x.shape {
+            Shape::Line(a, b) => Some((x.id.clone().unwrap_or_default(), *a, *b)),
+            _ => None,
+        });
+        of.collect::<Vec<_>>()
+    };
+    let all = model("joints upright 500", "joints lying 500");
+    let (roof, wall): (Vec<_>, Vec<_>) = all.iter().partition(|x| x.0.contains("/slab/"));
+    assert!(!wall.is_empty() && wall.iter().all(|x| x.1.x == x.2.x && x.1.x % 500.0 == 0.0));
+    // 0 to 6000 is thirteen of them; those over the window of 2550 to 3550 are in two parts
+    assert_eq!(wall.len(), 13 + 2);
+    // 75 % is 3 up and 4 along to 5 on the slope: 500 on it is 300 in the picture
+    let mut z: Vec<f64> = roof.iter().map(|x| x.1.y).collect();
+    z.sort_by(f64::total_cmp);
+    assert!(
+        z.len() > 3 && z.windows(2).all(|w| (w[1] - w[0] - 300.0).abs() < 0.01),
+        "{z:?}"
+    );
+    assert!(model("", "").is_empty());
+    let (many, few) = (
+        model("joints upright 40", ""),
+        model("joints upright 20", ""),
+    );
+    assert!(few.len() <= many.len() + 2, "{} {}", few.len(), many.len());
+}

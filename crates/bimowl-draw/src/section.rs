@@ -11,8 +11,9 @@
 use super::hide::{Side, Sides};
 use super::{Drawing, Labels, Paper, Shape, TEXT, circle_points};
 use crate::say;
+use bimowl_core::math::Exact;
 use bimowl_core::model::{
-    AxisDir, ElementData, Kind, Look, Mm, Point2, Project, Section, SectionCut,
+    AxisDir, ElementData, Joints, Kind, Look, Mm, Point2, Project, Section, SectionCut, Track,
 };
 use bimowl_geom::leans::less;
 use bimowl_geom::poly::covers as covers_all;
@@ -1196,6 +1197,149 @@ fn hidden(r: Rect, covers: &[Rect]) -> bool {
     left.into_iter().all(|x| hidden(x, rest))
 }
 
+/// Joints nearer to each other than this on paper (mm) run into one grey.
+const DENSE: f64 = 0.7;
+
+/// What divides the outer face of a wall or a roof, by its look.
+fn joints_of(p: &Project, it: &Item) -> Option<Joints> {
+    let word = it.worn.outside.as_ref().or(it.worn.look.as_ref());
+    let sloped = || it.pitched.as_ref().is_some_and(|r| !r.curved);
+    let word = word.filter(|_| it.kind == Kind::Wall || it.kind == Kind::Slab && sloped())?;
+    p.types.finish(word).joints
+}
+
+/// The joints of a face of a roof that comes down towards us: upright ones run up the slope, level ones
+/// lie at multiples of their distance along it.
+fn on_slope(pl: &Plane, f: &Face, j: Joints, scale: f64) -> Vec<(Point2, Point2)> {
+    let steep = f.climb.x.hypotenuse(f.climb.y);
+    let up = Point2::new(f.climb.x / steep, f.climb.y / steep);
+    if steep < 1e-6 || up.x * pl.look.x + up.y * pl.look.y < 0.05 {
+        return Vec::new();
+    }
+    let level = Point2::new(up.y, -up.x);
+    let dot = |a: Point2, b: Point2| a.x * b.x + a.y * b.y;
+    // the plan turned so that y goes up the slope
+    let ring: Vec<Point2> = (f.ring.iter())
+        .map(|q| Point2::new(dot(*q, level), dot(*q, up)))
+        .collect();
+    let seen = |x: f64, y: f64| {
+        let q = Point2::new(level.x * x + up.x * y, level.y * x + up.y * y);
+        Point2::new(pl.s(q), f.top(q))
+    };
+    let long = steep.hypotenuse(1.0);
+    let (cos, sin) = (1.0 / long, steep / long);
+    // the way up of a point is y cos + z sin, and z goes with y
+    let z0 = f.top(Point2::new(0.0, 0.0));
+    let plan = |way: f64| (way - z0 * sin) / (cos + steep * sin);
+    let mut out = Vec::new();
+    for (upright, step, apart) in [
+        (true, j.wide, dot(level, pl.right).abs()),
+        (false, j.high, sin),
+    ] {
+        if step <= 0.0 || step * apart < 1.0 {
+            continue;
+        }
+        let every = step * (DENSE * scale / (step * apart)).ceil().max(1.0);
+        let of = |q: &Point2| if upright { q.x } else { q.y * long + z0 * sin };
+        let (a, b) =
+            (ring.iter().map(of)).fold((f64::MAX, f64::MIN), |(a, b), v| (a.min(v), b.max(v)));
+        for k in ((a + 1.0) / every).ceil() as i64..=((b - 1.0) / every).floor() as i64 {
+            let way = every * k as f64;
+            let at = if upright { way } else { plan(way) };
+            for (s, e) in chords(&ring, &[], upright, at) {
+                out.push(match upright {
+                    true => (seen(at, s), seen(at, e)),
+                    false => (seen(s, at), seen(e, at)),
+                });
+            }
+        }
+    }
+    out
+}
+
+/// The joints of a face as it is seen, less its holes. They stand at multiples of their distance along the
+/// wall from the origin and over level 0, so that they meet over windows and round storeys; on a
+/// sheet where they would run together only every second, third … is drawn.
+fn joint_lines(
+    pl: &Plane,
+    way: Option<&Track>,
+    shape: &[Point2],
+    holes: &[Rect],
+    j: Joints,
+    scale: f64,
+) -> Vec<(Point2, Point2)> {
+    let (mut lo, mut hi) = (shape[0], shape[0]);
+    for q in shape {
+        lo = Point2::new(lo.x.min(q.x), lo.y.min(q.y));
+        hi = Point2::new(hi.x.max(q.x), hi.y.max(q.y));
+    }
+    let mut out = Vec::new();
+    let mut run = |upright: bool, from: f64, step: f64| {
+        let every = step * (DENSE * scale / step).ceil().max(1.0);
+        let (a, b) = if upright { (lo.x, hi.x) } else { (lo.y, hi.y) };
+        let first = ((a + 1.0 - from) / every).ceil() as i64;
+        let last = ((b - 1.0 - from) / every).floor() as i64;
+        for k in first..=last {
+            let at = from + every * k as f64;
+            for (s, e) in chords(shape, holes, upright, at) {
+                out.push(match upright {
+                    true => (Point2::new(at, s), Point2::new(at, e)),
+                    false => (Point2::new(s, at), Point2::new(e, at)),
+                });
+            }
+        }
+    };
+    if j.high > 0.0 {
+        run(false, 0.0, j.high);
+    }
+    // a wall that bends or turns away from us shows its upright joints closer together
+    if let Some(t) = way.filter(|t| j.wide > 0.0 && t.arc.is_none()) {
+        let long = t.length().max(1.0);
+        let on = Point2::new((t.b.x - t.a.x) / long, (t.b.y - t.a.y) / long);
+        let turned = on.x * pl.right.x + on.y * pl.right.y;
+        if turned.abs() > 0.2 {
+            let along = t.a.x * on.x + t.a.y * on.y;
+            let from = pl.s(t.a) - along * turned;
+            run(true, from, j.wide * turned.abs());
+        } else {
+            // its end: the boards go round the corner
+            run(true, 0.0, j.wide);
+        }
+    }
+    out
+}
+
+/// Where a line at `at` runs inside a ring and outside of rectangles.
+fn chords(ring: &[Point2], holes: &[Rect], upright: bool, at: f64) -> Vec<(f64, f64)> {
+    let turn = |q: Point2| if upright { (q.x, q.y) } else { (q.y, q.x) };
+    let n = ring.len();
+    let mut cuts: Vec<f64> = (0..n)
+        .map(|k| (turn(ring[k]), turn(ring[(k + 1) % n])))
+        .filter(|(a, b)| (a.0 > at) != (b.0 > at))
+        .map(|(a, b)| a.1 + (b.1 - a.1) * (at - a.0) / (b.0 - a.0))
+        .collect();
+    cuts.sort_by(f64::total_cmp);
+    let mut out: Vec<(f64, f64)> = cuts
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|c| (c[0], c[1]))
+        .collect();
+    for h in holes {
+        let (l, r, s, e) = match upright {
+            true => (h.0, h.2, h.1, h.3),
+            false => (h.1, h.3, h.0, h.2),
+        };
+        if at <= l || at >= r {
+            continue;
+        }
+        let left = |(a, b): (f64, f64)| [(a, b.min(s)), (a.max(e), b)];
+        out = out.into_iter().flat_map(left).collect();
+        out.retain(|x| x.1 - x.0 > 1.0);
+    }
+    out
+}
+
 /// Elevation of the facade facing `facing` (the viewer stands on that side and looks back
 /// at the building). Every wall, column, beam, door, window and stair is projected onto the
 /// view plane, and its lines are drawn as far as no nearer wall, column, slab or roof hides them
@@ -1448,6 +1592,8 @@ pub(crate) fn facade(
     }
     let mut low = f64::MAX;
     let mut fronts = Vec::new();
+    // faces with boards or panels: their lines wait for the scale
+    let mut clad: Vec<(usize, Vec<Point2>, Joints)> = Vec::new();
     for (i, v) in seen.iter().enumerate() {
         if !shown[i] {
             continue;
@@ -1511,6 +1657,12 @@ pub(crate) fn facade(
                     opaque: v.opaque,
                 });
             }
+            if let Some(j) = joints_of(p, v.it).filter(|_| !v.pane) {
+                // a roof once, with all of its faces
+                if v.it.kind == Kind::Wall || clad.iter().all(|c| c.0 != i) {
+                    clad.push((i, shape.clone(), j));
+                }
+            }
             let id = v.it.id.to_string();
             if free.iter().zip(&edges).all(|(f, e)| f[..] == [*e]) {
                 d.push(layer, Some(&id), Shape::Polygon(shape));
@@ -1530,6 +1682,32 @@ pub(crate) fn facade(
     let all = (lo, zmin, hi, zmax);
     let (zmin, zmax) = with_levels(p, zmin, zmax);
     let n = d.paper.fit(hi - lo + 6000.0, zmax - zmin + 4000.0);
+    for (i, shape, j) in clad {
+        let v = &seen[i];
+        let id = v.it.id.to_string();
+        let far = |q: Point2| sides.at(i, q).unwrap_or(v.near);
+        let holes: Vec<Rect> = (v.it.voids.iter())
+            .map(|h| {
+                let (_, (a, b)) = pl.extent(&h.profile);
+                (a, h.z0, b, h.z1)
+            })
+            .collect();
+        let e = p.elements.iter().find(|e| e.id() == v.it.id);
+        let way = e.and_then(|e| match &e.data {
+            ElementData::Wall(w) => p.wall_track(&w.path),
+            _ => None,
+        });
+        let roof = v.it.pitched.as_ref().filter(|_| v.it.kind == Kind::Slab);
+        let lines = match roof {
+            Some(r) => (r.faces.iter().flat_map(|f| on_slope(&pl, f, j, n))).collect(),
+            None => joint_lines(&pl, way.as_ref(), &shape, &holes, j, n),
+        };
+        for l in lines {
+            for (a, b) in sides.free(i, l, &far) {
+                d.push("A-WALL-LAYR", Some(&id), Shape::Line(a, b));
+            }
+        }
+    }
     levels(p, (lo, hi), n, &mut d);
     let k = (n / 100.0).max(1.0);
     let (a, b) = (lo - 1000.0 * k, hi + 1000.0 * k);

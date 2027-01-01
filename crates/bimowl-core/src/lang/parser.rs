@@ -9,9 +9,9 @@ use super::params::{Params, allowed};
 use crate::diag::Diagnostic;
 use crate::model::Way;
 use crate::model::{
-    Along, AxisDir, Border, Compass, Curve, Fall, Finish, Ground, Hang, Infill, Kind, LANGUAGES,
-    Layer, Lens, Look, Mood, Neighbour, PIECES, Patch, Per, PieceType, Place, RoomFinish, STYLED,
-    Street, SunTime, TEXTURES, Trees, rule_measures, styled,
+    Along, AxisDir, Border, Compass, Curve, Fall, Finish, Ground, Hang, Infill, Joints, Kind,
+    LANGUAGES, Layer, Lens, Look, Mood, Neighbour, PIECES, Patch, Per, PieceType, Place,
+    RoomFinish, STYLED, Street, SunTime, TEXTURES, Trees, rule_measures, styled,
 };
 
 /// A parse error before the file name is attached.
@@ -1534,7 +1534,11 @@ fn panels(c: &mut Cursor) -> R<PropValue> {
     Ok(PropValue::Panels(all, shift))
 }
 
-/// `look <name> colour "<rrggbb>" [rough 0..1] [metal 0..1] [opacity 0..1] [texture brick]`
+/// Boards and panels are no narrower (mm).
+const NARROW: f64 = 20.0;
+
+/// `look <name> colour "<rrggbb>" [rough 0..1] [metal 0..1] [opacity 0..1] [texture brick]
+/// [joints upright 120 | lying 200 | 1200x600]`
 fn look(c: &mut Cursor) -> R<StmtKind> {
     let name = c.name("a look name")?;
     let shape = "e.g. look brick colour \"9a4b3c\" rough 0.9";
@@ -1557,9 +1561,10 @@ fn look(c: &mut Cursor) -> R<StmtKind> {
         metal: 0.0,
         opacity: 1.0,
         texture: None,
+        joints: None,
     };
     while c.peek().is_some() {
-        let (key, at) = c.ident("rough, metal, opacity or texture")?;
+        let (key, at) = c.ident("rough, metal, opacity, texture or joints")?;
         if key == "texture" {
             let (w, at) = c.ident("a texture")?;
             finish.texture = TEXTURES.into_iter().find(|t| *t == w);
@@ -1567,6 +1572,24 @@ fn look(c: &mut Cursor) -> R<StmtKind> {
                 return Err(err(at, "E0016", format!("unknown texture \"{w}\""))
                     .hint(format!("textures: {}", TEXTURES.join(", "))));
             }
+            continue;
+        }
+        if key == "joints" {
+            let shape = "joints upright 120 (boards), lying 200, or 1200x600 (panels)";
+            let (wide, high) = if c.eat_word("upright") {
+                let of = c.number("the width of a board");
+                (of.map_err(|e| e.hint(shape))?, 0.0)
+            } else if c.eat_word("lying") {
+                let of = c.number("the height of a board");
+                (0.0, of.map_err(|e| e.hint(shape))?)
+            } else {
+                c.size().map_err(|e| e.hint(shape))?
+            };
+            if [wide, high].iter().any(|v| *v != 0.0 && *v < NARROW) {
+                let msg = format!("joints are {NARROW} or more apart");
+                return Err(err(at, "E0011", msg).hint(shape));
+            }
+            finish.joints = Some(Joints { wide, high });
             continue;
         }
         let v = c.number("a number from 0 to 1")?;
@@ -1579,9 +1602,8 @@ fn look(c: &mut Cursor) -> R<StmtKind> {
             "opacity" => finish.opacity = v,
             _ => {
                 let msg = format!("unknown property \"{key}\" for a look");
-                return Err(
-                    err(at, "E0016", msg).hint("look properties: rough, metal, opacity, texture")
-                );
+                return Err(err(at, "E0016", msg)
+                    .hint("look properties: rough, metal, opacity, texture, joints"));
             }
         }
     }
