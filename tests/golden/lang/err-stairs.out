@@ -13,4 +13,4 @@ err-stairs.bimowl:4:33 error E0018 a stair of concrete is cast: it has no `strin
 err-stairs.bimowl:6:28 error E0016 unknown property "width" for type stair
   hint: stair properties: material, thickness, steps, strings, density, look
 err-stairs.bimowl:9:12 error E0019 `thickness` is not allowed on stair
-  hint: stair takes: within, from, to, width, turn, tread, riser, up, railing, as
+  hint: stair takes: within, from, to, width, turn, straight, tread, riser, up, railing, as

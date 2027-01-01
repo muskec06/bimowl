@@ -36,6 +36,8 @@ pub struct Room {
     pub area: f64,
     /// Whether it is a room of a home.
     pub home: bool,
+    /// One eats in a room it is open to.
+    pub meals: bool,
     gaps: Vec<Gap>,
     /// Types of the sets that the model has not declared.
     own: Vec<(String, PieceType)>,
@@ -101,6 +103,56 @@ fn rect(f: &Frame, wider: Mm, y: (Mm, Mm)) -> Vec<Point2> {
     vec![f.at(-w, y.0), f.at(w, y.0), f.at(w, y.1), f.at(-w, y.1)]
 }
 
+/// Whether a room is open to one with a table for meals: no wall between the two.
+fn meals(p: &Project, g: &Geometry, room: usize) -> bool {
+    let ring = |i: usize| match g.items[i].solids.first().map(|s| &s.profile) {
+        Some(bimowl_geom::Profile::Polygon { outer, .. }) => outer.as_slice(),
+        _ => &[],
+    };
+    let edges = |r: &[Point2]| -> Vec<(Point2, Point2)> {
+        let next = r.iter().cycle().skip(1);
+        r.iter().copied().zip(next.copied()).collect()
+    };
+    let own = edges(ring(room));
+    let level = &p.elements[room].level;
+    p.elements.iter().enumerate().any(|(i, e)| {
+        let ElementData::Space(s) = &e.data else {
+            return false;
+        };
+        if i == room || e.level != *level {
+            return false;
+        }
+        let set = |x: &bimowl_core::model::Element| match &x.data {
+            ElementData::Piece(f) => {
+                f.room == e.name
+                    && p.types
+                        .piece(&f.piece_type)
+                        .is_some_and(|t| ["table", "round-table"].contains(&t.shape))
+            }
+            _ => false,
+        };
+        if s.usage != "dining" && !p.elements.iter().any(set) {
+            return false;
+        }
+        edges(ring(i)).iter().any(|(a, b)| {
+            own.iter().any(|(c, d)| {
+                let (u, v) = (
+                    Point2::new(b.x - a.x, b.y - a.y),
+                    Point2::new(d.x - c.x, d.y - c.y),
+                );
+                let long = u.x.hypotenuse(u.y);
+                if long < 1.0 || (u.x * v.y - u.y * v.x).abs() > 1.0 * long {
+                    return false;
+                }
+                let on = |q: &Point2| dot(Point2::new(q.x - a.x, q.y - a.y), u) / long;
+                let off = ((c.x - a.x) * u.y - (c.y - a.y) * u.x).abs() / long;
+                let (s, e) = (on(c).min(on(d)).max(0.0), on(c).max(on(d)).min(long));
+                off < 50.0 && e - s > 1000.0
+            })
+        })
+    })
+}
+
 impl Room {
     pub fn new(p: &Project, g: &Geometry, room: usize) -> Room {
         let trial = Trial::heated(p, g, room);
@@ -114,6 +166,7 @@ impl Room {
                 }
                 _ => false,
             },
+            meals: meals(p, g, room),
             gaps: trial.gaps(),
             trial,
             ring,

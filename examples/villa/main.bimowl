@@ -160,7 +160,7 @@ section S along B offset 1500 from 1 to 3 look west     # through the pool, whos
 
 shot garden at A/1+(-5500,-15500) level L00 look ne sun 06-21 17:00 size 2400x1000
 shot pool at D/1+(1500,-13500) level L00 look nw eye 1900 sun 06-21 15:00 size 2400x1200
-shot evening from s mood dusk size 2400x1200
+shot evening from s eye 4000 mood dusk size 2400x1200
 shot living in L00/space/villa.living look sw mood day
 shot lounge in L00/space/villa.living look sw mood dusk   # the light in the edge of its ceiling
 

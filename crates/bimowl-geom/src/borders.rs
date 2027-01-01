@@ -71,8 +71,7 @@ fn row(p: &Project, x: &Edging) -> Option<Row> {
         let from = at.map_or((lo + hi - w) / 2.0, |at| start + at);
         (from, from + w)
     };
-    let gates: Vec<(Mm, Mm)> = x.gates.iter().map(gate).collect();
-    let mut cuts = gates.clone();
+    let mut cuts = Vec::new();
     let mut through = |ring: &[Point2]| {
         let (w, e) = ends(ring.iter().map(|q| q.x));
         let (s, n) = ends(ring.iter().map(|q| q.y));
@@ -93,6 +92,22 @@ fn row(p: &Project, x: &Edging) -> Option<Row> {
             through(&way.ring((0.0, way.width), (0.0, way.reach())));
         }
     }
+    // a gate that says no place hangs where a path goes through, as wide as that at least
+    let mut ways = cuts.clone();
+    let gates = x.gates.iter().map(|one| {
+        let near = |w: &(Mm, Mm)| (w.1 - w.0 - one.0).abs();
+        let on = (0..ways.len()).min_by(|a, b| near(&ways[*a]).total_cmp(&near(&ways[*b])));
+        match on.filter(|_| one.1.is_none()) {
+            Some(k) => {
+                let (s, e) = ways.swap_remove(k);
+                let more = (one.0 - (e - s)).max(0.0) / 2.0;
+                (s - more, e + more)
+            }
+            None => gate(one),
+        }
+    });
+    let gates: Vec<(Mm, Mm)> = gates.collect();
+    cuts.extend(&gates);
     cuts.sort_by(|a, b| a.0.total_cmp(&b.0));
     let (mut runs, mut from) = (Vec::new(), lo);
     for (s, e) in cuts {
@@ -301,7 +316,16 @@ pub fn shut(p: &Project) -> Option<usize> {
 
 /// The boxes hedges and fences fill: south-west corner below, north-east above.
 pub fn blocks(p: &Project) -> Vec<([Mm; 3], [Mm; 3])> {
-    let rows = p.site.edgings.iter().filter(|x| x.kind != EdgingKind::Bed);
+    boxes(p, &[EdgingKind::Hedge, EdgingKind::Fence])
+}
+
+/// As [`blocks`], of hedges alone.
+pub fn hedges(p: &Project) -> Vec<([Mm; 3], [Mm; 3])> {
+    boxes(p, &[EdgingKind::Hedge])
+}
+
+fn boxes(p: &Project, kinds: &[EdgingKind]) -> Vec<([Mm; 3], [Mm; 3])> {
+    let rows = p.site.edgings.iter().filter(|x| kinds.contains(&x.kind));
     let all = rows.filter_map(|x| {
         let r = row(p, x)?;
         let of = |run: &(Mm, Mm)| {
@@ -427,6 +451,22 @@ mod tests {
         // it is as long with its gate; the leaf has two stiles and the boards of the fence, the fence is in two
         assert_eq!(same, whole);
         assert!(one > bare && two > one, "{bare} {one} {two}");
+    }
+
+    #[test]
+    fn a_gate_hangs_on_the_path() {
+        let of = |gate: &str| {
+            let (p, _) = rows(&format!(
+                "site ground 4000 at -100\nsite paving north size 1600x4000 at 500\nsite fence north height 1000 gate {gate}"
+            ));
+            let r = row(&p, &p.site.edgings[0]).unwrap();
+            (r.gates, r.runs.len())
+        };
+        // as wide as the path, or as said if that is more; one opening
+        assert_eq!(of("1200"), (vec![(500.0, 2100.0)], 2));
+        assert_eq!(of("2000"), (vec![(300.0, 2300.0)], 2));
+        // one with a place of its own stays there, and the path keeps its hole
+        assert_eq!(of("1200 at 8000"), (vec![(4000.0, 5200.0)], 3));
     }
 
     #[test]

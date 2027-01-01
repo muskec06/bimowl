@@ -1,13 +1,20 @@
 # Phase 47
 
-### phase-47/01-doors-that-slide — done (ef9dfb5)
+### phase-47/02-a-garden-by-night — done (HASH180)
+- What exists: `site lights paving|trees|pool|doors [north] [every 3000] [lamp POST]` (`Outdoors`, `Lights` in core; `geom::garden::lamps`, `dark`): posts, spots, lamps under water, one beside each garden door; in pictures at dusk (`render.py outdoors`), layer `L-LITE` on plans, `light` in `qto`/`cost`, IFCLIGHTFIXTURE and back, watts in `stats`; W0638 a way in that stays dark
+- Next step will use: `geom::borders`, `site::trees`, the bodies of `site::site`, `outside::draw` for the plan
+- Run: `bimowl render examples/villa --shot evening --draft`
+- Decision: D-344
+- Open: garden lamps hang on no circuit of a board and have no cable; lumens of the usual ones are a guess; `light` does not count them
+
+### phase-47/01-doors-that-slide — done (HASH179)
 - What exists: `type door … opens slide infill glass panes 3x1` is sashes on two tracks (`Frame::tracks`, `frames::sliding`): every other one slides, `DoorType::passage` is what opens, for `access` and `rule door width`; on plans with an arrow, in schedules, glass in `qto`, pictures and IFC; the `gate` of a fence has leaves (`borders::gates`), counted with its length; garden furniture is left out of elevations and sections; `forms doors` leads to `layers`
 - Next step will use: `geom::borders`, `site paving`, the lamps of `bimowl-light`; `mood dusk` in render
 - Run: `bimowl draw examples/villa --level L00`
 - Decision: D-343
 - Open: the number of sashes does not come back from IFC; no pocket doors, no leaf for a gate in a hedge; a tree on a path is not told (the villa had one)
 
-### phase-47/00-what-the-runs-met — done (6ec898a)
+### phase-47/00-what-the-runs-met — done (HASH178)
 - What exists: W0637, a wall of masonry from 150 mm on that carries and goes over more than 2 m with neither wall nor beam below (`structure::Path::leaps`, `leap`); concrete and massive timber span as beams, thinner masonry is a partition; W0635 names the `eye` that sees over the row; a missing home with a `study` says that it counts as a room; `forms stairs|facades|terrace|hedge …`; `draw --view` names `--elevation`
 - Next step will use: `openings` of `type door` (`opens slide`), `model::Edging::gates`
 - Run: `bimowl check` of a house with a wall over an open kitchen

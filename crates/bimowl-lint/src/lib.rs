@@ -944,12 +944,27 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
             let msg = format!("{} does not show the building", shot.name);
             warn(i, "W0512", msg, "turn it with `look`");
         }
-        // W0635: trees before the building
-        let hidden = shots::behind_trees(p, g, &c);
-        if hidden > 1.0 / 3.0 {
+        // W0635: trees before the building, or a hedge before the garden
+        let hides = [
+            (
+                shots::behind_trees as Hidden,
+                1.0 / 3.0,
+                "trees or hedges",
+                "building",
+            ),
+            (
+                shots::behind_hedges,
+                2.0 / 3.0,
+                "hedges",
+                "terraces and pools",
+            ),
+        ];
+        let hidden = hides.iter().map(|h| (h, (h.0)(p, g, &c)));
+        if let Some((h, much)) = hidden.into_iter().find(|(h, much)| *much > h.1) {
+            let (what, of) = (h.2, h.3);
             let msg = format!(
-                "trees or hedges hide {:.0} % of the building in {}",
-                hidden * 100.0,
+                "{what} hide {:.0} % of the {of} in {}",
+                much * 100.0,
                 shot.name
             );
             // the lowest eye, by half metres, that sees over the rows
@@ -963,15 +978,14 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
                         },
                         ..shot.clone()
                     };
-                    shots::camera(p, g, &high)
-                        .is_some_and(|c| shots::behind_trees(p, g, &c) <= 1.0 / 3.0)
+                    let free =
+                        |c: shots::Camera| hides.iter().all(|h| (h.0)(p, g, &c) <= 1.0 / 3.0);
+                    shots::camera(p, g, &high).is_some_and(free)
                 });
             let hint = match over {
-                Some(eye) => {
-                    format!(
-                        "look from higher up (`eye {eye:.0}`) or from another side, or move the row with `gap`"
-                    )
-                }
+                Some(eye) => format!(
+                    "look from higher up (`eye {eye:.0}`) or from another side, or move the row with `gap`"
+                ),
                 None => "look from another side, or move the row with `gap`".to_string(),
             };
             warn(i, "W0635", msg, &hint);
@@ -1560,6 +1574,9 @@ fn middle(s: &Prism) -> Option<Point2> {
     let sum = |f: fn(&Point2) -> f64| outer.iter().map(f).sum::<f64>() / n;
     Some(Point2::new(sum(|q| q.x), sum(|q| q.y)))
 }
+
+/// How much of something a camera does not see.
+type Hidden = fn(&Project, &Geometry, &shots::Camera) -> f64;
 
 mod access;
 mod falls;

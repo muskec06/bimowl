@@ -1886,11 +1886,18 @@ impl B<'_, '_> {
                         "a flight `from … to …` is as long as these are apart, its treads follow",
                     );
                 }
+                if has("straight") && (!well || has("turn") || has("tread")) {
+                    return combo(
+                        self,
+                        "`straight` is one flight through its region, whose length gives the treads",
+                        "e.g. stair within flight from west straight as st; `width` is that of the region if none is given",
+                    );
+                }
                 if well && has("to") || !well && (has("turn") || has("tread")) {
                     return combo(
                         self,
-                        "a stair goes `from … to …`, or turns `within` its well",
-                        "e.g. stair width 1200 within well from south turn right as st",
+                        "a stair goes `from … to …` two points, or `within` a region",
+                        "two flights: stair width 1200 within well from south turn right as st; one: stair within flight from south straight as st",
                     );
                 }
                 let mut ends = Vec::new();
@@ -1954,6 +1961,9 @@ impl B<'_, '_> {
                 let Some(name) = self.need_as(loc, as_name, kw) else {
                     return;
                 };
+                if has("straight") {
+                    return self.one_flight(li, file, loc, e, (name, to_level));
+                }
                 if well {
                     return self.turning(li, file, loc, e, (name, to_level));
                 }
@@ -2062,6 +2072,72 @@ impl B<'_, '_> {
         }
     }
 
+    /// One flight through a region, from the middle of one side to the other: `stair within flight from west straight`.
+    fn one_flight(
+        &mut self,
+        li: usize,
+        file: usize,
+        loc: Loc,
+        e: &ElemStmt,
+        (name, to_level): (String, String),
+    ) {
+        let (mut within, mut from) = (None, None);
+        let (mut width, mut riser) = (None, Stair::MAX_RISER);
+        for c in &e.clauses {
+            match c {
+                Clause::Within(a, b) => within = Some((a, b)),
+                Clause::From(Endpoint::Axis(n)) => from = Look::parse(&n.text),
+                Clause::Width(w) => width = Some(*w),
+                Clause::Riser(r) => riser = *r,
+                _ => {}
+            }
+        }
+        let Some((a, b)) = within else { return };
+        let Some(from) = from else {
+            let msg = "a stair within a region starts `from` north, south, east or west";
+            let hint = "e.g. stair within flight from west straight as st";
+            self.cx.error(loc, "E0110", msg, Some(hint.into()));
+            return;
+        };
+        let Some((corners, _)) = self.rectangle(file, loc, a, b) else {
+            return;
+        };
+        let at: Vec<Point2> = (corners.iter())
+            .filter_map(|c| self.cx.grid.local(c))
+            .collect();
+        let far =
+            |f: fn(Mm, Mm) -> Mm, of: fn(&Point2) -> Mm| at.iter().map(of).reduce(f).unwrap_or(0.0);
+        let lo = Point2::new(far(Mm::min, |q| q.x), far(Mm::min, |q| q.y));
+        let hi = Point2::new(far(Mm::max, |q| q.x), far(Mm::max, |q| q.y));
+        let d = from.dir();
+        let half = Point2::new((hi.x - lo.x) / 2.0, (hi.y - lo.y) / 2.0);
+        let across = 2.0 * (d.y * half.x).abs().max((d.x * half.y).abs());
+        let base = corners[0].clone();
+        // `k` 1: where it starts; -1: where it ends
+        let place = |k: f64| {
+            let x = lo.x + half.x * (1.0 + k * d.x);
+            let y = lo.y + half.y * (1.0 + k * d.y);
+            Anchor {
+                grid: base.grid.clone(),
+                dx: base.dx + x - at[0].x,
+                dy: base.dy + y - at[0].y,
+            }
+        };
+        let head = e.head.as_ref().map(|n| n.text.clone());
+        let data = ElementData::Stair(Stair {
+            stair_type: head.clone().unwrap_or_default(),
+            start: place(1.0),
+            end: place(-1.0),
+            width: width.unwrap_or(across),
+            to_level,
+            back: None,
+            riser,
+        });
+        let refs = vec![corners[0].grid.clone(), corners[2].grid.clone()];
+        self.push(li, e.kind, name, loc, head, refs, Body::Ready(data));
+        self.guards(li, e);
+    }
+
     /// Two flights and a landing, fitted into a well: `stair within well from south turn right`.
     fn turning(&mut self, li: usize, file: usize, loc: Loc, e: &ElemStmt, to: (String, String)) {
         let hint = "e.g. stair width 1200 within well from south turn right as st";
@@ -2129,7 +2205,7 @@ impl B<'_, '_> {
         if let Some(what) = small {
             let what = format!("a stair of two flights to {to_level} {what}");
             let hint = format!(
-                "a larger region, or a smaller `width` or `tread` (default 280); keep {} of floor free before its first step too",
+                "a larger region, or a smaller `width` or `tread` (default 280), or one flight: `straight` in place of `turn`; keep {} of floor free before its first step too",
                 mm(width.max(0.0))
             );
             self.cx.error(loc, "E0145", what, Some(hint));

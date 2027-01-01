@@ -324,6 +324,10 @@ Commands:
                      directory).
   shots <file|dir>   The cameras of `shot` lines: where each stands, what it looks at,
                      lens, size and sun; and the paths through them.
+  shots <file|dir> [<name> …] -o <dir>
+                     All there is to look at, as PNG in one call: each shot, the site plan,
+                     each storey that is not as the one below, the four sides; or those named
+                     (garden L00 site north).
   render <file|dir> --shot <name> [-o out.png] [--draft] [--bare] [--blender <path>]
                      Photorealistic picture of a shot by Blender, which runs as its
                      own process and must be installed; --draft is small and quick.
@@ -1116,7 +1120,10 @@ fn run(args: &[String]) -> ExitCode {
             }
         },
         Some("shots") => match positional(args) {
-            Some(path) => shots(path),
+            Some(path) => match flag(args, "-o") {
+                Some(dir) => looks(path, &positionals(args)[1..], dir),
+                None => shots(path),
+            },
             None => {
                 eprintln!("bimowl shots: missing <file|dir>\n  hint: bimowl shots examples/house");
                 ExitCode::from(2)
@@ -2245,6 +2252,69 @@ fn finished_shot(
 }
 
 /// One line per camera and per path.
+/// Pictures of a model in one call: shots, site plan, storeys, sides; or only those in `names`.
+fn looks(path: &str, names: &[&str], dir: &str) -> ExitCode {
+    let Some((p, _)) = load_ok(path, false) else {
+        return ExitCode::from(1);
+    };
+    // each with its file and the command that draws it
+    let mut all: Vec<(String, String, Vec<&str>)> = Vec::new();
+    for s in &p.shots {
+        let file = format!("shot-{}", s.name);
+        all.push((s.name.clone(), file, vec!["preview", "--shot", &s.name]));
+    }
+    if p.plot().is_some() {
+        all.push(("site".into(), "site".into(), vec!["draw", "--site"]));
+    }
+    let on = |level: &str| -> Vec<(&str, &str)> {
+        let own = p.elements.iter().filter(|e| e.level == level);
+        own.map(|e| (e.kind().as_str(), e.name.as_str())).collect()
+    };
+    let mut below: Option<Vec<(&str, &str)>> = None;
+    for l in &p.levels {
+        let here = on(&l.name);
+        let asked = names.contains(&l.name.as_str());
+        if asked || !here.is_empty() && below.as_ref() != Some(&here) {
+            all.push((
+                l.name.clone(),
+                l.name.clone(),
+                vec!["draw", "--level", &l.name],
+            ));
+        }
+        below = Some(here);
+    }
+    for side in Look::ALL {
+        let name = side.name();
+        all.push((name.into(), name.into(), vec!["draw", "--elevation", name]));
+    }
+    if let Some(n) = names.iter().find(|n| !all.iter().any(|x| x.0 == **n)) {
+        let known: Vec<&str> = all.iter().map(|x| x.0.as_str()).collect();
+        println!(
+            "bimowl shots: nothing is called \"{n}\"\n  hint: one of {}",
+            known.join(", ")
+        );
+        return ExitCode::from(1);
+    }
+    if let Err(e) = std::fs::create_dir_all(dir) {
+        println!("bimowl shots: cannot make {dir}: {e}");
+        return ExitCode::from(1);
+    }
+    let mut code = ExitCode::SUCCESS;
+    for (_, file, how) in all
+        .iter()
+        .filter(|x| names.is_empty() || names.contains(&x.0.as_str()))
+    {
+        let to = std::path::Path::new(dir).join(format!("{file}.png"));
+        let mut args: Vec<String> = vec![how[0].into(), path.into()];
+        args.extend(how[1..].iter().map(ToString::to_string));
+        args.extend(["-o".to_string(), to.to_string_lossy().into_owned()]);
+        if run(&args) != ExitCode::SUCCESS {
+            code = ExitCode::from(1);
+        }
+    }
+    code
+}
+
 fn shots(path: &str) -> ExitCode {
     use bimowl_core::model::Stand;
     let Some((p, g)) = load_ok(path, false) else {

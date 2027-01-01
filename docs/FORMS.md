@@ -228,7 +228,7 @@ site paving south size 6000x3000 level -700 wall 250 guard 1000   # a terrace of
 site paving east gap 1000 size 2000x1500 wall 250 guard 1000 steps east width 1200   # steps, `drive` or `ramp` (for people), down or up to the ground, or `steps east to street`: [width] [at], risers counted for you
 site hedge east plant "Laurus nobilis" 3 per m   # a `bed`: 7 per m2; `trees … plant "…"`; the list: `draw --planting`; also `fence`, `bed`; [height 1800] [thick 600] [gap 300] from the edge of the plot; paving and ways go through
 site lights doors                           # also `paving [north]`, `trees`, `pool` [every 3000] [lamp POST]: lamps by what they light, for `mood dusk`; W0638 dark way in
-site fence south height 1200 gate 1200      # the gate has leaves; [at 3000] from the west or south end of the plot, after `gate` or of the row, with `length`; W0636 no way in
+site fence south height 1200 gate 1200      # the gate has leaves and hangs on the path through the fence; or [at 3000] from the west or south end of the plot, after `gate` or of the row, with `length`; W0636 no way in
 site bed south gap 300 from house length 3000 at 6000   # shrubs, here measured from the building
 site pool west gap 2500 size 2000x1800     # [depth 1400]; gap from the outer axis; `size` along that side by away from it
 shot street from sw sun 06-21 17:00         # [eye 1600] [lens 28] [size 1920x1080] [mood dusk | overcast]
@@ -383,7 +383,7 @@ override L02
   railing R11 from flight.n to flight.ne as guard  # one arrives on the other half: right of the way up if it turns right
 ```
 More: `cars 2 P8` (two side by side), `height 2200` in the type. `lifts` says how long people wait and how wide the shaft must be (W0549).
-The stair needs a landing free before it on every floor; beams and columns beside the hole take more `inset`.
+One flight: `stair within flight from west straight`. The stair needs a landing free before it on every floor; beams and columns beside the hole take more `inset`.
 On wheels, for a chair: `forms access`.
 
 ## access
@@ -1067,7 +1067,7 @@ override RF
 `look`, `outside` and `inside` of a type name a look; `joints` shows on elevations and in `render`, on walls and sloping roofs, and is counted by nothing.
 Words that stand: concrete, masonry, brick, steel, timber (also clt, glulam, lvl, larch, spruce, pine, fir), stud; others are free, known are wool, eps, xps, board, plaster, render, screed, tile, stone, membrane, air.
 Stairs: `type stair OAK material oak [thickness 45] [steps open] [strings steel] [look pale]`, or `type stair S material concrete thickness 150` (cast, on a leaning slab as
-thick), then `stair OAK within flight from south turn right … as st`. With a type a stair has a volume, a weight and its real body in sections and pictures; without one it is steps only.
+thick), then `stair OAK within flight from south turn right … as st`, or `straight` for one flight through the region. With a type a stair has a volume, a weight and its real body in sections and pictures; without one it is steps only.
 Studs of timber take 15 % of their layer, of steel half a percent; the rest is the fill. Without `timber` or `steel` nobody knows what they are of, and they are in no quantity. `bimowl qto <file> --by layer` lists all; a book prices them with `map … layer on wall material timber measure volume`.
 Sizes: `forms structure`; warmth and damp: `forms heat`; quiet: `forms sound`.
 

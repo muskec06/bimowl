@@ -356,6 +356,19 @@ fn trees_before_the_building_are_told() {
     let hint = d.hint.unwrap();
     assert!(hint.contains("(`eye "), "{hint}");
     assert_eq!(told("north every 2500 height 5000 gap 5000"), None);
+    // a hedge that leaves the house in sight, and hides the terrace before it
+    let garden = |hedge: &str| {
+        told(&format!(
+            "north every 9000\nsite paving south size 5000x3000\n{hedge}"
+        ))
+    };
+    assert_eq!(garden(""), None);
+    let d = garden("site hedge south height 1550").unwrap();
+    assert!(
+        d.message.contains("% of the terraces and pools"),
+        "{}",
+        d.message
+    );
 }
 
 #[test]

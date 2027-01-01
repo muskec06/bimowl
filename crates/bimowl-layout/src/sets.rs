@@ -35,7 +35,7 @@ pub fn furnish(r: &mut Room, sets: &[&'static str], with: &[&str], n: u32, out: 
             "dining" => groups.push(table(r, n, "table", true)),
             "kitchen" => {
                 groups.push(kitchen(r));
-                if n > 0 {
+                if n > 0 && !r.meals {
                     groups.push(table(r, n, "table", true));
                 }
             }
@@ -50,6 +50,8 @@ pub fn furnish(r: &mut Room, sets: &[&'static str], with: &[&str], n: u32, out: 
                 groups.push(desk(r, 1, 1));
             }
             "study" => {
+                // said of a home, the number is who lives there, and a study is for one of them or two
+                let n = if r.home && n > 2 { 1 } else { n };
                 groups.extend((1..=n).map(|k| desk(r, k, n)));
                 groups.extend((1..=2).map(|k| shelf(r, k)));
             }

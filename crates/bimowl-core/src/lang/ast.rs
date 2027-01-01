@@ -829,6 +829,8 @@ pub enum Clause {
     Riser(f64),
     /// `turn right`: the side of the way back (stairs with a landing)
     Turn(bool),
+    /// One flight through the region: `within flight from west straight`.
+    Straight,
     /// `aisle north 6000`
     Aisle(Look, Option<f64>),
     /// `lean 1500 south`: the head beside the foot, one or two ways (columns)
@@ -913,6 +915,7 @@ impl Clause {
             Clause::Tread(_) => "tread",
             Clause::Riser(_) => "riser",
             Clause::Turn(_) => "turn",
+            Clause::Straight => "straight",
             Clause::Aisle(..) => "aisle",
             Clause::Lean(..) | Clause::LeanOut(..) => "lean",
             Clause::Out(_) => "out",
@@ -1093,6 +1096,7 @@ impl Display for Clause {
             Clause::Thickness(v) => write!(f, "thickness {v}"),
             Clause::Tread(v) => write!(f, "tread {v}"),
             Clause::Riser(v) => write!(f, "riser {v}"),
+            Clause::Straight => f.write_str("straight"),
             Clause::Turn(right) => {
                 write!(f, "turn {}", if *right { "right" } else { "left" })
             }

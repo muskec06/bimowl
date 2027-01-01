@@ -3786,7 +3786,8 @@ fn elem_rules(
         Stair => (
             false,
             &[
-                "within", "from", "to", "width", "turn", "tread", "riser", "up", "railing", "as",
+                "within", "from", "to", "width", "turn", "straight", "tread", "riser", "up",
+                "railing", "as",
             ],
             &[&["from"], &["to", "within"]],
         ),
@@ -3936,6 +3937,10 @@ fn piece(c: &mut Cursor) -> R<PieceItem> {
         _ => None,
     };
     c.pos += usize::from(count.is_some());
+    // `on centre` is what one says of a table
+    let word =
+        |c: &Cursor, k: usize, w: &str| matches!(c.peek_at(k), Some(Tok::Ident(x)) if x == w);
+    c.pos += usize::from(word(c, 0, "on") && word(c, 1, "centre"));
     let place = if c.eat_word("on") {
         let wall = side(c)?;
         let from = match c.eat_word("from") {
@@ -4346,6 +4351,7 @@ fn clause(c: &mut Cursor, kind: ElemKind, w: &str) -> R<Clause> {
         "width" => Clause::Width(c.number("a width")?),
         "tread" => Clause::Tread(between(c, "tread", 200.0, 500.0)?),
         "riser" => Clause::Riser(between(c, "riser", 100.0, 250.0)?),
+        "straight" => Clause::Straight,
         "turn" => match c.eat_word("right") {
             true => Clause::Turn(true),
             false if c.eat_word("left") => Clause::Turn(false),

@@ -271,3 +271,80 @@ override L00
     assert!(!far, "{said}");
     assert!(said.contains("chair x4"), "{said}");
 }
+
+/// Two models asked for 20 and 14 pictures one by one (`garden-new`, phase 47).
+#[test]
+fn all_pictures_come_in_one_call() {
+    let more =
+        "site ground 5000 at -100\nsite latitude 41 longitude 29 zone 3\nshot street from s\n";
+    let at = Place::new("looks", &format!("{HOUSE}{more}"));
+    let said = at.run(&["shots", ".", "-o", "pics"]);
+    for f in ["shot-street", "site", "L00", "L01", "north", "west"] {
+        assert!(at.0.join(format!("pics/{f}.png")).exists(), "{f}: {said}");
+    }
+    assert_eq!(
+        at.run(&["shots", ".", "street", "L00", "-o", "two"])
+            .lines()
+            .count(),
+        2
+    );
+    let said = at.run(&["shots", ".", "cellar", "-o", "two"]);
+    assert!(
+        said.contains("nothing is called \"cellar\"") && said.contains("one of street, site, L00"),
+        "{said}"
+    );
+}
+
+/// A straight flight needs no points: a side of its region and `straight`.
+#[test]
+fn a_straight_flight_goes_through_its_region() {
+    let model = |stair: &str| {
+        format!(
+            "building \"S\"\ngrid x A B at 0 8000\ngrid y 1 2 at 0 6000\nlevel L0 at 0\nlevel L1 at 3000\n\
+             region flight within A/1+(1000,1000) .. A/1+(5760,2000)\noverride L0\n  {stair}\n"
+        )
+    };
+    let said = |name: &str, stair: &str| {
+        Place::new(name, &model(stair)).run(&["qto", ".", "--by", "element"])
+    };
+    let points = said("points", "stair from flight.w to flight.e width 1000 as st");
+    assert!(points.contains("L0/stair/st"), "{points}");
+    assert_eq!(
+        said("side", "stair within flight from west straight as st"),
+        points
+    );
+    let both = Place::new(
+        "both",
+        &model("stair within flight from west straight turn right as st"),
+    );
+    let both = both.run(&["check", "."]);
+    assert!(
+        both.contains("E0110") && both.contains("one flight through its region"),
+        "{both}"
+    );
+}
+
+/// A kitchen open to a room with a table gets none of its own, and a study one desk, however many live there.
+#[test]
+fn a_home_has_one_table_and_one_desk() {
+    let model = |table: &str| {
+        format!(
+            "building \"K\"\ngrid x A B C at 0 5000 12000\ngrid y 1 2 at 0 5000\nlevel L0 at 0\nlevel RF at 3000\n\
+             type wall W thickness 200 material masonry\ntype slab S thickness 200 material concrete\n\
+             override L0\n  slab S within A/1 .. C/2\n  wall W loop A/1 .. C/2 as out\n\
+             \x20 space kitchen within A/1 .. B/2 as h.kitchen\n  space living within B/1 .. C/2 as h.living\n{table}"
+        )
+    };
+    let furnished = |name: &str, table: &str, set: &str| {
+        let at = Place::new(name, &model(table));
+        at.run(&["furnish", ".", "h.kitchen", "--as", set, "--for", "4"])
+    };
+    let there = "  furnish h.living: table on centre\n";
+    assert!(furnished("alone", "", "kitchen").contains("table"));
+    let said = furnished("open", there, "kitchen");
+    assert!(
+        !said.contains("table") && said.contains("furnish h.kitchen:"),
+        "{said}"
+    );
+    assert_eq!(furnished("desk", "", "study").matches("desk on").count(), 1);
+}

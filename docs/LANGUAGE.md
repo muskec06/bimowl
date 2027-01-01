@@ -895,7 +895,7 @@ and kind and must not contain `/`.
 | `opening on 1 between B and C size 1200x600 sill 900` | `1.B-C` |
 | `void within C/3 .. D/4 [in A-1.H-6] as lift` | needs `as` |
 | `space office within A/1 .. H/3 as open-s` | `A-1.H-3` |
-| `stair [OAK] [width 1200] within well from south turn right [tread 280] [riser 175] [up to L02 or up half] [railing R11] as st` | two flights and a landing, needs `as`; with a `type stair` it has its real body, a volume and a weight |
+| `stair [OAK] [width 1200] within well from south turn right [tread 280] [riser 175] [up to L02 or up half] [railing R11] as st` | two flights and a landing, or `straight` in place of `turn …`: one flight from that side of the region to the other, as wide as the region unless `width` says less; needs `as`; with a `type stair` it has its real body, a volume and a weight |
 | `stair [OAK] [width 1200] from C/4+(400,-2000) to D/4+(-400,-2000) [riser 175] [up to L02 or up half] [railing R11 left] as st` | needs `as` |
 | `ramp width 3500 from E/2+(0,2500) [arc 7000] to B/2+(0,2500) [thickness 200] [ease 3000 or for people] [up to L02] [railing R11 both] as car` | needs `as` |
 | `dormer W15 on house to south at B, C width 1900 height 1700 window F12 [gable 60 or fall 15] [inset 1200] [offset 2000] [eaves 150] [as wide]` | `house.dormer-B.roof`, `.front`, `.east`, `.west`, `.window`, `.hole`; with `as`: `wide-B.roof` |
@@ -1027,7 +1027,7 @@ Meaning of the clauses:
   `site hedge west [height 1800] [thick 600] [gap 300 [from house]] [at 0] [length 8000] [gate 1200 [at 3000]] [look hedge]`, `site fence …` (1200 high,
   80 thick, gap 50, posts and boards, look `timber`) and `site bed …` (earth with shrubs 500 high, 800 wide, gap 300, look `shrubs`) are rows along a side:
   `gap` is from the edge of the plot, with `from house` from the outer axis; `at` from the west or south end of the plot (or building) on that side, `length`
-  alone stands in the middle. Paving, pools and ways go through a row, a `gate` opens it (without `at` in the middle); several gates are several `gate`s. They follow ground that
+  alone stands in the middle. Paving, pools and ways go through a row, a `gate` opens it (without `at` it hangs where a path goes through, as wide as that at least; in the middle where none does); several gates are several `gate`s. They follow ground that
   falls. W0636 when hedges and fences leave no opening of 900 mm to any street. Their lengths are in `qto` and `cost` (`map … hedge`), not elements. The gate of a fence has leaves of the same boards, two over 1600 mm, and counts with its length.
 - What grows: `site trees … plant "Olea europaea"`, `site hedge … plant "Laurus nobilis" 2.5 per m`, `site bed … plant "Salvia" 7 per m2 plant "Stipa" 2 per m2`. Name and number are the
   author's, bimowl knows none. `draw --planting` marks them on the plot (T1, H1, B1) over a list with heights and numbers and what lawn, paving, water, beds and building cover; a
@@ -1081,7 +1081,8 @@ Meaning of the clauses:
   In a room `look nw` stands in the opposite corner and `from <door>` in a door, looking across; a
   shot that names no `lens` gets 18 to 32 mm by the depth of the room. Films keep the plain blocks.
   Verticals stay vertical, unless `eye` is above the building: then it looks down. `sun` is month-day
-  and clock time at the `site`. `bimowl shots` lists what comes out and
+  and clock time at the `site`. `bimowl shots` lists what comes out,
+  `shots <model> -o <dir>` writes every shot, the site plan, the storeys and the four sides as PNG in one call, and
   `preview --shot street` draws it in perspective (no shadows);
   `render --shot street --draft` makes a photorealistic picture if Blender is installed;
   with `--services` it looks through the building at the pipes nobody wrote and the radiators, in the
