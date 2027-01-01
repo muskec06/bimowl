@@ -527,7 +527,12 @@ impl B<'_, '_> {
         }
         let (msg, hint) = if hits.is_empty() {
             let names = || here.iter().map(|s| s.name.as_str());
-            let hint = match near(&n.text, names()) {
+            // a room split again leaves its own name out: mid.wc, not mid.wash.wc
+            let split = n.text.split_once('.').and_then(|(first, rest)| {
+                let short = format!("{first}.{}", rest.rsplit_once('.')?.1);
+                here.iter().any(|s| s.name == short).then_some(short)
+            });
+            let hint = match split.or_else(|| near(&n.text, names()).map(str::to_string)) {
                 Some(x) => format!("did you mean {x}?"),
                 None => {
                     let some: Vec<&str> = names().take(8).collect();

@@ -44,6 +44,9 @@ fn forms_know_what_else_a_topic_is_called() {
     for word in ["water", "plumbing", "pipes", "waste"] {
         assert_eq!(said(&["forms", word]), said(&["forms", "heat"]), "{word}");
     }
+    for word in ["wheelchairs", "barrier"] {
+        assert_eq!(said(&["forms", word]), said(&["forms", "access"]), "{word}");
+    }
 }
 
 const HOUSE: &str = "building \"T\"

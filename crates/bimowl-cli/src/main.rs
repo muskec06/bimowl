@@ -3955,6 +3955,8 @@ fn forms(asked: &[&str]) -> ExitCode {
             "ventilation" | "extract" | "supply" | "fan" | "fans" | "ahu" | "air-unit" => "air",
             "shaft" | "shafts" | "duct" | "ducts" => "services",
             "parking" | "car" | "bays" | "bay" | "ramp" | "ramps" | "garage" => "cars",
+            "wheelchair" | "wheelchairs" | "wheels" | "accessible" | "accessibility" | "chairs"
+            | "chair" | "barrier" => "access",
             "lift" | "core" | "elevator" | "elevators" => "lifts",
             "ratio" | "area" | "trees" | "pit" | "earth" | "units" | "shares" => "areas",
             "roof" | "dormer" | "dormers" | "attic" | "gutter" | "drain" => "roofs",

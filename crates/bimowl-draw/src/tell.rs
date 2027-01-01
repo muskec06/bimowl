@@ -7,7 +7,7 @@
 use crate::labels::inside;
 use crate::lists::{self, Room};
 use crate::{centroid, circle_points, deg, len, room, sales, sub};
-use bimowl_core::model::{ElementData, Kind, Look, Mm, Point2, Project};
+use bimowl_core::model::{Descent, ElementData, Kind, Look, Mm, Point2, Project};
 use bimowl_geom::furniture::clear;
 use bimowl_geom::{Geometry, Profile, outward};
 use std::collections::{BTreeMap, BTreeSet};
@@ -424,6 +424,11 @@ pub fn site(p: &Project, g: &Geometry) -> Vec<String> {
         }
         for w in &x.ways {
             s += &format!(", {} {}", w.word(), w.side.name());
+            if let Ok(path) = p.path(x, w).map_err(drop)
+                && w.kind != Descent::Steps
+            {
+                s += &format!(" {} m long at {:.1} %", m(path.reach()), path.slope());
+            }
         }
         out.push(s);
     }

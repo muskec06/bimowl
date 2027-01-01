@@ -328,7 +328,7 @@ override L01
 ```
 `cars` says which bays a car of 4800 x 1800 mm gets into, `draw --level B1 --cars` draws its way; `check` warns of bays it does not reach (W0625) or where no door opens (W0627).
 Free: 4500 mm before both ends of the ramp where cars go straight on, 8000 where they turn off there, 2200 wide all the way, gates (`opening size 3000x2400 on E between 1 and 2 as gate`) in walls round the ground floor or the plot. How many are asked: `rule cars …` (`forms areas`).
-Limits: `rule ramp slope max 15`, `rule ramp break max …`, `rule parking turn min 6000`.
+Limits: `rule ramp slope max 15`, `rule ramp break max …`, `rule parking turn min 6000`. For people on wheels: `forms access`.
 
 ## lifts
 A core: a lift and a stair through all floors.
@@ -376,7 +376,45 @@ override L02
 ```
 More: `cars 2 P8` (two side by side), `height 2200` in the type. `lifts` says how long people wait and how wide the shaft must be (W0549).
 The stair needs a landing free before it on every floor; beams and columns beside the hole take more `inset`.
-On wheels: `rule room step max 20` asks for a way without steps to each room, `bimowl access` says what ends it, `draw --level L00 --access` draws it. `rule lift turn min 1500` and `rule room turn min 1500 for one wc` ask for a circle to turn in. Bays for chairs: `parking … size 3300x5000`, `rule parking count min 2 for chairs`, `rule parking lift max 30000 for chairs`. The ground lies under the floor? `site paving south size 6000x2000 level 0 steps south at 0 ramp south at 4000` before the door: a ramp at 8 %, with landings. Inside: `ramp width 1500 from … to … for people railing R11 as up`.
+On wheels, for a chair: `forms access`.
+
+## access
+```bimowl
+building "On wheels"
+rule room step max 20                     # a way without steps from the street to each room [for office]
+rule room turn min 1500 for one wc        # a circle to turn in, in one wc; without `one`: in each
+rule door beside min 500                  # free wall beside the handle
+rule ramp slope max 6 for people          # sets how steep a ramp for people is; without this line 8 %
+grid x A..C every 6000
+grid y 1 2 3 at 0 5400 7800
+site ground 6000 south 14000 at -450      # the ground lies 450 under the floor
+site street south width 8000
+site paving south size 10000x2500 level 0 wall 250 guard 1000 steps south at 0 width 2000 ramp south at 4000  # before the door
+type slab S26 thickness 260 material concrete
+type wall W20 thickness 200 material concrete
+type wall W10 thickness 100 material gypsum
+type door D100 size 1000x2150             # 900 clear; the chair needs 800
+type window F15 size 1500x1500 sill 900
+region back within A/2 .. C/3
+level L00 at 0
+level RF at 3200
+override L00
+  slab S26 within A/1 .. C/3
+  wall W20 loop A/1 .. C/3 as out
+  wall W10 along 2 from A to C
+  space hall within A/1 .. C/2 as hall
+  rooms in back along x wall W10: wc 2400, office rest
+  door D100 on 1 between A and B at 3500 as entrance
+  door D100 between hall and back.wc into hall       # a door that opens outwards leaves the circle free
+  door D100 between hall and back.office
+  window F15 on 3 between B and C
+override RF
+  slab S26 within A/1 .. C/3
+```
+`bimowl access` says what ends the way to a room, `draw --level L00 --access` draws the ways. The ramp of a paving gets its landings (1500 after 500 mm of height) and its
+length by itself: `rule ramp slope|rise max …, landing|width min … for people`. Between floors: `ramp width 1500 from … to … for people railing R11 as up`.
+With a lift (`forms lifts`): car 800x1200 and door 800 clear at least, `rule lift turn min 1500` before its doors.
+Bays: `parking … size 3300x5000`, `rule parking count min 2 for chairs`, `rule parking lift max 30000 for chairs`, `rule parking width min 3500 for chairs`.
 
 ## rules
 ```bimowl

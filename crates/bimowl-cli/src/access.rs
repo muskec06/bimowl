@@ -122,8 +122,12 @@ pub fn run(path: &str, as_json: bool) -> ExitCode {
     if let Some(said) = bays(&p, &a) {
         println!("{said}");
     }
+    let ask = match bimowl_access::asked(&p).is_some() {
+        true => "",
+        false => "; `rule room step max 20 [for office]` makes `check` ask for it",
+    };
     println!(
-        "bimowl's own numbers, no standard's; furniture and room to turn are not looked at. `rule room step max 20 [for office]` makes `check` ask for it"
+        "bimowl's own numbers, no standard's; furniture and room to turn are not looked at here, stairs are no rooms{ask}"
     );
     ExitCode::SUCCESS
 }

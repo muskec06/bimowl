@@ -1,5 +1,13 @@
 # Phase 42
 
+### phase-42/04-lifts-and-bays — done (HASH149)
+- What exists: bimowl-access `bays.rs` (`Bay`, `wide`), `rule parking count|width|lift … for chairs` (W0631), metres to the lift over no ramp and no other bay; a lift whose car or door is too small ends the way (`Bar::Lift`)
+- podium-tower has four such bays, 6.2 to 10.0 m from a lift
+- Next step will use: `ground::Found`, `turns`, `Bay`
+- Run: `cargo run -q -p bimowl-cli -- access examples/podium-tower`
+- Decision: D-323
+- Open: bays on the plot outside have no lift to reckon to; two bays that share the strip between them are not seen as such
+
 ### phase-42/03b-slopes-between-floors — done (HASH148)
 - What exists: `ramp … for people` (`Legs`, `Grade` in core: height, breaks, steepness), its landings in body, plan, section, guard, IFC and back (`legs`, `close_band` in bimowl-ifcin); W0520 at 8 % and with the length it needs; cars take no such ramp
 - podium-tower (76 of 76) and residential-6 (43 of 43) are reached on wheels by one line with a `ramp` at the door

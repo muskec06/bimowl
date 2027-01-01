@@ -168,7 +168,7 @@ stops nothing.
 | W0002 | a parameter nothing uses |
 | W0003 | an option that changes nothing |
 | W0004 | a look nothing uses |
-| W0005 | a use no space has |
+| W0005 | a use no space has, or a `rule ramp` that speaks of none of the ramps |
 | W0101 | a level without elements |
 | W0102 | an offset that leads out of the grid, where no floor is |
 | W0103 | an `override` line that matches nothing |

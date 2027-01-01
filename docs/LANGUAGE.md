@@ -1131,7 +1131,7 @@ Meaning of the clauses:
 - `for people` makes it a ramp one walks or wheels up: straight, with a landing of 1500 after each 500 mm
   of height (`rule ramp rise max 350 for people`, `rule ramp landing min 1800 for people`), 8 % at most
   (W0520; `rule ramp slope max 6 for people`) and `rule ramp width min 1200 for people`. Limits without
-  `for people` are for cars and do not touch it. Two ramps and a floor between them turn: `up half`.
+  `for people` are for cars and do not touch it (W0005 where a model has ramps of the other sort only). Two ramps and a floor between them turn: `up half`.
 - `arc 2000` after a corner of an `outline` bows the edge to the next corner: its middle is 2000 mm
   outside the straight edge (`arc -500`: inside). `circle <point> radius <n>` is a whole circle.
   IFC and DXF get true arcs. Everything else works with chords at most 10 mm off that enclose the

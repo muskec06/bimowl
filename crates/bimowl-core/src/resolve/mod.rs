@@ -1798,6 +1798,7 @@ impl<'a> Ctx<'a> {
         let (limits, by) = self.limits(stmts, &elements);
         let mut services = self.services(&limits, &elements);
         let rules = self.rules(&limits, &elements);
+        self.unmet(stmts, &elements);
         let ratio = self.ratio(&limits, &by, &elements);
         let quotas = self.quotas(&limits, &by);
         let people = self.people(&limits, &elements);
@@ -2353,6 +2354,68 @@ impl<'a> Ctx<'a> {
             });
         }
         out
+    }
+
+    /// W0005: a `rule ramp` line of the model that speaks of no ramp there is, as it does not say for whom
+    /// it is; a model without ramps is told nothing.
+    fn unmet(&mut self, stmts: &[FileStmt], elements: &[Element]) {
+        let inside = elements.iter().filter_map(|e| match &e.data {
+            ElementData::Ramp(r) => Some(r.people.is_some()),
+            _ => None,
+        });
+        let ways = self.site.patches.iter().flat_map(|x| &x.ways);
+        let all: Vec<bool> = inside
+            .chain(ways.filter_map(|w| match w.kind {
+                Descent::Steps => None,
+                kind => Some(kind == Descent::Ramp),
+            }))
+            .collect();
+        for s in stmts {
+            let kind = match &s.kind {
+                StmtKind::By { rule, .. } => rule,
+                k => k,
+            };
+            let StmtKind::Rule {
+                kind: Kind::Ramp,
+                measure,
+                max,
+                types,
+                ..
+            } = kind
+            else {
+                continue;
+            };
+            let people = !types.is_empty();
+            if all.is_empty() || all.contains(&people) {
+                continue;
+            }
+            let most = if max.is_some() { "max" } else { "min" };
+            let (msg, hint) = match people {
+                false => (
+                    format!(
+                        "this rule is for cars, and every ramp here is for people: `ramp {measure}` is not asked"
+                    ),
+                    format!("say whom it is for: rule ramp {measure} {most} … for people"),
+                ),
+                true => (
+                    format!(
+                        "this rule is for people, and every ramp here is for cars: `ramp {measure}` is not asked"
+                    ),
+                    format!(
+                        "rule ramp {measure} {most} … without `for people`; or a ramp … for people"
+                    ),
+                ),
+            };
+            self.warning(
+                Loc {
+                    file: s.file,
+                    span: s.span,
+                },
+                "W0005",
+                msg,
+                Some(hint),
+            );
+        }
     }
 
     /// `rule` lines: their types must exist, and no two may speak about the same type.

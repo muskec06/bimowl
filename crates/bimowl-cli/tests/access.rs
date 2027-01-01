@@ -150,6 +150,52 @@ fn a_car_too_small_for_a_chair_is_told() {
     assert!(said.contains(want), "{said}");
 }
 
+/// What two models lost calls on: a rule for the other sort of ramp, a slope on the ramp of a paving, a room
+/// split twice, a window on two lines of walls; the sheet of the plot says how steep the ramp is.
+#[test]
+fn what_the_access_runs_met() {
+    let told = |name: &str, a: &str, b: &str, ask: &str| {
+        changed("tests/fixtures/approach", name, &[(a, b)], ask)
+    };
+    let rule = "rule ramp slope max 6 for people";
+    let cars = told("met-a.bimowl", rule, "rule ramp slope max 6", "check");
+    assert!(
+        cars.contains("W0005 this rule is for cars, and every ramp here is for people")
+            && cars.contains("rule ramp slope max … for people"),
+        "{cars}"
+    );
+    let way = "ramp south width 1500 at 9000";
+    let steep = told("met-b.bimowl", way, &format!("{way} slope 6"), "check");
+    assert!(
+        steep.contains("one line sets that: `rule ramp slope max 6 for people`"),
+        "{steep}"
+    );
+    let door = "door D90 on 1 between A and B as entrance";
+    let two = told(
+        "met-c.bimowl",
+        door,
+        "door D90 on A, C between 1 and 2",
+        "check",
+    );
+    assert!(two.contains("a door goes on one line of walls"), "{two}");
+    let split = "space hall within B/1 .. C/2 as hall";
+    let rooms = "region east within B/1 .. C/2
+  rooms in east along x wall W20: wash 2400, hall rest
+  rooms in east.wash along y wall W20: wc 2800, store rest
+  door D90 between east.wash.wc and east.hall";
+    let (region, rooms) = rooms.split_once('\n').expect("two parts");
+    let words = [
+        (split, rooms),
+        ("level L00 at 0\n", &format!("{region}\nlevel L00 at 0\n")),
+    ];
+    let named = changed("tests/fixtures/approach", "met-d.bimowl", &words, "check");
+    assert!(named.contains("did you mean east.wc?"), "{named}");
+    let plot = run(&["draw", "tests/fixtures/approach", "--site", "--tell"]);
+    assert!(plot.contains("m long at 6.0 %"), "{plot}");
+    let free = run(&["access", "tests/fixtures/approach"]);
+    assert!(free.contains("stairs are no rooms\n"), "{free}");
+}
+
 /// The sheet has the ways, a circle and crosses; a set has it only where the model asks.
 #[test]
 fn a_sheet_shows_the_ways() {

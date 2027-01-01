@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-43/00 (docs/steps/phase-43/00-what-the-access-runs-met.md)
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-43/01 (docs/steps/phase-43/01-sky-through-a-window.md)
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-01-phase-42-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42
 
@@ -61,7 +61,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | File | Status |
 | --- | --- | --- |
-| 00 What the access runs met | 00-what-the-access-runs-met.md | pending |
+| 00 What the access runs met | 00-what-the-access-runs-met.md | done |
 | 01 The sky through a window | 01-sky-through-a-window.md | pending |
 | 02 Light thrown back | 02-light-thrown-back.md | pending |
 | 03 Hours of sun | 03-hours-of-sun.md | pending |
@@ -70,6 +70,12 @@ Rules: CLAUDE.md → "Session routine".
 | 06 Phase end | 06-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-43/00-what-the-access-runs-met — done (HASH152)
+- What exists: W0005 also for a `rule ramp` that speaks of none of the ramps (`unmet` in resolve/mod.rs); `forms access`; hints for `slope` on the ramp of a paving, `on A, D`, a room split twice; `draw --site --tell` says length and slope of ramps and drives
+- Next step will use: `Block::stops` of bimowl-homes sun.rs, `Light`, `net` of bimowl-lux room.rs
+- Run: `bimowl forms access`, `cargo test -p bimowl-cli --test access`
+- Open: `--also` refuses `where`; other rules that meet nothing are silent
 
 ### phase-42/06-phase-end — done (HASH151)
 - What exists: task `access-new` with two runs (Opus 30, Sonnet 14 calls, both pass), report docs/reports/2027-01-01-phase-42-phase-end.md, steps of phase 43
@@ -84,14 +90,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- draw examples/podium-tower --level B1 --access -o /tmp/a.svg`
 - Report: docs/reports/2027-01-01-phase-42-interim-2.md
 - Open: the sheet does not say why a room is not reached, `bimowl access` does
-
-### phase-42/04-lifts-and-bays — done (HASH149)
-- What exists: bimowl-access `bays.rs` (`Bay`, `wide`), `rule parking count|width|lift … for chairs` (W0631), metres to the lift over no ramp and no other bay; a lift whose car or door is too small ends the way (`Bar::Lift`)
-- podium-tower has four such bays, 6.2 to 10.0 m from a lift
-- Next step will use: `ground::Found`, `turns`, `Bay`
-- Run: `cargo run -q -p bimowl-cli -- access examples/podium-tower`
-- Decision: D-323
-- Open: bays on the plot outside have no lift to reckon to; two bays that share the strip between them are not seen as such
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

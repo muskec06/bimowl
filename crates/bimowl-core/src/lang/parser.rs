@@ -1855,6 +1855,11 @@ fn site(c: &mut Cursor) -> R<SiteStmt> {
                     } else {
                         "level, wall, guard, steps, drive, ramp, "
                     };
+                    let steep = ["slope", "length"].iter().any(|w| c.is_word(w));
+                    if steep && x.ways.last().is_some_and(|w| w.kind != crate::model::Descent::Steps) {
+                        let hint = "it runs as far as its slope asks; one line sets that: `rule ramp slope max 6 for people` (a `drive`: without `for people`)";
+                        return Err(c.expected("a clause of `site`").hint(hint));
+                    }
                     return Err(unknown(c, &format!("gap, size, at, {rim}look")));
                 }
             }
@@ -3942,6 +3947,11 @@ fn elem_stmt(c: &mut Cursor) -> R<ElemStmt> {
     };
     let mut clauses: Vec<Clause> = Vec::new();
     while let Some(t) = c.peek() {
+        if t.tok == Tok::Comma && clauses.last().is_some_and(|l| l.keyword() == "on") {
+            let msg = format!("a {kw} goes on one line of walls");
+            let hint = format!("write a line for each axis: {kw} … on A, and {kw} … on D");
+            return Err(err(t.span, "E0011", msg).hint(hint));
+        }
         let (w, wspan) = c.ident("a clause")?;
         if kind == ElemKind::Dormer && w == "between" {
             let hint = "half a bay beside one: `at B offset 1500`, or name an axis there";
