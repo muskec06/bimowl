@@ -66,6 +66,7 @@ template parking
   parking along 3 from F to G offset 4100 aisle south size 3700x5000   # two for people in wheelchairs, beside the lifts
   parking along 4 from B to G offset -4100 aisle north
   parking along 5 from B to G offset 4100 aisle south
+  parking along 6 from G to H offset -150 aisle south                    # the corner no car drives through
   space parking within A/1 .. H/6
 
 template podium
