@@ -1,0 +1,6 @@
+{"start": "start", "model": ".", "max_calls": 30,
+ "expect": [
+  ["check", "^ok(?![\\s\\S]*warning)"],
+  ["carbon --prices low.prices --years 50", "gives off [1-7]?\\d,\\d{3} kg of CO2"],
+  ["heat --year", "heating takes ([1-4]\\d{4}|5[0-4]\\d{3}|\\d{4}) kWh a year"]
+ ]}

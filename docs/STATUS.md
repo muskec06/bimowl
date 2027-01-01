@@ -3,10 +3,10 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-44/05 (docs/steps/phase-44/05-phase-end.md)
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2027-01-01-phase-44-interim-1.md
-**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43
+**Next step:** phase-45/00 (docs/steps/phase-45/00-what-the-carbon-runs-met.md)
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2027-01-01-phase-44-phase-end.md
+**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44
 
 ## Phases
 
@@ -56,20 +56,27 @@ Rules: CLAUDE.md → "Session routine".
 | 41 | Cars that reach their bays (a way, slopes, turning, a sheet) | done |
 | 42 | Ways without steps (on wheels to every room, room to turn, slopes for people, lifts and bays, a sheet) | done |
 | 43 | Daylight one can measure (the sky through a window, light thrown back, hours of sun, a sheet, lamps by day) | done |
-| 44 | Carbon one can count (a book of values, what a year gives off, two ways to build, a limit and a sheet) | in progress |
+| 44 | Carbon one can count (a book of values, what a year gives off, two ways to build, a limit and a sheet) | done |
+| 45 | Timber one can build (what carries is told, walls that carry, sizes, drawings and an example) | in progress |
 
-## Phase 44 steps
+## Phase 45 steps
 
 | Step | File | Status |
 | --- | --- | --- |
-| 00 What the daylight runs met | 00-what-the-daylight-runs-met.md | done |
-| 01 A book of carbon | 01-a-book-of-carbon.md | done |
-| 02 What a year gives off | 02-what-a-year-gives-off.md | done |
-| 03 Two ways to build | 03-two-ways-to-build.md | done |
-| 04 A limit and a sheet | 04-a-limit-and-a-sheet.md | done |
-| 05 Phase end | 05-phase-end.md | pending |
+| 00 What the carbon runs met | 00-what-the-carbon-runs-met.md | pending |
+| 01 Walls that carry | 01-walls-that-carry.md | pending |
+| 02 Sizes of timber | 02-sizes-of-timber.md | pending |
+| 03 Timber one sees | 03-timber-one-sees.md | pending |
+| 04 Phase end | 04-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-44/05-phase-end — done (HASH164)
+- What exists: eval task `carbon-less` with runs opus-1 (41 calls, over the 30) and sonnet-1 (10), report, steps of phase 45
+- Next step will use: `bimowl_structure::bearing_walls`, `presize::{DEFAULTS, limits}`, docs/FORMS.md
+- Run: `python3 scripts/eval.py carbon-less`
+- Decision: phase 45 is timber one can build (D-331)
+- Open: walls of timber carry nothing in `structure`, floors of timber are not sized, and nobody is told
 
 ### phase-44/04-a-limit-and-a-sheet — done (HASH163)
 - What exists: `require carbon <= 400 kg/m2` (or kg, t) with what weighs most in the hint, `test` names what the book has no value for (`carbon::left_out`), `draw --carbon --prices <book>` (crates/bimowl-draw/src/carbon.rs)
@@ -83,13 +90,6 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: `bimowl_cost::carbon::carbon`, `brief_total`, `bimowl_draw::areas` as a pattern for a sheet
 - Run: `bimowl compare examples/villa --swap EW=IB --prices examples/sample.prices`
 - Open: heating shows only for models with weather; a type of a template in another file is changed there too
-
-### phase-44/02-what-a-year-gives-off — done (HASH161)
-- What exists: `energy heat|power carbon …` in a book (`Book.energy`), `carbon --years 50 [--hours 8-18]` (`takes` in carbon.rs), `heat --year` tells brought air and fans beside the rooms (`year::brought`)
-- Next step will use: `compare`, `Loader`, `bimowl_cost::carbon::carbon`, `heat::year`
-- Run: `bimowl carbon examples/house --prices examples/sample.prices --years 50`
-- Decision: brought air stays beside the kWh of rooms, as the unit and not a radiator warms it
-- Open: no cooling through a year, no hot water, no repairs in the years
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

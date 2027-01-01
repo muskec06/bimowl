@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+brief "Offices that give off less"
+prices "low.prices"
+require levels = 4
+require height <= 11.4 m
+require space type office area >= 330 m2
+require space type meeting area >= 60 m2
+require space type wc area >= 24 m2
+require space type plant area >= 40 m2
+require elements window >= 20
+require structure warnings = 0
+require carbon <= 90 kg/m2
+require cost <= 4300000

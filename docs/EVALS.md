@@ -290,3 +290,6 @@ All four pass; before, the two over the allowed number failed with a right model
 
 `daylight-new` (phase 43) is new: a drawing school that lives from daylight, from its brief alone. Opus 5 calls, Sonnet 7, 35 allowed; both right at the first full test or the third.
 Nothing said where the `gap` of a neighbour counts from: Opus took the edge of the plot, which is right, Sonnet the axes and put the house 3 m too far.
+
+`carbon-less` (phase 44) is new: offices of concrete and masonry that shall give off less for a given sum, without a change of plan. Sonnet 10 calls, right after 7; Opus 41, 30 allowed, so it counts as failed, though its design is right.
+Opus read 22 topics to find out which walls carry, as no topic says it, and kept masonry; Sonnet took timber of 40 mm under three floors and no check said a word. Phase 45 starts there.

@@ -30,6 +30,8 @@ weather files stay with whoever has them: figures may be named here with their s
 | DIN 18015-2, EN 12464-1, CIE 117 | sockets, light, glare |
 | EN ISO 12354-1 and -2 | sound |
 | TS 9111 and what the Otopark Yönetmeliği says of cars: bays for people in wheelchairs (how many, how wide, how far from the lift), doors, ramps and their landings, room to turn, the car and its turning circle to reckon with | `bimowl cars`, `bimowl access` |
+| kg of CO2 of materials with their source (EPDs of makers, a national list such as ÖKOBAUDAT with its licence) | `bimowl carbon`: the sample values are made up |
+| EN 1995-1-1 (timber) | rules of thumb of phase 45 |
 | The licence of official Turkish price books | whether prices may be used |
 
 ## To decide

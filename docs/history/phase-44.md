@@ -1,5 +1,23 @@
 # Phase 44
 
+## Steps
+
+| Step | File | Status |
+| --- | --- | --- |
+| 00 What the daylight runs met | 00-what-the-daylight-runs-met.md | done |
+| 01 A book of carbon | 01-a-book-of-carbon.md | done |
+| 02 What a year gives off | 02-what-a-year-gives-off.md | done |
+| 03 Two ways to build | 03-two-ways-to-build.md | done |
+| 04 A limit and a sheet | 04-a-limit-and-a-sheet.md | done |
+| 05 Phase end | 05-phase-end.md | done |
+
+### phase-44/02-what-a-year-gives-off — done (HASH161)
+- What exists: `energy heat|power carbon …` in a book (`Book.energy`), `carbon --years 50 [--hours 8-18]` (`takes` in carbon.rs), `heat --year` tells brought air and fans beside the rooms (`year::brought`)
+- Next step will use: `compare`, `Loader`, `bimowl_cost::carbon::carbon`, `heat::year`
+- Run: `bimowl carbon examples/house --prices examples/sample.prices --years 50`
+- Decision: brought air stays beside the kWh of rooms, as the unit and not a radiator warms it
+- Open: no cooling through a year, no hot water, no repairs in the years
+
 ### phase-44/01-a-book-of-carbon — done (HASH160)
 - What exists: `item … carbon 250 from "EPD …"` in a price book (`Item.{price: Option, carbon, from}`), `bimowl_cost::carbon::carbon`, `bimowl carbon <model> --prices <book> [--json]`, W0207, in `--also` and MCP
 - Next step will use: crates/bimowl-cli/src/carbon.rs, `heat::year`, `services::fresh`, `air::fans`, `day::lamps::year`

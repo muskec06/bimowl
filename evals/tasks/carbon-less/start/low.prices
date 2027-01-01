@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+# MADE-UP round numbers for an exercise: no real prices and no real kg of CO2. Format: docs/PRICEBOOK.md
+currency TRY
+
+item CONC-WALL  "Concrete in walls"              unit m3  price 4000 carbon 260 from "made up"
+item MASONRY    "Masonry in walls"               unit m3  price 3000 carbon 180 from "made up"
+item TIMBER-W   "Timber in walls"                unit m3  price 11000 carbon 60 from "made up"
+item WOOL       "Wool"                           unit m3  price 1800 carbon 70 from "made up"
+item FOAM       "Foam, eps or xps"                unit m3  price 1600 carbon 110 from "made up"
+item BOARD      "Board and plaster in walls"     unit m3  price 5000 carbon 200 from "made up"
+item CONC-SLAB  "Concrete in floors"             unit m3  price 3800 carbon 270 from "made up"
+item TIMBER-S   "Timber in floors"               unit m3  price 12000 carbon 60 from "made up"
+item SCREED     "Screed on floors"               unit m3  price 2500 carbon 170 from "made up"
+item MEMBRANE   "Membranes of roofs"             unit m2  price 400 carbon 5 from "made up"
+item DOOR       "Doors"                          unit pcs price 5000 carbon 60 from "made up"
+item WINDOW     "Windows"                        unit m2  price 3500 carbon 90 from "made up"
+item STAIR      "Stair flights"                  unit pcs price 60000 carbon 600 from "made up"
+item RAILING    "Railings"                       unit m   price 2500 carbon 30 from "made up"
+item DUCT       "Ducts (surface)"                unit m2  price 1800 carbon 25 from "made up"
+
+energy heat  carbon 0.2 from "made up"
+energy power carbon 0.4 from "made up"
+
+map CONC-WALL  wall  material concrete measure volume
+map MASONRY    wall  material masonry  measure volume
+map TIMBER-W   wall  material timber   measure volume
+map BOARD      wall  material gypsum   measure volume
+map CONC-WALL  layer on wall material concrete measure volume
+map MASONRY    layer on wall material masonry  measure volume
+map TIMBER-W   layer on wall material timber   measure volume
+map WOOL       layer on wall material wool     measure volume
+map FOAM       layer on wall material eps      measure volume
+map FOAM       layer on wall material xps      measure volume
+map BOARD      layer on wall material board    measure volume
+map BOARD      layer on wall material plaster  measure volume
+map BOARD      layer on wall material render   measure volume
+map CONC-SLAB  slab  material concrete measure volume
+map TIMBER-S   slab  material timber   measure volume
+map CONC-SLAB  layer on slab material concrete measure volume
+map TIMBER-S   layer on slab material timber   measure volume
+map SCREED     layer on slab material screed   measure volume
+map WOOL       layer on slab material wool     measure volume
+map FOAM       layer on slab material eps      measure volume
+map FOAM       layer on slab material xps      measure volume
+map MEMBRANE   layer on slab material membrane measure area
+map DOOR       door    measure count
+map WINDOW     window  measure area
+map STAIR      stair   measure count
+map RAILING    railing measure length
+map DUCT       duct    measure surface
