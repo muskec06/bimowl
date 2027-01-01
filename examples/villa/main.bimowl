@@ -25,6 +25,10 @@ site hedge east height 1900
 site hedge south height 1200
 site bed north gap 400 from house at 300 length 5400  # before the study
 site bed south gap 5300 from house at 0 length 5000 height 450 thick 1000
+site lights paving north every 2400                  # posts along the path; each lamp stands by what it lights
+site lights doors
+site lights trees
+site lights pool
 
 type wall   EW layers plaster 20, wool 80, masonry 190, plaster 15 outside chalk inside plaster
 rule wall stress max 1.4 for EW                    # the piers between the windows: bricks for it, 7 N/mm2 with their mortar

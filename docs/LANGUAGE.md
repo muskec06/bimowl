@@ -1029,6 +1029,10 @@ Meaning of the clauses:
   `gap` is from the edge of the plot, with `from house` from the outer axis; `at` from the west or south end of the plot (or building) on that side, `length`
   alone stands in the middle. Paving, pools and ways go through a row, a `gate` opens it (without `at` in the middle); several gates are several `gate`s. They follow ground that
   falls. W0636 when hedges and fences leave no opening of 900 mm to any street. Their lengths are in `qto` and `cost` (`map … hedge`), not elements. The gate of a fence has leaves of the same boards, two over 1600 mm, and counts with its length.
+- Lamps of the garden: `site lights paving|trees|pool|doors [north] [every 3000] [lamp POST]`, each by what it lights: posts along the longer side of paving, a spot at the foot
+  of a tree, lamps under the water in the long wall of a pool, one beside each door to the garden. A side picks those there; `every` is for paving and pools; `lamp` names a
+  `type lamp`, else they have bimowl's guess (500 lm 6 W, 700 lm 8 W, 1500 lm 18 W, 600 lm 7 W). They shine in pictures of the evening (`mood dusk`), stand on the site plan, count
+  in `qto`, `cost` (`map … light`) and IFC; `stats` adds up their watts. W0638 when a garden has lamps and the path to the street is more than 5 m from one.
   `site pool south gap 7000 size 10000x4000 [at 2000] [rim 500] [depth 1400] [look pool]` and `site paving south [gap 0] size 15000x5000
   [at 0] [level -3000] [wall 250] [guard 1000] [look paving] [steps east] [drive west] [ramp south]` lie beside the building: `gap` from its outer axis, `size` along that side by away from it, `at` from the
   west or south end of that side (default: before its middle). A pool stands whole in a paving or beside it, both in the plot (else E0031).

@@ -28,6 +28,7 @@ pub mod finishes;
 mod footings;
 pub mod frames;
 pub mod furniture;
+pub mod garden;
 pub mod joins;
 pub mod layers;
 pub mod leans;
@@ -1318,10 +1319,12 @@ pub fn build(p: &Project) -> Geometry {
     for x in &passes {
         items[x.wall].voids.extend(x.bodies.iter().cloned());
     }
+    let mut site = terraces::parts(p);
+    site.extend(garden::parts(p, &items));
     Geometry {
         items,
         passes,
-        site: terraces::parts(p),
+        site,
         land: Vec::new(),
         lids,
     }

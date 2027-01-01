@@ -75,12 +75,12 @@ STAIR              61.000 pcs x    60,000.00 =     3,660,000.00  Stair flight, c
 LIFT               20.000 pcs x   900,000.00 =    18,000,000.00  Lift, installed (whatever its stops)
 SCREED          51846.480 m2  x       700.00 =    36,292,536.00  Floor screed and finish
 RAILING           358.533 m   x     2,500.00 =       896,332.50  Steel railings
-examples/sample.prices:39:1 warning W0202 map MAS-WALL wall matches no element
-examples/sample.prices:47:1 warning W0202 map WINDOW window matches no element
-examples/sample.prices:48:1 warning W0202 map RAMP ramp matches no element
-examples/sample.prices:51:1 warning W0202 map LAMP lamp matches no element
-examples/sample.prices:53:1 warning W0202 map DUCT duct matches no element
-examples/sample.prices:54:1 warning W0202 map PIPE pipe matches no element
-examples/sample.prices:55:1 warning W0202 map TRAY tray matches no element
-examples/sample.prices:56:1 warning W0202 map DOWNPIPE drain matches no element
+examples/sample.prices:40:1 warning W0202 map MAS-WALL wall matches no element
+examples/sample.prices:48:1 warning W0202 map WINDOW window matches no element
+examples/sample.prices:49:1 warning W0202 map RAMP ramp matches no element
+examples/sample.prices:52:1 warning W0202 map LAMP lamp matches no element
+examples/sample.prices:54:1 warning W0202 map DUCT duct matches no element
+examples/sample.prices:55:1 warning W0202 map PIPE pipe matches no element
+examples/sample.prices:56:1 warning W0202 map TRAY tray matches no element
+examples/sample.prices:57:1 warning W0202 map DOWNPIPE drain matches no element
 8 warnings

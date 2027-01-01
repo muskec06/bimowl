@@ -4,8 +4,10 @@
 //! can stop and go on, and several machines can share the work.
 
 use crate::lamps::Lamp;
-use crate::{Quality, SCRIPT, Scratch, around, blender, frame, job, lit, scene, size, text};
-use bimowl_core::model::{Project, Tour};
+use crate::{
+    Quality, SCRIPT, Scratch, around, blender, frame, garden, job, lit, scene, size, text,
+};
+use bimowl_core::model::{Mood, Project, Tour};
 use bimowl_geom::Geometry;
 use bimowl_geom::film::{Frame, Piece, film};
 use std::ops::RangeInclusive;
@@ -66,7 +68,10 @@ impl<'a> Plan<'a> {
             true => around::around(p, g, &first, true),
             false => around::around(p, g, &open, false),
         };
-        let scene = scene(None, around);
+        // evening anywhere on the way lights the garden
+        let mut moods = frames.iter().map(|f| f.camera.mood);
+        let mood = moods.find(|m| *m != Mood::Day).unwrap_or(Mood::Day);
+        let scene = scene(None, around, &garden(p, g, mood));
         let all = job(
             p,
             &lamps,

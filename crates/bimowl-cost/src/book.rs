@@ -574,7 +574,7 @@ impl Parser<'_> {
         if kind.is_none() && !layer && !terrace {
             self.diags.push(
                 err(w[2].0, "E0204", format!("unknown kind \"{}\"", w[2].1)).with_hint(
-                    "kinds: wall, slab, column, beam, opening, door, window, space, stair, railing, ramp, piece, parking, duct, pipe, tray, layer, terrace, hedge, fence, bed",
+                    "kinds: wall, slab, column, beam, opening, door, window, space, stair, railing, ramp, piece, parking, duct, pipe, tray, layer, terrace, hedge, fence, bed, light",
                 ),
             );
             return;

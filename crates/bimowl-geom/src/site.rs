@@ -16,7 +16,7 @@ const APART: Mm = 1500.0;
 /// Paving stands this much out of the grass.
 pub(crate) const PROUD: Mm = 20.0;
 /// From the ground down to the water of a pool.
-const FREE: Mm = 80.0;
+pub(crate) const FREE: Mm = 80.0;
 /// Walls and floor of a pool with a depth.
 const BASIN: Mm = 200.0;
 /// Its walls stand this far from its water: two faces in one plane flicker.
@@ -661,6 +661,11 @@ pub fn site(p: &Project, g: &Geometry) -> Vec<Body> {
         out.extend(crate::terraces::bodies(p, x, places));
     }
     out.extend(crate::borders::bodies(p));
+    let lamps = g
+        .site
+        .iter()
+        .filter(|x| x.sort == crate::terraces::Sort::Light);
+    out.extend(crate::terraces::standing(lamps.cloned().collect()));
     for t in trees(p) {
         out.extend(t.bodies());
     }

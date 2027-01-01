@@ -436,6 +436,8 @@ pub(crate) struct Ctx<'a> {
     site_at: Option<Loc>,
     /// Where each pool and paving is written.
     patches_at: Vec<Loc>,
+    /// Types of lamps that `site lights` names.
+    lit: Vec<(Loc, String)>,
     look_refs: Vec<(Option<Loc>, String)>,
     /// Names of `look` statements: a material may be called so.
     own_looks: BTreeSet<&'a str>,
@@ -474,6 +476,7 @@ impl<'a> Ctx<'a> {
             recount: Vec::new(),
             site_at: None,
             patches_at: Vec::new(),
+            lit: Vec::new(),
             look_refs: Vec::new(),
             own_looks: BTreeSet::new(),
             walked: (crate::model::LEG, crate::model::REST),
@@ -1405,6 +1408,7 @@ impl<'a> Ctx<'a> {
             | SiteStmt::Hot(_)
             | SiteStmt::Months(_)
             | SiteStmt::Sun(_)
+            | SiteStmt::Lights(_)
             | SiteStmt::Trees(_) => None,
             SiteStmt::Ground(g) => Some(&g.look),
             SiteStmt::Street(s) => Some(&s.look),
@@ -1449,6 +1453,17 @@ impl<'a> Ctx<'a> {
                     .push(crate::model::Edging { from, ..x.clone() });
                 None
             }
+            SiteStmt::Lights(x) => {
+                // `type lamp` lines are all read later
+                if let Some(l) = &x.lamp {
+                    self.lit.push((loc, l.clone()));
+                }
+                let from = (self.files[loc.file].clone(), loc.span.line, loc.span.col);
+                self.site
+                    .lights
+                    .push(crate::model::Lights { from, ..x.clone() });
+                None
+            }
             SiteStmt::Patch(x) => {
                 self.site.patches.push(x.clone());
                 self.patches_at.push(loc);
@@ -1479,7 +1494,7 @@ impl<'a> Ctx<'a> {
     fn check_site(&mut self) {
         let Some(l) = self.site_at else { return };
         if self.site.ground.is_none() {
-            let msg = "a street, neighbour, tree, hedge, fence, bed, pool, paving or pit without `site ground`";
+            let msg = "a street, neighbour, tree, hedge, fence, bed, light, pool, paving or pit without `site ground`";
             let hint = "say how far the plot reaches beyond the outer axes: site ground 8000";
             self.error(l, "E0130", msg, Some(hint.into()));
         } else if self.grid.x.is_empty() || self.grid.y.is_empty() {
@@ -1573,6 +1588,17 @@ impl<'a> Ctx<'a> {
         }
         for (i, code, msg, hint) in loose {
             self.warning(self.patches_at[i], code, msg, Some(hint.into()));
+        }
+    }
+
+    /// `site lights … lamp POST` names a `type lamp`.
+    fn check_lit(&mut self) {
+        for (loc, l) in std::mem::take(&mut self.lit) {
+            if !self.types.lamps.contains_key(&l) {
+                let msg = format!("unknown type lamp \"{l}\"");
+                let hint = format!("type lamp {l} lumens 600 watts 7");
+                self.error(loc, "E0031", msg, Some(hint));
+            }
         }
     }
 
@@ -1852,6 +1878,7 @@ impl<'a> Ctx<'a> {
         let people = self.people(&limits, &elements);
         self.conducts(stmts);
         self.lamps(stmts);
+        self.check_lit();
         let heat = self.heat(&limits);
         let (fires, sounds, calms) = self.parts(stmts, &limits, &elements);
         let demand = self.demand(&limits, &elements);

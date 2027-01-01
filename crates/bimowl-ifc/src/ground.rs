@@ -20,6 +20,7 @@ impl Ifc<'_> {
         let (site, place) = self.site;
         let mut standing = Vec::new();
         let mut earth = Vec::new();
+        let mut lamps = bimowl_geom::garden::lamps(self.p, &g.items).into_iter();
         for (x, own) in g.site.iter().zip(&t.site) {
             let volume = own.get(Measure::Volume).unwrap_or(0.0);
             let (class, object, sort, set) = match x.sort {
@@ -55,6 +56,12 @@ impl Ifc<'_> {
                     },
                     ".USERDEFINED.",
                     "Bimowl_PlantingQuantities",
+                ),
+                Sort::Light => (
+                    "IFCLIGHTFIXTURE",
+                    "$",
+                    ".POINTSOURCE.",
+                    "Bimowl_LightQuantities",
                 ),
                 Sort::Steps => (
                     "IFCSTAIR",
@@ -98,7 +105,7 @@ impl Ifc<'_> {
                 Sort::Drive | Sort::Ramp => "Pset_RampCommon",
                 _ => "Pset_WallCommon",
             };
-            if !matches!(x.sort, Sort::Hedge | Sort::Bed) {
+            if !matches!(x.sort, Sort::Hedge | Sort::Bed | Sort::Light) {
                 self.terraces.push((x.name.clone(), common, r));
             }
             let q = own.q.iter().filter_map(|(m, v)| {
@@ -116,7 +123,14 @@ impl Ifc<'_> {
                     self.st.add(class, &args)
                 })
                 .collect();
-            self.counted(set, &format!("site/{}", x.name), &q, r);
+            let lit = match x.sort {
+                Sort::Light => lamps.next(),
+                _ => None,
+            };
+            match lit {
+                Some(l) => self.shines(&x.name, l, r),
+                None => self.counted(set, &format!("site/{}", x.name), &q, r),
+            }
         }
         standing.extend(self.land(g, place));
         if !standing.is_empty() {
@@ -129,6 +143,25 @@ impl Ifc<'_> {
         if !earth.is_empty() {
             self.counted(EARTH, "site", &earth, site);
         }
+    }
+
+    /// What a lamp of the garden gives and takes.
+    fn shines(&mut self, name: &str, l: bimowl_geom::garden::Lit, of: Ref) {
+        let mut all = Vec::new();
+        if let Some(w) = &l.lamp {
+            all.push(format!("'Lamp',$,IFCLABEL({}),$", s(w)));
+        }
+        let flux = real(l.lumens);
+        all.push(format!("'LuminousFlux',$,IFCLUMINOUSFLUXMEASURE({flux}),$"));
+        all.push(format!("'Power',$,IFCPOWERMEASURE({}),$", real(l.watts)));
+        let all: Vec<Ref> = (all.iter())
+            .map(|x| self.st.add("IFCPROPERTYSINGLEVALUE", x))
+            .collect();
+        let g = self.gid(&format!("site/{name}/lamp"));
+        let set = format!("{g},$,'Bimowl_Lamp',$,{}", list(&all));
+        let set = self.st.add("IFCPROPERTYSET", &set);
+        let rel = format!("rel/lamp/site/{name}");
+        self.rel_many("IFCRELDEFINESBYPROPERTIES", &rel, &[of], set);
     }
 
     /// A quantity set and the product it is of.

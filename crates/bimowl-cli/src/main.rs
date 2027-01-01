@@ -1456,6 +1456,19 @@ fn way(w: &bimowl_geom::terraces::Down) -> String {
     }
 }
 
+/// The lamps of the garden, with the power they take: `8 lights outside, 62 W: 3 at paving, 1 at doors`.
+fn lit(p: &bimowl_core::model::Project, g: &bimowl_geom::Geometry) -> Option<String> {
+    let all = bimowl_geom::garden::lamps(p, &g.items);
+    let watts: f64 = all.iter().map(|l| l.watts).sum();
+    let at = bimowl_core::model::Outdoors::ALL.iter().filter_map(|k| {
+        let n = all.iter().filter(|l| l.kind == *k).count();
+        (n > 0).then(|| format!("{n} at {}", k.name()))
+    });
+    let at = at.collect::<Vec<_>>().join(", ");
+    let n = bimowl_core::resolve::count(all.len(), "light");
+    (!all.is_empty()).then(|| format!("{n} outside, {watts:.0} W: {at}"))
+}
+
 /// What a terrace needs: its walls and the earth it moves.
 fn terrace(t: &bimowl_geom::terraces::Terrace) -> String {
     let sides: Vec<&str> = t.sides.iter().map(|s| s.name()).collect();
@@ -1589,6 +1602,9 @@ fn stats(path: &str, json: bool) -> ExitCode {
             laid(patches(true), "pool"),
             laid(patches(false), "terrace"),
         );
+        if let Some(s) = lit(&p, &loaded.geometry(&p)) {
+            println!("  {s}");
+        }
         for t in bimowl_geom::terraces::terraces(&p) {
             println!("  {}", terrace(&t));
         }

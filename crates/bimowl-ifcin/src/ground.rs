@@ -30,6 +30,7 @@ fn sort(e: &Entity) -> Option<(Sort, &str)> {
         ("IFCRAILING", "fence") => Sort::Fence,
         ("IFCGEOGRAPHICELEMENT", "hedge") => Sort::Hedge,
         ("IFCGEOGRAPHICELEMENT", "bed") => Sort::Bed,
+        ("IFCLIGHTFIXTURE", "light") => Sort::Light,
         ("IFCRAMP", "drive") => Sort::Drive,
         ("IFCRAMP", "ramp") => Sort::Ramp,
         _ => return None,

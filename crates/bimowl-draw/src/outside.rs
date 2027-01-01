@@ -12,9 +12,9 @@ use bimowl_geom::site::{Body, meets, site as bodies, trees};
 use bimowl_geom::{Geometry, Profile};
 
 /// The layers of what lies outside.
-pub(crate) const LAYERS: [&str; 10] = [
+pub(crate) const LAYERS: [&str; 11] = [
     "C-PROP", "C-SETB", "C-ROAD", "C-BLDG", "L-PVMT", "L-WALL", "L-POOL", "L-TREE", "L-FURN",
-    "A-OVHD",
+    "L-LITE", "A-OVHD",
 ];
 /// The ground floor lies at most this far from the ground.
 const NEAR: Mm = 1600.0;
@@ -410,6 +410,24 @@ fn furnished(p: &Project, g: &Geometry, level: Option<&str>, d: &mut Drawing) {
     }
 }
 
+/// A lamp of the garden: a circle with a cross, much larger than the thing.
+fn lit(d: &mut Drawing, b: &Body) {
+    let Some(outer) = outline(&b.solid.profile) else {
+        return;
+    };
+    let (c, r) = (extent(outer.iter()), 180.0);
+    let c = Point2::new(f64::midpoint(c.0.x, c.1.x), f64::midpoint(c.0.y, c.1.y));
+    d.push("L-LITE", None, Shape::Circle(c, r));
+    let s = r * std::f64::consts::FRAC_1_SQRT_2;
+    for k in [1.0, -1.0] {
+        let (a, b) = (
+            Point2::new(c.x - s, c.y - s * k),
+            Point2::new(c.x + s, c.y + s * k),
+        );
+        d.push("L-LITE", None, Shape::Line(a, b));
+    }
+}
+
 /// Plot, streets, paving, pools and trees round a floor at `z`, with the arrows of the paving it shows;
 /// `more`: with the neighbours, so far beyond; `taken`: where texts are.
 fn draw(
@@ -432,6 +450,10 @@ fn draw(
             Some("paving" | "steps" | "drive" | "ramp") => "L-PVMT",
             Some("terrace" | "fence") => "L-WALL",
             Some("hedge" | "bed") => "L-TREE",
+            Some("light") => {
+                lit(&mut d, b);
+                continue;
+            }
             // its walls and floor are under the rim and the water
             Some("pool") if !b.name.ends_with("basin") => "L-POOL",
             _ => continue,

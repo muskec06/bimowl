@@ -197,11 +197,25 @@ fn frame(c: &Camera, inside: bool, still: bool, out: &str) -> String {
     )
 }
 
-/// Whose inside is looked at and what is around the plot, as part of that JSON.
-fn scene(room: Option<String>, around: Option<around::Around>) -> String {
+/// The lamps of the garden for a picture of the evening: place, way, lumens and what each is.
+fn garden(p: &Project, g: &Geometry, mood: Mood) -> String {
+    if mood == Mood::Day {
+        return String::new();
+    }
+    let all = bimowl_geom::garden::lamps(p, &g.items);
+    let all = all.into_iter().map(|l| {
+        let kind = l.kind as usize as f64;
+        let at = [l.at.x, l.at.y, l.z].map(|v| v / 1000.0);
+        list(at.into_iter().chain(l.way).chain([l.lumens, kind]))
+    });
+    all.collect::<Vec<_>>().join(",")
+}
+
+/// Whose inside is looked at, what is around the plot and the lamps of the garden, as part of that JSON.
+fn scene(room: Option<String>, around: Option<around::Around>, garden: &str) -> String {
     let null = || "null".to_string();
     format!(
-        "\"room\":{},\"around\":{}",
+        "\"garden\":[{garden}],\"room\":{},\"around\":{}",
         room.unwrap_or_else(null),
         around.map_or_else(null, |a| a.json())
     )
@@ -431,7 +445,7 @@ pub fn take(
     let lamps = lit(p, g, [c.mood]);
     let room = inside.then(|| room::room(p, g, &c, bare));
     let around = (!bare).then(|| around::around(p, g, &[&c], inside));
-    let scene = scene(room, around.flatten());
+    let scene = scene(room, around.flatten(), &garden(p, g, c.mood));
     let frame = frame(&c, inside, true, &png);
     let mut job = job(p, &lamps, size(&c, q), q, &glb, &scene, &[frame]);
     let map = tmp.name("things");
@@ -502,7 +516,7 @@ mod tests {
             size(&c, Quality::Draft),
             Quality::Draft,
             "m \"x\".glb",
-            &scene(None, None),
+            &scene(None, None, ""),
             &[frame(&c, false, true, "o.png")],
         );
         for want in [

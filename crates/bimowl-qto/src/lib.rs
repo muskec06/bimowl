@@ -274,6 +274,7 @@ impl Ground {
             Sort::Steps => &[Count, Risers, Length, Area],
             Sort::Drive | Sort::Ramp => &[Count, Length, Area],
             Sort::Cut | Sort::Fill => &[Volume],
+            Sort::Light => &[Count],
         }
     }
 

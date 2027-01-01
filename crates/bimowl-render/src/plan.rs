@@ -196,7 +196,7 @@ fn make(
         tmp.write("seen.png", b)?;
     }
     let sheet = (!vector).then_some(whole.as_str());
-    let base = job(p, &[], (1, 1), q, &glb, &scene(None, None), &[]);
+    let base = job(p, &[], (1, 1), q, &glb, &scene(None, None, ""), &[]);
     let base = base.strip_suffix('}').unwrap_or(&base);
     let mut job = format!(
         "{base},\"plan\":{}}}",

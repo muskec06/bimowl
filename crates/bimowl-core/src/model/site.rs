@@ -120,6 +120,57 @@ pub struct Edging {
     pub from: (String, u32, u32),
 }
 
+/// What a lamp of the garden lights, and stands by.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Outdoors {
+    Paving,
+    Trees,
+    Pool,
+    Doors,
+}
+
+impl Outdoors {
+    pub const ALL: [Outdoors; 4] = [
+        Outdoors::Paving,
+        Outdoors::Trees,
+        Outdoors::Pool,
+        Outdoors::Doors,
+    ];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Outdoors::Paving => "paving",
+            Outdoors::Trees => "trees",
+            Outdoors::Pool => "pool",
+            Outdoors::Doors => "doors",
+        }
+    }
+
+    /// Lumens and watts of the usual one: bimowl's own guess, not a product.
+    pub fn usual(self) -> (f64, f64) {
+        match self {
+            Outdoors::Paving => (500.0, 6.0),
+            Outdoors::Trees => (700.0, 8.0),
+            Outdoors::Pool => (1500.0, 18.0),
+            Outdoors::Doors => (600.0, 7.0),
+        }
+    }
+}
+
+/// `site lights paving north every 3000 lamp POST`
+#[derive(Debug, Clone, PartialEq)]
+pub struct Lights {
+    pub kind: Outdoors,
+    /// Only those on that side.
+    pub side: Option<Look>,
+    /// Along paving and pools.
+    pub every: Option<Mm>,
+    /// Its `type lamp`.
+    pub lamp: Option<String>,
+    /// File, line and column of its line.
+    pub from: (String, u32, u32),
+}
+
 /// A pool or a paved place in the plot.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Patch {
@@ -332,6 +383,7 @@ pub struct Site {
     pub neighbours: Vec<Neighbour>,
     pub trees: Vec<Trees>,
     pub edgings: Vec<Edging>,
+    pub lights: Vec<Lights>,
     pub patches: Vec<Patch>,
 }
 

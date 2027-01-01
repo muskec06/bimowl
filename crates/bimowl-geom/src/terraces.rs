@@ -81,15 +81,17 @@ pub enum Sort {
     Fence,
     /// A bed of plants.
     Bed,
+    /// A lamp of the garden.
+    Light,
 }
 
 impl Sort {
     /// Stands in the garden, not at a terrace.
     pub fn garden(self) -> bool {
-        matches!(self, Sort::Hedge | Sort::Fence | Sort::Bed)
+        matches!(self, Sort::Hedge | Sort::Fence | Sort::Bed | Sort::Light)
     }
 
-    pub const ALL: [Sort; 10] = [
+    pub const ALL: [Sort; 11] = [
         Sort::Wall,
         Sort::Guard,
         Sort::Steps,
@@ -100,6 +102,7 @@ impl Sort {
         Sort::Hedge,
         Sort::Fence,
         Sort::Bed,
+        Sort::Light,
     ];
 
     pub fn name(self) -> &'static str {
@@ -114,6 +117,7 @@ impl Sort {
             Sort::Hedge => "hedge",
             Sort::Fence => "fence",
             Sort::Bed => "bed",
+            Sort::Light => "light",
         }
     }
 
@@ -277,7 +281,7 @@ fn terrace(p: &Project, x: &Patch, number: usize) -> Option<Terrace> {
             Sort::Cut => t.cut += s.volume,
             Sort::Fill => t.fill += s.volume,
             Sort::Steps | Sort::Drive | Sort::Ramp => {}
-            Sort::Hedge | Sort::Fence | Sort::Bed => {}
+            Sort::Hedge | Sort::Fence | Sort::Bed | Sort::Light => {}
         }
     }
     for s in walls(p, x) {

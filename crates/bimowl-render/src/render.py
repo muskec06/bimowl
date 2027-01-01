@@ -416,6 +416,42 @@ for small in (0, 1):
         hang([r for r in job["lamps"] if (r[3], r[4]) == (small, warm)], small, warm)
 
 
+def outdoors(rows):
+    """The lamps of the garden: a post shines all round, a spot up into its tree, one at a door down, and
+    those of a pool into its water."""
+    glow = principled(stuff("garden lamp"))
+    glow.inputs["Emission Color"].default_value = (1.0, 0.74, 0.50, 1.0)
+    faces = []
+    for x, y, z, dx, dy, dz, lumens, kind in rows:
+        way = Vector((dx, dy, dz))
+        post, tree, pool = kind == 0, kind == 1, kind == 2
+        light = bpy.data.lights.new("garden", "POINT" if post else "SPOT")
+        light.color = (0.75, 0.93, 1.0) if pool else (1.0, 0.74, 0.50)
+        light.shadow_soft_size = 0.05
+        if post:
+            power = lumens * 0.004
+        else:
+            light.spot_size = math.radians(150 if pool else 70 if tree else 120)
+            light.spot_blend, power = 0.8, lumens * (0.04 if tree else 0.0043)
+        put = bpy.data.objects.new("garden", light)
+        put.location = Vector((x, y, z)) + (Vector() if post else way * 0.03)
+        put.rotation_euler = way.to_track_quat("-Z", "Y").to_euler()
+        put.visible_camera = False
+        scene.collection.objects.link(put)
+        lamps.append((put, light, "energy", power))
+        if post:
+            # its glass under the cap; the light is inside and has to come out
+            ring = Matrix.Translation((x, y, z))
+            face = turned(ring, [(0.036, -0.036), (0.036, 0.036)], stuff("garden lamp"))
+            face.visible_shadow = False
+            faces.append(face)
+    if faces:
+        lamps.append((faces[0], glow.inputs["Emission Strength"], "default_value", 3.0))
+
+
+outdoors(job["garden"])
+
+
 def product(thing):
     """A file of the user's own in place of the plain pieces, all sharing its meshes: its back to the
     wall, in the middle, on the floor. Its size stays that of the file."""

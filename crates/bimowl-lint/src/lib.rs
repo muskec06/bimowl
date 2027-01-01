@@ -208,7 +208,7 @@ fn straight(ring: &[Point2], arcs: &[Arc]) -> Vec<Point2> {
 /// locations from `resolve::load_sources` (parallel to `p.elements`).
 pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
     let mut out = Vec::new();
-    let mut shut = None;
+    let (mut shut, mut unlit) = (None, None);
     let mut warn = |i: usize, code: &'static str, msg: String, hint: &str| {
         let (f, l, c) = origins.get(i).cloned().unwrap_or_default();
         out.push(Diagnostic::warning(f, l, c, code, msg).with_hint(hint));
@@ -992,6 +992,17 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
         let hint = "`gate 1200` in it, or `site paving` that goes through";
         shut = Some(Diagnostic::warning(f, l, c, "W0636", msg).with_hint(hint));
     }
+    // W0638: lamps in the garden, and none on the way in
+    if let Some((i, far)) = bimowl_geom::garden::dark(p, &g.items) {
+        let (f, l, c) = p.site.lights[0].from.clone();
+        let side = p.site.patches[i].side.name();
+        let msg = format!(
+            "the way to the {side} street stays dark: {:.1} m to the next lamp",
+            far / 1000.0
+        );
+        let hint = format!("`site lights paving {side}`, or `site lights doors` for a short one");
+        unlit = Some(Diagnostic::warning(f, l, c, "W0638", msg).with_hint(hint));
+    }
     // W0510: outside the plot
     if let Some((a, b)) = p.plot() {
         for (i, it) in g.items.iter().enumerate() {
@@ -1166,6 +1177,7 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
         }
     }
     out.extend(shut);
+    out.extend(unlit);
     bimowl_core::resolve::finish_diags(out)
 }
 

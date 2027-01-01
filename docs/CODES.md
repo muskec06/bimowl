@@ -201,6 +201,7 @@ stops nothing.
 | W0635 | a picture in which trees, hedges or fences of the plot hide more than a third of the building |
 | W0636 | hedges and fences leave no way into the plot from a street |
 | W0637 | a wall of masonry that carries goes over more than 2 m with neither wall nor beam under it |
+| W0638 | the garden has lamps, yet the path to the street is more than 5 m from one |
 | W0513 | a sun below the horizon |
 | W0514 | the building grows into the trees |
 | W0515 | a beam end on nothing |

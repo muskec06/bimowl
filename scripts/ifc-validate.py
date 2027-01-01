@@ -57,7 +57,7 @@ LENGTHS = {"length", "height", "perimeter"}
 
 # what stands on the plot, by the kinds `bimowl qto --by element` gives parts of terraces
 PLOT = {"wall": "IfcWall", "guard": "IfcRailing", "steps": "IfcStair", "drive": "IfcRamp", "ramp": "IfcRamp",
-        "hedge": "IfcGeographicElement", "fence": "IfcRailing", "bed": "IfcGeographicElement"}
+        "hedge": "IfcGeographicElement", "fence": "IfcRailing", "bed": "IfcGeographicElement", "light": "IfcLightFixture"}
 PLOT_NAMES = {"length": "Length", "area": "NetArea", "volume": "NetVolume", "risers": "NumberOfRiser"}
 
 

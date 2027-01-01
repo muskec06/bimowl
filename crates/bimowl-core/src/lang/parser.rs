@@ -1711,13 +1711,14 @@ fn twelve(c: &mut Cursor, what: &str, lo: f64, hi: f64) -> R<[f64; 12]> {
 /// site neighbour west gap 3000 size 15000x20000 height 18000 [at 2000] [look massing]
 /// site trees south [every 8000] [height 7000] [gap 2000]
 /// site hedge west [height 1800] [thick 600] [gap 300 [from house]] [at 0] [length 8000] [gate 1200 [at 3000]] [look hedge]
+/// site lights paving|trees|pool|doors [north] [every 3000] [lamp POST]
 /// site pool south gap 5000 size 9000x4000 [at 1000] [rim 500] [depth 1400] [look pool]
 /// site paving south [gap 0] size 15000x4000 [at 0] [look paving]
 /// ```
 fn site(c: &mut Cursor) -> R<SiteStmt> {
     const MM: f64 = f64::MAX;
     let (w, span) = c.ident(
-        "latitude, climate, cold, hot, months, sun, ground, street, neighbour, trees, hedge, fence, bed, pool or paving",
+        "latitude, climate, cold, hot, months, sun, ground, street, neighbour, trees, hedge, fence, bed, lights, pool or paving",
     )?;
     let look = |c: &mut Cursor| Ok(c.name("a look or material name")?.text);
     let unknown = |c: &Cursor, clauses: &str| {
@@ -1867,6 +1868,36 @@ fn site(c: &mut Cursor) -> R<SiteStmt> {
                 }
             }
             Ok(SiteStmt::Edging(x))
+        }
+        "lights" => {
+            use crate::model::{Lights, Outdoors};
+            let all = "paving, trees, pool or doors";
+            let (what, span) = c.ident(all)?;
+            let Some(kind) = Outdoors::ALL.into_iter().find(|k| k.name() == what) else {
+                let msg = format!("unknown thing to light \"{what}\"");
+                return Err(err(span, "E0031", msg).hint(format!("site lights {all}")));
+            };
+            let mut x = Lights {
+                kind,
+                side: None,
+                every: None,
+                lamp: None,
+                from: Default::default(),
+            };
+            let long = matches!(kind, Outdoors::Paving | Outdoors::Pool);
+            while c.peek().is_some() {
+                if long && c.eat_word("every") {
+                    x.every = Some(between(c, "every", 500.0, 50_000.0)?);
+                } else if c.eat_word("lamp") {
+                    x.lamp = Some(c.name("a `type lamp`")?.text);
+                } else if x.side.is_none() && Look::ALL.iter().any(|l| c.is_word(l.name())) {
+                    x.side = Some(side(c)?);
+                } else {
+                    let every = if long { "every, " } else { "" };
+                    return Err(unknown(c, &format!("north, south, east, west, {every}lamp")));
+                }
+            }
+            Ok(SiteStmt::Lights(x))
         }
         "pool" | "paving" => {
             let pool = w == "pool";
