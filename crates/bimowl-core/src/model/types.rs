@@ -962,6 +962,8 @@ pub struct Types {
     /// What single rooms wear that differ from their use, whole, by id: `L00/space/hall`. See
     /// [`super::Project::worn`].
     pub rooms: BTreeMap<String, RoomFinish>,
+    /// Types of walls that say whether they carry: `bears`, `bears no`.
+    pub bears: BTreeMap<String, bool>,
     /// `density` of types that give one, in kg/m³; the others weigh what their material does.
     pub density: BTreeMap<(Kind, String), f64>,
     /// `u` of walls, slabs, doors and windows that give one, in W/m²K.

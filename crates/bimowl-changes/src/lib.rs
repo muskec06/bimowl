@@ -223,7 +223,13 @@ fn defined(p: &Project, kind: Kind, name: &str) -> String {
         | Kind::Lamp => String::new(),
     };
     let key = (kind, name.to_string());
-    format!("{own} {:?} {:?}", t.worn.get(&key), t.density.get(&key))
+    let bears = (kind == Kind::Wall).then(|| t.bears.get(name)).flatten();
+    let bears = bears.map_or(String::new(), |b| format!(" bears {b}"));
+    format!(
+        "{own} {:?} {:?}{bears}",
+        t.worn.get(&key),
+        t.density.get(&key)
+    )
 }
 
 struct Side<'a> {

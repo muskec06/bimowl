@@ -90,6 +90,7 @@ stops nothing.
 | E0147 | the mark of an `office` is not an SVG file |
 | E0148 | a `board` names something the model does not have, or a word it does not know |
 | E0149 | `works` in an imported file, or `--before` on a model without a `works` line |
+| E0151 | a curtain wall that `bears` |
 | E0150 | the file of a `type lamp` is not there or cannot be read (its line is named), or it says no lumens or watts |
 
 ## Briefs (E03, T00)

@@ -317,7 +317,8 @@ fn upon(b: &Body, q: Point2, reach: Mm) -> bool {
     b.near(q, reach) && !b.plan.iter().all(|s| over(s))
 }
 
-/// Walls that carry, by element: concrete ones, and masonry on a level without columns.
+/// Walls that carry, by element: as their type says (`bears`), or concrete ones, and masonry and timber on a
+/// level without columns.
 pub fn bearing_walls(p: &Project) -> Vec<usize> {
     let framed: HashSet<&str> = p
         .elements
@@ -329,9 +330,13 @@ pub fn bearing_walls(p: &Project) -> Vec<usize> {
         // the front and the cheeks of a dormer stand on its roof
         ElementData::Wall(w) if w.dormer.is_some() => false,
         ElementData::Wall(w) => p.types.wall.get(&w.wall_type).is_some_and(|t| {
+            let said = p.types.bears.get(&w.wall_type).copied();
             t.curtain.is_none()
-                && (t.material == "concrete"
-                    || t.material == "masonry" && !framed.contains(e.level.as_str()))
+                && said.unwrap_or_else(|| match t.material.as_str() {
+                    "concrete" => true,
+                    "masonry" | "timber" | "wood" => !framed.contains(e.level.as_str()),
+                    _ => false,
+                })
         }),
         _ => false,
     };
@@ -771,7 +776,7 @@ pub fn findings(p: &Project, path: &Path, origins: &[(String, u32, u32)]) -> Vec
                 id(i)
             ),
             &format!(
-                "walls of concrete carry, and of masonry on a level without columns; {walls} (bimowl forms structure)"
+                "walls of concrete carry, and of masonry and timber on a level without columns, or a type that says `bears`; {walls}"
             ),
         );
     }
@@ -834,7 +839,7 @@ pub fn findings(p: &Project, path: &Path, origins: &[(String, u32, u32)]) -> Vec
                 *i,
                 "W0517",
                 format!("bearing wall {} stands on no wall or column", id(*i)),
-                "add the wall below; a wall that carries nothing can be gypsum",
+                "add the wall below; if it carries nothing, say `bears no` on its type",
             );
         }
     }

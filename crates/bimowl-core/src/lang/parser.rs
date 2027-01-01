@@ -3043,6 +3043,7 @@ fn type_props(kind: Kind) -> &'static [(&'static str, bool)] {
             ("panels", false),
             ("fins", false),
             ("louvres", false),
+            ("bears", false),
             ("density", false),
             ("outside", false),
             ("inside", false),
@@ -3356,6 +3357,8 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
                 return Err(err(kspan, "E0011", format!("turn {v}")).hint(hint));
             }
             PropValue::Number(v)
+        } else if key == "bears" {
+            PropValue::Word(if c.eat_word("no") { "no" } else { "yes" }.into())
         } else if key == "sleeve" {
             PropValue::Number(between(c, "sleeve", 0.0, 500.0)?)
         } else if key == "density" {

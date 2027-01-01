@@ -11,6 +11,13 @@
 | 04 A limit and a sheet | 04-a-limit-and-a-sheet.md | done |
 | 05 Phase end | 05-phase-end.md | done |
 
+### phase-44/04-a-limit-and-a-sheet — done (HASH163)
+- What exists: `require carbon <= 400 kg/m2` (or kg, t) with what weighs most in the hint, `test` names what the book has no value for (`carbon::left_out`), `draw --carbon --prices <book>` (crates/bimowl-draw/src/carbon.rs)
+- Next step will use: the task `carbon-less`, `scripts/eval-live.py`
+- Run: `bimowl draw examples/house --carbon --prices examples/sample.prices -o out`
+- Decision: a limit does not fail for what has no value, it is told on a line of its own
+- Open: `draw --all` has no sheet of carbon, as a model does not name its book; no such view over MCP
+
 ### phase-44/03-two-ways-to-build — done (HASH162)
 - What exists: `compare --swap W30=W30T[,S20=S22]` (`resolve/swap.rs`: `Swapped` loader, words changed while reading), rows `CO2 kg, built` and `heating kWh/year`, MCP option `swap`, interim report
 - Next step will use: `bimowl_cost::carbon::carbon`, `brief_total`, `bimowl_draw::areas` as a pattern for a sheet

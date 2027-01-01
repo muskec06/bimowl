@@ -67,7 +67,7 @@ impl Ifc<'_> {
         lets: &[Option<f64>],
         products: &BTreeMap<String, Ref>,
     ) {
-        let mut sets: BTreeMap<(&str, &str, [String; 5]), Vec<Ref>> = BTreeMap::new();
+        let mut sets: BTreeMap<(&str, &str, [String; 6]), Vec<Ref>> = BTreeMap::new();
         // parts of terraces: those in the works come down in the state before, or are new in that after
         if let Some(w) = w {
             let (down, word) = match self.p.works.as_deref() {
@@ -100,6 +100,7 @@ impl Ifc<'_> {
             }
         }
         let statuses = self.statuses(w);
+        let carry = bimowl_structure::bearing_walls(self.p);
         for (i, e) in self.p.elements.iter().enumerate() {
             let status = statuses.get(i).copied().unwrap_or_default();
             let u = lets[i].map_or(String::new(), |u| format!("{u:.3}"));
@@ -115,19 +116,23 @@ impl Ifc<'_> {
             let sound = sound.map_or(String::new(), |x| x.to_string());
             let fire = key.and_then(|key| self.p.types.fire.get(&key));
             let fire = fire.map_or(String::new(), |f| f.to_string());
-            if [status, &u, &w, &fire, &sound, &keeps]
+            let bears = match carry.binary_search(&i) {
+                Ok(_) => "yes".to_string(),
+                Err(_) => String::new(),
+            };
+            if [status, &u, &w, &fire, &sound, &keeps, &bears]
                 .iter()
                 .all(|x| x.is_empty())
             {
                 continue;
             }
             if let (Some(set), Some(r)) = (self.status_set(e), products.get(e.id().as_str())) {
-                sets.entry((set, status, [u, w, fire, sound, keeps]))
+                sets.entry((set, status, [u, w, fire, sound, keeps, bears]))
                     .or_default()
                     .push(*r);
             }
         }
-        for ((set, status, [u, w, fire, sound, keeps]), all) in sets {
+        for ((set, status, [u, w, fire, sound, keeps, bears]), all) in sets {
             let mut has = Vec::new();
             if !status.is_empty() {
                 let is = format!("'Status',$,(IFCLABEL({})),$", s(status));
@@ -157,7 +162,7 @@ impl Ifc<'_> {
                 let is = format!("'AcousticRating',$,IFCLABEL({}),$", s(&sound));
                 has.push(self.st.add("IFCPROPERTYSINGLEVALUE", &is));
             }
-            if set == "Pset_ColumnCommon" {
+            if set == "Pset_ColumnCommon" || !bears.is_empty() {
                 let bears = "'LoadBearing',$,IFCBOOLEAN(.T.),$";
                 has.push(self.st.add("IFCPROPERTYSINGLEVALUE", bears));
             }
@@ -177,6 +182,10 @@ impl Ifc<'_> {
             let key = match sound.as_str() {
                 "" => key,
                 x => format!("{key}/{x}"),
+            };
+            let key = match bears.as_str() {
+                "" => key,
+                _ => format!("{key}/bears"),
             };
             let g = self.gid(&format!("pset/{key}"));
             let has: Vec<String> = has.iter().map(Ref::to_string).collect();

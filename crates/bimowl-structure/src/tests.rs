@@ -1072,6 +1072,14 @@ fn a_slab_on_light_walls() {
     };
     let codes = |wall: &str| read(&model(wall)).2;
     assert!(codes("thickness 200 material masonry").is_empty());
+    assert!(codes("thickness 120 material timber").is_empty());
+    assert!(codes("layers board 15, stud 160 wool, board 15 bears").is_empty());
+    for no in [
+        "thickness 200 material masonry bears no",
+        "layers board 15, stud 160 wool, board 15",
+    ] {
+        assert!(codes(no)[0].starts_with("W0634"), "{no}");
+    }
     let said = codes("thickness 100 material gypsum");
     assert!(
         said.len() == 1 && said[0].contains("W0634 nothing carries slab R/"),

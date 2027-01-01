@@ -1084,6 +1084,20 @@ impl<'a> Ctx<'a> {
             let msg = format!("a curtain wall has no {} look", p.key);
             self.error(l, "E0129", msg, Some(hint.into()));
         }
+        let bears = props.iter().find(|p| p.key == "bears");
+        if let Some((p, PropValue::Word(w))) = bears.map(|p| (p, &p.value)) {
+            if curtain.is_some() && w.as_str() == "yes" {
+                let l = Loc { file, span: p.span };
+                let hint = "columns behind it carry; or a wall type of concrete, masonry or timber";
+                self.error(
+                    l,
+                    "E0151",
+                    "a curtain wall does not bear".to_string(),
+                    Some(hint.into()),
+                );
+            }
+            self.types.bears.insert(n.clone(), w.as_str() == "yes");
+        }
         if let Some(d) = num("density") {
             self.types.density.insert((kind, n.clone()), d);
         }

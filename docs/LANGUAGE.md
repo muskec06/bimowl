@@ -30,6 +30,7 @@ type wall   CW thickness 150 material glass mullion 50 every 1500 spandrel 700  
 type slab   S25 thickness 250 material concrete
 type wall   EXT layers render 20, wool 80, masonry 200, plaster 15   # from outside to inside
 type wall   P15 layers board 12.5 x2, stud 100 wool, board 12.5 x2   # sheets; studs with a fill
+type wall   T12 layers board 15, stud 160 wool, board 15 bears   # carries floors; or `bears no`: a partition of masonry or timber
 type slab   FL layers tile 10, screed 50, concrete 220   # from the top down
 finish bath, wc floor tile walls tile ceiling board drop 400   # what rooms of a use wear
 type column C60 section 600x600 material concrete # or: diameter 500
