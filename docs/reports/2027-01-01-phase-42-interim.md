@@ -8,10 +8,10 @@ entered on wheels, nearly always for one step of 150 mm at the door.
 ## Completed steps (this period)
 | Step | Commit | One sentence |
 | --- | --- | --- |
-| 42/00 | HASH143 | A row of bays no car gets into names the foot of the ramp; a topic for lifts |
-| 42/01 | HASH144 | `bimowl access`, W0628: plot, doors, ramps and lifts on one raster; all bars of the best way at once |
-| 42/02a | HASH145 | W0629: the largest free circle in a room or before a lift, what lacks, which piece stands in it |
-| 42/02b | HASH146 | W0630: free width beside the handle, and whether the other hinge leaves room |
+| 42/00 | d6a64e3 | A row of bays no car gets into names the foot of the ramp; a topic for lifts |
+| 42/01 | 8d7d767 | `bimowl access`, W0628: plot, doors, ramps and lifts on one raster; all bars of the best way at once |
+| 42/02a | 7ad26b8 | W0629: the largest free circle in a room or before a lift, what lacks, which piece stands in it |
+| 42/02b | 7a992e9 | W0630: free width beside the handle, and whether the other hinge leaves room |
 
 ## Metrics
 | Metric | Value | Previous | Target |

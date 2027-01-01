@@ -71,20 +71,20 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-42/02b-beside-the-handle — done (HASH146)
+### phase-42/02b-beside-the-handle — done (7a992e9)
 - What exists: bimowl-access `beside.rs` (`cramped(p, g) -> Vec<Cramped>`), `rule door beside min 500 [for D90]` (W0630: what stands there, whether the other `hinge` leaves room)
 - Next step will use: `ElementData::Ramp`, `SLOPE` of bimowl-access, paving with `steps` and `drive` (geom `terraces`)
 - Run: `cargo test -p bimowl-access beside`
 - Open: doors of two leaves are not asked; whether the place in front of the leaf is free is W0542 alone
 
-### phase-42/02a-room-to-turn — done (HASH145)
+### phase-42/02a-room-to-turn — done (7ad26b8)
 - What exists: bimowl-access `turn.rs` (`turns(p, g) -> Vec<Turn>`, `largest`: halves cells to 0.5 mm), `rule room turn min 1500 [for hall | for one wc]`, `rule lift turn min 1500` (W0629: what lacks, which piece stands in it)
 - Next step will use: `bimowl_geom::doors::swing`, `bodies` of `turn.rs`
 - Run: `cargo test -p bimowl-access room_to_turn`
 - Decision: D-321
 - Open: a hole in the floor does not end a circle; the clear room under a basin is not known
 
-### phase-42/01-a-way-without-steps — done (HASH144)
+### phase-42/01-a-way-without-steps — done (8d7d767)
 - What exists: crate `bimowl-access` (`access`, `Way::Barred(Vec<Bar>)`, `Access::bars`, `told`; `ground.rs`: one raster of the plot and all floors, fewest bars first), `rule room step max 20 [for office]` (W0628), `bimowl access <model> [--json]`
 - Next step will use: `ground::ways` (cells `WIDE`/`SLIM`, `solid`), `bimowl_cars` for the hint that tries without what stands in the way
 - Run: `cargo run -q -p bimowl-cli -- access examples/podium-tower`
