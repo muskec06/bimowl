@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-43/02 (docs/steps/phase-43/02-light-thrown-back.md)
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-43/03 (docs/steps/phase-43/03-hours-of-sun.md)
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-01-phase-42-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42
 
@@ -63,7 +63,7 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | 00 What the access runs met | 00-what-the-access-runs-met.md | done |
 | 01 The sky through a window | 01-sky-through-a-window.md | done |
-| 02 Light thrown back | 02-light-thrown-back.md | pending |
+| 02 Light thrown back | 02-light-thrown-back.md | done |
 | 03 Hours of sun | 03-hours-of-sun.md | pending |
 | 04 The sheet of daylight | 04-daylight-on-a-sheet.md | pending |
 | 05 Lamps by day | 05-lamps-by-day.md | pending |
@@ -71,25 +71,25 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-43/01-sky-through-a-window — done (545d5ae)
+### phase-43/02-light-thrown-back — done (HASH154)
+- What exists: `Closed::open`/`spots` (bimowl-lux back.rs: light from outside goes round), `bimowl_day::{View, Pane::throws}`, `homes::sun::Near::under`, `rule room daylight min 2 [for living]`, W0632 with m2 of glass to add (`bimowl_day::warnings`)
+- Next step will use: `bimowl_homes::sun` (`day`, `hours`, `Block`), the pseudo-homes of `bimowl_day::days`
+- Run: `bimowl light examples/house --day living`; `RADIANCE=… python3 scripts/day-check.py [--black]`
+- Decision: D-326
+- Open: under a deep roof 10 % too bright (the ground there counts as open); large glass houses take seconds (podium-tower about 5 s)
+
+### phase-43/01-sky-through-a-window — done (HASH153)
 - What exists: crate `bimowl-day` (`days(p, g, wanted) -> Vec<Day>`, `Pane::gives`), `light --day [room] [--json]`, `homes::sun::Shade`/`Near` (what stands in the way), `Light.wide|item|whole|deep`, `bimowl_lux::places`, scripts/day-check.py against Radiance (means within 6 %)
 - Next step will use: `Closed` of bimowl-lux back.rs with what falls through the windows; `rule room daylight`
 - Run: `bimowl light examples/villa --day living`
 - Decision: D-325
 - Open: tower-30 takes long in a debug build (half a minute); every pane is a flat rectangle
 
-### phase-43/00-what-the-access-runs-met — done (5f3c329)
+### phase-43/00-what-the-access-runs-met — done (HASH152)
 - What exists: W0005 also for a `rule ramp` that speaks of none of the ramps (`unmet` in resolve/mod.rs); `forms access`; hints for `slope` on the ramp of a paving, `on A, D`, a room split twice; `draw --site --tell` says length and slope of ramps and drives
 - Next step will use: `Block::stops` of bimowl-homes sun.rs, `Light`, `net` of bimowl-lux room.rs
 - Run: `bimowl forms access`, `cargo test -p bimowl-cli --test access`
 - Open: `--also` refuses `where`; other rules that meet nothing are silent
-
-### phase-42/06-phase-end — done (fd1e353)
-- What exists: task `access-new` with two runs (Opus 30, Sonnet 14 calls, both pass), report docs/reports/2027-01-01-phase-42-phase-end.md, steps of phase 43
-- Next step will use: docs/steps/phase-43/00-what-the-access-runs-met.md; `Clause::ForPeople`, `for_people`, the topics in docs/FORMS.md
-- Run: `BIMOWL=target/release/bimowl python3 scripts/eval.py access-new`
-- Decision: D-324: phase 43, daylight
-- Open: a rule that meets nothing says nothing, for other rules too
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

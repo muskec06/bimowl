@@ -15,6 +15,8 @@ const PATCHES: f64 = 500.0;
 const SMALL: Mm = 200.0;
 /// A cell of a floor is looked at in so many places each way.
 const FINE: usize = 4;
+/// What a window gives back of the light in the room.
+const PANE: f64 = 0.1;
 
 /// Where the light of a lamp goes.
 #[derive(Debug, Clone)]
@@ -213,7 +215,7 @@ impl<'a> Closed<'a> {
         }
     }
 
-    pub(crate) fn sees(&self, a: [Mm; 3], b: [Mm; 3]) -> bool {
+    pub fn sees(&self, a: [Mm; 3], b: [Mm; 3]) -> bool {
         if self.open {
             return true;
         }
@@ -277,8 +279,24 @@ impl<'a> Closed<'a> {
         u * v / 1e6 / far / (PI * far + area)
     }
 
-    /// Lets the light of the lamps go round; `up`: lumens thrown evenly to the ceiling besides.
-    pub fn light(&mut self, lamps: &[Lamp], up: f64) {
+    /// Lets light that comes from outside go round: `first` is how much comes straight to each
+    /// of [`Closed::spots`], `glass` what part of a piece of wall is a window; that gives back
+    /// little of what falls on it.
+    pub fn open(&mut self, first: Vec<f64>, glass: impl Fn(&Spot) -> f64) {
+        for p in self.patches.iter_mut().filter(|p| p.on.looks[2] == 0.0) {
+            p.back += glass(&p.on).clamp(0.0, 1.0) * (PANE - p.back);
+        }
+        let (sees, share) = self.seen();
+        self.round(first, &sees, &share);
+    }
+
+    /// The middles of its surfaces, piece by piece; the table is the floor.
+    pub fn spots(&self) -> impl Iterator<Item = &Spot> {
+        self.patches.iter().map(|p| &p.on)
+    }
+
+    /// What each patch sees of each other, and what makes all of it together one.
+    fn seen(&self) -> (Vec<f64>, Vec<f64>) {
         let n = self.patches.len();
         let all = &self.patches;
         // what each sees of each other, the same both ways
@@ -308,6 +326,14 @@ impl<'a> Closed<'a> {
                 *k = (*k / sum.max(1e-12)).sqrt();
             }
         }
+        (sees, share)
+    }
+
+    /// Lets the light of the lamps go round; `up`: lumens thrown evenly to the ceiling besides.
+    pub fn light(&mut self, lamps: &[Lamp], up: f64) {
+        let (sees, share) = self.seen();
+        let all = &self.patches;
+        let n = all.len();
         // straight light, as much as the lamps give
         let mut first = vec![0.0; n];
         for l in lamps {
@@ -344,6 +370,13 @@ impl<'a> Closed<'a> {
         for (f, _) in first.iter_mut().zip(all).filter(|x| ceiling(x.1)) {
             *f += up / wide.max(1e-9);
         }
+        self.round(first, &sees, &share);
+    }
+
+    /// From what falls on each patch at first to what each gives back in the end.
+    fn round(&mut self, first: Vec<f64>, sees: &[f64], share: &[f64]) {
+        let all = &self.patches;
+        let n = all.len();
         let mut on = first.clone();
         for _ in 0..200 {
             let gives: Vec<f64> = (0..n)

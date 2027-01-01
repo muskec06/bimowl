@@ -2011,7 +2011,7 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
         .ident("beam, slab, column, stair, ramp, door, railing, lift, parking, piece, room, light, wet, circuit, compartment, exit, ratio, cars, trees or heat")
         .map_err(|e| e.hint(form))?;
     if w == "room" {
-        let form = "rule room height min 2500 [for corridor]; also area, width, passage, headroom; temperature min 22 (degrees), air min 0.5 (volumes per hour), window min 0.09 (m2 to the open air), extract min 40 (m3 per hour), light min 100 (lux of its lamps; of its darkest place by the mean: light even 0.4; of how much they dazzle: light glare max 20; what they take: rule light watts max 500); rule room way max 30000 [for office]; rule room step max 20 [for office] (each is reached on wheels); rule room turn min 1500 [for hall | for one wc] (the circle one turns in); rule room shaft max 6000 [for drain]";
+        let form = "rule room height min 2500 [for corridor]; also area, width, passage, headroom; temperature min 22 (degrees), air min 0.5 (volumes per hour), window min 0.09 (m2 to the open air), extract min 40 (m3 per hour), light min 100 (lux of its lamps; of its darkest place by the mean: light even 0.4; of how much they dazzle: light glare max 20; what they take: rule light watts max 500), daylight min 2 (percent of the light outside that half of the room has); rule room way max 30000 [for office]; rule room step max 20 [for office] (each is reached on wheels); rule room turn min 1500 [for hall | for one wc] (the circle one turns in); rule room shaft max 6000 [for drain]";
         for measure in rule_measures(Kind::Space) {
             // `even` is said of the light: `rule room light even 0.5`
             // so is `glare`: `rule room light glare max 20`

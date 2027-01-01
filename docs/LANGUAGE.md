@@ -728,6 +728,7 @@ points living: SPOT x6                          # rows under the ceiling, half a
                                                 # void of a stair; they go round the other lamps and beams under the ceiling (W0575 where they cannot)
 points office: PANEL for 500 lux                # as many as make it so bright with the other lamps, a few more where that makes even rows
 rule room light min 100 for living              # lux; W0604 where the lamps of a room make less
+rule room daylight min 2 for living            # percent of the light outside that half of the room has; W0632 where it is less
 rule room light even 0.4 for office             # the darkest place by the mean; W0607 where it is less
 rule room light glare max 20 for office         # how much its lamps with files dazzle (see below); W0608 where it is more
 rule light watts max 500                        # all lamps together, `for office` those of a use; W0605 where they take more
@@ -740,8 +741,9 @@ A lamp is a `spot` in the ceiling (90 mm) unless its type says `shape ring size 
 `file` takes IES LM-63 and EULUMDAT (.ldt) files, which makers offer for each lamp; what the line says itself counts more, and W0606 tells where it is more than a tenth off or the candela of
 a file do not make its lumens. E0150 names a file that is not there, or its line that cannot be read. `bimowl light --file lamps/down.ies` tells what one holds: lumens, watts, beam, size.
 `bimowl light <model> --day [<room>]` tells how much daylight comes to the table: percent of the light outside under the overcast sky of the CIE,
-straight from it, through windows, doors and walls of glass and skylights; of a room a map of percent. Glass lets 70 % through, what is frame is taken off; walls,
-roofs, balconies and `site neighbour` stand in the way. Light thrown back, trees, screens of blades, curtains and furniture are left out.
+through windows, doors and walls of glass and skylights; of a room a map of percent. Glass lets 70 % through, what is frame is taken off; walls,
+roofs, balconies and `site neighbour` stand in the way. Ceiling, walls and floor throw light back as their `finish` does, the ground 20 % of it; a house
+outside is an eighth as bright as open ground would be. Trees, screens of blades, curtains and furniture are left out.
 
 `bimowl light <model> --points [<room>]` tells how bright it is from place to place: least, mean, most and how even in each room, and a map of numbers of one. Each lamp shines as its file says, one without by the cosine;
 lines and panels are cut into small pieces, walls and columns stand in the way, and floor, walls and ceiling throw light back in patches, by their colours. The points lie at the height of a table, 500 mm and more from walls.

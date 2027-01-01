@@ -1277,6 +1277,7 @@ fn lints(
         origins,
     ));
     v.extend(bimowl_lux::warnings(p, g, origins));
+    v.extend(bimowl_day::warnings(p, g, origins));
     v.extend(bimowl_fire::warnings(p, g, origins));
     v.extend(bimowl_sound::warnings(p, g, origins));
     v.extend(bimowl_sound::beside(p, g, origins));

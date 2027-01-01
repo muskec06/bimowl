@@ -2845,7 +2845,7 @@ fn daylight_by_room() {
         ok && said.contains("villa.living (living): half of it has "),
         "{said}"
     );
-    assert!(said.contains("No light thrown back"), "{said}");
+    assert!(said.contains("No trees, curtains or furniture"), "{said}");
     let (ok, said) = run(&["light", "villa", "--day", "living"]);
     assert!(
         ok && said.contains("from west") && !said.contains("kitchen"),
@@ -2862,6 +2862,31 @@ fn daylight_by_room() {
         "{said}"
     );
     assert!(said.contains("\"median\":"), "{said}");
+    // a rule that the study does not meet, until its window is as much larger as the hint says
+    let from = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/villa");
+    let text = std::fs::read_to_string(from.join("main.bimowl")).unwrap();
+    let text = text + "\nrule room daylight min 2 for study\n";
+    let dir = std::env::temp_dir().join(format!("bimowl-day-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::copy(from.join("rooms.bimowl"), dir.join("rooms.bimowl")).unwrap();
+    let asked = |text: &str| {
+        std::fs::write(dir.join("main.bimowl"), text).unwrap();
+        run(&["check", dir.to_str().unwrap()]).1
+    };
+    let said = asked(&text);
+    assert!(
+        said.contains("W0632") && said.contains("about 0.6 m2 more of windows"),
+        "{said}"
+    );
+    let wide = "type window W23 size 2300x1300 sill 1000 panes 2x1\ntype window W18";
+    let text = text.replacen("type window W18", wide, 1);
+    let text = text.replace(
+        "window W18 on A between 2 and 3",
+        "window W23 on A between 2 and 3",
+    );
+    let said = asked(&text);
+    std::fs::remove_dir_all(&dir).unwrap();
+    assert!(!said.contains("W0632"), "{said}");
 }
 
 /// `light --choose`: of the files in a folder the one that does with the fewest watts, and into the model.

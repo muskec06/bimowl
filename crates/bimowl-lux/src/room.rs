@@ -32,13 +32,7 @@ pub(super) fn field(
     if ring.len() < 3 {
         return None;
     }
-    let area: f64 = (0..ring.len())
-        .map(|i| (ring[i], ring[(i + 1) % ring.len()]))
-        .map(|(a, b)| a.x * b.y - b.x * a.y)
-        .sum();
-    if area < 0.0 {
-        ring.reverse();
-    }
+    turn(&mut ring);
     let posts = posts(p, g, r.room, &ring);
     let high = r.shape.over;
     let own: Vec<&Point> = lights.iter().filter(|x| x.room == r.room).collect();
@@ -108,6 +102,15 @@ pub(super) fn field(
     Some((field, net))
 }
 
+/// Makes an outline go counter-clockwise, as [`Closed`] wants it.
+pub fn turn(ring: &mut [Point2]) {
+    let n = ring.len();
+    let sides = (0..n).map(|i| (ring[i], ring[(i + 1) % n]));
+    if sides.map(|(a, b)| a.x * b.y - b.x * a.y).sum::<f64>() < 0.0 {
+        ring.reverse();
+    }
+}
+
 fn finer(ring: &[Point2], posts: &[Vec<Point2>], lux: impl Fn(Point2) -> f64) -> Net {
     let rows = |(a, b): (Mm, Mm)| {
         let long = (b - a - 2.0 * NEAR).max(1.0);
@@ -159,7 +162,7 @@ fn pieces(shape: &str, size: Mm, z: Mm) -> Vec<(Mm, Mm)> {
 }
 
 /// Columns that stand in the room, away from its walls or not.
-pub(super) fn posts(p: &Project, g: &Geometry, room: usize, ring: &[Point2]) -> Vec<Vec<Point2>> {
+pub fn posts(p: &Project, g: &Geometry, room: usize, ring: &[Point2]) -> Vec<Vec<Point2>> {
     let on = p.numbered_on(&p.elements[room].level);
     let columns = on.filter(|(_, e)| e.kind() == Kind::Column);
     let solids = columns.filter_map(|(i, _)| g.items[i].solids.first());

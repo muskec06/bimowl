@@ -11,6 +11,7 @@ mod room;
 
 pub use back::{Closed, Lamp, Shine, Spot};
 pub use curves::{Net, ROUND};
+pub use room::{posts, turn};
 
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project};

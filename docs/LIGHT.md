@@ -40,20 +40,22 @@ measured one, and no conformity to a standard is claimed.
 
 ### Daylight
 One case is worked by hand: a hole in a thin wall, seen from the middle of the room (within 3 %). And four rooms of 6 x 5 m were held against
-Radiance 6.0a (2027-01-01, `scripts/day-check.py`), surfaces black, so that only the sky counts:
+Radiance 6.0a (2027-01-01, `scripts/day-check.py`), mean percent of the light outside, bimowl and Radiance: once with black surfaces
+(`--black`), so that only what one sees through the glass counts, once with ceiling, walls and floor that give back 70, 50 and 20 %:
 
-| Case | Mean percent, bimowl and Radiance | Places apart, on the mean and at most |
-|---|---|---|
-| A window of 2 m | 1.57, 1.53 | 0.04, 0.31 |
-| A window of 5 m | 3.65, 3.61 | 0.04, 0.24 |
-| A roof that comes out 1.5 m over it | 0.84, 0.80 | 0.04, 0.18 |
-| A house of 9 m, 10 m away | 1.27, 1.33 | 0.06, 0.47 |
+| Case | Black | Light thrown back | Places apart then, on the mean and at most |
+|---|---|---|---|
+| A window of 2 m | 1.54, 1.51 | 1.99, 2.01 | 0.05, 0.21 |
+| A window of 5 m | 3.80, 3.78 | 4.89, 4.99 | 0.10, 0.29 |
+| A roof that comes out 1.5 m over it | 0.87, 0.82 | 1.28, 1.16 | 0.12, 0.20 |
+| A house of 9 m, 10 m away | 1.79, 1.90 | 2.55, 2.69 | 0.15, 0.52 |
 
-Farthest apart are the places right behind the window, where there is 4 to 14 %.
+Farthest apart are the places right behind the window, where there is 4 to 15 %, and under the roof, where bimowl takes the ground for as
+bright as in the open.
 
 ## What the numbers leave out
 - Furniture, people and curtains; light through open doors and glass.
-- Of daylight all that is not straight from the sky: what ceiling, walls, ground and houses throw back; so a real room has more, above all far from the window. Trees and the sun are left out too.
+- Of daylight the sun, trees, and how bright the houses around are: each counts as an eighth of open ground under the sky, whatever its colour. The ground gives back 20 %.
 - The table is 750 mm up, over the whole room; what lies below it counts as one surface.
 - Lamps grow old and dusty: all lux are told as they are after some years, 0.8 of new ones. How fast that goes is the user's to know.
 - Surfaces give back light evenly; none shines like a mirror.

@@ -51,7 +51,9 @@ fn corner(wide: f64, high: f64, far: f64) -> f64 {
 /// The middle of the room, 2.45 m before the inner face, a hole in a wall that is nearly no wall.
 #[test]
 fn the_sky_in_a_window_by_hand() {
-    let d = day("", 2000);
+    // black surfaces throw nothing back
+    let black = "look black colour \"000000\"\nfinish office floor black walls black ceiling black";
+    let d = day(black, 2000);
     let mid = d
         .points
         .iter()
@@ -65,7 +67,7 @@ fn the_sky_in_a_window_by_hand() {
     assert!(d.least() < d.median() && d.median() < 100.0 * d.over(0.0));
 }
 
-/// A neighbour as high as the window seems to be takes the sky, a roof over the window its upper part, and a
+/// A neighbour as high as the window seems to be takes the sky and gives back a little, a roof over the window its upper part, and a
 /// skylight gives most right under it.
 #[test]
 fn what_stands_in_the_way() {
@@ -75,7 +77,7 @@ fn what_stands_in_the_way() {
         2000,
     );
     assert!(
-        wall.median() < 0.2 * free.median(),
+        wall.median() < 0.5 * free.median(),
         "{} {}",
         wall.median(),
         free.median()
@@ -93,6 +95,29 @@ fn what_stands_in_the_way() {
         (best.x - 3000.0).abs() < 501.0 && (best.y - 3500.0).abs() < 501.0,
         "{best:?}"
     );
+}
+
+/// What surfaces throw back reaches the back of the room most; a rule asks for it and its hint is right.
+#[test]
+fn light_thrown_back_and_a_rule() {
+    let black = "look black colour \"000000\"\nfinish office floor black walls black ceiling black";
+    let (dark, bright) = (day(black, 2000), day("", 2000));
+    let by = |d: &Day| (d.least(), d.ranked(1.0));
+    let ((a, b), (c, e)) = (by(&dark), by(&bright));
+    assert!(c > 1.5 * a && e > b && e - b < 0.5 * b, "{a} {b} {c} {e}");
+    let told = |wide: u32, asks: &str| {
+        let (p, g) = model(asks, wide);
+        let at = vec![("m".to_string(), 1, 1); p.elements.len()];
+        warnings(&p, &g, &at)
+    };
+    let d = told(2000, "rule room daylight min 2 for office");
+    assert!(d.len() == 1 && d[0].code == "W0632", "{d:?}");
+    assert!(told(1000, "rule room daylight min 2 for living").is_empty());
+    let hint = d[0].hint.clone().unwrap_or_default();
+    let more: f64 = hint.split(' ').nth(1).unwrap().parse().expect(&hint);
+    let wide = 2000.0 + more / 1.5 * 1000.0;
+    let more = told(wide as u32 + 50, "rule room daylight min 2 for office");
+    assert!(more.is_empty(), "{wide} {more:?}");
 }
 
 /// A wall of glass gives more the less of it is frame, and nothing where it is shut.

@@ -10,7 +10,7 @@ use std::process::ExitCode;
 /// So many rooms of a level are told one by one.
 const SHOWN: usize = 12;
 
-const NOTE: &str = "note: percent of the light outside under an overcast sky, straight from it to the height of a table; glass lets 70 % through (bimowl's own number). No light thrown back, trees, curtains or furniture; what a room needs is for you to say";
+const NOTE: &str = "note: percent of the light outside at the height of a table, under an overcast sky; glass lets 70 % through, ground gives back 20 %, houses 12 (bimowl's own numbers). No trees, curtains or furniture; what a room needs is for you to say";
 
 fn usage(p: &Project, i: usize) -> &str {
     match &p.elements[i].data {

@@ -22,6 +22,8 @@ const EYE: Mm = 1200.0;
 const OVER_SILL: Mm = 300.0;
 /// Over the pane of a skylight.
 const CLEAR: Mm = 60.0;
+/// What rises so little out of the face of a wall, by how far off it is, takes no sky one could tell of.
+const SLIVER: f64 = 0.03;
 
 /// Whether light comes through a door, a window or a wall.
 pub(crate) fn clear(p: &Project, e: &Element, material: &str) -> bool {
@@ -89,6 +91,15 @@ impl Solid {
         self.hi[2] > eye[2] && self.ring.iter().any(|q| far(q) > 1.0)
     }
 
+    /// How far it comes out of the plane of a light, by how far it is from its middle, at least.
+    fn rises(&self, at: [Mm; 3], (out, up): Way) -> f64 {
+        let gap = |k: usize| (self.lo[k] - at[k]).max(at[k] - self.hi[k]).max(0.0);
+        let far = gap(0).hypotenuse(gap(1)).hypotenuse(gap(2));
+        let high = (self.hi[2] - at[2]) * up;
+        let out = |q: &Point2| (q.x - at[0]) * out.x + (q.y - at[1]) * out.y + high;
+        self.ring.iter().map(out).fold(0.0, f64::max) / far.max(1.0)
+    }
+
     /// The stretches of a ray that lie in it.
     fn along(&self, eye: [Mm; 3], d: [f64; 3], out: &mut Vec<(f64, f64)>) {
         let (mut from, mut to) = (0.0f64, f64::MAX);
@@ -136,6 +147,11 @@ impl Solid {
 
 impl Block {
     fn stops(&self, eye: [Mm; 3], d: [f64; 3]) -> bool {
+        self.before(eye, d, f64::MAX)
+    }
+
+    /// Whether it lies on the way, no farther than `to`.
+    fn before(&self, eye: [Mm; 3], d: [f64; 3], to: f64) -> bool {
         let mut within = Vec::new();
         self.solids
             .iter()
@@ -147,8 +163,9 @@ impl Block {
         self.voids.iter().for_each(|s| s.along(eye, d, &mut free));
         free.sort_by(|a, b| a.0.total_cmp(&b.0));
         // a millimetre of what is left counts
-        within.iter().any(|(a, b)| {
-            let mut at = *a;
+        let near = within.iter().map(|(a, b)| (*a, b.min(to)));
+        near.filter(|(a, _)| *a < to).any(|(a, b)| {
+            let mut at = a;
             for (c, e) in &free {
                 if c - at > 1.0 {
                     break;
@@ -210,9 +227,12 @@ impl Shade {
             of(|q| q.y, f64::max, f64::MIN) + by,
         ];
         let eye = [l.at.x + l.out.x * l.deep, l.at.y + l.out.y * l.deep, z];
+        let from = [eye[0], eye[1], (l.z0 + l.z1) / 2.0];
         let near = |s: &Solid| {
             let inside = (0..2).all(|k| s.lo[k] < hi[k] && s.hi[k] > lo[k]);
-            s.hi[2] > z && ((inside && s.lo[2] < l.z1) || s.before(eye, (l.out, l.up)))
+            s.hi[2] > z
+                && ((inside && s.lo[2] < l.z1)
+                    || s.before(eye, (l.out, l.up)) && s.rises(from, (l.out, l.up)) > SLIVER)
         };
         Near(
             self.0
@@ -224,9 +244,25 @@ impl Shade {
 }
 
 impl Near<'_> {
-    /// Whether something stops the light that comes to `eye` from `d`.
-    pub fn stops(&self, eye: [Mm; 3], d: [f64; 3]) -> bool {
-        self.0.iter().any(|b| b.stops(eye, d))
+    /// Whether something stops the light that comes to `eye` from `d`, no farther than `to`.
+    pub fn stops(&self, eye: [Mm; 3], d: [f64; 3], to: f64) -> bool {
+        self.0.iter().any(|b| b.before(eye, d, to))
+    }
+
+    /// Whether what one sees first that way is seen from below.
+    pub fn under(&self, eye: [Mm; 3], d: [f64; 3]) -> bool {
+        let mut first = (f64::MAX, false);
+        let mut within = Vec::new();
+        for s in self.0.iter().flat_map(|b| &b.solids) {
+            within.clear();
+            s.along(eye, d, &mut within);
+            let from = within.iter().map(|x| x.0).fold(f64::MAX, f64::min);
+            if from < first.0 {
+                let high = eye[2] + d[2] * from;
+                first = (from, d[2] > 0.0 && (high - s.lo[2]).abs() < 1.0);
+            }
+        }
+        first.1
     }
 }
 
