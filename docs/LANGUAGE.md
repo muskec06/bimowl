@@ -1330,6 +1330,10 @@ without a line takes that of the space around it, then `*`; a line with `on` bea
 Balconies and roofs take `*`. Furniture weighs nothing of its own: it is part of the live load. Not in it: live load on stairs and ramps, wind, earthquake, anything on the
 lowest level's ground. W0005 a use no space has.
 
+`check` and `test --final` end with `try:` lines where one command does what is still to do: `core` for a region `core` in a building of three
+floors or more without a stair, `cars --lay` for a floor of 300 m2 or more under the ground without bays, `structure --mend` for two slim
+types or more. In this order: the bays go between the columns that stand, and sizes come last.
+
 Pre-sizing (W0518 slim, W0519 all of a type thick) compares beams, slabs and columns of concrete and
 timber, and bearing walls of timber and masonry, with rules of thumb; a quiet result does not mean a
 member is strong enough. Change a limit, for all or for some types (then also for steel and the like). A

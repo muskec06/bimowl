@@ -1036,3 +1036,42 @@ fn a_stairhead_is_no_storey() {
         "{told}"
     );
 }
+
+/// The command that does the work is named where it is needed, once, and no more when it is done.
+#[test]
+fn check_names_the_command_that_does_it() {
+    let model = "building \"N\"\ngrid x A..F every 8000\ngrid y 1..4 every 8000\n\
+        level B1 at -3600\nlevel L00 at 0\nlevels L01..L03 from 3600 step 3600\nlevel RF at 14400\n\
+        type slab S28 thickness 280 material concrete\ntype wall W25 thickness 250 material concrete\n\
+        type column C30 section 300x300 material concrete\ntype column C35 section 350x350 material concrete\n\
+        region core within B/2 .. C/3 inset 350\n\
+        override B1..RF\n  slab S28 within A/1 .. F/4\n\
+        override B1..L01\n  column C30 at */*\noverride L02..L03\n  column C35 at */*\n\
+        ";
+    let place = Place::new("names", model);
+    let all = |told: &str| told.lines().filter(|l| l.starts_with("try: ")).count();
+    let told = place.run(&["check", "."]);
+    assert!(told.contains("try: `bimowl core . core --write`"), "{told}");
+    assert!(
+        told.contains("try: `bimowl cars . --lay B1 --write`"),
+        "{told}"
+    );
+    assert!(
+        told.contains("try: `bimowl structure . --mend --write`"),
+        "{told}"
+    );
+    assert_eq!(all(&told), 3, "{told}");
+    // each does what it is named for, and is named no more
+    place.run(&["core", ".", "core", "--write"]);
+    let told = place.run(&["check", "."]);
+    assert!(!told.contains("bimowl core") && all(&told) == 2, "{told}");
+    place.run(&["cars", ".", "--lay", "B1", "--write"]);
+    let told = place.run(&["check", "."]);
+    assert!(
+        !told.contains("bays on B1") && told.contains("structure . --mend"),
+        "{told}"
+    );
+    place.run(&["structure", ".", "--mend", "--write"]);
+    let told = place.run(&["check", "."]);
+    assert!(!told.contains("structure . --mend"), "{told}");
+}

@@ -32,6 +32,7 @@ mod lay;
 mod light;
 mod load;
 mod mend;
+mod next;
 mod numbers;
 mod options;
 mod over;
@@ -1248,6 +1249,7 @@ fn check(path: &str, lint: bool) -> ExitCode {
         shown.extend(too_warm(p, &g));
         shown.extend(unheated(p, &g));
         diags.extend(lints(p, &g, &loaded.origins));
+        shown.extend(next::notes(path, p, &g, &loaded, &diags));
         diags.sort_by(|a, b| (&a.file, a.line, a.col).cmp(&(&b.file, b.line, b.col)));
     }
     for d in &diags {
@@ -3382,6 +3384,7 @@ impl Finish {
         lines.extend(unheated(p, g));
         lines.extend(circuits::told(p, g));
         lines.extend(air::told(p, g));
+        lines.extend(next::notes(path, p, g, m, &new));
         Finish {
             errors,
             warnings: count(Severity::Warning),
@@ -4848,6 +4851,10 @@ fn block_of(file: &str, line: u32) -> Option<String> {
 /// Why the rows hold fewer bays than they are long, for whoever is short of bays.
 fn short_rows(p: &bimowl_core::model::Project, g: &bimowl_geom::Geometry) -> String {
     let short = bimowl_geom::parking::short(p, g);
+    let row = |e: &bimowl_core::model::Element| e.kind() == bimowl_core::model::Kind::Parking;
+    if !p.elements.iter().any(row) {
+        return "  hint: there are no bays: `bimowl cars <model> --lay <level> --write` lays out rows, and a ramp where none leads there\n".into();
+    }
     if short.is_empty() {
         return "  hint: no row loses a bay; add rows: along other axes, or back to back\n".into();
     }
