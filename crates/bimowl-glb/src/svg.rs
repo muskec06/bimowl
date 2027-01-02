@@ -55,6 +55,8 @@ pub(crate) struct Face {
     pub lines: Vec<[(f64, f64); 2]>,
     /// Along these it was cut to be painted in order; no edge of it shows there.
     pub cuts: Vec<Line>,
+    /// Parts of its edges beyond which a face of the same wall goes on in one plane with it.
+    pub seams: Vec<[(f64, f64); 2]>,
 }
 
 impl Face {
@@ -127,6 +129,7 @@ fn lying(so: &Solid, part: usize, out: &mut Vec<Face>) {
             part,
             lines: Vec::new(),
             cuts: Vec::new(),
+            seams: Vec::new(),
         });
     }
 }
@@ -159,6 +162,7 @@ fn faces(s: &Shape) -> Vec<Face> {
             part,
             lines: Vec::new(),
             cuts: Vec::new(),
+            seams: Vec::new(),
         });
         for (ring, outward) in
             std::iter::once((&so.outer, true)).chain(so.holes.iter().map(|h| (h, false)))
@@ -205,6 +209,7 @@ fn faces(s: &Shape) -> Vec<Face> {
                     part,
                     lines: Vec::new(),
                     cuts: Vec::new(),
+                    seams: Vec::new(),
                 });
             }
         }
@@ -339,13 +344,14 @@ fn split(faces: &mut Vec<(usize, Face)>, lines: Vec<Vec<Line>>) {
             continue;
         }
         faces.extend(pieces.into_iter().map(|rings| {
-            let (lines, cuts) = (f.lines.clone(), cuts.clone());
+            let (lines, cuts, seams) = (f.lines.clone(), cuts.clone(), f.seams.clone());
             (
                 shape,
                 Face {
                     rings,
                     lines,
                     cuts,
+                    seams,
                     ..f
                 },
             )
@@ -826,7 +832,7 @@ fn paint(p: &Project, shapes: &[Shape], scene: Scene, part: &str, paper: &str) -
     painted(p, shapes, scene, part, paper, None)
 }
 
-/// The edges of a face that was cut, without those where that was.
+/// The edges of a face, without those where it was cut and where its wall goes on.
 fn edges(f: &Face) -> Vec<[(f64, f64); 2]> {
     let cut = |q: (f64, f64), l: &Line| {
         let long = l.0.hypotenuse(l.1).max(1e-300);
@@ -837,7 +843,31 @@ fn edges(f: &Face) -> Vec<[(f64, f64); 2]> {
         r.iter().copied().zip(next.copied())
     });
     let own = all.filter(|(a, b)| !f.cuts.iter().any(|l| cut(*a, l) && cut(*b, l)));
-    own.map(|(a, b)| [a, b]).collect()
+    own.flat_map(|(a, b)| left([a, b], &f.seams)).collect()
+}
+
+/// What is left of an edge without the seams that lie on it.
+fn left([a, b]: [(f64, f64); 2], seams: &[[(f64, f64); 2]]) -> Vec<[(f64, f64); 2]> {
+    let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+    let long = dx.hypotenuse(dy);
+    if long < 1e-9 {
+        return Vec::new();
+    }
+    let (ux, uy) = (dx / long, dy / long);
+    let off = |q: (f64, f64)| ((q.0 - a.0) * uy - (q.1 - a.1) * ux).abs();
+    let along = |q: (f64, f64)| (q.0 - a.0) * ux + (q.1 - a.1) * uy;
+    let mut parts: Vec<(f64, f64)> = vec![(0.0, long)];
+    for [s, e] in seams.iter().filter(|x| x.iter().all(|q| off(*q) < 0.2)) {
+        let (s, e) = (along(*s), along(*e));
+        let (s, e) = (s.min(e) - 0.2, s.max(e) + 0.2);
+        parts = parts
+            .into_iter()
+            .flat_map(|(a, b)| [(a, b.min(s)), (a.max(e), b)])
+            .filter(|(a, b)| b - a > 0.3)
+            .collect();
+    }
+    let at = |t: f64| (a.0 + ux * t, a.1 + uy * t);
+    parts.into_iter().map(|(s, e)| [at(s), at(e)]).collect()
 }
 
 /// The parts of a line in a face, its holes left out.
@@ -919,7 +949,8 @@ fn painted(
         });
         // leaves have no edges
         let soft = s.kind == Kind::Space && s.id.name().starts_with("tree.");
-        let _ = match f.cuts.is_empty() && !soft {
+        let whole = f.cuts.is_empty() && f.seams.is_empty();
+        let _ = match whole && !soft {
             true => write!(body, "<path class=\"f{c}\" d=\""),
             false => write!(body, "<path class=\"f{c}\" stroke=\"{stroke}\" d=\""),
         };
@@ -945,7 +976,7 @@ fn painted(
             body.push('z');
         }
         body += "\"/>";
-        if !f.cuts.is_empty() && !soft {
+        if !whole && !soft {
             let mut d = String::new();
             for [a, b] in edges(f) {
                 let _ = write!(d, "M{:.0} {:.0}L{:.0} {:.0}", a.0, a.1, b.0, b.1);
@@ -1020,8 +1051,24 @@ mod tests {
             part: 0,
             lines: Vec::new(),
             cuts: Vec::new(),
+            seams: Vec::new(),
         };
         assert_eq!(edges(&whole).len(), 4);
+        // its wall goes on beside half of the right side
+        let mut beside = Face {
+            rings: whole.rings.clone(),
+            lines: Vec::new(),
+            cuts: Vec::new(),
+            seams: vec![[(10.0, 5.0), (10.0, 10.0)]],
+            ..whole
+        };
+        let right = |f: &Face| {
+            let all = edges(f).into_iter().filter(|[a, b]| a.0 > 9.9 && b.0 > 9.9);
+            all.map(|[a, b]| (b.1 - a.1).abs()).sum::<f64>()
+        };
+        assert!((right(&beside) - 4.8).abs() < 1e-6);
+        beside.seams = vec![[(0.0, 0.0), (10.0, 10.0)]];
+        assert_eq!(edges(&beside).len(), 4, "a seam across is none");
         let mut all = vec![(0, whole)];
         split(&mut all, vec![vec![(1.0, 0.0, -4.0)]]);
         assert_eq!(all.len(), 2);

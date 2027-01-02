@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-50/04 (docs/steps/phase-50/04-walls-without-seams.md)
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-50/05 (docs/steps/phase-50/05-phase-end.md)
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-02-phase-50-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49
 
@@ -72,10 +72,17 @@ Rules: CLAUDE.md → "Session routine".
 | 01 Ceilings that are white | 01-ceilings-and-light.md | done |
 | 02 Trees one believes | 02-trees-one-believes.md | done |
 | 03 Cameras that stand well | 03-cameras-that-stand-well.md | done |
-| 04 Walls without seams | 04-walls-without-seams.md | pending |
+| 04 Walls without seams | 04-walls-without-seams.md | done |
 | 05 Phase end | 05-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-50/04-walls-without-seams — done (HASH197)
+- What exists: `view::shared` (where two faces of one wall, or what a room wears, touch in one plane), `Face::seams`, `svg::left`; joints of boards, corners, openings and lines between levels stay
+- Next step will use: `scripts/eval-live.py`, tasks `villa-new` and `office-interior`
+- Run: `cargo run -q -p bimowl-cli -- shots examples/house`
+- Decision: none
+- Open: axonometries (`preview`) still show seams; a hairline of less than half a pixel may shimmer where pieces meet
 
 ### phase-50/03-cameras-that-stand-well — done (HASH196)
 - What exists: `shots::spoilt` (share of a picture behind high furniture nearer than 1.8 m), `well_placed` (steps of 250 mm within the corner), `lid` (ceiling at most a third), lint W0643; interim report
@@ -90,13 +97,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- shots examples/timber-house`
 - Decision: none
 - Open: walls in `shots` show the seams of the pieces beside and over windows
-
-### phase-50/01-ceilings-and-light — done (HASH194)
-- What exists: `finishes::overhead` (white paint under concrete over rooms with painted walls, in `shots`, GLB and `render`, not counted), `CEILING` in view.rs, no sun indoors in `shots`, `Face::cuts` and `svg::edges` (a face cut to be painted shows no edge there)
-- Next step will use: `bimowl_glb::site`, `site::Tree`
-- Run: `cargo run -q -p bimowl-cli -- shots examples/villa`
-- Decision: D-354
-- Open: a room with a floor but no `walls` keeps its raw ceiling
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

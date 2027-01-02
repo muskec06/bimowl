@@ -70,8 +70,11 @@ pub(crate) fn seen(
     joints: &dyn Fn(&str) -> Option<Joints>,
 ) -> Vec<(usize, Face)> {
     let mut out = Vec::new();
+    let mut walls = Walls::new();
     for (i, s) in shapes.iter().enumerate() {
         for (part, (look, solids)) in s.parts.iter().enumerate() {
+            // or what a room wears on its walls
+            let wall = s.kind == Kind::Wall || s.kind == Kind::Space && s.id.level() != "site";
             let own = joints(look).filter(|_| matches!(s.kind, Kind::Wall | Kind::Slab));
             for so in solids {
                 let p3 = |(q, z): (Point2, f64)| -> P3 { [q.x, q.y, z] };
@@ -87,10 +90,20 @@ pub(crate) fn seen(
                         None => Vec::new(),
                     };
                     let ceiling = s.kind == Kind::Space && n[2] < -0.5;
+                    let plane = (wall && n[2].abs() < 0.01).then(|| {
+                        let whole = |v: f64, k: f64| (v * k).round() as i64;
+                        let off = whole(dot(rings[0][0], n), 1.0);
+                        let at = [whole(n[0], 1e3), whole(n[1], 1e3), off];
+                        ((s.id.level(), look.as_str(), at), rings[0].clone())
+                    });
+                    let before = out.len();
                     out.extend(face(rings, n, part, c).map(|f| {
                         let shade = if ceiling { CEILING } else { f.shade };
                         (i, Face { lines, shade, ..f })
                     }));
+                    if let Some((plane, ring)) = plane.filter(|_| out.len() > before) {
+                        walls.entry(plane).or_default().push((before, ring));
+                    }
                 };
                 let [down, up] = so.caps();
                 add(flat(true), up);
@@ -109,6 +122,57 @@ pub(crate) fn seen(
                         add(vec![quad], n);
                     }
                 }
+            }
+        }
+    }
+    for faces in walls.into_values() {
+        for (k, (i, ring)) in faces.iter().enumerate() {
+            let Some((_, f)) = out.get_mut(*i) else {
+                continue;
+            };
+            let others = faces.iter().enumerate().filter(|(j, _)| *j != k);
+            let all = others.flat_map(|(_, (_, other))| shared(ring, other));
+            f.seams = all
+                .filter_map(|[a, b]| line(a, b, c).map(|l| l.0))
+                .collect();
+        }
+    }
+    out
+}
+
+/// The faces of walls in one plane, by level, look and plane: which of all faces, and its outline.
+type Walls<'a> = std::collections::BTreeMap<(&'a str, &'a str, [i64; 3]), Vec<(usize, Vec<P3>)>>;
+
+/// Where two outlines in one plane touch from either side.
+fn shared(a: &[P3], b: &[P3]) -> Vec<[P3; 2]> {
+    let sides = |r: &[P3]| -> Vec<(P3, P3)> {
+        let next = r.iter().cycle().skip(1);
+        r.iter().copied().zip(next.copied()).collect()
+    };
+    let less = |p: P3, q: P3| -> P3 { std::array::from_fn(|k| p[k] - q[k]) };
+    let mut out = Vec::new();
+    for (p, q) in sides(a) {
+        let way = less(q, p);
+        let long = dot(way, way).sqrt();
+        if long < 1.0 {
+            continue;
+        }
+        let u = way.map(|v| v / long);
+        let off = |x: P3| {
+            let d = less(x, p);
+            let t = dot(d, u);
+            (t, (dot(d, d) - t * t).max(0.0).sqrt())
+        };
+        for (r, s) in sides(b) {
+            let ((t0, d0), (t1, d1)) = (off(r), off(s));
+            // the other goes the other way round
+            if d0.max(d1) > 0.5 || t1 >= t0 {
+                continue;
+            }
+            let (from, to) = (t1.max(0.0), t0.min(long));
+            if to - from > 1.0 {
+                let at = |t: f64| -> P3 { std::array::from_fn(|k| p[k] + u[k] * t) };
+                out.push([at(from), at(to)]);
             }
         }
     }
@@ -235,5 +299,28 @@ fn face(rings: Vec<Vec<P3>>, n: P3, part: usize, c: &Camera) -> Option<Face> {
         part,
         lines: Vec::new(),
         cuts: Vec::new(),
+        seams: Vec::new(),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn two_pieces_of_a_wall_share_what_lies_between_them() {
+        let piece = |x0: f64, x1: f64, z0: f64, z1: f64| -> Vec<P3> {
+            vec![[x0, 0.0, z0], [x1, 0.0, z0], [x1, 0.0, z1], [x0, 0.0, z1]]
+        };
+        // a pier, and the wall under a window beside it
+        let (pier, under) = (
+            piece(0.0, 500.0, 0.0, 2800.0),
+            piece(500.0, 2000.0, 0.0, 900.0),
+        );
+        let long = |x: &[[P3; 2]]| x.iter().map(|[a, b]| (b[2] - a[2]).abs()).sum::<f64>();
+        for s in [shared(&pier, &under), shared(&under, &pier)] {
+            assert_eq!((s.len(), long(&s)), (1, 900.0), "{s:?}");
+        }
+        assert!(shared(&pier, &piece(600.0, 900.0, 0.0, 900.0)).is_empty());
+    }
 }
