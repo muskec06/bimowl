@@ -11,7 +11,7 @@ thought that the language had no word for, such as 14 desks in islands.
 | 51/00 Light in pictures | 4bb72ae | dark sky, lit windows and warm rooms at dusk; grey light when overcast; lamps shine |
 | 51/01 What a picture shows | 8233162 | `shots` says what each picture shows and what is not in it; a shot over a pool has the pool in it |
 | 51/02 Offices one works in | 734d887 | `desk x14 spread by 6`, `chair x2 across desk`, each of several; private offices and cafés by `furnish` |
-| 51/03 Said in time | HASH202 | the whole size of a stair well in one message, doors into regions, `forms styles`, how far a piece has to move |
+| 51/03 Said in time | b1a1733 | the whole size of a stair well in one message, doors into regions, `forms styles`, how far a piece has to move |
 
 ## Metrics
 | Metric | Value | Previous | Target |

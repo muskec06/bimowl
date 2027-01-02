@@ -78,21 +78,21 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-52/01-beams-that-find-their-columns — done (HASH205)
+### phase-52/01-beams-that-find-their-columns — done (c8545e8)
 - What exists: `resolve/heads.rs` (`reach`: ends at the foot of a leaning column of the storey below move to its head; `named`: `beam B from leg-1 to leg-2`); beams in several parts; `ends_at` and `LEDGE` in bimowl-structure (a beam may end on the end of a wall); `beside_it` (hints of W0515, W0516)
 - Next step will use: `Profile::holes`, `nest` in bimowl-qto, `nets` in bimowl-homes, `rooms` in `colour.rs`
 - Run: `cargo run -q -p bimowl-cli -- forms shapes`
 - Decision: D-359
 - Open: a column of the next storey is not put on the head of the one that leans below it
 
-### phase-52/00-round-rooms-and-curved-fronts — done (HASH204)
+### phase-52/00-round-rooms-and-curved-fronts — done (74ada9c)
 - What exists: `in <wall> facing ne` for doors, windows, openings (`Clause::Facing`, `Target::Facing`, `resolve/facing.rs`: `find`, `turn`, `in_parts`); E0111 names the parts of a wall; `forms shapes`
 - Next step will use: `finish` in `resolve/elements.rs` (where `facing::turn` is called), `carried` in bimowl-structure
 - Run: `cargo run -q -p bimowl-cli -- forms shapes`
 - Decision: D-358
 - Open: doors that open `into` a room are not aimed by `facing`; no `facing` for the leaf of a railing
 
-### phase-51/04-phase-end — done (HASH203)
+### phase-51/04-phase-end — done (8225cbd)
 - What exists: runs office-interior opus-10 and sonnet-10, shapes-new opus-1 and sonnet-3; docs/reports/2027-01-02-phase-51-phase-end.md; docs/steps/phase-52
 - Next step will use: `Target::Wall` and `stretch` (`resolve/elements.rs`), `numbered` walls `drum.1` to `drum.4`
 - Run: `python3 scripts/eval.py office-interior shapes-new`

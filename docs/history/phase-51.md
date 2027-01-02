@@ -1,6 +1,6 @@
 # Phase 51
 
-### phase-51/03 said in time — done (HASH202)
+### phase-51/03 said in time — done (b1a1733)
 - What exists: E0145 with width, length, steps and landing at once; `room_ring` (`rooms.rs`) takes a region without a room, for `door … into`; `bimowl forms styles`; `style::{DRY, WET}`; W0541 ends `, by N mm` (`deep`, `usable.rs`)
 - A style now also covers landing, dressing, cafe, canteen, restaurant and library; it says itself what it leaves bare
 - Run: `cargo run -q -p bimowl-cli -- forms styles`

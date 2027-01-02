@@ -8,8 +8,8 @@ boxes out of the way, what costs time is round and leaning: a door in a round wa
 ## Completed steps
 | Step | Commit | One sentence |
 | --- | --- | --- |
-| 51/00 to 03 | 4bb72ae, 8233162, 734d887, HASH202 | see the interim report |
-| 51/04 | HASH203 | the runs below; phase 52 planned |
+| 51/00 to 03 | 4bb72ae, 8233162, 734d887, b1a1733 | see the interim report |
+| 51/04 | 8225cbd | the runs below; phase 52 planned |
 
 ## The live tasks
 | Task (calls allowed) | Model | Calls | Right after | Tokens | Result |
