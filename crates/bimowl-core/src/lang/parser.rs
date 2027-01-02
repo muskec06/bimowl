@@ -4246,7 +4246,9 @@ fn elem_stmt(c: &mut Cursor) -> R<ElemStmt> {
                 .hint(format!("{kw} takes: {}", allowed.join(", "))));
         }
         let repeat_ok = match kind {
-            ElemKind::Wall | ElemKind::Railing => matches!(w.as_str(), "to" | "arc"),
+            ElemKind::Wall | ElemKind::Railing | ElemKind::Beam => {
+                matches!(w.as_str(), "to" | "arc")
+            }
             ElemKind::Duct | ElemKind::Pipe | ElemKind::Tray => w == "to",
             _ => false,
         };

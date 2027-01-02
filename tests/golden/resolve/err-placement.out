@@ -14,8 +14,8 @@ err-placement.bimowl:17:3 error E0110 `within` corners must differ in x and in y
   hint: give opposite corners, e.g. A/1 .. C/3
 err-placement.bimowl:18:3 error E0107 this slab needs a name (×2)
   hint: add `as <name>`
-err-placement.bimowl:19:3 error E0110 axis names in `from`/`to` need `along` (×2)
-  hint: use along 1 from A to F, or grid references: from A/1 to F/1
+err-placement.bimowl:19:17 error E0110 no column "A" under this beam (×2)
+  hint: a column of the level below by its name, or a grid reference: from A/1 to F/1; an axis needs `along`
 err-placement.bimowl:20:3 error E0110 `on` needs `between A and B` (×2)
   hint: e.g. door D90 on 1 between A and B
 err-placement.bimowl:21:3 error E0110 `between` needs two different axes (×2)

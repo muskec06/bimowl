@@ -1211,6 +1211,9 @@ Meaning of the clauses:
   Doors and windows go `in <name>` with `at` or `count`, measured along the arc; `on <axis>` finds
   straight walls only. A curtain wall has flat panes between its mullions, all alike. The radius is
   at least 500 mm.
+- A beam that ends at the foot of a column of the storey below that leans ends over its head: `beam B40 along 1` follows
+  the heads. An upright column or a second one with the same foot leaves it at the point. A beam may also name the columns
+  it lies on, `beam B40 from leg-1 to leg-2`, and have several parts: `from A/1 to leg-1 to D/1 as edge` is `edge.1`, `edge.2`.
 - `beam B40 from A/1 arc 2000 to D/1 as bow` is one beam over all the columns under it; its spans
   are measured along the arc. Twisting is not looked at.
 - `parking` is a row of bays side by side: the line is their back, `aisle` the side cars come from

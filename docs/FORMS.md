@@ -652,7 +652,6 @@ type column C50 diameter 500 material concrete
 type beam B50 section 400x550 material concrete
 type door D90 size 900x2100
 type door D200 size 2000x2400
-let out = 1200                                   # how far the columns lean
 template ground
   slab S25 outline A/1 arc 3000 D/1 D/3 A/3 as floor    # the edge after A/1 bows 3 m outwards; `arc -500` inwards
   wall CW from A/1 arc 3000 to D/1 as front      # bows to its right: from west to east that is south
@@ -664,11 +663,11 @@ template ground
   space hall outline A/1 arc 3000 D/1 D/3 A/3 as hall
   space cinema circle B/2 radius 3500 as film    # the room inside the round wall
   column C50 at C/2
-  column C50 at B/1, C/1 lean out south          # foot at the point, head `out` further south; in front of a round wall keep clear of it
+  column C50 at B/1, C/1 lean 1200 south         # foot at the point, head 1200 further south
 template roof
   slab S25 outline A/1 arc 3000 D/1 D/3 A/3 as plate
-  beam B50 from B/1+(0,-out) to C/1+(0,-out) as front   # over the heads
-  beam B50 from C/1+(0,-out) to C/3 as mid
+  beam B50 along 1                               # a beam to the foot of a column that leans goes over its head, here at B and C
+  beam B50 along C from 1 to 3                   # or by the name of a column: `beam B50 from leg-1 to leg-2 to D/1 as edge`
 ```
 `slab S25 circle C/2 radius 6000`, `dome 4000`, vaults: `forms roofs`. `beam B50 from A/1 arc 2000 to D/1 as bow` bends too, railings as walls. Walls lean: `wall W20 loop … lean 500 out`.
 

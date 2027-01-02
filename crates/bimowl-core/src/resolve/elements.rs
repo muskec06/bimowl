@@ -1602,6 +1602,19 @@ impl B<'_, '_> {
                                 Some(a) => pts.push(a),
                                 None => return,
                             },
+                            // a beam may name the column it lies on
+                            Endpoint::Axis(n) if e.kind == ElemKind::Beam => {
+                                let up: Vec<Mm> =
+                                    self.cx.levels.iter().map(|l| l.0.elevation).collect();
+                                let on = super::heads::named(&up, &self.drafts, li, &n.text);
+                                let Some(on) = on else {
+                                    let msg = format!("no column \"{}\" under this beam", n.text);
+                                    let hint = "a column of the level below by its name, or a grid reference: from A/1 to F/1; an axis needs `along`";
+                                    let loc = Loc { file, span: n.span };
+                                    return self.cx.error(loc, "E0110", msg, Some(hint.into()));
+                                };
+                                pts.push(on);
+                            }
                             Endpoint::Axis(_) => {
                                 return combo(
                                     self,
@@ -1611,13 +1624,6 @@ impl B<'_, '_> {
                             }
                         }
                     }
-                }
-                if e.kind == ElemKind::Beam && pts.len() != 2 {
-                    return combo(
-                        self,
-                        "a beam has one `from` and one `to`",
-                        "e.g. beam B40 from A/1 to C/3 as diag",
-                    );
                 }
                 let region = lp
                     .and_then(|(l, _)| whole_region(&l.iter().collect::<Vec<_>>()))
@@ -2995,6 +3001,8 @@ impl B<'_, '_> {
         super::flights::settle(&mut drafts);
         drafts.sort_by_key(|d| d.level);
         super::facing::turn(&grid, &mut drafts);
+        let up: Vec<Mm> = self.cx.levels.iter().map(|l| l.0.elevation).collect();
+        super::heads::reach(&grid, &up, &mut drafts);
         let drafts = self.footings(drafts);
         let placed = self.places(&grid, &drafts, shafts);
         let mut out = Vec::new();

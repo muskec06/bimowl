@@ -371,7 +371,9 @@ pub fn check(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> Vec<Che
             };
             under.iter().any(|o| o.near(q, 0.0))
                 || end.into_iter().flatten().any(|x| match x {
-                    On::Element(o) => bodies[*o].as_ref().is_some_and(|o| o.near(q, 50.0)),
+                    On::Element(o) => bodies[*o].as_ref().is_some_and(|b| {
+                        b.near(q, 50.0) || b.near(q, crate::LEDGE) && crate::ends_at(p, *o, q)
+                    }),
                     On::Ground => true,
                 })
         };

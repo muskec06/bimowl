@@ -30,6 +30,8 @@ const TOUCH: Mm = 1.0;
 const BESIDE: Mm = 50.0;
 /// Room for the slab and beam between the head of a column and the foot of the next.
 const SEAT: Mm = 1000.0;
+/// From the end of a wall to that of a beam that lies on it: half the thickness of another wall that meets it.
+const LEDGE: Mm = 300.0;
 /// A slab may reach this far beyond what carries it.
 const OVERHANG: Mm = 1500.0;
 /// Distance of the points looked at along a slab side.
@@ -167,6 +169,57 @@ impl<'a> Body<'a> {
             && q.y < self.high.y + reach
             && self.plan.iter().any(|s| away(q, s) <= reach)
     }
+}
+
+/// What stands at `q` on the level below `level` and does not carry what ends there, with what to do about it.
+fn beside_it(p: &Project, path: &Path, level: &str, q: Point2) -> Option<String> {
+    let li = p
+        .levels
+        .iter()
+        .position(|l| l.name == level)?
+        .checked_sub(1)?;
+    let under = &p.levels[li].name;
+    let here = || (p.elements.iter().enumerate()).filter(|(_, e)| e.level == *under);
+    let wall = here().find_map(|(i, e)| {
+        let ElementData::Wall(w) = &e.data else {
+            return None;
+        };
+        let line = p.wall_track(&w.path)?;
+        let (u, v) = line.local(q);
+        let on = v.abs() <= LEDGE && u >= -LEDGE && u <= line.length() + LEDGE;
+        (on && !path.walls.iter().any(|x| x.0 == i)).then(|| {
+            format!(
+                "wall {} stands there and carries nothing: say `bears` on type {}",
+                e.id(),
+                w.wall_type
+            )
+        })
+    });
+    wall.or_else(|| {
+        let mut all: Vec<(Mm, String)> = here()
+            .filter_map(|(_, e)| {
+                let ElementData::Column(c) = &e.data else {
+                    return None;
+                };
+                let foot = p.grid.resolve(&c.at)?;
+                let head = Point2::new(foot.x + c.lean.x, foot.y + c.lean.y);
+                let far = len(sub(foot, q)).min(len(sub(head, q)));
+                (len(c.lean) > TOUCH && far < 2.0 * SEAT).then(|| (far, e.name.clone()))
+            })
+            .collect();
+        all.sort_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
+        let (_, name) = all.into_iter().next()?;
+        Some(format!("column {name} leans there: name it and the beam ends over its head, as in `from {name} to …`"))
+    })
+}
+
+/// Whether the line of a wall ends at `q`.
+fn ends_at(p: &Project, wall: usize, q: Point2) -> bool {
+    let ElementData::Wall(w) = &p.elements[wall].data else {
+        return false;
+    };
+    let line = p.wall_track(&w.path);
+    line.is_some_and(|l| len(sub(l.a, q)).min(len(sub(l.b, q))) <= LEDGE)
 }
 
 fn body(i: usize, it: &Item) -> Option<Body<'_>> {
@@ -426,6 +479,13 @@ pub fn path(p: &Project, g: &Geometry) -> Path {
                 return vec![On::Ground];
             }
             let mut on = under(q, b.z0, 0.0);
+            // at the very end of a wall, which another one may have cut short
+            if on.is_empty() {
+                let full = |w: &Body| w.z0 < b.z0 - TOUCH && w.z1 >= b.z0 - TOUCH;
+                let end = posts.iter().filter(|w| w.kind == Kind::Wall && full(w));
+                let end = end.filter(|w| w.near(q, LEDGE) && ends_at(p, w.i, q));
+                on.extend(end.map(|w| On::Element(w.i)));
+            }
             // another beam it runs into, away from that beam's own ends
             on.extend(
                 crossing
@@ -896,16 +956,26 @@ pub fn findings(p: &Project, path: &Path, origins: &[(String, u32, u32)]) -> Vec
                 id(beams[0]),
                 place(p, *q)
             ),
-            "add a column on the level below, or end it on a beam or bearing wall",
+            beside_it(p, path, &p.elements[beams[0]].level, *q)
+                .as_deref()
+                .unwrap_or("add a column on the level below, or end it on a beam or bearing wall"),
         );
     }
     for (i, on) in &path.walls {
         if on.is_empty() {
+            let gable = matches!(&p.elements[*i].data, ElementData::Wall(w) if w.under);
             warn(
                 *i,
                 "W0517",
                 format!("bearing wall {} stands on no wall or column", id(*i)),
-                "add the wall below; if it carries nothing, say `bears no` on its type",
+                match gable {
+                    true => {
+                        "a wall `under roof` goes up to the roof one level further up too: write it in the template of the storey below the roof"
+                    }
+                    false => {
+                        "add the wall below; if it carries nothing, say `bears no` on its type"
+                    }
+                },
             );
         }
     }
@@ -945,7 +1015,15 @@ pub fn findings(p: &Project, path: &Path, origins: &[(String, u32, u32)]) -> Vec
                 place(p, f.from),
                 place(p, f.to)
             ),
-            "carry the edge with columns, a beam or a bearing wall (`bears` on its type) on the level below",
+            beside_it(
+                p,
+                path,
+                &p.elements[s.slab].level,
+                Point2::new((f.from.x + f.to.x) / 2.0, (f.from.y + f.to.y) / 2.0),
+            )
+            .filter(|h| h.starts_with("wall"))
+            .as_deref()
+            .unwrap_or("carry the edge with columns, a beam or a bearing wall (`bears` on its type) on the level below"),
         );
     }
     bimowl_core::resolve::finish_diags(out)

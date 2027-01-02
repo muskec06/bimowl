@@ -393,6 +393,52 @@ fn a_door_finds_its_side_of_a_round_wall() {
     }
 }
 
+/// Two runs of phase 51 worked out by hand where the heads of leaning columns are.
+#[test]
+fn beams_find_the_heads_of_columns_that_lean() {
+    let model = |wall: &str, beams: &str| {
+        format!(
+            "building \"T\"\ngrid x A B C D at 0 6000 12000 18000\ngrid y 1 2 at 0 6000\n\
+             level L00 at 0 use g\nlevel L01 at 3000 use r\ntype wall W20 {wall}\n\
+             type slab S20 thickness 220 material concrete\ntype column C40 section 400x400 material concrete\n\
+             type beam B40 section 300x500 material concrete\ntemplate g\n  slab S20 within A/1 .. D/2\n  \
+             wall W20 along A, D\n  wall W20 along 2\n  column C40 at B/1 lean 1000 south as leg-1\n  \
+             column C40 at C/1+(0,-300) lean 900 south as leg-2\ntemplate r\n  slab S20 within A/1 .. D/2\n{beams}"
+        )
+    };
+    let solid = "thickness 200 material concrete";
+    let named = "  beam B40 from A/1 to leg-1 to leg-2 to D/1 as edge\n";
+    let at = Place::new("heads", &model(solid, named));
+    let said = at.run(&["check", "."]);
+    assert!(!said.contains("W0515"), "{said}");
+    let said = at.run(&["show", ".", "L01/beam/edge.2"]);
+    assert!(said.contains("length 6.003 m"), "{said}");
+    // the point of a grid is enough where the foot is on it
+    let along = "  beam B40 along 1 from A to B\n  beam B40 along C\n";
+    let at = Place::new("heads-2", &model(solid, along));
+    let said = at.run(&["show", ".", "L01/beam/1.A-B"]);
+    assert!(said.contains("length 6.083 m"), "{said}");
+    let said = at.run(&["check", "."]);
+    assert!(
+        said.contains("beam L01/beam/C.1-2 ends on nothing at C/1"),
+        "{said}"
+    );
+    assert!(said.contains("as in `from leg-2 to …`"), "{said}");
+    // a wall that does not carry is named
+    let said =
+        Place::new("heads-3", &model("thickness 200 material masonry", named)).run(&["check", "."]);
+    assert!(said.contains("say `bears` on type W20"), "{said}");
+    let said = Place::new(
+        "heads-4",
+        &model(solid, "  beam B40 from A/1 to leg-9 as x\n"),
+    )
+    .run(&["check", "."]);
+    assert!(
+        said.contains("no column \"leg-9\" under this beam"),
+        "{said}"
+    );
+}
+
 /// A straight flight needs no points: a side of its region and `straight`.
 #[test]
 fn a_straight_flight_goes_through_its_region() {
