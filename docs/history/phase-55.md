@@ -1,5 +1,12 @@
 # Phase 55
 
+### phase-55/02-sizes-at-once — done (HASH220)
+- What exists: crates/bimowl-cli/src/sizes.rs (`run`, `sized`, `shapes`, `thinner`), `bimowl_structure::wanted`, `Lines::swap`; `structure --mend`, MCP `structure` with `mend` and `write`; docs/reports/2027-01-02-phase-55-interim.md
+- Next step will use: `cars --lay`, `structure --mend`, `core` in live runs (scripts/eval-live.py)
+- Run: `bimowl structure <model> --mend`
+- Decision: D-375
+- Open: footings that press the soil too hard are not resized; cost is told as m3, not as money; types for the upper storeys are proposed, not made
+
 ### phase-55/01b-a-ramp-at-once — done (HASH222)
 - What exists: crates/bimowl-cli/src/down.rs (`ways`, `Down`, `has_way`): a straight ramp along a side towards an outer wall, hole, guard, gate, beams over it taken out; `Ramp::shut`, `ends` in bimowl-cars: W0625 names what stands before the foot or head
 - Next step will use: `presize::check`, `worst`, `size` (crates/bimowl-structure/src/presize.rs), `hints::Lines`, `hints::told`

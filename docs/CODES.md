@@ -91,6 +91,7 @@ stops nothing.
 | E0148 | a `board` names something the model does not have, or a word it does not know |
 | E0149 | `works` in an imported file, or `--before` on a model without a `works` line |
 | E0151 | a curtain wall that `bears` |
+| E0152 | a `stairhead` that is not the topmost level, or has rooms |
 | E0150 | the file of a `type lamp` is not there or cannot be read (its line is named), or it says no lumens or watts |
 
 ## Briefs (E03, T00)

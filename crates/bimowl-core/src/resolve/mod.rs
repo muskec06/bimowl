@@ -342,7 +342,7 @@ pub fn finish_diags(diags: Vec<Diagnostic>) -> Vec<Diagnostic> {
 pub fn summary(project: Option<&Project>, diags: &[Diagnostic]) -> String {
     let base = crate::diag::summary(diags);
     let Some(p) = project else { return base };
-    let mut parts = vec![count(p.levels.len(), "level")];
+    let mut parts = vec![count(p.own_levels().count(), "level")];
     for (k, n) in p.count_by_kind() {
         // a row, not a bay: how many bays fit is geometry
         let word = if k == Kind::Parking {
@@ -588,7 +588,13 @@ impl<'a> Ctx<'a> {
                     elevation,
                     template,
                     part,
-                } => self.add_level(&mut seen_levels, s.file, name, *elevation, (template, part)),
+                    stairhead,
+                } => {
+                    self.add_level(&mut seen_levels, s.file, name, *elevation, (template, part));
+                    if *stairhead && let Some((l, ..)) = self.levels.last_mut() {
+                        l.stairhead = l.name == name.text;
+                    }
+                }
                 StmtKind::Levels {
                     first,
                     last,
@@ -729,6 +735,14 @@ impl<'a> Ctx<'a> {
         }
         self.levels
             .sort_by(|a, b| a.0.elevation.total_cmp(&b.0.elevation));
+        let under = self.levels.len().saturating_sub(1);
+        let low = self.levels[..under].iter().find(|l| l.0.stairhead);
+        if let Some((l, _, at)) = low.cloned() {
+            let msg = format!("{} is a stairhead and not the topmost level", l.name);
+            let hint =
+                "the roof of the house over a stair is above all others; else leave the word out";
+            self.error(at, "E0152", msg, Some(hint.into()));
+        }
         let half = |t: &Turned| t.x.is_empty() || t.y.is_empty();
         if self.grid.turned.iter().any(half) {
             let at = Loc {
@@ -799,6 +813,7 @@ impl<'a> Ctx<'a> {
             name: name.text.clone(),
             elevation,
             part: part.as_ref().map(|p| p.text.clone()),
+            stairhead: false,
         };
         self.levels.push((level, template.clone(), loc));
     }
@@ -1650,6 +1665,21 @@ impl<'a> Ctx<'a> {
         }
     }
 
+    /// A room on the roof of the house over a stair makes it a storey.
+    fn check_head(&mut self, p: &Project) {
+        let Some(l) = p.levels.iter().find(|l| l.stairhead) else {
+            return;
+        };
+        if let Some(e) = p.elements_on(&l.name).find(|e| e.kind() == Kind::Space)
+            && let Some(at) = self.levels.iter().find(|x| x.0.name == l.name)
+        {
+            let msg = format!("{} is a stairhead, and {} is a room on it", l.name, e.id());
+            let hint =
+                "the rooms in the house are on the roof, the level below; else leave the word out";
+            self.error(at.2, "E0152", msg, Some(hint.into()));
+        }
+    }
+
     /// `site lights … lamp POST` names a `type lamp`.
     fn check_lit(&mut self) {
         for (loc, n) in std::mem::take(&mut self.alone) {
@@ -2009,6 +2039,7 @@ impl<'a> Ctx<'a> {
             works: None,
         };
         self.approach(&mut project);
+        self.check_head(&project);
         project.sheets = self.sheets(stmts, &project);
         project.points = self.points(stmts, &project);
         self.check_ways(&project);

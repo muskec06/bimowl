@@ -208,10 +208,11 @@ impl<'a> Ifc<'a> {
         for l in &p.levels {
             let pl = w.placement(Some(bpl), l.elevation);
             let g = w.gid(&l.name);
-            let part = l
-                .part
-                .as_ref()
-                .map_or(String::new(), |x| format!("part {x}"));
+            let part = match &l.part {
+                _ if l.stairhead => "stairhead".to_string(),
+                Some(x) => format!("part {x}"),
+                None => String::new(),
+            };
             let r = w.st.add(
                 "IFCBUILDINGSTOREY",
                 &format!(

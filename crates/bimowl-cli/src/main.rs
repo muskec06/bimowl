@@ -1611,7 +1611,7 @@ fn stats(path: &str, json: bool) -> ExitCode {
         println!(
             "{{\"building\":\"{}\",\"levels\":{},\"elements\":{},\"files\":{},\"source_lines\":{lines},\"resolve_ms\":{ms:.1},\"kinds\":{{{k}}},\"per_level\":{{{l}}},\"volume_m3\":{{{v}}}}}",
             p.name.replace('"', "'"),
-            p.levels.len(),
+            p.own_levels().count(),
             p.elements.len(),
             loaded.files.len(),
         );
@@ -1620,7 +1620,7 @@ fn stats(path: &str, json: bool) -> ExitCode {
     println!(
         "{}: {}, {}, {} in {}, resolved in {ms:.0} ms",
         p.name,
-        count(p.levels.len(), "level"),
+        count(p.own_levels().count(), "level"),
         count(p.elements.len(), "element"),
         count(lines, "source line"),
         count(loaded.files.len(), "file"),

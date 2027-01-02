@@ -45,7 +45,7 @@ pub fn met(b: &Brief, out: &[Outcome], p: &Project, g: &Geometry, t: &Takeoff) -
 fn also(s: &Subject, p: &Project, g: &Geometry, t: &Takeoff) -> String {
     match s {
         Subject::Height => {
-            let top = p.levels.last().map_or(0.0, |l| l.elevation);
+            let top = p.own_levels().next_back().map_or(0.0, |l| l.elevation);
             let roofs = g.items.iter().filter_map(|it| it.pitched.as_ref());
             let ridge = roofs.map(|r| r.highest()).fold(top, f64::max);
             match ridge > top + 300.0 {

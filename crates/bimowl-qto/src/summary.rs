@@ -82,13 +82,13 @@ pub fn summary(p: &Project, g: &Geometry, t: &Takeoff) -> Summary {
         rows.filter(|r| r.level == level).map(area).sum()
     };
     let mut s = Summary {
-        levels: p.levels.len(),
+        levels: p.own_levels().count(),
         balcony: slab_area(true, None),
         ..Summary::default()
     };
-    for (i, l) in p.levels.iter().enumerate() {
+    for (i, l) in p.own_levels().enumerate() {
         let spaces = p.elements_on(&l.name).any(|e| e.kind() == Kind::Space);
-        if i + 1 == p.levels.len() && i > 0 && !spaces {
+        if i + 1 == s.levels && i > 0 && !spaces {
             continue;
         }
         s.gross += match slabs.contains_key(l.name.as_str()) {

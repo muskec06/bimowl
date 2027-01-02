@@ -20,6 +20,8 @@ pub struct Level {
     /// The part of the building it belongs to when floors stand half a storey apart
     /// (`part east`); `None`: the main part.
     pub part: Option<String>,
+    /// The roof of a house over the stair (`stairhead`): a level to draw on, and none of the building.
+    pub stairhead: bool,
 }
 
 /// The level over number `i`, sorted from the lowest: the next of the same part, else of the main one.
@@ -545,6 +547,11 @@ impl Project {
     /// The level one walks in on: the lowest from 0 up, or not more than 1200 under it.
     pub fn ground(&self) -> Option<&Level> {
         over(&self.levels).min_by(|a, b| a.elevation.total_cmp(&b.elevation))
+    }
+
+    /// The levels of the building: all but the roof of a house over its stair.
+    pub fn own_levels(&self) -> impl DoubleEndedIterator<Item = &Level> {
+        self.levels.iter().filter(|l| !l.stairhead)
     }
 
     /// Levels with rooms from the ground floor up.

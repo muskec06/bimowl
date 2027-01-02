@@ -494,6 +494,8 @@ pub enum StmtKind {
         template: Option<Name>,
         /// `part east`: floors half a storey apart from the rest.
         part: Option<Name>,
+        /// Of the roof of a house over the stair: no level of the building.
+        stairhead: bool,
     },
     Levels {
         first: Name,
@@ -1977,9 +1979,11 @@ impl Display for StmtKind {
                 elevation,
                 template,
                 part,
+                stairhead,
             } => {
                 write!(f, "level {name} at {elevation}")?;
-                use_clause(f, template, part)
+                use_clause(f, template, part)?;
+                f.write_str(if *stairhead { " stairhead" } else { "" })
             }
             StmtKind::Levels {
                 first,

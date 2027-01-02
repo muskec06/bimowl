@@ -770,6 +770,7 @@ fn stmt(c: &mut Cursor) -> R<StmtKind> {
                 elevation: c.number("an elevation")?,
                 template: use_template(c)?,
                 part: part(c)?,
+                stairhead: c.eat_word("stairhead"),
             }
         }
         "levels" => {

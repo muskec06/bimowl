@@ -64,6 +64,7 @@ impl ProjectBuilder {
             name: name.into(),
             elevation,
             part: None,
+            stairhead: false,
         });
         self
     }

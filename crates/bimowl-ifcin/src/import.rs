@@ -809,6 +809,7 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
         let name = unique(&mut names, &base, |n| n);
         storeys.insert(s.id, name.clone());
         project.levels.push(Level {
+            stairhead: s.arg(3).as_str() == Some("stairhead"),
             part: (s.arg(3).as_str())
                 .and_then(|d| d.strip_prefix("part "))
                 .map(String::from),

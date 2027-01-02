@@ -966,3 +966,47 @@ fn slim_members_get_their_sizes_together() {
     let again = place.run(&["structure", ".", "--mend"]);
     assert!(again.contains("nothing is slim"), "{again}");
 }
+
+/// The roof of a house over the stair is a level to draw on and none that a brief counts.
+#[test]
+fn a_stairhead_is_no_storey() {
+    let model = "building \"H\"\ngrid x A..B every 6000\ngrid y 1..2 every 8000\nlevel L00 at 0\nlevel RF at 3300\nlevel HT at 6000 stairhead\n\
+        type slab S20 thickness 200 material concrete\ntype wall W20 thickness 200 material concrete\n\
+        region well within A/1 .. B/2 inset 1500\noverride L00..RF\n  slab S20 within A/1 .. B/2\n\
+        override L00\n  wall W20 loop A/1 .. B/2 as out\n  space hall within A/1 .. B/2 as hall\n\
+        override RF\n  wall W20 loop well as house\noverride HT\n  slab S20 within well margin 200\n";
+    let place = Place::new("head", model);
+    place.file(
+        "brief.req",
+        "brief \"H\"\nrequire levels = 2\nrequire height <= 3.3 m\n",
+    );
+    let told = place.run(&["test", "."]);
+    assert!(told.contains("2 passed") || told.contains("2/2"), "{told}");
+    let told = place.run(&["stats", "."]);
+    assert!(told.contains("2 levels"), "{told}");
+    place.file("more.bimowl", &model.replace(" stairhead", ""));
+    let told = place.run(&["compare", "main.bimowl", "more.bimowl"]);
+    assert!(
+        told.contains("3 (+1)") && told.contains("96 (+100.0 %)"),
+        "{told}"
+    );
+    // without the word it is one more, and the roof under it a floor
+    place.file("main.bimowl", &model.replace(" stairhead", ""));
+    let told = place.run(&["test", "."]);
+    assert!(told.contains("levels is 3, required = 2"), "{told}");
+    place.file("main.bimowl", &model.replace("RF at 3300", "RF at 7000"));
+    let told = place.run(&["check", "."]);
+    assert!(
+        told.contains("E0152 HT is a stairhead and not the topmost level"),
+        "{told}"
+    );
+    place.file(
+        "main.bimowl",
+        &format!("{model}  space hall within well as up\n"),
+    );
+    let told = place.run(&["check", "."]);
+    assert!(
+        told.contains("E0152 HT is a stairhead, and HT/space/up is a room on it"),
+        "{told}"
+    );
+}

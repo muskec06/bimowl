@@ -153,8 +153,10 @@ pub fn evaluate(
                 got: with_unit(v, r.subject.unit()),
             };
             match &r.subject {
-                Subject::Levels => single(p.levels.len() as f64),
-                Subject::Height => single(p.levels.last().map_or(0.0, |l| l.elevation) / 1000.0),
+                Subject::Levels => single(p.own_levels().count() as f64),
+                Subject::Height => {
+                    single(p.own_levels().next_back().map_or(0.0, |l| l.elevation) / 1000.0)
+                }
                 Subject::Elements(k, f) => growing(
                     t.rows
                         .iter()

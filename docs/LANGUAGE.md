@@ -70,6 +70,8 @@ axes that cross it, `*` alone those of the first grid. Offsets and `north`, `wes
 along the wing. Axes of different angles do not cross (E0146); what lies between is an outline: `slab S20 outline D/1 P/11 D/3 as
 joint`, `wall W20 from D/1 to P/11 as joint`. Columns turn with their axes. `lean` and elevations keep to
 the plan; `section s along Q from 11 to 13 look east` cuts along the wing.
+`stairhead` at the end of the last `level` is for the roof of a small house over the stair to a flat roof: one draws on it as on any other, and
+the number of levels, the height and the floor areas leave it out (E0152 when a level is above it or a room on it).
 `part <name>` at the end of `level` and `levels` is for floors half a storey apart: walls, columns, shafts and `up` of a
 part go to the next level of that part (above its last one to the next of the main part), ranges such as `E00..E02` keep to
 one part, `stair … up half` climbs to the next level of any part, and the plan of a level shows the half storey
