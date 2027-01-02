@@ -81,14 +81,14 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-55/01a-rows-at-once — done (HASH219)
+### phase-55/01a-rows-at-once — done (73e8b4d)
 - What exists: `bimowl_cars::lay::lay` (`Plan`, `Line`; lanes moved by 250 mm both ways, each driven), crates/bimowl-cli/src/lay.rs (`text`, `put`), `cars --lay`, MCP tool `cars`, `parking::add`; `hints::all_warnings` on all processors, used by `core`
 - Next step will use: `Ready` (crates/bimowl-cars/src/lib.rs: where cars come onto a level), `lay::run`
 - Run: `bimowl cars <model> --lay B1`
 - Decision: D-373
 - Open: on the two live basements 30 and 34 bays (by hand 30 and 33), 4 to 18 s; bays for chairs are not laid out
 
-### phase-55/00-ground-and-roof — done (HASH218)
+### phase-55/00-ground-and-roof — done (455ca3f)
 - What exists: `Project::on_ground` (bimowl-core/src/model/site.rs): pictures of a model without a plot stand on grass 12 m round its axes; `bimowl_lint::open_roof`: a note for a stair that comes out on the last level; the house over it in `forms stairs`
 - Next step will use: `hints::Lines`, `hints::helped`, the ways of cores.rs; bimowl-cars (rows, lanes, what is reached); W0522, W0625
 - Run: `cargo test -p bimowl-cli --test snags a_building`
