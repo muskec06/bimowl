@@ -113,4 +113,4 @@ Before stopping because the context is nearly full or a problem cannot be solved
   `// Copyright (C) 2026 Mustafa Keceli` (`#` comments in scripts). See NOTICE.md (D-004).
 
 ## Current phase
-Phase 53, stairs at the first go and pictures without a camera: docs/STATUS.md.
+Phase 54, a core at once: docs/STATUS.md.

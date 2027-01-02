@@ -3,5 +3,5 @@
   ["check", "^ok(?![\\s\\S]*warning)"],
   ["people", "(?m)^stair .*: up 3 storeys, 10\\.8 m"],
   ["people", "(?m)^lift .*8 persons.*, 4 stops"],
-  ["ways", "(?m)^L03: [4-9] rooms"]
+  ["ways", "(?m)^(L\\d+\\.\\.)?L03: [4-9] rooms"]
  ]}

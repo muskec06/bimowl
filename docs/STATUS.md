@@ -3,10 +3,10 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-53/04 (docs/steps/phase-53/04-phase-end.md)
+**Next step:** phase-54/00 (docs/steps/phase-54/00-what-the-cores-met.md)
 **Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2027-01-02-phase-52-phase-end.md
-**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52
+**Last report:** docs/reports/2027-01-02-phase-53-phase-end.md
+**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53
 
 ## Phases
 
@@ -65,19 +65,26 @@ Rules: CLAUDE.md → "Session routine".
 | 50 | Pictures one can hand over (white ceilings, trees one believes, cameras that stand well) | done |
 | 51 | Light in pictures, words for what is in them (dusk, lamps that shine, `shots` in words, offices, sizes said in time) | done |
 | 52 | Round rooms, leaning columns (doors in round walls, beams that find their columns, areas that agree, rooms that receive) | done |
-| 53 | Stairs at the first go, pictures without a camera, changes across files, a core that is safe | in progress |
+| 53 | Stairs at the first go (a guard that finds its edges, pictures without a camera, changes across files, a core that is safe) | done |
+| 54 | A core at once (what the runs met, hints that are applied, stair, lift and lobby) | in progress |
 
-## Phase 53 steps
+## Phase 54 steps
 
 | Step | File | Status |
 | --- | --- | --- |
-| 00 Stairs at the first go | 00-stairs-at-the-first-go.md | done |
-| 01 Pictures without a camera | 01-pictures-without-a-camera.md | done |
-| 02 Changes across files | 02-changes-across-files.md | done |
-| 03 A core that is safe | 03-a-core-that-is-safe.md | done |
-| 04 Phase end | 04-phase-end.md | pending |
+| 00 What the cores met | 00-what-the-cores-met.md | pending |
+| 01 Hints that are applied | 01-hints-that-are-applied.md | pending |
+| 02 A core at once | 02-a-core-at-once.md | pending |
+| 03 Phase end | 03-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-53/04-phase-end — done (HASH213)
+- What exists: four passing runs (evals/runs/core-mend, core-stair), docs/reports/2027-01-02-phase-53-phase-end.md, docs/steps/phase-54
+- Next step will use: docs/FORMS.md (`lifts`, `stairs`), crates/bimowl-core/src/lang/parser.rs (E0012, patterns of `remove`), crates/bimowl-cli/src/also.rs
+- Run: `python3 scripts/eval.py core-stair`
+- Decision: D-367; the pattern of `core-stair` takes `L01..L03:` as well, since storeys that are alike share a line
+- Open: none of the runs says more than a direction
 
 ### phase-53/03-a-core-that-is-safe — done (HASH212)
 - What exists: crates/bimowl-cli/src/mend.rs (`well`, `free`, `planned`, `written`), `edit::replace_all`, MCP tool `stairs`, task `core-mend` with a reference run; hints of W0566 and W0568 name the command
@@ -92,13 +99,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl edit . --rename S22 S20`, `cargo test -p bimowl-cli --test snags one_edit`
 - Decision: D-365
 - Open: a brief or a price book that names the type is not changed
-
-### phase-53/01-pictures-without-a-camera — done (HASH210)
-- What exists: `bimowl_geom::own::own` (cameras of a model without a `shot` line), `Display for Shot`, `shots --write`, `--also "shots … -o dir"`; a desk over 1000 is a closed counter (geom/furniture.rs, room.py)
-- Next step will use: `edit` in crates/bimowl-cli/src/edit*.rs, `test --final`
-- Run: `bimowl shots examples/x -o pics`, `cargo test -p bimowl-cli --test snags a_model_without`
-- Decision: D-364
-- Open: `board` still asks for a `shot` line; the plan symbol of a counter is that of a desk
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

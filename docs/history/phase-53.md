@@ -1,8 +1,26 @@
 # Phase 53
 
+### phase-53/01-pictures-without-a-camera — done (HASH210)
+- What exists: `bimowl_geom::own::own` (cameras of a model without a `shot` line), `Display for Shot`, `shots --write`, `--also "shots … -o dir"`; a desk over 1000 is a closed counter (geom/furniture.rs, room.py)
+- Next step will use: `edit` in crates/bimowl-cli/src/edit*.rs, `test --final`
+- Run: `bimowl shots examples/x -o pics`, `cargo test -p bimowl-cli --test snags a_model_without`
+- Decision: D-364
+- Open: `board` still asks for a `shot` line; the plan symbol of a counter is that of a desk
+
 ### phase-53/00-stairs-at-the-first-go — done (HASH209)
 - What exists: `railing R11 round <region> as guard` (`Clause::Around`, `Draft::round`, resolve/rails.rs `trim`); `forms stairs`; `across` in clash.rs for round walls
 - Next step will use: `shots` in crates/bimowl-cli, `frame`/`shot` lines of the model
 - Run: `bimowl forms stairs`, `cargo test -p bimowl-cli --test snags a_guard`
 - Decision: D-363
 - Open: an edge that is an arc is kept whole; the hole has to be a region or `A/1 .. B/2`; winders stay out
+
+
+## Phase 53 steps
+
+| Step | File | Status |
+| --- | --- | --- |
+| 00 Stairs at the first go | 00-stairs-at-the-first-go.md | done |
+| 01 Pictures without a camera | 01-pictures-without-a-camera.md | done |
+| 02 Changes across files | 02-changes-across-files.md | done |
+| 03 A core that is safe | 03-a-core-that-is-safe.md | done |
+| 04 Phase end | 04-phase-end.md | done |
