@@ -30,6 +30,7 @@ mod homes;
 mod house;
 mod lay;
 mod light;
+mod limits;
 mod load;
 mod mend;
 mod next;
@@ -351,10 +352,11 @@ Commands:
   mcp [--root <dir>]  Model Context Protocol server on stdio: the commands above as
                      agent tools, paths relative to the root (default: current
                      directory).
-  core <file|dir> <region> [--persons 8] [--write]
+  core <file|dir> <region> [--persons 8] [--no-roof] [--write]
                      A stair, a lift and a lobby on every storey of an empty core, with its walls
                      if none stand there (`wall W20 loop core`), doors, hole and guards, and a house
-                     over the stair where it comes out on a flat roof: the lines of the best
+                     over the stair where it comes out on a flat roof (--no-roof: it ends
+                     on the topmost storey): the lines of the best
                      way to lay them out, by the rules of the model; or what does not fit.
   stairs <file|dir> [--mend] [--write]
                      A stair that is too steep, or has no floor before its first step:
@@ -1766,7 +1768,7 @@ fn no_works(command: &str) -> ExitCode {
 }
 
 /// Flags that stand alone; every other one is followed by its value.
-const SWITCHES: [&str; 52] = [
+const SWITCHES: [&str; 53] = [
     "--planting",
     "--carbon",
     "--areas",
@@ -1807,6 +1809,7 @@ const SWITCHES: [&str; 52] = [
     "--risers",
     "--pdf",
     "--bare",
+    "--no-roof",
     "--write",
     "--estimate",
     "--loads",
@@ -4408,7 +4411,10 @@ fn forms(asked: &[&str]) -> ExitCode {
         }
         said.push(topic);
         match all.iter().find(|t| t.0 == topic) {
-            Some(t) => println!("{}", t.1.trim_end()),
+            Some(t) => {
+                println!("{}", t.1.trim_end());
+                limits::lines(topic).iter().for_each(|l| println!("{l}"));
+            }
             None if topic == "styles" => styles(),
             None => {
                 println!("bimowl forms: no topic \"{topic}\"\n  hint: topics: {known}");

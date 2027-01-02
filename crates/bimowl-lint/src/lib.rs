@@ -791,13 +791,22 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
                 format!("no parking bay fits in {}", e.id()),
                 "move the row off what stands there (`offset`), or turn the aisle to the other side",
             );
-        } else if let Some((free, j)) = parking::aisle(p, g, i, x) {
-            let msg = format!(
-                "aisle of {} is {free:.0} mm wide at {}, asked {}",
-                e.id(),
-                g.items[j].id,
-                x.aisle_width
-            );
+        } else if let Some(n) = parking::aisle(p, g, i, x) {
+            let by = &g.items[n.by].id;
+            let msg = match n.free == 0.0 && n.to < x.aisle_width - 1.0 {
+                // it stands at the bays and not across the way
+                true => format!(
+                    "{by} stands {:.0} mm into the aisle of {}",
+                    n.to.max(1.0),
+                    e.id()
+                ),
+                false => format!(
+                    "aisle of {} is {:.0} mm wide at {by}, asked {}",
+                    e.id(),
+                    n.free,
+                    x.aisle_width
+                ),
+            };
             let (deep, wide) = (x.bay.1, x.aisle_width);
             let hint = format!(
                 "the row needs {} mm clear in front of its line; two rows that face each other share the aisle, {} from line to line",

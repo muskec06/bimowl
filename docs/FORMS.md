@@ -425,7 +425,7 @@ template roof
   slab S22 within A/1 .. C/2
 ```
 How long the hole is: with h the height of the storey, steps = h / 175 rounded up, half of them (rounded up) less one are the treads of a flight: 280 each, and a landing of 1200.
-So 3160 for 2.8 m, 3440 for 3.0, 3720 for 3.3, 4000 for 3.6, 4280 for 4.0, 4560 for 4.5; 200 less each way with `width 1000`, 300 more with `width 1500` (a hole 3000 wide). E0145 says it for your `width`, `tread`, `riser`. Before the first step another 1200 (1000) of floor.
+So 3160 for 2.8 m, 3440 for 3.0, 3720 for 3.3, 4000 for 3.6, 4280 for 4.0, 4560 for 4.5 (`riser 160`: 280 more, 560 for 4.5); 200 less each way with `width 1000`, 300 more with `width 1500` (a hole 3000 wide). E0145 says it for your `width`, `tread`, `riser`. Before the first step another 1200 (1000) of floor.
 Up to a flat roof: the void is on it too, and `bimowl stairs . --mend --write` (or `core`) puts a small house over it. By hand, on the walls of the core and without the guard: `level HT at 12700 stairhead` (a level for its roof, none in `levels` and `height` of a brief); in `override RF` `wall W20 loop well as house` and `door D100 in house.4 at 4600 into outside` (beside the hole), in `override HT` `slab S22 within well margin 200`.
 `straight` in place of `turn right` is one flight through the region: `stair ST within flight from west straight railing R11 both as st`. `turn` is the way one turns on the landing.
 `type stair` gives volume, weight and a real body (concrete: cast, on a leaning slab as thick; others: treads between two strings, `[steps open] [strings steel] [look pale]`); without one a stair is steps only.

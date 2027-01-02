@@ -544,6 +544,11 @@ const TOOLS: &[Tool] = &[
                 false,
             ),
             switch(
+                "no_roof",
+                "--no-roof",
+                "The stair ends on the topmost storey; without it it goes on to a flat roof, in a house of its own",
+            ),
+            switch(
                 "write",
                 "--write",
                 "Write the lines into the model and run check",

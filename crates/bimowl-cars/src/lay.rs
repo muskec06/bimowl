@@ -115,7 +115,7 @@ impl Site<'_> {
                     continue;
                 };
                 let free =
-                    parking::aisle(self.p, self.g, *i, x).map(|a| (a.0 / 50.0).floor() * 50.0);
+                    parking::aisle(self.p, self.g, *i, x).map(|a| (a.free / 50.0).floor() * 50.0);
                 let lane = free.unwrap_or(l.lane).min(l.lane);
                 if bays > 0 && lane >= self.least {
                     out.push(Line {

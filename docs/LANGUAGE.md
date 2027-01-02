@@ -1305,7 +1305,7 @@ lines of several files in one call, all or none; `edit . --rename S22 S20` gives
 comments, a brief or a price book). With `--check` it also tells how many of the warnings stood there before.
 `bimowl check <model> --mend` tries the hints that are an exact change (a door `into` a room, so many millimetres further, a stair of two flights)
 and keeps what makes warnings go and brings none; `--write` puts them in. `bimowl cars <model> --lay <level>` lays out rows of bays, and a straight ramp with its hole, guard and gate if none leads there; `bimowl structure <model> --mend` gives slim types the sizes their hardest-worked members ask for; `bimowl core <model> <region>` lays out a stair, a lift and a lobby
-in the walls of an empty core, which it writes too where none stand on the region, and up to a flat roof with a small house over the stair: it tries the sides they can stand on and takes the way `check` has least against, a door to a hall before one to a room.
+in the walls of an empty core, which it writes too where none stand on the region, and up to a flat roof with a small house over the stair (`--no-roof`: not): it tries the sides they can stand on and takes the way `check` has least against, a door to a hall before one to a room.
 
 After resolving, `check` lints the geometry (skip with `--no-lint`); warnings sit on the line
 that made the element: W0501 collinear walls overlap, W0502 wall end on nothing (end walls on
@@ -1329,6 +1329,8 @@ column overlap, all count. Floors add
 without a line takes that of the space around it, then `*`; a line with `on` beats one without.
 Balconies and roofs take `*`. Furniture weighs nothing of its own: it is part of the live load. Not in it: live load on stairs and ramps, wind, earthquake, anything on the
 lowest level's ground. W0005 a use no space has.
+
+`forms <topic>` ends with what each pack of `rules` asks of stairs, doors, rooms, lifts or bays, so that it is known before the first line is drawn.
 
 `check` and `test --final` end with `try:` lines where one command does what is still to do: `core` for a region `core` in a building of three
 floors or more without a stair, `cars --lay` for a floor of 300 m2 or more under the ground without bays, `structure --mend` for two slim

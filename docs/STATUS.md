@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-57/00 (docs/steps/phase-57/00-rules-before-drawing.md)
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-57/01 (docs/steps/phase-57/01-a-grid-that-parks.md)
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-02-phase-56-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56
 
@@ -75,7 +75,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | File | Status |
 | --- | --- | --- |
-| 00 Rules before drawing | 00-rules-before-drawing.md | pending |
+| 00 Rules before drawing | 00-rules-before-drawing.md | done |
 | 01 A grid that parks | 01-a-grid-that-parks.md | pending |
 | 02 A house over every stair | 02-a-house-over-every-stair.md | pending |
 | 03 Furniture for a household | 03-furniture-for-a-household.md | pending |
@@ -83,26 +83,26 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-56/03-phase-end — done (125f94a)
+### phase-57/00-rules-before-drawing — done (HASH228)
+- What exists: `limits::lines` (crates/bimowl-cli/src/limits.rs): `rules tr asks: …` under six pages of `forms`; `core --no-roof`; `parking::Narrow`, W0522 says `stands N mm into the aisle`; `Lines::bare`: `cars --lay` fills an empty block; areas count the floor under low walls of a pitched roof
+- Next step will use: `Lay` and `narrow` in crates/bimowl-cars/src/lay.rs, crates/bimowl-cli/src/lay.rs, `require parking` of the brief
+- Run: `bimowl forms stairs homes`
+- Decision: D-382
+- Open: a radiator `under A.window` was told with the windows there already; the limits come from the packs, a model's own `rule` lines are not in them
+
+### phase-56/03-phase-end — done (HASH227)
 - What exists: runs `podium-new/opus-3`, `podium-new/sonnet-6`, `attic-new/opus-5`, `attic-new/sonnet-5`, all pass; docs/reports/2027-01-02-phase-56-phase-end.md; docs/steps/phase-57/
 - Next step will use: `forms` (docs/FORMS.md, its command in crates/bimowl-cli/src/main.rs), the packs of `rules`, E0107 in the resolver, W0522 in crates/bimowl-lint/src/lib.rs
 - Run: `python3 scripts/eval.py attic-new`
 - Decision: D-381
 - Open: `podium-new` costs Sonnet 32 of 35 calls, most for the grid of its car park
 
-### phase-56/02-commands-that-are-found — done (1110ee3)
+### phase-56/02-commands-that-are-found — done (HASH226)
 - What exists: `next::notes` (crates/bimowl-cli/src/next.rs): `try:` lines at the end of `check` and in `test --final` for `core`, `cars --lay`, `structure --mend`; the hint of a brief without bays names `cars --lay`
 - Next step will use: a frozen binary, `scripts/eval-live.py prepare|finish` with the tasks `podium-new` and `core-stair`
 - Run: `bimowl check evals/tasks/core-stair/start`
 - Decision: D-380
 - Open: `cars --lay` keeps rows that are there, so bays that miss their rules are only told to go (never written by itself); no such line for lights, pipes or fire
-
-### phase-56/01b-a-house-from-one-command — done (306703f)
-- What exists: `house::over` (crates/bimowl-cli/src/house.rs: region, walls, door, roof on a `stairhead` level; the door stands where `check` has least against), used by `stairs --mend` and by `core`, which goes up to a flat roof (`Core::out`)
-- Next step will use: `hints::told`, `presize` W0518, W0522 in bimowl-lint, W0625 in bimowl-cars, `left` of `test --final`
-- Run: `bimowl stairs <model> --mend`
-- Decision: D-379
-- Open: one stair at a time; the stair needs walls round it on the storey below; the examples with an open hole (podium-tower, residential-6, round-tower, tower-30) have no house yet
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

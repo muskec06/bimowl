@@ -316,9 +316,20 @@ pub(crate) fn bays(p: &Project, items: &[Item], me: usize, x: &Parking, z: Mm) -
     out
 }
 
+/// What stands in the aisle of a row.
+#[derive(Debug, Clone)]
+pub struct Narrow {
+    /// From the bays to it; 0 where it stands at the bays.
+    pub free: Mm,
+    /// So far from the bays it reaches, in the aisle.
+    pub to: Mm,
+    /// Index of its item.
+    pub by: usize,
+}
+
 /// The narrowest place of the aisle along the bays of row `me`, if something stands
 /// closer than the row asks for, and what it is.
-pub fn aisle(p: &Project, g: &Geometry, me: usize, x: &Parking) -> Option<(Mm, usize)> {
+pub fn aisle(p: &Project, g: &Geometry, me: usize, x: &Parking) -> Option<Narrow> {
     let l = Line::of(p, x)?;
     let z = g.items[me].solids.first()?.z0;
     let near = standing(&g.items, me, g.items.len(), z, &l);
@@ -330,18 +341,19 @@ pub fn aisle(p: &Project, g: &Geometry, me: usize, x: &Parking) -> Option<(Mm, u
         .collect();
     let u = range(bays.iter().map(|q| q.0))?;
     let v = range(bays.iter().map(|q| q.1))?;
-    let mut worst: Option<(Mm, usize)> = None;
+    let mut worst: Option<Narrow> = None;
     for (j, r) in &near {
         let r = strip(r, v.1, v.1 + x.aisle_width);
         let r = half(&half(&r, |q| q.0 - u.0 - TOL), |q| u.1 - TOL - q.0);
-        if let Some((free, _)) = range(r.iter().map(|q| q.1 - v.1))
+        if let Some((free, to)) = range(r.iter().map(|q| q.1 - v.1))
             && free < x.aisle_width - 2.0 * TOL
-            && worst.is_none_or(|w| free < w.0)
+            && worst.as_ref().is_none_or(|w| free < w.free)
         {
-            worst = Some((free, *j));
+            let free = if free < 2.0 * TOL { 0.0 } else { free };
+            worst = Some(Narrow { free, to, by: *j });
         }
     }
-    worst.map(|(free, j)| (if free < 2.0 * TOL { 0.0 } else { free }, j))
+    worst
 }
 
 #[cfg(test)]

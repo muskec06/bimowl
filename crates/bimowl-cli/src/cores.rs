@@ -655,7 +655,12 @@ pub fn run(args: &[String]) -> ExitCode {
     let m = hints::model(path, base);
     let Some(p) = &m.project else { return m.fail() };
     let core = match find(p, &bimowl_geom::build(p), &m, name, base) {
-        Ok(c) => c,
+        Ok(mut c) => {
+            if args.iter().any(|a| a == "--no-roof") {
+                c.out = None;
+            }
+            c
+        }
         Err(e) => {
             println!("{e}");
             return ExitCode::from(1);
@@ -757,7 +762,7 @@ pub fn run(args: &[String]) -> ExitCode {
     });
     let lines = match house {
         Some(Ok(h)) if h.warnings.len() <= left.max(before.len()) => {
-            println!("core: {}", h.told);
+            println!("core: {} (`--no-roof`: it ends below)", h.told);
             h.lines
         }
         Some(Ok(_)) => {

@@ -38,6 +38,18 @@ impl Lines {
         }
     }
 
+    /// A line that opens a block with nothing in it, counted from 1.
+    pub fn bare(&self, file: &str, head: &str) -> Option<usize> {
+        let all = self.0.get(file)?;
+        let said = |l: &String| !l.trim().is_empty() && !l.trim().starts_with('#');
+        let nothing = |i: usize| {
+            let next = all[i + 1..].iter().find(|l| said(l));
+            next.is_none_or(|l| !l.starts_with(' '))
+        };
+        let i = (0..all.len()).find(|i| all[*i].trim_end() == head && nothing(*i))?;
+        Some(i + 1)
+    }
+
     /// Another text for the first line that is meant; whether there is one and it took it.
     pub fn swap(
         &mut self,

@@ -136,11 +136,15 @@ fn storeys(p: &Project, g: &Geometry, up: impl Fn(&Level) -> bool) -> Vec<Taken>
     };
     // floors and roofs with the height of their level
     let mut plates: Vec<(Mm, Shape)> = Vec::new();
+    let mut slopes: Vec<(Mm, Shape)> = Vec::new();
     for (e, it) in p.elements.iter().zip(&g.items) {
         if matches!(&e.data, ElementData::Slab(s) if !s.balcony) {
             let z = height(&e.level);
             match &it.pitched {
-                Some(r) => plates.push((z, shape(&r.plan))),
+                Some(r) => {
+                    plates.push((z, shape(&r.plan)));
+                    slopes.push((z, shape(&r.plan)));
+                }
                 None => plates.extend(it.solids.iter().map(|s| (z, shape(&s.profile)))),
             }
         }
@@ -168,8 +172,16 @@ fn storeys(p: &Project, g: &Geometry, up: impl Fn(&Level) -> bool) -> Vec<Taken>
                 ElementData::Space(_) => &mut s.floor,
                 _ => continue,
             };
-            for x in it.solids.iter().filter(high) {
-                add(to, shape(&x.profile));
+            // a low wall is a parapet, but for one under the eaves of the roof over this floor
+            let eaves = |x: &Shape| {
+                let mut over = slopes.iter().filter(|r| r.0 > l.elevation);
+                over.any(|r| covers(&r.1.outer, &x.outer))
+            };
+            for x in &it.solids {
+                let s = shape(&x.profile);
+                if high(&x) || eaves(&s) {
+                    add(to, s);
+                }
             }
         }
         // most walls stand on the floor and under the next one anyway

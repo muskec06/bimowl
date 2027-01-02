@@ -385,3 +385,4 @@ A changed decision is not deleted; "→ changed by D-MMM" is appended.
 | D-379 | 2027-01-02 | 56/01b | `core` brings the stair up to a flat roof with a house over it by itself; the lift stops a storey lower | a roof must be reached to be kept; a lift overrun on the roof is a matter of its maker |
 | D-380 | 2027-01-02 | 56/02 | `check` ends with a `try:` line for a whole piece of work that one command does (core, bays, sizes), not one under each warning | live runs read `check`, hardly ever the help: what is not named there was not used |
 | D-381 | 2027-01-02 | 56/03 | Phase 57: first drafts that hold (limits before drawing, a grid for cars, a house over every stair, furniture by household) | what the four live runs still spent their rounds on |
+| D-382 | 2027-01-02 | 57/00 | `forms` shows the limits of the packs without being asked | both models read `forms` before drawing and `rules tr` never; an option would not have been found |

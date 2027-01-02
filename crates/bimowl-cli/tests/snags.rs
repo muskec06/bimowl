@@ -1075,3 +1075,63 @@ fn check_names_the_command_that_does_it() {
     let told = place.run(&["check", "."]);
     assert!(!told.contains("structure . --mend"), "{told}");
 }
+
+/// What the runs of phase 56 met: a stair that is to end inside, a column a little in the aisle, a block left
+/// empty, and the strip of floor under the eaves that no area counted.
+#[test]
+fn lines_of_the_runs_of_an_attic_and_a_podium() {
+    let root =
+        env!("CARGO_MANIFEST_DIR").to_string() + "/../../evals/tasks/core-stair/start/main.bimowl";
+    let place = Place::new("runs", &std::fs::read_to_string(root).unwrap());
+    let told = place.run(&["core", ".", "core", "--no-roof", "--write"]);
+    assert!(
+        !told.contains("house") && told.contains("\nok: 5 levels"),
+        "{told}"
+    );
+    assert!(
+        place
+            .run(&["people", "."])
+            .contains("core-stair: up 3 storeys, 10.8 m")
+    );
+    // the page one reads before drawing says what the first check will ask
+    let told = place.run(&["forms", "stairs"]);
+    assert!(
+        told.contains("`rules tr` asks:") && told.contains("max 160 without lift"),
+        "{told}"
+    );
+
+    let park = "building \"P\"\ngrid x A..F every 8000\ngrid y 1..4 every 8000\nlevel B1 at -3600\nlevel L00 at 0\n\
+        type slab S28 thickness 280 material concrete\ntype column C60 section 600x600 material concrete\n\
+        override B1..L00\n  slab S28 within A/1 .. F/4\noverride B1\n  column C60 at */*\n\
+        \x20 parking from A/2+(400,3250) to F/2+(-400,3250) aisle north as bays\n";
+    let place = Place::new("aisle", park);
+    let told = place.run(&["check", "."]);
+    assert!(
+        told.contains("stands 50 mm into the aisle of B1/parking/bays"),
+        "{told}"
+    );
+    let bare = park.replace(
+        "  parking from A/2+(400,3250) to F/2+(-400,3250) aisle north as bays\n",
+        "",
+    );
+    place.file(
+        "main.bimowl",
+        &bare.replace("override B1\n", "override B1\n\noverride B1\n"),
+    );
+    let told = place.run(&["cars", ".", "--lay", "B1", "--write"]);
+    assert!(
+        !told.contains("W0001") && told.contains("parking rows"),
+        "{told}"
+    );
+
+    let attic = "building \"A\"\ngrid x A B at 0 10000\ngrid y 1 2 at 0 8000\nlevel L00 at 0\nlevel L01 at 3000\nlevel RF at 4200\n\
+        type wall W40 thickness 400 material masonry\ntype slab S20 thickness 200 material concrete\n\
+        override L00..L01\n  slab S20 within A/1 .. B/2\n  space room within A/1 .. B/2\n\
+        override L00\n  wall W40 loop A/1 B/1 B/2 A/2 as out\n\
+        override L01\n  wall W40 along 1, 2\n  wall W40 along A, B under roof\n\
+        override RF\n  slab S20 within A/1 .. B/2 fall 80 north south eaves 500 as roof\n";
+    let place = Place::new("eaves", attic);
+    let told = place.run(&["areas", "."]);
+    // as large as the floor under it
+    assert!(told.contains("L00..L01 each"), "{told}");
+}

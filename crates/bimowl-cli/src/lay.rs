@@ -73,7 +73,11 @@ fn put(p: &Project, plan: &Plan, level: &str, first: &Lines, entry: &str) -> Opt
         block.push(text(p, l, &names.next()?)?);
     }
     let mut new = first.clone();
-    new.add(entry, new.len(entry)?, &block);
+    match new.bare(entry, &block[1]) {
+        // rows that were there left their block behind
+        Some(n) => new.add(entry, n, &block[2..]),
+        None => new.add(entry, new.len(entry)?, &block),
+    }
     Some(new)
 }
 
