@@ -120,16 +120,14 @@ pub fn run(ask: &Ask) -> ExitCode {
         Ok(r) => r,
         Err(e) => return usage(e),
     };
-    // how many each of several `--for` is for
+    // each of several `--for` is for the room right before it
     let mut parts: Vec<(u32, Vec<usize>)> = Vec::new();
-    let mut from = 0;
     for (n, before) in counts.iter().filter(|_| count.is_none()) {
-        let rooms = &ask.rooms[from..*before];
+        let rooms = &ask.rooms[*before - 1..*before];
         match pick(&p, &Ask { rooms, ..*ask }) {
             Ok(r) => parts.push((*n, r)),
             Err(e) => return usage(e),
         }
-        from = *before;
     }
     if ask.anew {
         return match take_out(&p, &m.origins, &rooms) {

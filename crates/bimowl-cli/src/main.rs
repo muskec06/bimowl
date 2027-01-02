@@ -315,7 +315,7 @@ Commands:
                      have a set and no furniture), as `furnish` lines to change;
                      --write puts them into the model, then runs check. --for:
                      people, or desks of an office; several times in one call, each
-                     after its rooms (open --for 14 cafe --for 8).
+                     after its room (open --for 14 cafe --for 8).
                      What does not fit is said.
                      --dressed: a panel, curtains, lamps, a plant and a picture too.
                      Sets: living, dining, kitchen, bedroom, child, study, bath,

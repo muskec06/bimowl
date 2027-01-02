@@ -171,7 +171,7 @@ master bath --dressed --write`: each takes the uses that suit it.
 Order in a line: `<piece> on <side> [from <end> <mm>] [gap <mm>] [as <name>]`; `x4` only `around` a table, `beside` a piece, `across` a desk or `spread`
 (two by a wall: two pieces); `beside <piece> <side of the room>` where that piece has a side to it. A second group of the same
 piece in a room needs a name: `chair x4 around table-2 as seat-2`, `plant … as plant-2`. Leave the way to every door free,
-on both sides, and doors their swing. `--for` holds for the rooms before it, `--as` for the rooms of a use it names (for all if it names none of theirs). A reception counter is a desk:
+on both sides, and doors their swing. `--for` is for all rooms, several for the room before each, `--as` for the rooms of a use it names (for all if it names none of theirs). A reception counter is a desk:
 `type piece COUNTER shape desk size 1800x800 height 1100`; its chair stands `before` it, where one works.
 ```bimowl
 building "Rooms"

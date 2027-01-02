@@ -510,6 +510,8 @@ fn a_reception_looks_at_its_entrance() {
         said.contains("desk x14 ") && said.contains("(cafe for 8)"),
         "{said}"
     );
+    // fourteen work in the office, they do not wait here
+    assert!(said.contains("(reception for 5)"), "{said}");
     let said = at.run(&["furnish", ".", "open", "--for", "14", "--for", "8"]);
     assert!(said.contains("--for 8 has no room before it"), "{said}");
     at.run(&[&ask[..], &["--dressed", "--write"]].concat());

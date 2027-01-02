@@ -324,3 +324,5 @@ Both had to work out by hand where visitors sit across a desk; Sonnet ran `shots
 
 In phase 51 both wrote `office-interior` and `shapes-new`, and all four runs pass. `office-interior`: Opus takes 21 calls where it took 35 in phase 50, Sonnet 19 as before, now with no failed round; both write 14 desks in one line.
 `shapes-new` (curved front, round film room, leaning columns): Opus 16 calls, Sonnet 12, 35 allowed. Both first failed to put a door into the round wall by its name, and both worked out by hand where the head of a leaning column is (phase 52).
+
+In phase 52 both wrote `shapes-new` again and, for the first time since phase 4, changed `residential-budget`; all four runs pass. `shapes-new` takes Opus 10 calls where it took 16, Sonnet 11 where it took 12; what failed a round was the size of a stair, a guard, and beams that run into a round wall. The budget takes 10 and 11 calls where Sonnet once took 8: both renamed a type in three files, one `edit` each.

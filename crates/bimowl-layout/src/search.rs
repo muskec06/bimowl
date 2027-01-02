@@ -433,13 +433,13 @@ impl Room {
                 cost += if on { 8.0 } else { 0.0 };
             }
         }
-        // one eats beside the rug of the sofa, not half on it
+        // one eats or receives beside the rug of the sofa, not half on it
         let rugs = all.iter().enumerate().filter(|s| s.1.1.shape == "rug");
         for (k, rug) in rugs {
             let r = rect(&rug.0, -50.0, (50.0, rug.0.depth - 50.0));
             let on = all.iter().enumerate().any(|(j, s)| {
                 j.max(k) >= new
-                    && ["table", "chair"].contains(&s.1.shape)
+                    && ["table", "chair", "desk"].contains(&s.1.shape)
                     && overlap(&r, &rect(&s.0, 0.0, (0.0, s.0.depth)))
             });
             cost += if on { 4.0 } else { 0.0 };
