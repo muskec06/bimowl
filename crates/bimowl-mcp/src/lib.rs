@@ -508,6 +508,24 @@ const TOOLS: &[Tool] = &[
         ],
     },
     Tool {
+        name: "stairs",
+        about: "Stairs that are too steep or have no floor before their first step: the lines that make two flights and a \
+                landing of them in their core, or in one made longer where nothing stands, with hole, guards and doors.",
+        args: &[
+            model(),
+            switch(
+                "mend",
+                "--mend",
+                "The lines that put them right (also without it)",
+            ),
+            switch(
+                "write",
+                "--write",
+                "Write the lines into the model and run check",
+            ),
+        ],
+    },
+    Tool {
         name: "draw",
         about: "Write floor plans as SVG on an A3 sheet, as a picture to look at, in words (tell), or as layered DXF (cut 1.2 m above \
                 the level); returns paths, scale and sizes.",

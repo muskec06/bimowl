@@ -18,6 +18,34 @@ struct Swap<'a> {
     new: &'a str,
 }
 
+/// A place another command changes: the lines as they stand there, and what comes for them.
+pub struct Place {
+    pub file: String,
+    pub line: usize,
+    pub old: String,
+    pub new: String,
+}
+
+fn swaps(all: &[Place]) -> Vec<Swap<'_>> {
+    all.iter()
+        .map(|p| Swap {
+            file: &p.file,
+            line: Some(p.line),
+            old: &p.old,
+            new: &p.new,
+        })
+        .collect()
+}
+
+/// Replaces them, all or none, and runs `check`.
+pub fn replace_all(places: &[Place], model: &str) -> ExitCode {
+    edit(&Asked {
+        swaps: swaps(places),
+        model: Some(model),
+        ..Asked::default()
+    })
+}
+
 /// What one call asks for.
 #[derive(Default)]
 struct Asked<'a> {

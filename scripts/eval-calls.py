@@ -22,7 +22,7 @@ spec = importlib.util.spec_from_file_location("evals", Path(__file__).with_name(
 ev = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ev)
 
-KINDS = {"write_file": "write", "edit": "write", "furnish": "write", "test": "judge", "check": "judge",
+KINDS = {"write_file": "write", "edit": "write", "furnish": "write", "stairs": "write", "test": "judge", "check": "judge",
          "clash": "judge", "read_file": "read", "forms": "learn", "rules": "learn"}
 
 

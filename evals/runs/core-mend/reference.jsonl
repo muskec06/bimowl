@@ -1,0 +1,4 @@
+{"type": "meta", "task": "core-mend", "agent": "reference (hand-written)"}
+{"type": "message", "role": "assistant", "text": "The stair first: its lines, its hole and its walls come from the tool; then the door that is left."}
+{"type": "call", "tool": "stairs", "arguments": {"model": ".", "mend": true, "write": true}}
+{"type": "call", "tool": "edit", "arguments": {"file": "floors/typical.bimowl", "line": 26, "old": "  door D90 on D between 2 and 3 at 200 as flat.5", "new": "  door D90 on D between 2 and 3 at 200 as flat.5 into flat.5", "check": ".", "final": true}}

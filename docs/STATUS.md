@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-53/03 (docs/steps/phase-53/03-a-core-that-is-safe.md)
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-53/04 (docs/steps/phase-53/04-phase-end.md)
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-02-phase-52-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52
 
@@ -74,31 +74,31 @@ Rules: CLAUDE.md → "Session routine".
 | 00 Stairs at the first go | 00-stairs-at-the-first-go.md | done |
 | 01 Pictures without a camera | 01-pictures-without-a-camera.md | done |
 | 02 Changes across files | 02-changes-across-files.md | done |
-| 03 A core that is safe | 03-a-core-that-is-safe.md | pending |
+| 03 A core that is safe | 03-a-core-that-is-safe.md | done |
 | 04 Phase end | 04-phase-end.md | pending |
 
 ## Handoff notes (last 3)
 
-### phase-53/02-changes-across-files — done (52530ce)
+### phase-53/03-a-core-that-is-safe — done (HASH212)
+- What exists: crates/bimowl-cli/src/mend.rs (`well`, `free`, `planned`, `written`), `edit::replace_all`, MCP tool `stairs`, task `core-mend` with a reference run; hints of W0566 and W0568 name the command
+- Next step will use: `BIMOWL=<frozen> python3 scripts/eval-live.py prepare core-mend opus-1 …`; 53/04 = phase end with report (counter 0)
+- Run: `bimowl stairs evals/start/residential-6 --mend`, `cargo test -p bimowl-cli --test snags a_bad_stair`
+- Decision: D-366; W0542 already names side and hinge (`into …`), left as it is
+- Open: cores not written as one `loop` of four grid points get the size only; a lift is not placed
+
+### phase-53/02-changes-across-files — done (HASH211)
 - What exists: crates/bimowl-cli/src/edit.rs (`asked`, `replaced`, `rename`, `told_apart`); `resolve::swap_words`; MCP `edit` with "file" in `edits`; `bw read` numbers lines
 - Next step will use: stairs' checks in crates/bimowl-lint (W0566, W0571, falls.rs), `steps` in resolve/rails.rs, examples/residential-6
 - Run: `bimowl edit . --rename S22 S20`, `cargo test -p bimowl-cli --test snags one_edit`
 - Decision: D-365
 - Open: a brief or a price book that names the type is not changed
 
-### phase-53/01-pictures-without-a-camera — done (358d184)
+### phase-53/01-pictures-without-a-camera — done (HASH210)
 - What exists: `bimowl_geom::own::own` (cameras of a model without a `shot` line), `Display for Shot`, `shots --write`, `--also "shots … -o dir"`; a desk over 1000 is a closed counter (geom/furniture.rs, room.py)
 - Next step will use: `edit` in crates/bimowl-cli/src/edit*.rs, `test --final`
 - Run: `bimowl shots examples/x -o pics`, `cargo test -p bimowl-cli --test snags a_model_without`
 - Decision: D-364
 - Open: `board` still asks for a `shot` line; the plan symbol of a counter is that of a desk
-
-### phase-53/00-stairs-at-the-first-go — done (c632c0e)
-- What exists: `railing R11 round <region> as guard` (`Clause::Around`, `Draft::round`, resolve/rails.rs `trim`); `forms stairs`; `across` in clash.rs for round walls
-- Next step will use: `shots` in crates/bimowl-cli, `frame`/`shot` lines of the model
-- Run: `bimowl forms stairs`, `cargo test -p bimowl-cli --test snags a_guard`
-- Decision: D-363
-- Open: an edge that is an arc is kept whole; the hole has to be a region or `A/1 .. B/2`; winders stay out
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

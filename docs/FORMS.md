@@ -427,7 +427,7 @@ How long the hole is: with h the height of the storey, steps = h / 175 rounded u
 So 3160 for 2.8 m, 3440 for 3.0, 3720 for 3.3, 4000 for 3.6, 4280 for 4.0, 4560 for 4.5; 200 less each way with `width 1000`. E0145 says it for your `width`, `tread`, `riser`. Before the first step another 1200 (1000) of floor.
 `straight` in place of `turn right` is one flight through the region: `stair ST within flight from west straight railing R11 both as st`. `turn` is the way one turns on the landing.
 `type stair` gives volume, weight and a real body (concrete: cast, on a leaning slab as thick; others: treads between two strings, `[steps open] [strings steel] [look pale]`); without one a stair is steps only.
-`railing R11 round flight as guard` needs no points: walls and other guards along an edge, and the steps of stairs, stay free. `bimowl check` tells what is too steep, too narrow or open (W0566, W0571 to W0573); with a lift: `forms lifts`; for escape: `forms fire`; half storeys: `forms split`.
+`railing R11 round flight as guard` needs no points: walls and other guards along an edge, and the steps of stairs, stay free. `bimowl check` tells what is too steep, too narrow or open (W0566, W0571 to W0573); `bimowl stairs . --mend` (`--write`) gives a bad stair in a core of walls its two flights, hole, guards and room; with a lift: `forms lifts`; for escape: `forms fire`; half storeys: `forms split`.
 
 ## access
 ```bimowl

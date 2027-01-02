@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+brief "Residential 6, a core that is safe"
+require levels = 7
+require elements space type flat >= 24
+require level L01..L05 count space type flat >= 5
+require space type flat area >= 900 m2
+require space type corridor area >= 95 m2
+require elements stair >= 6
+require elements column = 90
+require column volume >= 50 m3
+require elements railing >= 6               # one guard a storey at least; the start has none

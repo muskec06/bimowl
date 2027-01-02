@@ -94,7 +94,7 @@ pub(super) fn ends(p: &Project, g: &Geometry, on: &Level, name: &str, warn: &mut
     }
 }
 
-const HINT: &str = "end the flight a stair's width from the wall: a shorter region (`inset`), or `from` the other side";
+const HINT: &str = "end the flight a stair's width from the wall: a shorter region (`inset`), or `from` the other side; in a core of walls `bimowl stairs <model> --mend` says the lines";
 
 fn side(up: bool) -> &'static str {
     if up {
@@ -179,7 +179,7 @@ pub(super) fn steep(p: &Project, warn: &mut Warn) {
                 c.riser,
                 c.tread
             );
-            let hint = "a longer flight, or two and a landing: `within <region> from <side> turn left`; steps of 175 x 280 are easy";
+            let hint = "a longer flight, or two and a landing: `within <region> from <side> turn left`, steps of 175 x 280 are easy; `bimowl stairs <model> --mend` says the lines";
             warn(i, "W0568", msg, hint);
         }
     }

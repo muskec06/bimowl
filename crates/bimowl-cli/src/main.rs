@@ -26,6 +26,7 @@ mod heat;
 mod homes;
 mod light;
 mod load;
+mod mend;
 mod numbers;
 mod options;
 mod over;
@@ -332,6 +333,11 @@ Commands:
   mcp [--root <dir>]  Model Context Protocol server on stdio: the commands above as
                      agent tools, paths relative to the root (default: current
                      directory).
+  stairs <file|dir> [--mend] [--write]
+                     A stair that is too steep, or has no floor before its first step:
+                     the lines that make two flights and a landing of it in the room its
+                     walls leave, or in one made longer where nothing stands beside it,
+                     with its hole, guards and the doors; --write puts them in and runs check.
   shots <file|dir>   The cameras of `shot` lines: where each stands, what it looks at,
                      lens, size and sun, and what is in its picture (pool 12 %) and what is
                      not; and the paths through them.
@@ -1123,6 +1129,15 @@ fn run(args: &[String]) -> ExitCode {
             }
             None => {
                 eprintln!("bimowl ways: missing <file|dir>\n  hint: bimowl ways examples/tower-30");
+                ExitCode::from(2)
+            }
+        },
+        Some("stairs") => match positional(args) {
+            Some(path) => mend::run(path, args.iter().any(|a| a == "--write")),
+            None => {
+                eprintln!(
+                    "bimowl stairs: missing <file|dir>\n  hint: bimowl stairs examples/residential-6 --mend"
+                );
                 ExitCode::from(2)
             }
         },

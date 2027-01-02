@@ -208,7 +208,7 @@ def replay(task, run, tmp, keep=None):
             else:
                 out, err = mcp.call(x["tool"], args)
             errors += err
-            if x["tool"] in ("write_file", "edit", "furnish"):
+            if x["tool"] in ("write_file", "edit", "furnish", "stairs"):
                 right = (right or calls) if without_fault(ws, meta) else None
             if VERBOSE:
                 print(f"--- {x['tool']} {json.dumps(args)}\n{out}")

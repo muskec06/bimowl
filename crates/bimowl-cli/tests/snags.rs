@@ -749,3 +749,46 @@ fn a_home_has_one_table_and_one_desk() {
     );
     assert_eq!(furnished("desk", "", "study").matches("desk on").count(), 1);
 }
+
+/// The start of the task `core-mend`, and the same with a neighbour where its core would grow.
+#[test]
+fn a_bad_stair_gets_its_lines_or_is_told_what_it_needs() {
+    let root = env!("CARGO_MANIFEST_DIR").to_string() + "/../../evals/start/residential-6/";
+    let read = |f: &str| std::fs::read_to_string(root.clone() + f).unwrap();
+    let place = Place::new("mend", "");
+    std::fs::create_dir_all(place.0.join("floors")).unwrap();
+    let files = [
+        "main.bimowl",
+        "types.bimowl",
+        "floors/typical.bimowl",
+        "floors/roof.bimowl",
+    ];
+    for f in files {
+        place.file(f, &read(f));
+    }
+    let told = place.run(&["stairs", ".", "--mend"]);
+    assert!(
+        told.contains("its walls go 3400 further south, where nothing stands"),
+        "{told}"
+    );
+    assert!(told.contains("6 lines to change, not written"), "{told}");
+    let told = place.run(&["stairs", ".", "--mend", "--write"]);
+    assert!(
+        told.contains("ok with 1 warning") && told.contains("none is new"),
+        "{told}"
+    );
+    let told = place.run(&["stairs", "."]);
+    assert!(told.contains("none too steep"), "{told}");
+    // walls south and north of the core leave it no place
+    let close = "  wall W12 from C/2+(0,-1900) to D/2+(0,-1900) as s\n  wall W12 from C/2+(0,1900) to D/2+(0,1900) as n\n";
+    let t = read("floors/typical.bimowl");
+    let at = "  stair width 1100";
+    place.file(
+        "floors/typical.bimowl",
+        &t.replacen(at, &format!("{close}{at}"), 1),
+    );
+    place.file("floors/roof.bimowl", &read("floors/roof.bimowl"));
+    let told = place.run(&["stairs", ".", "--mend"]);
+    let need = "need 2500 x 5530 between walls, 2100 x 5130 at least; its walls leave 5100 x 2200, and there is no place beside them";
+    assert!(told.contains(need), "{told}");
+}
