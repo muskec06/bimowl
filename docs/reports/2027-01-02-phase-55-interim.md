@@ -10,8 +10,8 @@ lays out as many bays as the models did by hand, or more.
 | --- | --- | --- |
 | 55/00 | 455ca3f | Pictures of a building without a plot stand on the ground; a stair that comes out on an open roof is told |
 | 55/01a | 73e8b4d | `cars --lay`: rows of bays between the columns, each bay driven into |
-| 55/01b | HASH222 | The same lays a ramp with hole, guard and gate where none is; W0625 names what closes a ramp |
-| 55/02 | HASH220 | `structure --mend`: slabs, beams, columns and walls get their sizes together |
+| 55/01b | 00c2e46 | The same lays a ramp with hole, guard and gate where none is; W0625 names what closes a ramp |
+| 55/02 | 8f628ac | `structure --mend`: slabs, beams, columns and walls get their sizes together |
 
 ## Metrics
 | Metric | Value | Previous | Target |

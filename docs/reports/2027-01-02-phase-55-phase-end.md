@@ -10,9 +10,9 @@ commands, and the one time `cars --lay` was asked, it gave 16 bays of 28 and did
 | --- | --- | --- |
 | 55/00 | 455ca3f | Pictures of a building without a plot stand on the ground; a stair onto an open roof is told |
 | 55/01a | 73e8b4d | `cars --lay`: rows of bays between the columns, each bay driven into |
-| 55/01b | HASH222 | The same lays a ramp where none is; W0625 names what closes a ramp |
-| 55/02 | HASH220 | `structure --mend`: slabs, beams, columns and walls get their sizes together |
-| 55/03 | HASH221 | the runs below; columns that cost a bay are told; phase 56 planned |
+| 55/01b | 00c2e46 | The same lays a ramp where none is; W0625 names what closes a ramp |
+| 55/02 | 8f628ac | `structure --mend`: slabs, beams, columns and walls get their sizes together |
+| 55/03 | af79b61 | the runs below; columns that cost a bay are told; phase 56 planned |
 
 ## The live tasks
 | Task (calls allowed) | Model | Calls | Right after | Tokens | Result |
