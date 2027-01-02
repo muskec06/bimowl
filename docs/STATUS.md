@@ -77,21 +77,21 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-51/02-offices-one-works-in — done (HASH201)
+### phase-51/02-offices-one-works-in — done (734d887)
 - What exists: places `across` and `spread [by n] [look side]` (`PiecePlace::Across`, `Spread`, `furniture::spread`); what goes by several goes by each (`PieceItem::all`); sets private and cafe, islands for six desks and more in `bimowl_layout::sets`
 - Next step will use: `turning` in resolve/elements.rs, W0541 in usable.rs, `forms` in the CLI, `style::styles`
 - Run: `cargo run -q -p bimowl-cli -- forms furniture`
 - Decision: D-356
 - Open: `spread` takes the box of the room (L-shaped rooms: W0541 tells); pendants may meet lamps in rows (W0575)
 
-### phase-51/01-what-a-picture-shows — done (HASH200)
+### phase-51/01-what-a-picture-shows — done (8233162)
 - What exists: `told::picture` in the CLI (`shots` says what each picture shows, in per cent, and what is not in it), `svg::shares`; `pools` in shots.rs (a shot from outside without `distance` has the pool in it); `Patch::path`, skylights in `stats`, trees by side in `--site --tell`
 - Next step will use: `PiecePlace`, `PieceItem::pieces`, `furniture::frames`, `bimowl_layout::sets`
 - Run: `cargo run -q -p bimowl-cli -- shots examples/villa`
 - Decision: always said, no `--tell`: two lines for a shot
 - Open: a hedge before the camera is told as part of the picture, not as a fault
 
-### phase-51/00-light-in-pictures — done (HASH199)
+### phase-51/00-light-in-pictures — done (4bb72ae)
 - What exists: `Light` in svg.rs of bimowl-glb (mood, inside; `colour`, `sky`): dusk with a dark sky, lit windows, warm rooms; overcast grey; faces of lamps bright in every mood; glass partitions clear from inside
 - Next step will use: `svg::write_shot` (its faces and `front`), `shots::camera`, `Patch`
 - Run: `cargo run -q -p bimowl-cli -- shots examples/villa -o out`
