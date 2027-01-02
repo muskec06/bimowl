@@ -1033,6 +1033,8 @@ Meaning of the clauses:
   it goes with the door. Where the floor is more than 40 mm higher or lower than the ground, a place of 1200 mm before the door with steps comes first (1500 mm and a ramp with
   `ramp`, or where a `rule ramp slope … for people` holds); on ground that falls the steps go on to the street. Gates, lamps, lists and cost take it as other paving.
   W0639 when paving for people comes from a street and ends at a wall while no other leads to a door.
+- What keeps out of the way by itself: a tree whose trunk would stand in paving, a way or a pool, or within 500 mm of one, is not planted; a hedge or a bed within 1200 mm of the
+  house opens before its doors. Paving without `at` lies before the middle of its side; W0640 when it ends before a part of a door.
 - What grows: `site trees … plant "Olea europaea"`, `site hedge … plant "Laurus nobilis" 2.5 per m`, `site bed … plant "Salvia" 7 per m2 plant "Stipa" 2 per m2`. Name and number are the
   author's, bimowl knows none. `draw --planting` marks them on the plot (T1, H1, B1) over a list with heights and numbers and what lawn, paving, water, beds and building cover; a
   set has the sheet where a plant is named. `qto` and `cost` then count trees (`map … tree`) and plants (`measure plants`).

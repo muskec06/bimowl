@@ -229,6 +229,8 @@ const TURNING: Mm = 1500.0;
 const DRIVEN: Mm = 2400.0;
 /// A floor at most this far from the ground is one that one enters from it.
 const NEAR: Mm = 1600.0;
+/// So much of a door may be without paving.
+const PART: Mm = 200.0;
 /// So much lower than the floor is the paving before a door.
 const SILL: Mm = 20.0;
 
@@ -618,6 +620,47 @@ impl Project {
             first = first.or(Some((i, door.clone(), far)));
         }
         first
+    }
+
+    /// Paving by the house that lies before a part of a door only: its number, the door, how much is without, and
+    /// the `at` and the size along the side that go past the whole door.
+    pub fn misses(&self) -> Option<(usize, String, Mm, (Mm, Mm))> {
+        let (a, _) = extent(&self.grid)?;
+        let doors: Vec<_> = (self.elements.iter())
+            .filter_map(|e| {
+                let ElementData::Door(d) = &e.data else {
+                    return None;
+                };
+                let (at, side) = self.leads_out(e)?;
+                let floor = self.level(&e.level).map_or(0.0, |l| l.elevation);
+                let near = (floor - self.earth(at)).abs() <= NEAR;
+                let half = self.types.door.get(&d.door_type)?.width / 2.0;
+                let v = if side.dir().x == 0.0 {
+                    at.x - a.x
+                } else {
+                    at.y - a.y
+                };
+                near.then(|| (e.name.clone(), side, v - half, v + half))
+            })
+            .collect();
+        for (i, x) in self.site.patches.iter().enumerate() {
+            let (true, Some((c, d))) = (x.rim.is_none() && x.gap < 300.0, self.patch(x)) else {
+                continue;
+            };
+            let (lo, hi) = match x.side.dir().x == 0.0 {
+                true => (c.x - a.x, d.x - a.x),
+                false => (c.y - a.y, d.y - a.y),
+            };
+            for (name, side, s, e) in &doors {
+                let on = hi.min(*e) - lo.max(*s);
+                let without = e - s - on;
+                if *side == x.side && on > 1.0 && without > PART {
+                    let from = lo.min(*s);
+                    return Some((i, name.clone(), without, (from, hi.max(*e) - from)));
+                }
+            }
+        }
+        None
     }
 
     /// Where a door to the garden stands on the line of its wall, and the side it leads to.
@@ -1071,5 +1114,20 @@ mod approaches {
         assert_eq!(told("site paving north size 3000x8000 at 4500"), None);
         let two = "site paving north size 1500x8000 at 4500\nsite path to entry";
         assert_eq!(told(two), None);
+    }
+
+    #[test]
+    fn paving_before_a_part_of_a_door_is_told() {
+        let told = |line: &str| {
+            let (_, d) = of(0.0, line);
+            d.into_iter().find(|d| d.code == "W0640")
+        };
+        // the door is from 2500 to 3500
+        let d = told("site paving north size 3000x2000 at 0").unwrap();
+        assert!(d.message.contains("door entry only: 0.5 m"), "{d}");
+        assert!(d.to_string().contains("`size 3500x2000 at 0`"), "{d}");
+        assert!(told("site paving north size 3500x2000 at 0").is_none());
+        assert!(told("site paving north size 3000x2000").is_none());
+        assert!(told("site paving north gap 2000 size 3000x2000 at 0").is_none());
     }
 }

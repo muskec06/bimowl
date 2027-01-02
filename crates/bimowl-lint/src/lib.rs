@@ -204,11 +204,31 @@ fn straight(ring: &[Point2], arcs: &[Arc]) -> Vec<Point2> {
     vec![Point2::new(sum(|q| q.x), sum(|q| q.y))]
 }
 
+/// A trunk stands this far from a hedge or a fence (mm).
+const TRUNK: Mm = 200.0;
+
+/// What takes the crowns of the row of `t` out of a wall they reach `into`.
+fn smaller(p: &Project, t: &bimowl_geom::site::Tree, into: Mm) -> String {
+    let row = p
+        .site
+        .trees
+        .iter()
+        .find(|r| r.side == t.side && r.height == t.height);
+    let gap = row.map_or(0.0, |r| ((r.gap - into) / 100.0).floor() * 100.0);
+    let height = ((t.height - into / 0.3) / 500.0).floor() * 500.0;
+    match (gap >= 500.0, height >= 2000.0) {
+        (true, _) => format!("`gap {gap:.0}` or a smaller `height` keeps the crowns off it"),
+        (_, true) => format!("`height {height:.0}` keeps the crowns off it"),
+        _ => "a wider plot on this side, or no trees there".to_string(),
+    }
+}
+
 /// Lint warnings for `p`; `g` is `bimowl_geom::build(p)` or that of an import, and `origins` the source
 /// locations from `resolve::load_sources` (parallel to `p.elements`).
 pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
     let mut out = Vec::new();
     let (mut shut, mut unlit) = (None, None);
+    let mut pierced = Vec::new();
     let mut warn = |i: usize, code: &'static str, msg: String, hint: &str| {
         let (f, l, c) = origins.get(i).cloned().unwrap_or_default();
         out.push(Diagnostic::warning(f, l, c, code, msg).with_hint(hint));
@@ -1058,28 +1078,44 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
             };
             // the stem alone below the crown
             let reach = if s.z1 > z0 { r } else { 0.0 };
-            s.z0 < z1 && s.z1 > t.z && gap < reach
+            (s.z0 < z1 && s.z1 > t.z && gap < reach).then_some((gap.max(0.0), reach))
         };
         // cars stand under a crown
-        let hit = |it: &bimowl_geom::Item| it.kind != Kind::Parking && it.solids.iter().any(near);
-        if let Some(i) = g
-            .items
-            .iter()
-            .position(hit)
-            .filter(|_| !rows.contains(&t.side))
-        {
+        let hit = |(i, it): (usize, &bimowl_geom::Item)| {
+            let on = it
+                .solids
+                .iter()
+                .filter_map(near)
+                .filter(|_| it.kind != Kind::Parking);
+            Some((i, on.min_by(|a, b| a.0.total_cmp(&b.0))?))
+        };
+        let first = g.items.iter().enumerate().filter_map(hit).next();
+        if let Some((i, (free, reach))) = first.filter(|_| !rows.contains(&t.side)) {
             rows.push(t.side);
             let msg = format!(
                 "{} grows into the trees on the {} side",
                 g.items[i].id,
                 t.side.name()
             );
-            warn(
-                i,
-                "W0514",
-                msg,
-                "smaller `gap` or `height`, or a wider plot on this side",
-            );
+            warn(i, "W0514", msg, &smaller(p, &t, reach - free));
+        }
+    }
+    // W0641: a row through the trunks of its side, once per row
+    for x in p
+        .site
+        .edgings
+        .iter()
+        .filter(|x| !x.by_house && x.kind != bimowl_core::model::EdgingKind::Bed)
+    {
+        let (on, off) = (x.gap - TRUNK, x.gap + x.thick + TRUNK);
+        let mut same = p.site.trees.iter().filter(|t| t.side == x.side);
+        if same.any(|t| t.gap > on && t.gap < off) {
+            let word = x.kind.name();
+            let side = x.side.name();
+            let (f, l, c) = x.from.clone();
+            let msg = format!("the {word} on the {side} side runs through the trunks of its trees");
+            let hint = format!("trees with `gap {:.0}` stand behind it", off + TRUNK);
+            pierced.push(Diagnostic::warning(f, l, c, "W0641", msg).with_hint(hint));
         }
     }
     shafts(p, g, &mut warn);
@@ -1192,6 +1228,7 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
     }
     out.extend(shut);
     out.extend(unlit);
+    out.extend(pierced);
     bimowl_core::resolve::finish_diags(out)
 }
 

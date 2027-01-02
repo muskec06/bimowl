@@ -1,5 +1,12 @@
 # Phase 47
 
+### phase-47/04-phase-end — done (HASH182)
+- What exists: `garden-new` again: opus 54 of 40 calls, sonnet 51, both count as failed; phase report; phase 48 planned
+- Next step will use: `garden-new/opus-2` (a `gate` without `at` beside the path) and `sonnet-2` (the path ends at a wall)
+- Run: `python3 scripts/eval.py garden-new`
+- Decision: D-346
+- Open: what the runs met is the list of docs/steps/phase-48/00-what-the-runs-met.md
+
 ### phase-47/03-a-planting-plan — done (HASH181)
 - What exists: `plant "…"` on `site trees`, `hedge` (`3 per m`) and `bed` (`7 per m2`, more than one); `geom::plants` (`planted`, `cover`, `named`), `draw --planting` (`outside::planting`, list `planting` in a set, MCP too); `Measure::Plants`, `Sort::Tree` for named trees, IFC and back; the villa names its plants
 - Next step will use: task `garden-new`, `scripts/eval-live.py` with a frozen binary

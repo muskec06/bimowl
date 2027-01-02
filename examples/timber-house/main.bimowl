@@ -8,8 +8,8 @@ site climate 4
 site cold -15
 site ground 6000 south 10000 at -150 look grass
 site trees west every 2400 height 7500 gap 2000
-site trees north every 2900 height 9000 gap 2000
-site paving north size 1800x6000 at 3000              # the path to the door
+site trees north every 2600 height 9000 gap 2000
+site path to entrance width 1800                        # from the street's side to the door, with its step
 site hedge east height 1600
 site fence north height 1100 look oiled-oak             # open where the path goes through
 site bed west gap 500 from house at 3200 length 7600 height 600

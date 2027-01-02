@@ -1610,6 +1610,20 @@ impl<'a> Ctx<'a> {
                 Err((msg, hint)) => self.error(loc, "E0031", msg, Some(hint)),
             }
         }
+        if let Some((i, door, without, (at, long))) = p.misses() {
+            let x = &p.site.patches[i];
+            let msg = format!(
+                "the paving lies before a part of the door {door} only: {:.1} m of it are on the lawn",
+                without / 1000.0
+            );
+            let hint = format!(
+                "`size {:.0}x{} at {:.0}` goes past the whole door",
+                long.ceil(),
+                x.size.1,
+                at.floor()
+            );
+            self.warning(self.patches_at[i], "W0640", msg, Some(hint));
+        }
         if let Some((i, door, far)) = p.astray() {
             let side = p.site.patches[i].side.name();
             let msg = format!(

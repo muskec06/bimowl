@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-48/02 (docs/steps/phase-48/02-nothing-in-the-way-outside.md)
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-48/03 (docs/steps/phase-48/03-halls-and-landings-furnished.md)
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-01-phase-47-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47
 
@@ -68,11 +68,18 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | 00 What the runs met | 00-what-the-runs-met.md | done |
 | 01 A path to the door | 01-a-path-to-the-door.md | done |
-| 02 Nothing in the way outside | 02-nothing-in-the-way-outside.md | pending |
+| 02 Nothing in the way outside | 02-nothing-in-the-way-outside.md | done |
 | 03 Halls and landings furnished | 03-halls-and-landings-furnished.md | pending |
 | 04 Phase end | 04-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-48/02-nothing-in-the-way-outside — done (HASH185)
+- What exists: `site::trees` leaves out trees within 500 mm of paving, ways and pools; `borders::row` opens beds and hedges nearer than 1200 mm to the house before its doors; W0640 (`Project::misses`: paving before a part of a door, with the size that covers it); W0641 (a hedge or fence through trunks, with the `gap` of the trees); the hint of W0514 says the `gap` or `height` that fits
+- Next step will use: `bimowl_layout::SETS`, `sets::furnish`, `set_of`
+- Run: `bimowl check examples/villa`
+- Decision: D-349
+- Open: that paving without `at` lies before the middle is said in FORMS, not in `stats`
 
 ### phase-48/01-a-path-to-the-door — done (HASH184)
 - What exists: `site path to <door> [width] [ramp] [look]` (`model::Approach`, `Project::approach`: a place before the door with its step or ramp, then paving to the street, laid as `Patch`es when the doors stand); `Project::leads_out` (where a door to the garden stands and the side it leads to); W0639 (`Project::astray`); the villa uses it, its gate hangs on it
@@ -87,13 +94,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl shots examples/villa -o /tmp/pics`
 - Decision: D-347
 - Open: `furnish` of a living room with `dining` does not see a table that stands in the kitchen already
-
-### phase-47/04-phase-end — done (HASH182)
-- What exists: `garden-new` again: opus 54 of 40 calls, sonnet 51, both count as failed; phase report; phase 48 planned
-- Next step will use: `garden-new/opus-2` (a `gate` without `at` beside the path) and `sonnet-2` (the path ends at a wall)
-- Run: `python3 scripts/eval.py garden-new`
-- Decision: D-346
-- Open: what the runs met is the list of docs/steps/phase-48/00-what-the-runs-met.md
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

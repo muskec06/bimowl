@@ -16,13 +16,14 @@ House of timber: 3 levels, 149 elements, 156 source lines in 1 file, resolved in
   railing            9
   piece             52
   footing           12
-  site: ground 633 m2, 0 streets, 0 neighbours, 17 trees, 1 terrace, 1 hedge, 1 fence, 2 beds
+  site: ground 633 m2, 0 streets, 0 neighbours, 17 trees, 2 terraces, 1 hedge, 1 fence, 2 beds
+  terrace 1: steps north 1.8 m wide, 1 x 130/0 mm; earth 0.0 m3 dug, 0.3 m3 filled
   plot: 131.3 m2 covered (20.8 %), 239.2 m2 of floor in 2 storeys (ratio 0.36 by the 229.4 m2 that count), free north 5.83, south 9.93, east 5.70, west 5.70 m
   L00               83
   L01               65
   RF                 1
 $ bimowl qto
-House of timber: quantities by type, 149 elements (64 lines)
+House of timber: quantities by type, 149 elements (65 lines)
 wall EW x8: length 79.200 m, gross_side_area 211.975 m2, net_side_area 173.135 m2, volume 57.827 m3, core_volume 24.239 m3
 wall IW x7: length 39.184 m, gross_side_area 119.145 m2, net_side_area 102.425 m2, volume 14.339 m3
 wall ST x1: length 2.363 m, gross_side_area 6.805 m2, net_side_area 6.805 m2, volume 0.681 m3
@@ -84,11 +85,12 @@ footing S5 x7: count 7, length 55.200 m, area 27.600 m2, volume 8.280 m3
 cable lights x3: length 64.455 m
 cable machines x3: length 27.185 m
 cable sockets x9: length 113.712 m
+terrace 1: steps north 1.8 m wide, 1 x 130/0 mm; earth 0.0 m3 dug, 0.3 m3 filled
 hedge x1: length 26.900 m
 fence x1: length 21.100 m
-bed x2: length 18.600 m, area 14.880 m2
+bed x2: length 16.600 m, area 13.280 m2
 $ bimowl cost --prices examples/sample.prices
-House of timber: cost from sample.prices, 11 items, total TRY 571,049.00
+House of timber: cost from sample.prices, 12 items, total TRY 569,819.58
 GYP-WALL            6.805 m2  x       600.00 =         4,083.00  Gypsum board partitions
 CONC-FOOT           8.865 m3  x     3,600.00 =        31,914.00  Foundations, reinforced concrete
 CONC-SLAB          14.520 m3  x     3,800.00 =        55,176.00  Reinforced concrete slabs
@@ -99,8 +101,9 @@ SCREED            203.860 m2  x       700.00 =       142,702.00  Floor screed an
 RAILING            19.160 m   x     2,500.00 =        47,900.00  Steel railings
 HEDGE              26.900 m   x       900.00 =        24,210.00  Hedges, planted (site)
 FENCE              21.100 m   x     2,200.00 =        46,420.00  Fences (site)
-BED                14.880 m2  x       800.00 =        11,904.00  Beds with shrubs (site)
-of it TRY 82,534.00 on the plot, 488,515.00 the building
+BED                13.280 m2  x       800.00 =        10,624.00  Beds with shrubs (site)
+FILL                0.281 m3  x       180.00 =            50.58  Earth filled and compacted (site)
+of it TRY 81,304.58 on the plot, 488,515.00 the building
 examples/sample.prices:1:1 warning W0201 no price for 8 walls of type EW
   hint: map <item> wall type EW measure <...>
 examples/sample.prices:1:1 warning W0201 no price for 7 walls of type IW
@@ -213,4 +216,10 @@ examples/sample.prices:55:1 warning W0202 map DUCT duct matches no element
 examples/sample.prices:56:1 warning W0202 map PIPE pipe matches no element
 examples/sample.prices:57:1 warning W0202 map TRAY tray matches no element
 examples/sample.prices:58:1 warning W0202 map DOWNPIPE drain matches no element
-62 warnings
+examples/sample.prices:60:1 warning W0202 map TERR-WALL terrace wall matches no element
+examples/sample.prices:61:1 warning W0202 map TERR-GUARD terrace guard matches no element
+examples/sample.prices:62:1 warning W0202 map TERR-WAY terrace steps matches no element
+examples/sample.prices:63:1 warning W0202 map TERR-WAY terrace drive matches no element
+examples/sample.prices:64:1 warning W0202 map TERR-WAY terrace ramp matches no element
+examples/sample.prices:70:1 warning W0202 map DIG terrace cut matches no element
+68 warnings

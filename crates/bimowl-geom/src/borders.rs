@@ -4,7 +4,7 @@
 //! Hedges, fences and beds: rows along a side of the plot or of the building, open where paving,
 //! a pool or a way goes through and at their gates.
 
-use bimowl_core::model::{Edging, EdgingKind, Look, Mm, Point2, Project};
+use bimowl_core::model::{Edging, EdgingKind, ElementData, Kind, Look, Mm, Point2, Project};
 
 use crate::site::{Body, PROUD, Piece, ends, outer, rect};
 use crate::terraces::{Part, Sort};
@@ -40,6 +40,11 @@ impl Row {
     }
 }
 
+/// A row nearer to the house than this stands before its doors.
+const BEFORE: Mm = 1200.0;
+/// A floor at most this far from the ground has doors one enters from the garden.
+const STOREY: Mm = 1600.0;
+
 fn row(p: &Project, x: &Edging) -> Option<Row> {
     let (a, b) = match x.by_house {
         true => p.axes()?,
@@ -71,7 +76,7 @@ fn row(p: &Project, x: &Edging) -> Option<Row> {
         let from = at.map_or((lo + hi - w) / 2.0, |at| start + at);
         (from, from + w)
     };
-    let mut cuts = Vec::new();
+    let (mut cuts, mut doors) = (Vec::new(), Vec::new());
     let mut through = |ring: &[Point2]| {
         let (w, e) = ends(ring.iter().map(|q| q.x));
         let (s, n) = ends(ring.iter().map(|q| q.y));
@@ -92,6 +97,23 @@ fn row(p: &Project, x: &Edging) -> Option<Row> {
             through(&way.ring((0.0, way.width), (0.0, way.reach())));
         }
     }
+    // beds and hedges by the house leave its doors free
+    if x.by_house && x.gap < BEFORE {
+        for e in &p.elements {
+            let (Kind::Door, Some((at, side))) = (e.kind(), p.leads_out(e)) else {
+                continue;
+            };
+            let floor = p.level(&e.level).map_or(0.0, |l| l.elevation);
+            let ElementData::Door(d) = &e.data else {
+                continue;
+            };
+            let wide = p.types.door.get(&d.door_type).map_or(0.0, |t| t.width);
+            if side == x.side && (floor - p.earth(at)).abs() < STOREY {
+                let v = if flat { at.x } else { at.y };
+                doors.push((v - wide / 2.0, v + wide / 2.0));
+            }
+        }
+    }
     // a gate that says no place hangs where a path goes through, as wide as that at least
     let mut ways = cuts.clone();
     let gates = x.gates.iter().map(|one| {
@@ -108,6 +130,7 @@ fn row(p: &Project, x: &Edging) -> Option<Row> {
     });
     let gates: Vec<(Mm, Mm)> = gates.collect();
     cuts.extend(&gates);
+    cuts.extend(doors);
     cuts.sort_by(|a, b| a.0.total_cmp(&b.0));
     let (mut runs, mut from) = (Vec::new(), lo);
     for (s, e) in cuts {
@@ -467,6 +490,39 @@ mod tests {
         assert_eq!(of("2000"), (vec![(300.0, 2300.0)], 2));
         // one with a place of its own stays there, and the path keeps its hole
         assert_eq!(of("1200 at 8000"), (vec![(4000.0, 5200.0)], 3));
+    }
+
+    #[test]
+    fn trees_and_beds_leave_the_ways_free() {
+        // four trees 3 m apart round the middle of 14 m; paving and a pool take those they lie on
+        let trees = |more: &str| {
+            let (p, _) = rows(&format!(
+                "site ground 4000 at 0\nsite trees north every 3000 gap 2000{more}"
+            ));
+            crate::site::trees(&p).len()
+        };
+        assert_eq!(trees(""), 4);
+        assert_eq!(trees("\nsite paving north size 1500x4000 at 4000"), 3);
+        assert_eq!(trees("\nsite paving north size 9000x1000"), 4);
+        // a door 1 m wide, its middle 3 m from the west
+        let bed = |gap: &str| {
+            let door = "type wall W thickness 200 material masonry\ntype door D size 1000x2200";
+            let (p, d) = load(
+                "t.bimowl",
+                &MemLoader([(
+                    "t.bimowl".to_string(),
+                    format!(
+                        "grid x A..B every 6000\ngrid y 1..2 every 5000\nlevel L at 0 use t\n{door}\n\
+                         site ground 4000 at 0\nsite bed north gap {gap} from house\ntype slab S thickness 200 material concrete\n\
+                         template t\n  slab S within A/1 .. B/2\n  wall W along *\n  door D on 2 between A and B at 2500 as entry\n  space living within A/1 .. B/2 as all\n"
+                    ),
+                )].into()),
+            );
+            let p = p.unwrap_or_else(|| panic!("{d:?}"));
+            row(&p, &p.site.edgings[0]).unwrap().runs
+        };
+        assert_eq!(bed("200"), [(0.0, 2500.0), (3500.0, 6000.0)]);
+        assert_eq!(bed("2000"), [(0.0, 6000.0)]);
     }
 
     #[test]

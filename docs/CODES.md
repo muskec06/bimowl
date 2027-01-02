@@ -203,6 +203,8 @@ stops nothing.
 | W0637 | a wall of masonry that carries goes over more than 2 m with neither wall nor beam under it |
 | W0638 | the garden has lamps, yet the path to the street is more than 5 m from one |
 | W0639 | paving for people comes from a street and ends at a wall, and no other leads to a door |
+| W0640 | paving by the house lies before a part of a door only |
+| W0641 | a hedge or a fence runs through the trunks of the trees of its side |
 | W0513 | a sun below the horizon |
 | W0514 | the building grows into the trees |
 | W0515 | a beam end on nothing |

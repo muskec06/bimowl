@@ -417,10 +417,36 @@ impl Tree {
     }
 }
 
-/// The trees of `p`: as many per side as fit, the row in its middle.
+/// No trunk stands nearer to paving, a way or a pool.
+const ROOT: Mm = 500.0;
+
+/// The trees of `p`: as many per side as fit, the row in its middle; where a path, a terrace or a pool lies, none
+/// stands.
 pub fn trees(p: &Project) -> Vec<Tree> {
     let Some((a, b)) = p.plot() else {
         return Vec::new();
+    };
+    // what one walks on, as boxes
+    let boxed = |ring: Vec<Point2>| {
+        let (w, e) = ends(ring.iter().map(|q| q.x));
+        let (s, n) = ends(ring.iter().map(|q| q.y));
+        (
+            Point2::new(w - ROOT, s - ROOT),
+            Point2::new(e + ROOT, n + ROOT),
+        )
+    };
+    let mut laid = Vec::new();
+    for x in &p.site.patches {
+        laid.extend(outer(p, x).map(boxed));
+        for (.., way) in crate::terraces::paths(p, x) {
+            laid.push(boxed(
+                way.ring((0.0, way.width), (0.0, way.reach().max(1.0))),
+            ));
+        }
+    }
+    let on = |q: Point2| {
+        let within = |(c, d): &(Point2, Point2)| q.x > c.x && q.x < d.x && q.y > c.y && q.y < d.y;
+        laid.iter().any(within)
     };
     let mut out: Vec<Tree> = Vec::new();
     for t in &p.site.trees {
@@ -440,7 +466,7 @@ pub fn trees(p: &Project) -> Vec<Tree> {
             };
             // where two rows meet at a corner one tree stands
             let taken = |o: &Tree| (o.at.x - at.x).hypotenuse(o.at.y - at.y) < APART;
-            if out.iter().any(taken) {
+            if out.iter().any(taken) || on(at) {
                 continue;
             }
             out.push(Tree {

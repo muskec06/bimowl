@@ -2429,3 +2429,30 @@ template high\n  slab S20 within A/1 .. C/2\n  slab S20 within A/1+(0,-2000) .. 
     let rail = "  railing R11 from B/1+(0,-2000) to B/1 as r\n";
     assert_eq!(way(rail), [false, true]);
 }
+
+#[test]
+fn a_row_through_trees_is_told_with_a_gap_that_frees_both() {
+    let src = |trees: &str| {
+        format!(
+            "grid x A..C every 6000\ngrid y 1..2 every 5000\nlevel L at 0 use t\nlevel R at 4000\n\
+             site ground 5000\nsite trees south {trees}\nsite hedge south\ntype wall W thickness 200\n\
+             template t\n  wall W along *\n"
+        )
+    };
+    let told = |trees: &str| {
+        run(&src(trees))
+            .iter()
+            .map(ToString::to_string)
+            .collect::<String>()
+    };
+    let d = told("gap 700 height 3000");
+    assert!(
+        d.contains(":7:") && d.contains("W0641 the hedge on the south side"),
+        "{d}"
+    );
+    assert!(d.contains("`gap 1300`"), "{d}");
+    assert_eq!(told("gap 1300 height 3000"), "");
+    // and crowns in a wall: how much nearer to the edge
+    let d = told("gap 4000 height 6000");
+    assert!(d.contains("W0514") && d.contains("`gap 3100`"), "{d}");
+}

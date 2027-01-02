@@ -223,7 +223,7 @@ site latitude 41.0 longitude 29.0 zone 3    # for the sun
 site street south width 10000
 site neighbour west gap 3000 size 12000x15000 height 9000   # gap: from the edge of the plot; size along that side by away from it
 site trees south every 8000 height 7000 gap 2000
-site paving north size 6000x5000 as patio   # a terrace along that side of the building; [gap 0] [at 0]; `as`: a region too
+site paving north size 6000x5000 as patio   # a terrace along that side of the building; [gap 0] [at 0] (without: before the middle of that side); `as`: a region too
 site paving south size 6000x3000 level -700 wall 250 guard 1000   # a terrace of its own height, e.g. where `site ground … falls 4000 south`: walls hold the earth
 site paving east gap 1000 size 2000x1500 wall 250 guard 1000 steps east width 1200   # steps, `drive` or `ramp` (for people), down or up to the ground, or `steps east to street`: [width] [at], risers counted for you
 site hedge east plant "Laurus nobilis" 3 per m   # a `bed`: 7 per m2; `trees … plant "…"`; the list: `draw --planting`; also `fence`, `bed`; [height 1800] [thick 600] [gap 300] from the edge of the plot; paving and ways go through
