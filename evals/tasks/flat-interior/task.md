@@ -1,5 +1,5 @@
 This flat has its walls, doors, windows and rooms, and nothing in it. Furnish it for a family of three and make it
-ready for a sales picture, in `main.bimowl`. Walls, doors, windows and rooms stay as they are.
+ready for a sales picture, in `main.bimowl`. Walls, doors, windows and rooms stay where they are; a leaf may swing the other way.
 - Living room: a sofa of exactly 2400x950 mm, two armchairs and a coffee table on a rug, a low board for the television,
   and a dining table with six chairs; curtains, a lamp over the dining table, a picture and a plant.
 - Main bedroom: a bed with two nightstands and a wardrobe at least 2000 mm long. Child's room: a bed 900 mm wide, a wardrobe, a

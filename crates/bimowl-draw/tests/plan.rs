@@ -913,7 +913,7 @@ fn joints_of_a_look_divide_walls_and_roofs() {
             .project
             .unwrap_or_else(|| panic!("{:?}", loaded.diags));
         let d = elevation(&p, &bimowl_geom::build(&p), Look::South).unwrap();
-        let lines = d.prims.iter().filter(|x| x.layer == "A-WALL-LAYR");
+        let lines = d.prims.iter().filter(|x| x.layer == "A-WALL-PATT");
         let of = lines.filter_map(|x| match &x.shape {
             Shape::Line(a, b) => Some((x.id.clone().unwrap_or_default(), *a, *b)),
             _ => None,

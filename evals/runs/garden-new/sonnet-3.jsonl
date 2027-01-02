@@ -27,3 +27,4 @@
 {"type": "call", "tool": "edit", "argv": ["edit", "main.bimowl", "--line", "84", "--old", "  furnish house.living: curtain along south, floor-lamp beside sofa west, plant on south from west 100", "--new", "  furnish house.living: floor-lamp beside sofa west, plant on south from west 100", "--line", "54", "--old", "shot living in L00/space/house.living look sw", "--new", "shot living in L00/space/house.living from livingdoor", "--check", ".", "--final"]}
 {"type": "call", "tool": "shots", "argv": ["shots", ".", "-o", "pics"]}
 {"type": "usage", "total_tokens": 114716}
+{"type": "outcome", "success": false, "why": "passed when it was run; since phase 49 `furnish` writes other lines, so a later edit that also made the study an office misses its place"}

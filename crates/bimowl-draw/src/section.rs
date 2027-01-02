@@ -1887,7 +1887,7 @@ pub(crate) fn facade(
         };
         for l in lines {
             for (a, b) in sides.free(i, l, &far) {
-                d.push("A-WALL-LAYR", Some(&id), Shape::Line(a, b));
+                d.push(crate::room::JOINTS, Some(&id), Shape::Line(a, b));
             }
         }
     }

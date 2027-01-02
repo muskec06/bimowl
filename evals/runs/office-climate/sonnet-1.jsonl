@@ -23,3 +23,4 @@
 {"type": "call", "tool": "show", "argv": ["show", ".", "*/piece/*"]}
 {"type": "call", "tool": "qto", "argv": ["qto", "."]}
 {"type": "usage", "total_tokens": 89045}
+{"type": "outcome", "success": false, "why": "passed when it was run; since phase 49 W0642 tells that a cooler of the upper office hangs where there is no wall"}

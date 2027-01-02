@@ -883,6 +883,27 @@ fn better(
             !walls.any(|b| overlap(&b.ring, &reach)) && !holes.any(|o| overlap(&o.ring, &x.ring));
         (stays && clear).then_some(x)
     };
+    let over = side(l);
+    let q = go(h.middle, over.open, h.half + STEP);
+    let room = p.numbered_on(level).find(|(i, e)| {
+        matches!(&e.data, ElementData::Space(s) if !s.massing)
+            && (g.items[*i].solids.first()).is_some_and(|s| inside(q, &ring(s)))
+    });
+    let to = room.map(|r| &r.1.name);
+    // the other side first, if that is no hall: a door keeps the place somebody gave it
+    let other = |room: &str| {
+        if free(h, &[over]) {
+            return Some(format!("with `into {room}`"));
+        }
+        let both = jamb(&over);
+        free(h, &[both]).then(|| format!("with `into {room}` and {}", hinge(&both)))
+    };
+    let ways = ["hall", "corridor", "lobby", "landing"];
+    let hall = |e: &bimowl_core::model::Element| matches!(&e.data, ElementData::Space(s) if ways.contains(&s.usage.as_str()));
+    if let Some(words) = room.filter(|r| !hall(r.1)).and_then(|r| other(&r.1.name)) {
+        return Some(words);
+    }
+
     for k in 1..=(MOVED / MOVE) as i32 {
         for s in [f64::from(k) * MOVE, -f64::from(k) * MOVE] {
             let here = Leaf {
@@ -895,18 +916,7 @@ fn better(
             }
         }
     }
-    let over = side(l);
-    let q = go(h.middle, over.open, h.half + STEP);
-    let room = p.numbered_on(level).find(|(i, e)| {
-        matches!(&e.data, ElementData::Space(s) if !s.massing)
-            && (g.items[*i].solids.first()).is_some_and(|s| inside(q, &ring(s)))
-    });
-    let room = &room?.1.name;
-    if free(h, &[over]) {
-        return Some(format!("with `into {room}`"));
-    }
-    let both = jamb(&over);
-    free(h, &[both]).then(|| format!("with `into {room}` and {}", hinge(&both)))
+    other(to?)
 }
 
 /// The side a direction goes to most.

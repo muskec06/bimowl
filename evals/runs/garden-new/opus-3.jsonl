@@ -21,3 +21,4 @@
 {"type": "call", "tool": "clash", "argv": ["clash", "."]}
 {"type": "call", "tool": "check", "argv": ["check", "."]}
 {"type": "usage", "total_tokens": 141216}
+{"type": "outcome", "success": false, "why": "passed when it was run; since phase 49 W0635 tells that trees hide most of the terrace and the door to the street in its pictures"}

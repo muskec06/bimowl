@@ -474,7 +474,7 @@ pub(crate) fn section(
     }
     let filled = |q: &Prim, _| {
         let cut = CUTS.iter().any(|c| q.layer == c.0 || q.layer == c.1);
-        q.id.is_some() && (cut || q.layer == "A-WALL-LAYR")
+        q.id.is_some() && (cut || ["A-WALL-LAYR", crate::room::JOINTS].contains(&q.layer))
     };
     let (is_loose, was_loose) = (loose(ap), loose(bp));
     lines(
