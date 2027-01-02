@@ -4214,13 +4214,37 @@ fn rules(name: Option<&String>) -> ExitCode {
     }
 }
 
+/// The styles, what each sets and where; the looks that are known by name; the usual size of every piece.
+fn styles() {
+    use bimowl_core::model::{PIECES, style};
+    println!(
+        "`style <name>` once per model; `look`, `finish` and `style <name>: sofa moss` go before it. What each sets:"
+    );
+    for s in style::styles() {
+        let sets: Vec<String> = s.sets.iter().map(|(a, b)| format!("{a} {b}")).collect();
+        println!("  {}: {}", s.name, sets.join(", "));
+    }
+    println!(
+        "Floors and walls: in {}; tiles in {}.\nBare stay all others, such as corridor, lobby, stair, utility, store: `finish corridor floor stone walls plaster`.",
+        style::DRY.join(", "),
+        style::WET.join(", ")
+    );
+    let sizes = PIECES.map(|(n, [w, d, h])| format!("{n} {w}x{d}x{h}"));
+    println!(
+        "Furniture without a `type piece`, width x depth x height: {}.",
+        sizes.join(", ")
+    );
+}
+
 /// Statement forms of one topic.
 fn forms(asked: &[&str]) -> ExitCode {
     let all = topics();
     let known: Vec<&str> = all.iter().map(|t| t.0).collect();
     let known = known.join(", ");
     if asked.is_empty() {
-        println!("topics: {known}\n  hint: bimowl forms services interiors, as many as you need");
+        println!(
+            "topics: {known}\nlists: styles (all styles, their looks, sizes of furniture)\n  hint: bimowl forms services interiors, as many as you need"
+        );
         return ExitCode::SUCCESS;
     }
     let mut code = ExitCode::SUCCESS;
@@ -4255,6 +4279,7 @@ fn forms(asked: &[&str]) -> ExitCode {
             "ratio" | "area" | "trees" | "pit" | "earth" | "units" | "shares" => "areas",
             "roof" | "dormer" | "dormers" | "attic" | "gutter" | "drain" => "roofs",
             "furnish" | "piece" | "pieces" => "furniture",
+            "style" | "colours" | "colors" => "styles",
             "paving" | "plot" | "garden" | "sun" | "shot" | "shots" => "site",
             "terrace" | "pool" | "hedge" | "hedges" | "fence" | "bed" | "beds" | "parasol"
             | "lounger" | "gate" | "plant" | "plants" | "planting" => "site",
@@ -4271,6 +4296,7 @@ fn forms(asked: &[&str]) -> ExitCode {
         said.push(topic);
         match all.iter().find(|t| t.0 == topic) {
             Some(t) => println!("{}", t.1.trim_end()),
+            None if topic == "styles" => styles(),
             None => {
                 println!("bimowl forms: no topic \"{topic}\"\n  hint: topics: {known}");
                 code = ExitCode::from(1);

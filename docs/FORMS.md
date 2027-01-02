@@ -136,7 +136,7 @@ type wall W20 thickness 200 material masonry
 type slab S20 thickness 200 material concrete
 type door D90 size 900x2100
 style japandi   # looks of floors, walls, doors, furniture; also warm-minimal, stone-bronze, light-nordic, office-calm, office-club
-type piece SOFA3 shape sofa size 2400x950 look fabric   # own size; sofa, bed, … are known without a type
+type piece SOFA3 shape sofa size 2400x950 look fabric   # own size; sofa, bed, … are known without a type: sizes, all styles and looks: `forms styles`
 type piece TOGO shape sofa size 1740x1020 height 700 maker "Ligne Roset" code "TOGO-2" price 98000   # a product; model "togo.glb": its file
 template flat
   slab S20 within A/1 .. B/3
@@ -1071,7 +1071,7 @@ override RF
 `look`, `outside` and `inside` of a type name a look; `joints` shows on elevations and in `render`, on walls and sloping roofs, and is counted by nothing.
 Words that stand: concrete, masonry, brick, steel, timber (also clt, glulam, lvl, larch, spruce, pine, fir), stud; others are free, known are wool, eps, xps, board, plaster, render, screed, tile, stone, membrane, air.
 Stairs: `type stair OAK material oak [thickness 45] [steps open] [strings steel] [look pale]`, or `type stair S material concrete thickness 150` (cast, on a leaning slab as
-thick), then `stair OAK within flight from south turn right … as st`, or `straight` for one flight through the region. With a type a stair has a volume, a weight and its real body in sections and pictures; without one it is steps only.
+thick), then `stair OAK within flight from south turn right … as st`, or `straight` for one flight through the region. Least region of two flights with the usual 1200 and 280: 2400 x 3160 for a storey of 2.8 m, 3440 for 3.0, 3720 for 3.2 and 3.3, 4000 for 3.6; 200 less each way with `width 1000`; before its first step another 1200 (1000) of floor. With a type a stair has a volume, a weight and its real body in sections and pictures; without one it is steps only.
 Studs of timber take 15 % of their layer, of steel half a percent; the rest is the fill. Without `timber` or `steel` nobody knows what they are of, and they are in no quantity. `bimowl qto <file> --by layer` lists all; a book prices them with `map … layer on wall material timber measure volume`.
 Sizes: `forms structure`; warmth and damp: `forms heat`; quiet: `forms sound`.
 

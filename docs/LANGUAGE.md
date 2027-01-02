@@ -655,7 +655,7 @@ such a piece is counted, but not drawn or exported.
 
 | Code | When | Default, and where it is from |
 | --- | --- | --- |
-| W0541 | a piece stands in a wall, a column, a stair, a shaft or another piece, or reaches out of its room | pieces may touch; rugs, art, panels, curtains and pendants take no floor, but a panel or art may not cover a door or window |
+| W0541 | a piece stands in a wall, a column, a stair, a shaft or another piece, or reaches out of its room; the message has the millimetres to move | pieces may touch; rugs, art, panels, curtains and pendants take no floor, but a panel or art may not cover a door or window |
 | W0542 | a door leaf opens against a piece, a column, a stair, a shaft with no walls of its own or the leaf of another door, or one stands right before the door, as a stair does that is lower than one's head | the leaf as the plan draws it; 300 deep on both sides, 800 wide or the door less 100, beside a column 600 (bimowl's own guess) |
 | W0543 | the way through a room, between its doors and to its pieces and windows, is too narrow | corridors 900 (NKBA kitchen guidelines: walkway 36 in), else 600 (bimowl's own guess) |
 | W0544 | too little free before a piece, or behind a chair that stands at a table or desk | kitchen 900 (the same 36 in); toilet, basin, bath, shower 530 (IRC R307.1: 21 in before a toilet or lavatory); wardrobe 500 (own guess); chair 240 (NKBA: 32 in from the table edge) |
@@ -1165,7 +1165,7 @@ Meaning of the clauses:
   to the near jamb, whichever way the wall runs; `at 1200 from B` counts from the other one. With `in <wall>` or between
   two rooms it counts from the wall's start, or from the end you name: `at 300 from north`. Without `at` the element
   is centred. `each bay` repeats per bay (`at` then counts in every bay), `count n` puts n evenly spaced per bay (or span).
-- A door leaf opens to the side the plan draws, the same for all doors of a wall; `into <room>` names the room it opens to,
+- A door leaf opens to the side the plan draws, the same for all doors of a wall; `into <room>` names the room (or a region without one, such as that of a stair) it opens to,
   one of the two beside it. `hinge west` (or north, south, east) says on which side of the door the leaf hangs. IFC tells both
   (`OperationType`, seen from the door's own placement). A bath off a narrow hall opens into the bath. W0542 says where a leaf meets something, and with which jamb (`hinge`),
   how much further or to which side the door is free; that has been tried against all else on the level.

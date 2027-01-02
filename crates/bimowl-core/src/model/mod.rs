@@ -17,7 +17,7 @@ mod points;
 pub(crate) mod project;
 mod shot;
 mod site;
-mod style;
+pub mod style;
 mod types;
 mod words;
 pub use pack::{PACKS, Pack};

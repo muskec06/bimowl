@@ -30,6 +30,20 @@ use bimowl_geom::poly::inside;
 use bimowl_geom::{Geometry, Prism, Profile};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
+/// How far a piece has to move, along its wall or off it, to be clear of `of`: `: 120 too far`.
+fn deep(f: &Frame, core: &[Point2], of: &[Point2]) -> String {
+    let least = |way: Point2| {
+        let along = |r: &[Point2]| {
+            let each = r.iter().map(|q| q.x * way.x + q.y * way.y);
+            each.fold((Mm::MAX, Mm::MIN), |(a, b), v| (a.min(v), b.max(v)))
+        };
+        let ((a, b), (c, d)) = (along(core), along(of));
+        (b - c).min(d - a) + SKIN
+    };
+    let by = least(f.right()).min(least(f.front));
+    format!(", by {:.0} mm", by.ceil())
+}
+
 /// Free width to walk (mm): along a corridor 36 in, the walkway of the NKBA kitchen planning
 /// guidelines; elsewhere what one person needs, bimowl's own guess.
 const CORRIDOR: Mm = 900.0;
@@ -548,12 +562,11 @@ fn stands(p: &Project, g: &Geometry, on: &Level, warn: &mut Warn) -> Vec<usize> 
         let before = wrong.len();
         let built = on.built.iter().chain(&on.stairs);
         // what is under a flight may stand there if it is low
-        let hit = built.filter(|b| tall(b.of) && hits(&b.ring)).map(|b| b.of);
-        let mut hit: Vec<usize> = hit.collect();
-        hit.dedup();
-        if let Some(of) = hit.first() {
+        let mut hit = built.filter(|b| tall(b.of) && hits(&b.ring));
+        if let Some(b) = hit.next() {
             wrong.push(x.at);
-            let msg = format!("{} stands in {}", id(x.at), id(*of));
+            let by = deep(&x.frame, &core, &b.ring);
+            let msg = format!("{} stands in {}{by}", id(x.at), id(b.of));
             let hint =
                 "`from <side> <mm>` moves it along its wall, `gap <mm>` off it; or a smaller type";
             warn(x.at, "W0541", msg, hint);
@@ -610,7 +623,8 @@ fn stands(p: &Project, g: &Geometry, on: &Level, warn: &mut Warn) -> Vec<usize> 
         for y in on.pieces[..k].iter().filter(|y| !flat(y.shape)) {
             if hits(&y.ring) {
                 wrong.extend([x.at, y.at]);
-                let msg = format!("{} stands in {}", id(x.at), id(y.at));
+                let by = deep(&x.frame, &core, &y.ring);
+                let msg = format!("{} stands in {}{by}", id(x.at), id(y.at));
                 let hint = "put one of them by another wall, or place it by the other (`beside`, `before`)";
                 warn(x.at, "W0541", msg, hint);
             }

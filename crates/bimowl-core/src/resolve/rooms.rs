@@ -522,6 +522,15 @@ impl B<'_, '_> {
             let pts = s.boundary.iter().filter_map(|a| grid.grid.resolve(a));
             return Some(pts.collect());
         }
+        // the hole of a stair or a part of the plan that has no space of its own
+        if hits.is_empty()
+            && let Some(Some(r)) = self.regions.get(&n.text)
+        {
+            use crate::lang::ast::Corner;
+            let corners = [Corner::SW, Corner::SE, Corner::NE, Corner::NW];
+            let at = corners.map(|c| grid.grid.resolve(&r.point(c)));
+            return at.into_iter().collect();
+        }
         if self.broken.contains(&d.level) {
             return None;
         }

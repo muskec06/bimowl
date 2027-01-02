@@ -317,6 +317,46 @@ fn a_picture_is_told_in_words() {
     assert!(of("near").ends_with("; not in it: pool"), "{said}");
 }
 
+/// What four runs of phase 50 found out by a failed round: a stair well that is too small in both ways, a door
+/// into the region of a stair, where the styles are, how far a piece has to move.
+#[test]
+fn what_is_missing_is_said_at_once() {
+    let model = |more: &str| {
+        format!(
+            "building \"T\"\ngrid x A B C at 0 4000 9000\ngrid y 1 2 at 0 5000\nlevel L00 at 0 use g\n\
+             level L01 at 3000 use r\ntype wall W20 thickness 200 material masonry\n\
+             type slab S20 thickness 200 material concrete\ntype door D90 size 900x2100\n\
+             region well within A/1 .. B/2\ntemplate g\n  slab S20 within A/1 .. C/2\n  \
+             wall W20 along 1, 2\n  wall W20 along A, B, C\n  space hall within B/1 .. C/2 as hall\n  \
+             door D90 on B between 1 and 2 at 300 into well\n  door D90 on 1 between B and C at 300\n\
+             {more}template r\n  slab S20 within A/1 .. C/2\n"
+        )
+    };
+    let small =
+        "  stair width 1200 within B/1+(200,200) .. B/1+(2200,3200) from south turn right as st\n";
+    let said = Place::new("well", &model(small)).run(&["check", "."]);
+    assert!(
+        said.contains("needs a well 2400 wide and 3440 long, this is 2000 x 3000"),
+        "{said}"
+    );
+    assert!(!said.contains("E0111"), "{said}");
+    let near = "  furnish hall: wardrobe on east from south 50, desk on south from east 300 as d\n";
+    let at = Place::new("near", &model(near));
+    let said = at.run(&["check", "."]);
+    assert!(
+        said.contains("stands in L00/piece/hall.wardrobe, by 300 mm"),
+        "{said}"
+    );
+    let said = at.run(&["forms", "styles"]);
+    for word in [
+        "office-calm: floor sage-carpet",
+        "corridor, lobby",
+        "desk 1400x700x740",
+    ] {
+        assert!(said.contains(word), "{said}");
+    }
+}
+
 /// A straight flight needs no points: a side of its region and `straight`.
 #[test]
 fn a_straight_flight_goes_through_its_region() {

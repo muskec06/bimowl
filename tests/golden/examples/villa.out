@@ -221,15 +221,15 @@ examples/sample.prices:1:1 warning W0201 no price for 11 cables of type sockets
   hint: map <item> cable type sockets measure <...>
 examples/sample.prices:1:1 warning W0201 no price for board on ceiling in 1 elements
   hint: map <item> layer on ceiling material board measure area
-examples/sample.prices:1:1 warning W0201 no price for chalk on walls in 10 elements
+examples/sample.prices:1:1 warning W0201 no price for chalk on walls in 11 elements
   hint: map <item> layer on walls material chalk measure area
-examples/sample.prices:1:1 warning W0201 no price for chalk-lacquer on skirting in 10 elements
+examples/sample.prices:1:1 warning W0201 no price for chalk-lacquer on skirting in 11 elements
   hint: map <item> layer on skirting material chalk-lacquer measure area
 examples/sample.prices:1:1 warning W0201 no price for light-strip on ceiling in 1 elements
   hint: map <item> layer on ceiling material light-strip measure area
 examples/sample.prices:1:1 warning W0201 no price for membrane on slab in 1 elements
   hint: map <item> layer on slab material membrane measure area
-examples/sample.prices:1:1 warning W0201 no price for oak-boards on floor in 10 elements
+examples/sample.prices:1:1 warning W0201 no price for oak-boards on floor in 11 elements
   hint: map <item> layer on floor material oak-boards measure area
 examples/sample.prices:1:1 warning W0201 no price for plaster on wall in 8 elements
   hint: map <item> layer on wall material plaster measure area

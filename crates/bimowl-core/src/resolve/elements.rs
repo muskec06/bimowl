@@ -2189,13 +2189,12 @@ impl B<'_, '_> {
         let landing = deep - going;
         let small = if width < 1.0 || first < 2 {
             Some("needs a width, and more than two steps".to_string())
-        } else if across < 2.0 * width - EPS {
-            let (need, across) = (2.0 * width, mm(across));
-            Some(format!("needs a well {need} wide, this is {across}"))
-        } else if landing < width - EPS {
+        } else if across < 2.0 * width - EPS || landing < width - EPS {
             Some(format!(
-                "needs a well {} long, this is {}: {} treads of {tread} and a landing of {width}",
+                "needs a well {} wide and {} long, this is {} x {}: {} treads of {tread} and a landing of {width}",
+                mm(2.0 * width),
                 mm(going + width),
+                mm(across),
                 mm(deep),
                 first - 1
             ))

@@ -40,7 +40,7 @@ pub const STYLED: [&str; 21] = [
 ];
 
 /// Uses of rooms one lives or works in; the public ways of a building keep their own.
-const DRY: [&str; 18] = [
+pub const DRY: [&str; 24] = [
     "living",
     "lounge",
     "dining",
@@ -59,8 +59,14 @@ const DRY: [&str; 18] = [
     "reception",
     "hall",
     "entrance",
+    "landing",
+    "dressing",
+    "cafe",
+    "canteen",
+    "restaurant",
+    "library",
 ];
-const WET: [&str; 4] = ["bath", "bathroom", "shower", "wc"];
+pub const WET: [&str; 4] = ["bath", "bathroom", "shower", "wc"];
 
 /// One style of the list.
 #[derive(Debug, Clone, PartialEq, Default)]
