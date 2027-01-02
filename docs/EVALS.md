@@ -99,8 +99,8 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | plot-new | claude sonnet (subagent) | 1 | 0/1 | 16 | – | 78,606 |
 | plot-new | reference (hand-written) | 1 | 1/1 | 3 | 1 | 4,082 (est.) |
 | podium-new | claude haiku (subagent) | 3 | 0/3 | 48 | – | 158,526 |
-| podium-new | claude opus (subagent) | 1 | 1/1 | 6 | 6 | 95,956 |
-| podium-new | claude sonnet (subagent) | 4 | 1/4 | 22 | 22 | 93,228 |
+| podium-new | claude opus (subagent) | 2 | 2/2 | 7 | 7 | 99,508 |
+| podium-new | claude sonnet (subagent) | 5 | 2/5 | 23 | 25.5 | 94,954 |
 | podium-new | reference (hand-written) | 1 | 1/1 | 4 | 2 | 4,543 (est.) |
 | ratio-new | claude opus (subagent) | 2 | 2/2 | 19 | 15 | 92,821 |
 | ratio-new | claude sonnet (subagent) | 2 | 1/2 | 33.5 | 17 | 95,053 |
@@ -123,8 +123,8 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | shapes-new | claude opus (subagent) | 2 | 2/2 | 13 | 9.5 | 95,178 |
 | shapes-new | claude sonnet (subagent) | 4 | 4/4 | 15.5 | 9 | 85,156 |
 | shapes-new | reference (hand-written) | 1 | 1/1 | 4 | – | 4,092 (est.) |
-| slope-new | claude opus (subagent) | 2 | 0/2 | 29 | – | 88,403 |
-| slope-new | claude sonnet (subagent) | 2 | 0/2 | 23 | – | 80,832 |
+| slope-new | claude opus (subagent) | 3 | 1/3 | 27 | 6 | 87,420 |
+| slope-new | claude sonnet (subagent) | 3 | 1/3 | 21 | 9 | 80,980 |
 | slope-new | reference (hand-written) | 1 | 1/1 | 3 | 1 | 4,057 (est.) |
 | standing-new | claude opus (subagent) | 1 | 1/1 | 24 | 12 | 81,235 |
 | standing-new | claude sonnet (subagent) | 1 | 1/1 | 24 | 14 | 81,393 |
@@ -152,8 +152,8 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | wing-new | reference (hand-written) | 1 | 1/1 | 4 | 1 | 3,396 (est.) |
 
 - claude haiku (subagent): 13/40 runs pass, median 15.5 tool calls, median 101,868 tokens per task.
-- claude opus (subagent): 22/66 runs pass, median 34 tool calls, median 97,254 tokens per task.
-- claude sonnet (subagent): 45/104 runs pass, median 21.5 tool calls, median 86,124 tokens per task.
+- claude opus (subagent): 24/68 runs pass, median 33.5 tool calls, median 97,254 tokens per task.
+- claude sonnet (subagent): 47/106 runs pass, median 21.5 tool calls, median 86,124 tokens per task.
 - reference (hand-written): 38/38 runs pass, median 4 tool calls, median 4,368 tokens per task.
 
 … until right: the call after which the design met its brief, without clashes and warnings, for good (median of the runs that got there, by the checks of today); what follows is looking. Runs are replayed with the commands of today: where these write other lines, later edits of a run miss.
@@ -338,3 +338,6 @@ The run of Opus failed at first by the task's own pattern, not by its design: it
 
 In phase 54 both filled the core of `core-stair` with `core . core --write` and wrote `podium-new`, a mixed building no run had passed in six; all four runs pass. `core-stair`: 6 calls each, no failed round, the same lobby of 12.8 m2. `podium-new` (35 allowed): Opus 6 calls, its core by hand; Sonnet 23.
 Sonnet asked for `core` four times and was refused each time, twice for errors of its own model and twice because it wrote the walls of the core once in each template; `core` takes that now. What else cost rounds: bays and the foot of the ramp between columns, and sizes of slabs and columns (phase 55).
+
+In phase 55 both wrote `podium-new` and `slope-new` again, which no model had passed in four runs; all four runs pass. `slope-new` (30 allowed): Opus 7 calls, Sonnet 10, three of them files written beside `./bw`, which the record counts. `podium-new` (35 allowed): Opus 8 calls (6 before), Sonnet 31 (23 before).
+The commands of the phase had little part in it. Opus laid out its bays and sizes by hand in two rounds and called neither `cars --lay` nor `structure --mend`. Sonnet called `cars --lay` once and got 16 bays where 28 are asked for: its columns of 800 left 7300 between them, room for two cars and not for three, and nothing said so. It took the rest of the run to find that out by hand; `cars --lay` says it now, with the width that would do.

@@ -8,6 +8,7 @@ use crate::hints::{self, Lines};
 use crate::{down, load};
 use bimowl_cars::lay::{Line, Plan, lay};
 use bimowl_core::model::{Axis, Kind, Mm, Project};
+use bimowl_geom::Geometry;
 use std::process::ExitCode;
 
 /// A bay lost is worth it if `check` has so much less to say.
@@ -74,6 +75,57 @@ fn put(p: &Project, plan: &Plan, level: &str, first: &Lines, entry: &str) -> Opt
     let mut new = first.clone();
     new.add(entry, new.len(entry)?, &block);
     Some(new)
+}
+
+/// Columns so little too wide for one bay more between them are worth a word.
+const NEARLY: Mm = 400.0;
+
+/// What columns cost that stand a little too near for one bay more, for each way the rows run.
+fn narrow(g: &Geometry, level: &str, plan: &Plan) -> Vec<String> {
+    let on = format!("{level}/");
+    let columns =
+        (g.items.iter()).filter(|i| i.kind == Kind::Column && i.id.as_str().starts_with(&on));
+    // west, east, south, north
+    let boxes: Vec<[Mm; 4]> = columns
+        .map(|i| {
+            let all = i.solids.iter().flat_map(|s| bimowl_cars::ring(&s.profile));
+            let out = [Mm::MAX, Mm::MIN, Mm::MAX, Mm::MIN];
+            all.fold(out, |b, q| {
+                [b[0].min(q.x), b[1].max(q.x), b[2].min(q.y), b[3].max(q.y)]
+            })
+        })
+        .collect();
+    let mut out = vec![];
+    for (x, name) in [(true, "x"), (false, "y")] {
+        let Some(row) = plan.rows.iter().find(|r| r.x == x) else {
+            continue;
+        };
+        let wide = row.bay.0;
+        // from, to along the row, and the middle across it
+        let mut all: Vec<(Mm, Mm, Mm)> = (boxes.iter())
+            .map(|b| match x {
+                true => (b[0], b[1], (b[2] + b[3]) / 2.0),
+                false => (b[2], b[3], (b[0] + b[1]) / 2.0),
+            })
+            .collect();
+        all.sort_by(|a, b| a.2.total_cmp(&b.2).then(a.0.total_cmp(&b.0)));
+        let pairs = all.windows(2).filter(|w| (w[0].2 - w[1].2).abs() < 1.0);
+        let gaps = pairs.filter_map(|w| {
+            let free = w[1].0 - w[0].1;
+            let (n, over) = ((free / wide).floor(), free % wide);
+            (n >= 1.0 && wide - over <= NEARLY && over > 0.0).then_some((n, free))
+        });
+        let gaps: Vec<(f64, Mm)> = gaps.collect();
+        if let Some((n, free)) = gaps.iter().copied().min_by(|a, b| a.1.total_cmp(&b.1)) {
+            out.push(format!(
+                "columns leave {free:.0} along {name} at {} places, {n:.0} bays of {wide:.0}; {:.0} narrower along {name} they leave {:.0} (`section <x>x<y>`, deeper the other way)",
+                gaps.len(),
+                (n + 1.0) * wide - free,
+                n + 1.0
+            ));
+        }
+    }
+    out
 }
 
 /// A way to put the rows, and the ramp they lie round if it is new.
@@ -207,6 +259,9 @@ pub fn run(path: &str, level: &str, write: bool) -> ExitCode {
             "cars: into {} of them only backing up on the way there",
             plan.hard
         );
+    }
+    for t in narrow(&g, level, plan) {
+        println!("cars: {t}");
     }
     if let Some(d) = down {
         println!(

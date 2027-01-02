@@ -916,8 +916,8 @@ fn a_car_park_gets_its_rows() {
 fn a_basement_gets_ramp_and_rows() {
     let model = "building \"P\"\ngrid x A..G every 8000\ngrid y 1..4 every 8000\nlevel B1 at -3000\nlevel L00 at 0\nlevel L01 at 4000\n\
         type slab S25 thickness 250 material concrete\ntype wall W20 thickness 200 material concrete\n\
-        type column C50 section 500x500 material concrete\ntype beam B50 section 300x500 material concrete\n\
-        override B1..L01\n  slab S25 within A/1 .. G/4\noverride B1..L00\n  column C50 at */*\n  wall W20 loop A/1 .. G/4 as out\n\
+        type column C60 section 600x600 material concrete\ntype beam B50 section 300x500 material concrete\n\
+        override B1..L01\n  slab S25 within A/1 .. G/4\noverride B1..L00\n  column C60 at */*\n  wall W20 loop A/1 .. G/4 as out\n\
         override L00..L01\n  beam B50 along *\n";
     let place = Place::new("ramp", model);
     let count = |t: &str| t.matches(" warning ").count();
@@ -927,6 +927,7 @@ fn a_basement_gets_ramp_and_rows() {
         out.contains("with a ramp of its own, a drive and a gate on L00"),
         "{out}"
     );
+    assert!(out.contains("2 bays of 2500; 100 narrower"), "{out}");
     let after = place.run(&["check", "."]);
     assert!(count(&after) <= count(&before), "{out}");
     assert!(!place.run(&["cars", "."]).contains("no car"), "{out}");

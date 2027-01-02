@@ -616,7 +616,8 @@ fn square(q: Point2, r: Mm) -> [Point2; 4] {
     [(-r, -r), (r, -r), (r, r), (-r, r)].map(|(x, y)| Point2::new(q.x + x, q.y + y))
 }
 
-fn ring(p: &Profile) -> Vec<Point2> {
+/// The corners of a profile; of a round one those of the square about it.
+pub fn ring(p: &Profile) -> Vec<Point2> {
     match p {
         Profile::Polygon { outer, .. } => outer.clone(),
         Profile::Circle { center, radius } => square(*center, *radius).to_vec(),

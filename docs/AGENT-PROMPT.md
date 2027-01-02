@@ -112,19 +112,19 @@ Faces: `type wall CW thickness 150 material glass every 1500 panels clear x3, da
 row, declared first: `look clear colour "9ec9e2" opacity 0.4` is glass), ribbon `type window RB height 1500 every 1500 sill 900`, then `window RB along 1, D` (whole walls, round the corner);
 rooms `finish wc floor tile walls tile`, `finish hall levels L00 ceiling board drop 400`. `facade`, `qto --by layer` list them.
 More forms: `grid x A B C at 0 7500 16500`, `column C60 at B..G/2..5 rotate 45`,
-`column C60 at B/1+(0,1500) lean 1500 south` (foot at the point, head 1500 further south; two of them make a V),
+`column C60 at B/1+(0,1500) lean 1500 south` (foot at the point; two make a V),
 `slab S25 outline A/1 C/1 C/3 A/3`, `outline A/1 arc 2000 C/1 C/3 A/3` (the edge after A/1 bows
 2000 mm outwards; `arc -500` inwards), `circle B/2 radius 9000`; walls, railings and beams too:
 `wall CW from A/1 arc 2000 to D/1 as front` (right), `wall W20 circle B/2 radius 6000 as drum`
 door there: `door D90 in drum facing ne`; `beam B50 from A/1 to C/3 as diag` (`drop 100`),
 `stair ... up to L02`,
-`ramp width 3500 from B/1+(0,2200) to E/1+(0,2200) as car` (up to the next level, `arc 7000` before `to` bends it, at most 15 %, 2100 mm
-clear above it: give it a void and keep beams away), `parking along 2 from B to G aisle north [6000]
-[offset -4000]` (back of 2500x5000 bays; those that fit between columns are counted), `void within ... in A-1.H-6 as lift`, `import "types.bimowl"`,
+`ramp width 3500 from B/1+(0,2200) to E/1+(0,2200) as car` (to the next level, `arc 7000` before `to` bends it, at most 15 %, 2100 mm
+clear above it: a void, no beams), `parking along 2 from B to G aisle north [6000]
+[offset -4000]` (back of the bays; those that fit are counted), `void within ... in A-1.H-6 as lift`, `import "types.bimowl"`,
 `remove column at B..G/2..5`, `remove space off` (`core` matches `core.1`, `1` matches
 `1.A-D`). A stair needs a slab void above it. Doors and windows need a wall on their axis.
 A column on a beam (set back) needs a deeper beam.
-A whole core: `core . <region> --write`. By hand: `type lift P8 size 1200x1500 door L90 persons 8 speed 1.6`, `shaft lift within lift levels L00..L05 cars P8 doors east`.
+A whole core: `core . <region> --write`; bays, ramp: `cars . --lay B1 --write`; sizes: `structure . --mend --write`. By hand: `type lift P8 size 1200x1500 door L90 persons 8 speed 1.6`, `shaft lift within lift levels L00..L05 cars P8 doors east`.
 Topics of `forms <topic> …` (one call): `services` (shafts,
 ducts), `heat` (pipes), `interiors` (rooms), `light`, `ceilings`, `furniture`, `site` (plot, sun, `shot`), `areas`, `cars`, `lifts`, `stairs`, `access`, `split` (half storeys), `wing` (turned), `foundations`, `homes`, `works`, `layers`, `fire`, `sound`.
 
