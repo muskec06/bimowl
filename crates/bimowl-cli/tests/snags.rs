@@ -888,3 +888,25 @@ fn a_building_stands_in_the_ground_and_a_stair_says_where_it_comes_out() {
         "{told}"
     );
 }
+
+/// A basement with a ramp and no row: `cars --lay` writes rows a car gets into, and `check` has no more to say.
+#[test]
+fn a_car_park_gets_its_rows() {
+    let model = "building \"P\"\ngrid x A..E every 8000\ngrid y 1..3 at 0 12000 20000\nlevel B1 at -3000\nlevel L00 at 0\nlevel L01 at 3000\n\
+        type slab S25 thickness 250 material concrete\ntype wall W20 thickness 200 material concrete\n\
+        type railing R11 height 1100 infill bars material steel\n\
+        override B1\n  slab S25 within A/1 .. E/3\n  wall W20 loop A/1 .. E/3 as r\n\
+        \x20 ramp width 3500 from D/3+(0,-2500) to A/3+(3000,-2500) ease 3000 railing R11 both as car\n\
+        override L00\n  slab S25 within A/1 .. E/3\n  void within A/3+(3000,-4500) .. D/3+(0,-500) as car\n";
+    let place = Place::new("lay", model);
+    let wrong = place.run(&["cars", ".", "--lay", "B9"]);
+    assert!(
+        wrong.contains("no level \"B9\"") || wrong.is_empty(),
+        "{wrong}"
+    );
+    let out = place.run(&["cars", ".", "--lay", "B1", "--write"]);
+    assert!(out.contains(" rows on B1, a car gets into each"), "{out}");
+    let told = place.run(&["cars", "."]);
+    assert!(!told.contains("no car gets into"), "{told}");
+    assert!(!place.run(&["check", "."]).contains("W0625"));
+}

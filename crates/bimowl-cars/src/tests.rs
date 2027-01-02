@@ -169,3 +169,17 @@ fn a_ramp_that_ends_by_a_wall_is_named() {
         "{said:?}"
     );
 }
+
+#[test]
+fn rows_are_laid_out_round_the_ramp() {
+    let (p, g) = basement("  column C50 at B..D/2\n");
+    let plans = lay::lay(&p, &g, "B1");
+    let best = plans.first().expect("a plan");
+    // by hand one row along the south wall: 12
+    assert!(best.bays >= 12, "{best:?}");
+    assert_eq!(best.bays, best.rows.iter().map(|r| r.bays).sum::<usize>());
+    // not where no car comes down
+    let (p, g) = basement("  wall W20 along D from 1 to 3\n  wall W20 along 2 from A to D\n");
+    let all = lay::lay(&p, &g, "L01");
+    assert!(all.is_empty(), "{all:?}");
+}

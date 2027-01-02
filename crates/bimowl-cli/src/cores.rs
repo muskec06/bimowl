@@ -578,31 +578,30 @@ pub fn run(args: &[String]) -> ExitCode {
     };
     // why a way that fits is none
     let mut wrong = None;
-    let mut found: Vec<(Found, Vec<Diagnostic>)> = vec![];
+    let mut ways: Vec<(Lines, u8, Mm)> = vec![];
     for (far, side) in SIDES.iter().enumerate() {
         for stair in (0..4).filter(|s| SIDES[*s].1 != side.1) {
             // not behind the stair, and not behind the lift
             for door in (0..4).filter(|d| *d != far && *d != stair) {
-                let Some((lines, to, free)) =
-                    put(&core, &needs, &Way { stair, far, door }, &first, &entry)
-                else {
-                    continue;
-                };
-                let Some(w) = hints::warnings(path, &lines) else {
-                    wrong = wrong.or_else(|| hints::error(path, &lines));
-                    continue;
-                };
-                found.push((
-                    Found {
-                        left: w.len(),
-                        lines,
-                        to,
-                        free,
-                    },
-                    w,
-                ));
+                let way = Way { stair, far, door };
+                ways.extend(put(&core, &needs, &way, &first, &entry));
             }
         }
+    }
+    let texts: Vec<Lines> = ways.iter().map(|w| w.0.clone()).collect();
+    let mut found: Vec<(Found, Vec<Diagnostic>)> = vec![];
+    for ((lines, to, free), w) in ways.into_iter().zip(hints::all_warnings(path, &texts)) {
+        let Some(w) = w else {
+            wrong = wrong.or_else(|| hints::error(path, &lines));
+            continue;
+        };
+        let way = Found {
+            left: w.len(),
+            lines,
+            to,
+            free,
+        };
+        found.push((way, w));
     }
     let rank = |f: &Found| (f.left, 2 - f.to, (-f.free) as i64);
     found.sort_by_key(|f| rank(&f.0));

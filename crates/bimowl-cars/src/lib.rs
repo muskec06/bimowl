@@ -9,6 +9,7 @@
 
 mod drive;
 mod ground;
+pub mod lay;
 
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::math::Exact;
@@ -153,12 +154,109 @@ pub fn worst(p: &Project, g: &Geometry, level: &str) -> (Cars, Option<Worst>) {
     (c, worst)
 }
 
+fn turn(p: &Project) -> Mm {
+    let mut rules = p.rules.iter();
+    let rule = rules.find(|r| r.kind == Kind::Parking && r.measure == "turn");
+    rule.and_then(|r| r.min.or(r.max)).unwrap_or(TURN)
+}
+
+/// Ramps for cars with the levels at their foot and head.
+fn ramps(p: &Project) -> Vec<(usize, usize, usize)> {
+    let level = |name: &str| p.levels.iter().position(|l| l.name == name);
+    (p.elements.iter().enumerate())
+        .filter_map(|(i, e)| match &e.data {
+            ElementData::Ramp(r) if r.people.is_none() => {
+                Some((i, level(&e.level)?, level(&r.to_level)?))
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+/// A level to lay rows on: what cars come onto it by does not change with them.
+struct Ready {
+    level: usize,
+    turn: Mm,
+    outside: bool,
+    /// Where cars come off ramps and which way they look, without and with backing up on the way.
+    from: [Vec<(Point2, Point2)>; 2],
+}
+
+fn ready(p: &Project, g: &Geometry, l: usize) -> Ready {
+    let (turn, ramps, outside) = (turn(p), ramps(p), outside(p, g));
+    let mut floors: Vec<Option<Floor>> = (0..p.levels.len())
+        .map(|k| {
+            let used = k == l || ramps.iter().any(|r| r.1 == k || r.2 == k);
+            used.then(|| floor(p, g, k, turn, outside.contains(&k), None))
+        })
+        .collect();
+    let bend = floors[l].as_ref().map_or(0.0, |f| f.car.bend());
+    let open: Vec<_> = ramps
+        .into_iter()
+        .filter(|r| narrow(p, r.0, bend).is_none())
+        .collect();
+    let from = [false, true].map(|hard| {
+        for f in floors.iter_mut().flatten() {
+            f.from.truncate(f.street);
+            f.reached = None;
+        }
+        drive(g, &open, &mut floors, hard);
+        let here = floors[l].as_ref();
+        here.map_or(vec![], |f| {
+            let off = f.from[f.street..].iter();
+            off.map(|q| (q.at, f.car.way_of(*q))).collect()
+        })
+    });
+    Ready {
+        level: l,
+        turn,
+        outside: outside.contains(&l),
+        from,
+    }
+}
+
+impl Ready {
+    /// For each bay of rows whether a car gets into it, and whether only by backing up on the way there,
+    /// which is asked only if `backing`.
+    fn bays(
+        &self,
+        p: &Project,
+        g: &Geometry,
+        rows: &[usize],
+        backing: bool,
+    ) -> Vec<Vec<Option<bool>>> {
+        let mut f = floor(p, g, self.level, self.turn, self.outside, None);
+        let all: Vec<Vec<Bay>> = rows.iter().map(|r| bays(p, g, *r)).collect();
+        let mut out: Vec<Vec<Option<bool>>> = all.iter().map(|r| vec![None; r.len()]).collect();
+        for hard in [false, true] {
+            f.from.truncate(f.street);
+            let off = self.from[usize::from(hard)].iter();
+            let off = off.map(|(at, d)| Pose {
+                at: *at,
+                look: f.car.look(*d),
+            });
+            let off: Vec<Pose> = off.collect();
+            f.from.extend(off);
+            let reached = f.car.flood(&f.ground, &f.from, hard);
+            for (o, b) in out.iter_mut().flatten().zip(all.iter().flatten()) {
+                // no way in is looked for long, so not where no car comes by
+                if o.is_none() && passed(&f, &reached, b) {
+                    let free = f.ground.but(&b.car());
+                    let rest = f.car.rests(b.back, b.out);
+                    let enters = f.car.enters(&free, &reached, &rest, 8000.0);
+                    *o = enters.map(|_| hard);
+                }
+            }
+            if !backing || out.iter().flatten().all(Option::is_some) {
+                break;
+            }
+        }
+        out
+    }
+}
+
 fn found(p: &Project, g: &Geometry) -> (Cars, Vec<Option<Floor>>) {
-    let rule = p
-        .rules
-        .iter()
-        .find(|r| r.kind == Kind::Parking && r.measure == "turn");
-    let turn = rule.and_then(|r| r.min.or(r.max)).unwrap_or(TURN);
+    let turn = turn(p);
     let mut out = Cars {
         turn,
         ..Cars::default()
@@ -173,14 +271,7 @@ fn found(p: &Project, g: &Geometry) -> (Cars, Vec<Option<Floor>>) {
     if rows.is_empty() {
         return (out, Vec::new());
     }
-    let ramps: Vec<(usize, usize, usize)> = (p.elements.iter().enumerate())
-        .filter_map(|(i, e)| match &e.data {
-            ElementData::Ramp(r) if r.people.is_none() => {
-                Some((i, level(&e.level)?, level(&r.to_level)?))
-            }
-            _ => None,
-        })
-        .collect();
+    let ramps = ramps(p);
     let outside = outside(p, g);
     let mut floors: Vec<Option<Floor>> = (0..p.levels.len())
         .map(|l| {
@@ -627,6 +718,16 @@ impl Bay {
     }
 }
 
+/// Whether a car comes by in front of a bay or of those beside it.
+fn passed(f: &Floor, reached: &Reached, b: &Bay) -> bool {
+    [-b.width, 0.0, b.width].iter().any(|v| {
+        [1200.0, 2500.0, 4000.0].iter().any(|u| {
+            let cell = f.ground.cell(b.at(b.depth + u, *v));
+            cell.is_some_and(|c| reached.comes(c))
+        })
+    })
+}
+
 /// How a car gets into one bay when the floor is reached.
 fn into(f: &Floor, reached: &Reached, b: &Bay) -> Way {
     let free = f.ground.but(&b.car());
@@ -638,14 +739,7 @@ fn into(f: &Floor, reached: &Reached, b: &Bay) -> Way {
     let front = b.at(b.depth + 1200.0, 0.0);
     let from: Vec<Point2> = f.from.iter().map(|p| p.at).collect();
     let widest = f.ground.widest(&from, front);
-    let by = [-b.width, 0.0, b.width];
-    let comes = by.iter().any(|v| {
-        [1200.0, 2500.0, 4000.0].iter().any(|u| {
-            let cell = f.ground.cell(b.at(b.depth + u, *v));
-            cell.is_some_and(|c| reached.comes(c))
-        })
-    });
-    if comes && widest.is_some() {
+    if passed(f, reached, b) && widest.is_some() {
         let less = (1..=12).map(|k| f64::from(k) * 50.0);
         let enters = |m: &Mm| {
             let car = f.car.less(*m);

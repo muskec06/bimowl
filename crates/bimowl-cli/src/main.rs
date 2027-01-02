@@ -26,6 +26,7 @@ mod furnish;
 mod heat;
 mod hints;
 mod homes;
+mod lay;
 mod light;
 mod load;
 mod mend;
@@ -239,6 +240,10 @@ Commands:
   cars <file|dir> [--json]
                      Whether a car gets from the street to each parking bay: through
                      gates, down ramps, along aisles, with cars in the other bays.
+  cars <file|dir> --lay <level> [--write]
+                     Rows of bays between the columns and walls of a level, round its
+                     ramp, each reached by a car: the way with most of them as `parking`
+                     lines; --write puts them into the model.
   light <file|dir> [--lux <n> | --lamps] [--json]
                      How bright the lights of each room make a table in it on the
                      mean, by its size, height and colours; --lux: the lumens that
@@ -1084,9 +1089,10 @@ fn run(args: &[String]) -> ExitCode {
                 ExitCode::from(2)
             }
         },
-        Some("cars") => match positional(args) {
-            Some(path) => cars::run(path, args.iter().any(|a| a == "--json")),
-            None => {
+        Some("cars") => match (positional(args), flag(args, "--lay")) {
+            (Some(path), Some(level)) => lay::run(path, level, args.iter().any(|a| a == "--write")),
+            (Some(path), None) => cars::run(path, args.iter().any(|a| a == "--json")),
+            (None, _) => {
                 eprintln!(
                     "bimowl cars: missing <file|dir>\n  hint: bimowl cars examples/podium-tower"
                 );

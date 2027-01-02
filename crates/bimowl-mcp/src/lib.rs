@@ -541,6 +541,27 @@ const TOOLS: &[Tool] = &[
         ],
     },
     Tool {
+        name: "cars",
+        about: "Rows of parking bays laid out between the columns and walls of a level, round its ramp, each bay reached by a car: \
+                the lines of the way with most bays.",
+        args: &[
+            model(),
+            Arg {
+                name: "lay",
+                kind: "string",
+                about: "The level, such as B1",
+                required: true,
+                flag: Some("--lay"),
+                path: false,
+            },
+            switch(
+                "write",
+                "--write",
+                "Write the lines into the model and run check",
+            ),
+        ],
+    },
+    Tool {
         name: "stairs",
         about: "Stairs that are too steep or have no floor before their first step: the lines that make two flights and a \
                 landing of them in their core, or in one made longer where nothing stands, with hole, guards and doors.",

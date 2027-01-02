@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-55/01 (docs/steps/phase-55/01-a-car-park-at-once.md)
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-55/01b (docs/steps/phase-55/01b-a-ramp-at-once.md)
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-02-phase-54-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54
 
@@ -74,11 +74,19 @@ Rules: CLAUDE.md → "Session routine".
 | Step | File | Status |
 | --- | --- | --- |
 | 00 Ground and roof | 00-ground-and-roof.md | done |
-| 01 A car park at once | 01-a-car-park-at-once.md | pending |
+| 01a Rows at once | 01a-rows-at-once.md | done |
+| 01b A ramp at once | 01b-a-ramp-at-once.md | pending |
 | 02 Sizes at once | 02-sizes-at-once.md | pending |
 | 03 Phase end | 03-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-55/01a-rows-at-once — done (HASH219)
+- What exists: `bimowl_cars::lay::lay` (`Plan`, `Line`; lanes moved by 250 mm both ways, each driven), crates/bimowl-cli/src/lay.rs (`text`, `put`), `cars --lay`, MCP tool `cars`, `parking::add`; `hints::all_warnings` on all processors, used by `core`
+- Next step will use: `Ready` (crates/bimowl-cars/src/lib.rs: where cars come onto a level), `lay::run`
+- Run: `bimowl cars <model> --lay B1`
+- Decision: D-373
+- Open: on the two live basements 30 and 34 bays (by hand 30 and 33), 4 to 18 s; bays for chairs are not laid out
 
 ### phase-55/00-ground-and-roof — done (HASH218)
 - What exists: `Project::on_ground` (bimowl-core/src/model/site.rs): pictures of a model without a plot stand on grass 12 m round its axes; `bimowl_lint::open_roof`: a note for a stair that comes out on the last level; the house over it in `forms stairs`
@@ -87,19 +95,12 @@ Rules: CLAUDE.md → "Session routine".
 - Decision: D-372
 - Open: `core` does not write the house (it would need a level of its own); GLB and renders of a model without a plot have no ground yet
 
-### phase-54/03-phase-end — done (HASH217)
+### phase-54/03-phase-end — done (1216e9e)
 - What exists: four passing runs (evals/runs/core-stair, podium-new), docs/reports/2027-01-02-phase-54-phase-end.md, docs/steps/phase-55
 - Next step will use: `own_shots` (crates/bimowl-geom/src/own.rs), the preview of crates/bimowl-cli `shots`, E0145
 - Run: `python3 scripts/eval.py podium-new`
 - Decision: D-371
 - Open: none of the runs says more than a direction
-
-### phase-54/02-a-core-at-once — done (HASH216)
-- What exists: crates/bimowl-cli/src/cores.rs (`find`, `needs`, `put`, `run`), MCP tool `core`, `Rect::{wider, meets, holds}` in mend.rs
-- Next step will use: `BIMOWL=<frozen> python3 scripts/eval-live.py prepare core-stair …`; 54/03 = phase end
-- Run: `bimowl core evals/tasks/core-stair/start core` (3 s: 16 ways, each with all checks)
-- Decision: D-370
-- Open: one stair, one lift; walls by `loop <region>` in each template; a space beside the shaft becomes a store; 2 to 3 s for a large model
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

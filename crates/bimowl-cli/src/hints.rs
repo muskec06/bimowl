@@ -80,6 +80,22 @@ pub fn warnings(path: &str, lines: &Lines) -> Option<Vec<Diagnostic>> {
     Some(all.filter(|d| d.severity == Severity::Warning).collect())
 }
 
+/// The same for several ways to change a model, as many at once as there are processors.
+pub fn all_warnings(path: &str, ways: &[Lines]) -> Vec<Option<Vec<Diagnostic>>> {
+    let n = std::thread::available_parallelism().map_or(1, usize::from);
+    let size = ways.len().div_ceil(n).max(1);
+    std::thread::scope(|s| {
+        let parts: Vec<_> = ways
+            .chunks(size)
+            .map(|c| s.spawn(move || c.iter().map(|l| warnings(path, l)).collect::<Vec<_>>()))
+            .collect();
+        // in the order of the ways, whoever is done first
+        let done = parts.into_iter().zip(ways.chunks(size));
+        done.flat_map(|(p, c)| p.join().unwrap_or_else(|_| vec![None; c.len()]))
+            .collect()
+    })
+}
+
 /// The first error of a model as its files would read.
 pub fn error(path: &str, lines: &Lines) -> Option<String> {
     let all = load::overlaid(path, &lines.texts()).diags;

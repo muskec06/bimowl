@@ -86,6 +86,11 @@ impl Car {
         (0..LOOKS).fold(0, |a, b| if along(&b) > along(&a) + 1e-9 { b } else { a })
     }
 
+    /// Which way a car looks.
+    pub fn way_of(&self, p: Pose) -> Point2 {
+        self.looks[p.look]
+    }
+
     fn fits(&self, g: &Ground, p: Pose) -> bool {
         self.stands(g, p.at, self.looks[p.look])
     }

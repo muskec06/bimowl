@@ -7,7 +7,7 @@
 use crate::poly::inside;
 use crate::{Geometry, Item, Mm, Point2, Prism, Profile, dist};
 use bimowl_core::math::Exact;
-use bimowl_core::model::{ElementData, Kind, Parking, Project};
+use bimowl_core::model::{Element, ElementData, ElementId, Kind, Parking, Project};
 
 /// Height of a bay: what stands lower or hangs higher is not in the way.
 const TALL: Mm = 2000.0;
@@ -236,6 +236,21 @@ impl Yard {
         });
         corners.iter().all(on) && !wet && !self.trees.iter().any(|t| inside(*t, corners))
     }
+}
+
+/// One more row on a level, with the bays that fit beside all there is.
+pub fn add(p: &mut Project, g: &mut Geometry, level: &str, name: &str, row: Parking) {
+    let id = ElementId::new(level, Kind::Parking, name);
+    g.items.push(Item::empty(id, Kind::Parking));
+    let z = p.level(level).map_or(0.0, |l| l.elevation);
+    let me = g.items.len() - 1;
+    g.items[me].solids = bays(p, &g.items, me, &row, z);
+    p.elements.push(Element {
+        level: level.into(),
+        name: name.into(),
+        data: ElementData::Parking(row),
+        arcs: Vec::new(),
+    });
 }
 
 /// The bays of row `me`, from the start of its line to the end.
