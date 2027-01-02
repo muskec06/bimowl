@@ -329,7 +329,7 @@ impl Around<'_> {
         let before = go(at, n, 60.0);
         let mut all = self.pieces.iter();
         all.any(|x| {
-            let flat = ["rug", "pendant", "curtain", "art"].contains(&x.shape);
+            let flat = ["rug", "pendant", "curtain", "art", "mirror"].contains(&x.shape);
             !flat && z < x.height && inside(before, &x.outline)
         })
     }

@@ -16,7 +16,7 @@ use bimowl_geom::Geometry;
 use bimowl_lint::Trial;
 
 /// The sets, by the word `--as` takes.
-pub const SETS: [&str; 12] = [
+pub const SETS: [&str; 17] = [
     "living",
     "dining",
     "kitchen",
@@ -29,6 +29,11 @@ pub const SETS: [&str; 12] = [
     "meeting",
     "waiting",
     "reception",
+    "hall",
+    "landing",
+    "utility",
+    "store",
+    "dressing",
 ];
 
 /// Pieces that belong together, one `furnish` line.
@@ -104,7 +109,32 @@ pub fn set_of(p: &Project, room: usize) -> Option<&'static str> {
         "study" => "study",
         "lobby" if ground => "reception",
         "lobby" => "waiting",
+        // where a home begins; a hall further in is a landing, and that of a school none of both
+        "entrance" | "foyer" | "vestibule" | "hall" | "landing" => {
+            let home = bimowl_homes::home_of(&e.name, &space.usage)?;
+            match !["hall", "landing"].contains(&space.usage.as_str()) || front(p, room, home) {
+                true => "hall",
+                false => "landing",
+            }
+        }
+        "utility" | "laundry" => "utility",
+        "store" | "storage" | "pantry" => "store",
+        "dressing" | "closet" => "dressing",
         usage => return known(usage),
+    })
+}
+
+/// Whether a door of this room leads out of its home.
+fn front(p: &Project, room: usize, home: &str) -> bool {
+    let inside = |i: usize| match &p.elements[i].data {
+        ElementData::Space(s) => bimowl_homes::home_of(&p.elements[i].name, &s.usage) == Some(home),
+        _ => false,
+    };
+    let level = &p.elements[room].level;
+    let doors = p.elements.iter().filter(|e| e.level == *level);
+    let mut doors = doors.filter_map(|e| p.across(e));
+    doors.any(|(_, both)| {
+        both.iter().any(|x| x.1 == Some(room)) && both.iter().any(|x| !x.1.is_some_and(inside))
     })
 }
 
@@ -125,6 +155,8 @@ fn usual(set: &str, area: f64) -> u32 {
         "office" => per(6.0, 1, 40),
         "meeting" => per(2.5, 2, 12) / 2 * 2,
         "wc" => per(5.0, 1, 4),
+        "store" => per(2.0, 1, 4),
+        "dressing" => per(3.0, 1, 3),
         _ => 1,
     }
 }

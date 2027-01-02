@@ -525,6 +525,20 @@ fn shape(item: &Item, detail: bool) -> Option<Shape> {
         let all = p.solids.iter().map(solid).chain(laid).chain(tilted);
         (framed(p), all.collect())
     };
+    if item.glazed > 0 {
+        // panes in a frame: the last of its parts
+        let bodies: Vec<Solid> = match &item.pitched {
+            Some(p) => p.faces.iter().flat_map(|f| under_roof(f, &[])).collect(),
+            None => item.solids.iter().map(solid).collect(),
+        };
+        let (frame, panes) = bodies.split_at(bodies.len().saturating_sub(item.glazed));
+        let frame = (worn(&item.material), frame.to_vec());
+        return Some(Shape {
+            id: item.id.clone(),
+            kind: item.kind,
+            parts: vec![frame, ("glass".to_string(), panes.to_vec())],
+        });
+    }
     let pieces = |w: Vec<Prism>| w.iter().flat_map(|w| wall_pieces(w, &item.voids)).collect();
     let curtain = item.kind == Kind::Wall && !item.parts.is_empty();
     let parts: Vec<(String, Vec<Solid>)> = if curtain && !detail {

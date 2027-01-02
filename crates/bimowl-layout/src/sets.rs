@@ -11,6 +11,8 @@ use crate::{Layout, Line};
 use bimowl_core::lang::ast::{PieceItem, PlacePat};
 use bimowl_core::model::{Look, Mm};
 
+/// A hall of a home as large as this (m²) has a place to sit.
+const BENCH: f64 = 7.0;
 /// A wc smaller than this (m²) is a room for one.
 const SMALL_WC: f64 = 5.0;
 
@@ -53,7 +55,7 @@ pub fn furnish(r: &mut Room, sets: &[&'static str], with: &[&str], n: u32, out: 
                 // said of a home, the number is who lives there, and a study is for one of them or two
                 let n = if r.home && n > 2 { 1 } else { n };
                 groups.extend((1..=n).map(|k| desk(r, k, n)));
-                groups.extend((1..=2).map(|k| shelf(r, k)));
+                groups.extend((1..=2).map(|k| shelf(r, k, 2)));
             }
             "bath" => {
                 groups.push(tub(r, with.contains(&"shower")));
@@ -77,6 +79,34 @@ pub fn furnish(r: &mut Room, sets: &[&'static str], with: &[&str], n: u32, out: 
                 groups.push(seats(r, n));
             }
             "office" => desks(r, n, out),
+            "hall" => {
+                r.declare("COATS", "open-wardrobe", [900.0, 400.0, 2100.0]);
+                r.declare("SHOES", "lowboard", [900.0, 350.0, 850.0]);
+                groups.push(cupboard(r, "COATS", "coats", 2.0));
+                groups.push(cupboard(r, "SHOES", "shoes", 1.5));
+                groups.push(mirror(r, "mirror"));
+                if r.area >= BENCH {
+                    r.declare("SEAT", "bench", [1000.0, 400.0, 450.0]);
+                    groups.push(cupboard(r, "SEAT", "bench", 0.5));
+                }
+            }
+            "landing" => {
+                r.declare("CONSOLE", "lowboard", [1000.0, 350.0, 800.0]);
+                groups.push(cupboard(r, "CONSOLE", "console", 1.5));
+                groups.push(mirror(r, "mirror"));
+            }
+            "utility" => {
+                r.declare("CUPBOARD", "wardrobe", [800.0, 600.0, 2100.0]);
+                groups.push(cupboard(r, "washer", "washer", 3.0));
+                groups.push(cupboard(r, "washer", "dryer", 2.0));
+                groups.push(cupboard(r, "CUPBOARD", "cupboard", 1.0));
+            }
+            "store" => groups.extend((1..=n).map(|k| shelf(r, k, n))),
+            "dressing" => {
+                r.declare("GLASS", "mirror", [600.0, 30.0, 1700.0]);
+                groups.extend((1..=n).map(|k| rail(r, k, n)));
+                groups.push(mirror(r, "GLASS"));
+            }
             _ => {}
         }
     }
@@ -153,12 +183,14 @@ pub fn dress(r: &mut Room, sets: &[&'static str], lines: &mut Vec<Line>) {
     if there(lines, "table") && has(&["dining", "kitchen"]) {
         tries.push(vec![item("pendant", PlacePat::Over(name("table")))]);
     }
-    if has(&["living", "meeting", "office", "reception"]) {
+    if has(&["living", "meeting", "office", "reception", "landing"]) {
         let corner = |s: Look| r.along("plant", s, 100.0, STEP).into_iter().skip(1).take(2);
         let all = ALL.into_iter().flat_map(corner);
         tries.push(all.map(|p| item("plant", p)).collect());
     }
-    if has(&["living", "bedroom", "meeting", "study", "waiting"]) {
+    if has(&[
+        "living", "bedroom", "meeting", "study", "waiting", "landing",
+    ]) {
         // over the lowboard or the bed, else on a wall with nothing on it
         let low = ["lowboard", "bed", "desk"].into_iter();
         let mut sides: Vec<Look> = low.filter_map(|n| on(lines, n)).collect();
@@ -564,11 +596,11 @@ fn desk(r: &Room, k: u32, n: u32) -> Group {
     }
 }
 
-fn shelf(r: &Room, k: u32) -> Group {
+fn shelf(r: &Room, k: u32, n: u32) -> Group {
     Group {
         weight: 0.5,
         forms: one(
-            by_walls(r, "shelf", &nth("shelf", k, 2), 0.0),
+            by_walls(r, "shelf", &nth("shelf", k, n), 0.0),
             |r, old, new| {
                 // side by side with the first
                 let mut same = old.iter().filter(|o| o.1.shape == "shelf");
@@ -578,7 +610,70 @@ fn shelf(r: &Room, k: u32) -> Group {
                 Some(next + neat(r, &new[0]).1)
             },
         ),
-        what: format!("shelf {k} of 2 left out"),
+        what: match n {
+            1 => "shelf left out".into(),
+            _ => format!("shelf {k} of {n} left out"),
+        },
+    }
+}
+
+/// What holds the things of a room one goes through: by a wall, in line with what stands, away from the door.
+fn cupboard(r: &Room, piece: &str, called: &str, weight: f64) -> Group {
+    let judge = |r: &Room, old: &[Stand], new: &[Stand]| {
+        let s = &new[0];
+        // side by side, all on one wall
+        let other = old
+            .iter()
+            .filter(|o| !o.1.flat())
+            .map(|o| far(o.0.back, s.0.back) / 1000.0);
+        let next = other.reduce(f64::min).unwrap_or(0.0);
+        Some(door(r, s) + next + neat(r, s).1)
+    };
+    Group {
+        weight,
+        forms: one(by_walls(r, piece, called, 0.0), judge),
+        what: format!("{called} left out"),
+    }
+}
+
+/// A mirror over what is low, else on a free wall.
+fn mirror(r: &Room, piece: &str) -> Group {
+    let judge = |r: &Room, old: &[Stand], new: &[Stand]| {
+        let s = &new[0];
+        let low = old.iter().find(|o| o.1.shape == "lowboard");
+        let over = low.map_or(neat(r, s).0, |o| far(o.0.back, s.0.back) / 300.0);
+        Some(over)
+    };
+    Group {
+        weight: 0.5,
+        forms: one(by_walls(r, piece, "mirror", 0.0), judge),
+        what: "mirror left out".into(),
+    }
+}
+
+/// Rails and shelves for clothes, on as much of a wall as there is.
+fn rail(r: &Room, k: u32, n: u32) -> Group {
+    let called = nth("rail", k, n);
+    let mut places = Vec::new();
+    for s in ALL {
+        if (1200.0..=4500.0).contains(&r.length(s)) {
+            places.push(vec![named(
+                item("open-wardrobe", PlacePat::Along(s)),
+                &called,
+            )]);
+        }
+    }
+    places.extend(by_walls(r, "open-wardrobe", &called, 0.0));
+    Group {
+        weight: 2.0,
+        forms: one(places, |r, _, new| {
+            let whole = new[0].0.width / r.length(side_of(&new[0].0));
+            Some((1.0 - whole) + 2.0 * neat(r, &new[0]).1)
+        }),
+        what: match n {
+            1 => "rail left out".into(),
+            _ => format!("rail {k} of {n} left out"),
+        },
     }
 }
 

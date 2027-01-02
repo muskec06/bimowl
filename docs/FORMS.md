@@ -162,10 +162,10 @@ layout room by room, then change its lines (forms: `forms furniture`).
 bimowl furnish <model> living --for 6 --as living,dining --dressed --write
 ```
 finds places that pass the checks, writes the lines into the template of the room, runs `check` and says what did
-not fit. Without room names it does every empty room that has a set. `--as`: living, dining, kitchen, bedroom, child, study,
-bath, wc, office, meeting, waiting, reception; `--with shower,washer`: pieces besides, for one room; `--for`: people, or desks; `--dressed`: panel, curtains, lamps, plants,
+not fit. Without names it does every empty room that has a set. `--as`: living, dining, kitchen, bedroom, child, study,
+bath, wc, office, meeting, waiting, reception, hall, landing, utility, store, dressing; `--with shower,washer`: pieces besides, for one room; `--for`: people, or desks; `--dressed`: panel, curtains, lamps, plants,
 pictures. Written rooms are left alone: take their lines out to try again. Several rooms, one call: `furnish <model>
-master bath wc --dressed --write`; it prints the lines and where they are, so there is no need to read the file again.
+master bath wc --dressed --write`; it prints the lines and where they are.
 Order in a line: `<piece> on <side> [from <end> <mm>] [gap <mm>] [as <name>]`; `x4` only `around` a table or `beside` a piece
 (two by a wall: two pieces); `beside <piece> <side of the room>` where that piece has a side to it. A second group of the same
 piece in a room needs a name: `chair x4 around table-2 as seat-2`, `plant … as plant-2`. Leave the way to every door free,

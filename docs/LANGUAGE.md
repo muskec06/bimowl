@@ -629,13 +629,13 @@ into rooms: into the space of that name, the only one that ends in it (`living` 
 `gap` is the distance to the wall or piece; the usual one is taken without it (400 before a sofa, 50 at
 a table). Pieces are called `<room>.<piece>` (`.1`, `.2` with `x2`, or the `as` name). Known pieces:
 sofa, armchair, coffee-table, table, chair, bed, nightstand, wardrobe, shelf, lowboard, kitchen, desk,
-toilet, basin, bath, shower, rug, round-table, floor-lamp, pendant, plant, art, panel, curtain, corner-sofa, corner-kitchen, office-chair, open-wardrobe, washer, balcony-set, planter, lounger, parasol, bench, radiator, manifold, boiler, tank, cooler, air-unit, and `box` for whatever has no shape here. `type piece SOFA3 shape sofa size 2400x950 height 780 look linen`
+toilet, basin, bath, shower, rug, round-table, floor-lamp, pendant, plant, art, mirror, panel, curtain, corner-sofa, corner-kitchen, office-chair, open-wardrobe, washer, balcony-set, planter, lounger, parasol, bench, radiator, manifold, boiler, tank, cooler, air-unit, and `box` for whatever has no shape here. `type piece SOFA3 shape sofa size 2400x950 height 780 look linen`
 is one of your own: `size` is width x depth; `type piece sofa size 2600x950` changes the known one.
 An `air-unit` brings air from outside: `air 1200` are the m3/h it moves, `recovers 75 percent` the heat it gets back (docs/HEAT.md, W0624).
 A `space terrace` (or `garden`, `patio`, `court`) in the plot beside all floors stands on the paving or the ground there, and what `furnish` puts in it: `dining-table centre as t, chair x6 around t, parasol over t`.
 A `panel` (upright slats with a line of light above) and a `curtain` line a wall up to the ceiling at
 most; what stands `on` or `along` that wall stands before them. A curtain hangs open beside each
-window of its wall, or closed where there is none. `art` hangs with its middle at 1500, a `pendant`
+window of its wall, or closed where there is none. `art` and a `mirror` hang with their middle at 1500, a mirror of 1400 and more stands low, a `pendant`
 1600 above the floor on a cord. `floor-lamp`, `pendant` and the line of a panel shine in pictures
 with `mood dusk` or `overcast`. A `round-table` under 600 high is a coffee table.
 A `corner-sofa` and a `corner-kitchen` turn a corner: the short arm stands at the end that `from <side>` names
@@ -685,6 +685,11 @@ so all its levels have the same furniture, and a level where that does not do is
 | bath, wc | bath or shower, toilet, basin (HAND, 450 wide, where no other fits); toilets, a basin for two | toilets: 1 per 5 m2, 1 to 4; in a home 1 |
 | office | desks with chairs: by the windows, by the other walls, then in double rows | desks: 1 per 6 m2, up to 40 |
 | reception (lobby on the ground floor) | a counter that looks at the entrance, seats to wait | seats, as living |
+| hall (entrance, foyer, or a hall of a home with a door out of it) | coats (COATS, an open wardrobe 900 wide), shoes (SHOES, 350 deep), a mirror, from 7 m2 a bench | |
+| landing (other halls of a home) | a console (CONSOLE, 350 deep), a mirror | |
+| utility, laundry | a washer, a dryer beside it, a cupboard (CUPBOARD) | |
+| store, storage, pantry | shelves | shelves: 1 per 2 m2, 1 to 4 |
+| dressing, closet | rails (open wardrobes) along the walls, a tall mirror (GLASS) | rails: 1 per 3 m2, 1 to 3 |
 
 A place is taken only if W0541 to W0544 have nothing against it, no tall piece stands before a window and
 190 mm are free on both sides of a toilet. A set gets smaller, or leaves pieces out, before it is squeezed

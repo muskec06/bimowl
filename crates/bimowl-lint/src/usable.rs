@@ -543,7 +543,7 @@ fn stands(p: &Project, g: &Geometry, on: &Level, warn: &mut Warn) -> Vec<usize> 
             let hint = "where the room is higher, or a lower type of its own";
             warn(x.at, "W0541", msg, hint);
         }
-        if matches!(x.shape, "panel" | "art") {
+        if matches!(x.shape, "panel" | "art" | "mirror") {
             // what is fixed to a wall must leave its doors and windows free
             let behind = |h: &&Hole| {
                 let s = &g.items[h.of].solids[0];

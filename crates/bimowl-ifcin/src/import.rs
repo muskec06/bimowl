@@ -1067,6 +1067,7 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
             loft: Vec::new(),
             tubes: Vec::new(),
             arcs: Vec::new(),
+            glazed: 0,
             id: ElementId::new(&element.level, kind, &element.name),
             kind,
             material,
@@ -1162,9 +1163,9 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
             project.types.worn.insert(key, w.clone());
         }
     }
-    // colours of materials nobody here knows
+    // colours of materials nobody here knows, or knows in another one
     for (word, finish) in &looks.materials {
-        if Finish::built_in(word).is_none() {
+        if Finish::built_in(word).is_none_or(|own| own.colour != finish.colour) {
             project.types.looks.insert(word.clone(), *finish);
         }
     }

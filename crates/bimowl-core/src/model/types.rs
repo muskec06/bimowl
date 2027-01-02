@@ -724,7 +724,7 @@ pub struct FootingType {
 }
 
 /// Furniture bimowl can build from sizes: word, then width, depth and height of a usual one.
-pub const PIECES: [(&str, [Mm; 3]); 43] = [
+pub const PIECES: [(&str, [Mm; 3]); 44] = [
     ("sofa", [2200.0, 950.0, 800.0]),
     ("armchair", [850.0, 850.0, 800.0]),
     ("coffee-table", [1100.0, 600.0, 400.0]),
@@ -747,6 +747,8 @@ pub const PIECES: [(&str, [Mm; 3]); 43] = [
     ("pendant", [450.0, 450.0, 260.0]),
     ("plant", [500.0, 500.0, 1300.0]),
     ("art", [700.0, 30.0, 900.0]),
+    // a tall one reaches nearly to the floor
+    ("mirror", [600.0, 30.0, 900.0]),
     ("panel", [2400.0, 50.0, 2700.0]),
     ("curtain", [2400.0, 150.0, 2700.0]),
     ("corner-sofa", [2700.0, 1700.0, 800.0]),
@@ -826,7 +828,7 @@ impl PieceType {
     /// Takes no floor: a rug, what is on a wall or hangs from the ceiling, or a parasol with a table round its pole.
     pub fn flat(&self) -> bool {
         [
-            "rug", "art", "panel", "curtain", "pendant", "cooler", "parasol",
+            "rug", "art", "mirror", "panel", "curtain", "pendant", "cooler", "parasol",
         ]
         .contains(&self.shape)
     }
@@ -973,10 +975,22 @@ impl Finish {
             "concrete" => ([184, 184, 176], 0.9, 0.0, 1.0),
             "masonry" | "brick" => ([201, 127, 93], 0.9, 0.0, 1.0),
             "glass" => ([158, 201, 226], 0.05, 0.0, 0.45),
+            "mirror" => ([206, 214, 218], 0.03, 1.0, 1.0),
             "gypsum" | "plaster" => ([238, 238, 234], 0.8, 0.0, 1.0),
             "wood" | "timber" => ([139, 90, 43], 0.6, 0.0, 1.0),
             "glulam" | "clt" | "lvl" | "spruce" | "fir" => ([214, 186, 142], 0.65, 0.0, 1.0),
             "larch" | "pine" => ([184, 132, 84], 0.7, 0.0, 1.0),
+            // what floors are made of
+            "oak" | "oakwood" | "parquet" | "laminate" => ([186, 150, 108], 0.55, 0.0, 1.0),
+            "ash" | "beech" | "maple" => ([212, 184, 146], 0.55, 0.0, 1.0),
+            "walnut" => ([98, 68, 46], 0.5, 0.0, 1.0),
+            "marble" => ([232, 229, 222], 0.15, 0.0, 1.0),
+            "limestone" => ([214, 200, 176], 0.5, 0.0, 1.0),
+            "granite" | "slate" => ([104, 104, 106], 0.35, 0.0, 1.0),
+            "terrazzo" => ([208, 204, 196], 0.25, 0.0, 1.0),
+            "porcelain" => ([222, 219, 212], 0.25, 0.0, 1.0),
+            "vinyl" | "linoleum" | "epoxy" => ([170, 168, 160], 0.45, 0.0, 1.0),
+            "cork" => ([190, 146, 98], 0.85, 0.0, 1.0),
             "steel" => ([120, 130, 140], 0.4, 1.0, 1.0),
             "aluminium" | "aluminum" => ([176, 180, 184], 0.35, 1.0, 1.0),
             "grass" => ([118, 142, 88], 1.0, 0.0, 1.0),
@@ -1023,6 +1037,9 @@ impl Finish {
             "masonry" => "brick",
             "gypsum" | "render" => "plaster",
             "timber" => "wood",
+            "oak" | "oakwood" | "parquet" | "laminate" | "ash" | "beech" | "maple" | "walnut" => {
+                "wood"
+            }
             w => w,
         };
         Some(Finish {

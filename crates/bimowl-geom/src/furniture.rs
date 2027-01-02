@@ -858,7 +858,8 @@ pub fn open_air(usage: &str) -> bool {
 /// From where to where a piece reaches over the floor.
 fn heights(t: &PieceType, room: Mm) -> Span {
     match t.shape {
-        "art" => {
+        "mirror" if t.height >= TALL_GLASS => (LEGS, LEGS + t.height),
+        "art" | "mirror" => {
             let z = (EYES - t.height / 2.0).max(OVER_SOFA);
             (z, z + t.height)
         }
@@ -1345,6 +1346,15 @@ pub fn parts(t: &PieceType, f: &Frame, room: &Around) -> Vec<Part> {
                 );
             }
         }
+        // a low one, for a hall, has no back: a cushion on a box open to the front
+        "bench" if h < 600.0 => {
+            m.main("wood", all, (0.0, d), (h - 75.0, h - 45.0));
+            m.main("wood", all, (0.0, d), (60.0, 85.0));
+            for x in [(-w, 30.0 - w), (w - 30.0, w)] {
+                m.main("wood", x, (0.0, d), (0.0, h - 75.0));
+            }
+            m.main("fabric", (8.0 - w, w - 8.0), (8.0, d - 8.0), (h - 45.0, h));
+        }
         "bench" => {
             let seat = h * 0.54;
             let slats = |from: Mm, to: Mm, n: u32| {
@@ -1389,7 +1399,7 @@ pub fn parts(t: &PieceType, f: &Frame, room: &Around) -> Vec<Part> {
                 m.add("leaf", true, Profile::poly(leaf.to_vec()), (pot, top));
             }
         }
-        "art" => {
+        "art" | "mirror" => {
             let (a, b) = heights(t, room.height);
             for (x, z) in [
                 (all, (a, a + 18.0)),
@@ -1400,6 +1410,10 @@ pub fn parts(t: &PieceType, f: &Frame, room: &Around) -> Vec<Part> {
                 m.main("wood", x, (0.0, d), z);
             }
             let (inner, tall) = ((18.0 - w, w - 18.0), b - a);
+            if t.shape == "mirror" {
+                m.extra("mirror", inner, (0.0, 12.0), (a + 18.0, b - 18.0));
+                return m.parts;
+            }
             m.extra("paper", inner, (0.0, 12.0), (a + 18.0, b - 18.0));
             // two plain fields of colour
             let field = |k: (f64, f64)| (a + tall * k.0, a + tall * k.1);
@@ -1524,6 +1538,9 @@ pub fn set(p: &Project, items: &mut [Item]) {
         }
     }
 }
+
+/// One sees all of oneself in a mirror so high, which stands low on its wall (mm).
+const TALL_GLASS: Mm = 1400.0;
 
 /// What most of a piece is made of.
 pub fn material(types: &Types, name: &str) -> &'static str {

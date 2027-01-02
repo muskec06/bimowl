@@ -150,6 +150,8 @@ pub struct Item {
     pub tubes: Vec<Tube>,
     /// The true curves behind runs of chords in its outline.
     pub arcs: Vec<Arc>,
+    /// So many of the last of its solids, or of its faces if it leans, are panes of glass in a frame of `material`.
+    pub glazed: usize,
 }
 
 /// A piece of a round run, cut square where it starts; one with a bend at both ends is two.
@@ -265,6 +267,7 @@ impl Item {
             loft: Vec::new(),
             tubes: Vec::new(),
             arcs: Vec::new(),
+            glazed: 0,
         }
     }
 }
@@ -552,6 +555,16 @@ fn railing_parts(t: &RailingType, len: Mm) -> Vec<Stick> {
     out
 }
 
+/// How many of the last parts of a railing so long are glass in a frame, each in pieces no longer than `longest`.
+fn panes(t: &RailingType, len: Mm, longest: Mm) -> usize {
+    if t.infill != Infill::Glass || t.material == "glass" {
+        return 0;
+    }
+    let all = railing_parts(t, len).into_iter().filter(|x| x.0 == BAR);
+    all.map(|(_, (u0, u1), _)| ((u1 - u0) / longest).ceil().max(1.0) as usize)
+        .sum()
+}
+
 /// A railing on a floor at `z`.
 fn railing(t: &RailingType, line: &Track, z: Mm) -> Vec<Prism> {
     let part = |(w, (u0, u1), (z0, z1)): Stick| Prism {
@@ -802,6 +815,7 @@ pub fn build(p: &Project) -> Geometry {
         let mut pitched = None;
         let mut parts = Vec::new();
         let mut arcs = cx.arcs(e);
+        let mut glazed = 0;
         if let Some(x) = cx.in_leaning(e) {
             let mid = (x.body.z0 + x.body.z1) / 2.0;
             // for all that reads plain holes: one of the same size, where it is half way up
@@ -912,10 +926,15 @@ pub fn build(p: &Project) -> Geometry {
                     match r.foot {
                         Some([a, b]) if (a - b).abs() > 1.0 => {
                             let body = climbing(rt, &line, [z + a, z + b]);
+                            let bend = if line.arc.is_some() { CHORD } else { f64::MAX };
+                            glazed = panes(rt, line.length(), bend);
                             solids = body.slices();
                             pitched = Some(body);
                         }
-                        foot => solids = railing(rt, &line, z + foot.map_or(0.0, |f| f[0])),
+                        foot => {
+                            solids = railing(rt, &line, z + foot.map_or(0.0, |f| f[0]));
+                            glazed = panes(rt, line.length(), f64::MAX);
+                        }
                     }
                     let half = rt.post / 2.0;
                     arcs.extend(line.strip((-half, half), 0.0, line.length()).1);
@@ -1166,6 +1185,7 @@ pub fn build(p: &Project) -> Geometry {
             loft: Vec::new(),
             tubes: Vec::new(),
             arcs,
+            glazed,
         });
     }
     for (i, (it, e)) in items.iter_mut().zip(&p.elements).enumerate() {

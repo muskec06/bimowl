@@ -314,7 +314,8 @@ Commands:
                      people, or desks of an office. What does not fit is said.
                      --dressed: a panel, curtains, lamps, a plant and a picture too.
                      Sets: living, dining, kitchen, bedroom, child, study, bath,
-                     wc, office, meeting, waiting, reception.
+                     wc, office, meeting, waiting, reception, hall,
+                     landing, utility, store, dressing.
           [--pipes]  A bath or wc, furnished or not: of all layouts that pass the one
                      whose waste hangs least low, and if a ceiling can hide it below;
                      where none is enough also a place for a shaft of its own.

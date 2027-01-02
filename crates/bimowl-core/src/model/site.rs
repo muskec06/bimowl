@@ -229,6 +229,9 @@ const TURNING: Mm = 1500.0;
 const DRIVEN: Mm = 2400.0;
 /// A floor at most this far from the ground is one that one enters from it.
 const NEAR: Mm = 1600.0;
+/// A side of a door and the room there, as a place in `elements`.
+pub type Behind = (Look, Option<usize>);
+
 /// So much of a door may be without paving.
 const PART: Mm = 200.0;
 /// So much lower than the floor is the paving before a door.
@@ -665,6 +668,17 @@ impl Project {
 
     /// Where a door to the garden stands on the line of its wall, and the side it leads to.
     pub fn leads_out(&self, e: &super::Element) -> Option<(Point2, Look)> {
+        // across the wall: a room behind, none before
+        let (at, both) = self.across(e)?;
+        let out = match both {
+            [(l, None), (_, Some(_))] | [(_, Some(_)), (l, None)] => l,
+            _ => return None,
+        };
+        Some((at, out))
+    }
+
+    /// Where a door stands on the line of a straight wall along an axis, and the room on both sides.
+    pub fn across(&self, e: &super::Element) -> Option<(Point2, [Behind; 2])> {
         let ElementData::Door(d) = &e.data else {
             return None;
         };
@@ -680,23 +694,23 @@ impl Project {
         let u = Point2::new((b.x - a.x) / long, (b.y - a.y) / long);
         let t = d.at + self.types.door.get(&d.door_type)?.width / 2.0;
         let at = Point2::new(a.x + u.x * t, a.y + u.y * t);
-        let rooms: Vec<Vec<Point2>> = (self.elements.iter())
-            .filter(|s| s.level == e.level)
-            .filter_map(|s| match &s.data {
-                ElementData::Space(x) => x.boundary.iter().map(|q| self.grid.resolve(q)).collect(),
-                _ => None,
-            })
-            .collect();
-        let within = |l: Look| {
+        let room = |l: Look| {
             let q = Point2::new(at.x + l.dir().x * 600.0, at.y + l.dir().y * 600.0);
-            rooms.iter().any(|r| inside(q, r))
+            self.elements.iter().position(|s| {
+                let ElementData::Space(x) = &s.data else {
+                    return false;
+                };
+                let ring: Option<Vec<Point2>> = match s.level == e.level {
+                    true => x.boundary.iter().map(|q| self.grid.resolve(q)).collect(),
+                    false => None,
+                };
+                ring.is_some_and(|r| inside(q, &r))
+            })
         };
-        // across the wall: a room behind, none before
-        let sides = Look::ALL
+        let first = Look::ALL
             .into_iter()
-            .filter(|l| (l.dir().x * u.x + l.dir().y * u.y).abs() < 0.01);
-        let mut free = sides.filter(|l| !within(*l) && within(l.opposite()));
-        free.next().map(|l| (at, l))
+            .find(|l| (l.dir().x * u.x + l.dir().y * u.y).abs() < 0.01)?;
+        Some((at, [first, first.opposite()].map(|l| (l, room(l)))))
     }
 
     /// The sides of paving with ground beside them; the one to a building close by has none.

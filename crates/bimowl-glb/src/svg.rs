@@ -8,7 +8,7 @@
 
 use super::{Shape, Solid, view};
 use bimowl_core::math::Exact;
-use bimowl_core::model::{Point2, Project};
+use bimowl_core::model::{Kind, Point2, Project};
 use bimowl_geom::shots::{Camera, P3};
 use bimowl_geom::site::AROUND;
 use std::fmt::Write;
@@ -480,6 +480,59 @@ struct Scene {
     /// Painting order: indices into `all`.
     order: Vec<usize>,
     size: (usize, usize),
+    /// From this one on the faces of `all` are of glass one looks through.
+    clear: usize,
+}
+
+impl Scene {
+    /// With faces of glass, each painted after as much as possible of what is behind it and before what stands
+    /// in front.
+    fn glazed(mut self, mut glass: Vec<(usize, Face)>) -> Scene {
+        glass.sort_by(|a, b| b.1.depth.total_cmp(&a.1.depth).then(a.0.cmp(&b.0)));
+        let front = front(&self.all, self.size);
+        let mut place = vec![0; self.all.len()];
+        for (k, i) in self.order.iter().enumerate() {
+            place[*i] = k;
+        }
+        let n = self.order.len();
+        let mut after: Vec<Vec<usize>> = vec![Vec::new(); n + 1];
+        for (i, f) in glass {
+            // pixels that are wrong if it is painted before the k-th face of the order
+            let mut wrong = vec![0i64; n + 2];
+            let mut seen = 0;
+            cover(&f.rings, self.size, &mut |px, x, y| {
+                let Some((_, t)) = self.all.get(front[px] as usize) else {
+                    seen += 1;
+                    return;
+                };
+                let k = place[front[px] as usize];
+                if f.at(x, y) < t.at(x, y) {
+                    seen += 1;
+                    wrong[0] += 1;
+                    wrong[k + 1] -= 1;
+                } else {
+                    wrong[k + 1] += 1;
+                }
+            });
+            if seen < MIN_PIXELS {
+                continue;
+            }
+            let mut sum = 0;
+            let all = (0..=n).map(|k| {
+                sum += wrong[k];
+                (sum, k)
+            });
+            let at = all.min_by_key(|x| (x.0, n - x.1)).map_or(n, |x| x.1);
+            self.all.push((i, f));
+            after[at].push(self.all.len() - 1);
+        }
+        let old = std::mem::take(&mut self.order);
+        for (k, more) in after.into_iter().enumerate() {
+            self.order.extend(more);
+            self.order.extend(old.get(k));
+        }
+        self
+    }
 }
 
 /// Left, top, right and bottom of the faces in screen units.
@@ -568,7 +621,13 @@ fn arrange((mut all, size): (Vec<(usize, Face)>, (usize, usize))) -> Scene {
         }
         order = paint_order(&all, &front(&all, size), size);
     }
-    Scene { all, order, size }
+    let clear = all.len();
+    Scene {
+        all,
+        order,
+        size,
+        clear,
+    }
 }
 
 /// The shapes as they are drawn: with frames if those are wide enough on paper.
@@ -612,9 +671,35 @@ pub fn write_shot(p: &Project, g: &bimowl_geom::Geometry, c: &Camera) -> Preview
     let mut shapes = super::shapes(g, None, true);
     shapes.extend(super::lamps(p, g, None));
     shapes.extend(super::site(p, g));
-    let faces = view::seen(&shapes, c);
-    let scene = arrange((faces, view::size(c)));
+    // from inside the floors and walls as the rooms wear them
+    if let Some(level) = indoors(g, c) {
+        let mut worn = Vec::new();
+        super::finishes(p, g, &mut worn);
+        shapes.extend(worn.into_iter().filter(|s| s.id.level() == level));
+    }
+    // one looks through the glass of a guard
+    let glass = |x: &(usize, Face)| {
+        let s: &Shape = &shapes[x.0];
+        s.kind == Kind::Railing && p.types.finish(&s.parts[x.1.part].0).opacity < 1.0
+    };
+    let (clear, solid) = view::seen(&shapes, c).into_iter().partition(glass);
+    let scene = arrange((solid, view::size(c))).glazed(clear);
     paint(p, &shapes, scene, &format!(" {}", c.name), SKY)
+}
+
+/// The level of the room a camera stands in.
+fn indoors<'a>(g: &'a bimowl_geom::Geometry, c: &Camera) -> Option<&'a str> {
+    let rooms = g.items.iter().filter(|i| i.kind == Kind::Space);
+    let on = rooms.filter(|i| {
+        i.solids.iter().any(|s| {
+            let bimowl_geom::Profile::Polygon { outer, .. } = &s.profile else {
+                return false;
+            };
+            let at = Point2::new(c.eye[0], c.eye[1]);
+            (s.z0..s.z1).contains(&c.eye[2]) && bimowl_geom::poly::inside(at, outer)
+        })
+    });
+    on.map(|i| i.id.level()).next()
 }
 
 /// One side of the building straight on, on paper of a colour, and what it shows in mm: width, height.
@@ -716,13 +801,18 @@ fn painted(
     paper: &str,
     over: Option<&str>,
 ) -> Preview {
-    let Scene { all, order, size } = scene;
+    let Scene {
+        all,
+        order,
+        size,
+        clear,
+    } = scene;
     let (width, height) = size;
     let mut fills: Vec<String> = Vec::new();
     let mut body = String::new();
     let mut drawn = std::collections::BTreeSet::new();
     let mut open: Option<usize> = None;
-    for (i, f) in order.iter().map(|k| &all[*k]) {
+    for (k, (i, f)) in order.iter().map(|k| (*k, &all[*k])) {
         let s = &shapes[*i];
         if open != Some(*i) {
             if open.is_some() {
@@ -736,6 +826,13 @@ fn painted(
         let fill = match over {
             Some(_) => hex(super::services::faint(p, look), 0.7 + 0.3 * f.shade),
             None => hex(p.types.finish(look).colour, f.shade),
+        };
+        let fill = match k < clear {
+            true => fill,
+            false => format!(
+                "{fill};fill-opacity:{:.2}",
+                p.types.finish(look).opacity.min(0.35)
+            ),
         };
         let c = fills.iter().position(|x| *x == fill).unwrap_or_else(|| {
             fills.push(fill);
@@ -829,7 +926,9 @@ mod tests {
     }
 
     fn check(scene: Scene) -> [usize; 3] {
-        let Scene { all, order, size } = scene;
+        let Scene {
+            all, order, size, ..
+        } = scene;
         let mut painted = vec![NONE; size.0 * size.1];
         for i in order {
             cover(&all[i].1.rings, size, &mut |px, _, _| {
@@ -971,5 +1070,32 @@ mod tests {
             seen.iter().flatten().all(fine),
             "wrong, wide, all: {seen:?}"
         );
+    }
+
+    #[test]
+    fn one_looks_through_a_guard_of_glass_and_at_the_floor_of_a_room() {
+        let src = "grid x A..B every 6000\ngrid y 1..2 every 6000\nlevel L at 0 use t\nlevel R at 3000 use r\n\
+                   site latitude 41 longitude 29 zone 3\nfinish living floor oakwood\n\
+                   type slab S thickness 200 material concrete\ntype wall W thickness 200 material masonry\n\
+                   type railing G height 1000 material steel infill glass\n\
+                   template t\n  slab S within A/1 .. B/2\n  wall W along *\n  space living within A/1 .. B/2 as all\n  \
+                   railing G from A/1+(500,3000) to B/1+(-500,3000) as g\n\
+                   template r\n  slab S within A/1 .. B/2\nshot in in L/space/all look ne\n";
+        let l = bimowl_core::resolve::MemLoader([("t.bimowl".to_string(), src.to_string())].into());
+        let (p, d) = load("t.bimowl", &l);
+        let p = p.unwrap_or_else(|| panic!("{d:?}"));
+        let g = bimowl_geom::build(&p);
+        let c = bimowl_geom::shots::camera(&p, &g, &p.shots[0]).unwrap();
+        let svg = write_shot(&p, &g, &c).svg;
+        assert!(svg.contains(";fill-opacity:0.35}"), "no glass");
+        // the floor of oak, seen from above
+        let oak = p.types.finish("oakwood").colour;
+        assert!(
+            svg.contains(&format!("{{fill:{}}}", hex(oak, 1.0))),
+            "no oak"
+        );
+        // what stands behind the guard is painted before it
+        let wall = svg.find("L/wall/").unwrap();
+        assert!(wall < svg.find("L/railing/").unwrap());
     }
 }

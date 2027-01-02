@@ -354,3 +354,44 @@ fn a_bedroom_of_a_child_gets_a_single_bed() {
     assert_eq!(set("kids"), Some("child"));
     assert_eq!(set("house.bedroom-2"), Some("bedroom"));
 }
+
+/// Coats hang in the hall one enters a home by; halls further in and upstairs get a console, and what is
+/// no home stays as it is.
+#[test]
+fn a_hall_is_furnished_by_its_front_door() {
+    let of = |home: &str| {
+        let src = format!(
+            "grid x A B C at 0 4000 9000\ngrid y 1 2 3 at 0 3000 8000\nlevel L00 at 0 use t\nlevel RF at 3000\n\
+             type wall W20 thickness 200 material masonry\ntype door D90 size 900x2100\ntemplate t\n  \
+             wall W20 along 1, 2, 3\n  wall W20 along A, B, C\n  door D90 on 1 between A and B as front\n  \
+             door D90 on 2 between A and B as inner\n  space hall within A/1 .. B/2 as {home}hall\n  \
+             space hall within A/2 .. B/3 as {home}pass\n  space store within B/1 .. C/2 as {home}store\n  \
+             space dressing within B/2 .. C/3 as {home}dressing\n"
+        );
+        let (p, g, _) = load(&src);
+        let rooms = (0..p.elements.len()).filter(|i| p.elements[*i].kind() == Kind::Space);
+        let sets: Vec<_> = rooms.map(|i| (i, crate::set_of(&p, i))).collect();
+        let words: Vec<String> = (sets.iter())
+            .filter_map(|(i, s)| Some(layout(&p, &g, *i, &[(*s)?], None, &[], false)?.0.summary()))
+            .collect();
+        (sets.into_iter().map(|x| x.1).collect::<Vec<_>>(), words)
+    };
+    let (sets, words) = of("house.");
+    assert_eq!(
+        sets,
+        [
+            Some("hall"),
+            Some("landing"),
+            Some("store"),
+            Some("dressing")
+        ]
+    );
+    assert_eq!(words[0], "COATS, SHOES, mirror, SEAT");
+    assert_eq!(words[1], "CONSOLE, mirror");
+    assert!(words[2].starts_with("shelf x"), "{words:?}");
+    assert!(
+        words[3].contains("open-wardrobe") && words[3].contains("GLASS"),
+        "{words:?}"
+    );
+    assert_eq!(of("").0, [None, None, Some("store"), Some("dressing")]);
+}
