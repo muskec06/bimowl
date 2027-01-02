@@ -9,8 +9,8 @@ elevation at 1:100 and found none, as the sheet left them out. One spent a dozen
 ## Completed steps
 | Step | Commit | One sentence |
 | --- | --- | --- |
-| 49/00 to 03 | HASH188, HASH189, HASH190, HASH191 | see the interim report |
-| 49/04 | HASH192 | the runs below; boards at 1:100; a door is told to swing into the room before it is told to move |
+| 49/00 to 03 | b6b7962, 6aa852c, e16e63d, 94aca4a | see the interim report |
+| 49/04 | 8d6614d | the runs below; boards at 1:100; a door is told to swing into the room before it is told to move |
 
 ## The live tasks
 | Task (calls allowed) | Model | Calls | Right after | Tokens | Result |

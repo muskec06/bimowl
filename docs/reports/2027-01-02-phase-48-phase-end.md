@@ -9,8 +9,8 @@ its author did not think of, a toilet in a living room, a picture where there is
 ## Completed steps
 | Step | Commit | One sentence |
 | --- | --- | --- |
-| 48/00 to 03 | HASH183, HASH184, HASH185, HASH186 | see the interim report |
-| 48/04 | HASH187 | the runs below |
+| 48/00 to 03 | c137756, 4d30521, 3d85d4e, 150fabd | see the interim report |
+| 48/04 | 4a11b6d | the runs below |
 
 ## The live task `garden-new` (40 calls allowed)
 | Model | Calls | Phase 47 | Phase 46 | Tokens | Result |

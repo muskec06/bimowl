@@ -9,10 +9,10 @@ tells what hangs on none.
 ## Completed steps (this period)
 | Step | Commit | One sentence |
 | --- | --- | --- |
-| 49/00 What the runs met again | HASH188 | `furnish` gives each room the uses that suit it; `--anew --write` in place of what stands there |
-| 49/01 Backs against walls | HASH189 | W0642 for what hangs on no wall, the way through a hall stays free, curtains drawn aside at doors |
-| 49/02 Windows one sees through | HASH190 | Glass is clear from indoors, boards show their joints, W0635 for doors and terraces |
-| 49/03 Elevations with a garden | HASH191 | `--garden`: trees, hedges and somebody for the scale; a single tree by a corner |
+| 49/00 What the runs met again | b6b7962 | `furnish` gives each room the uses that suit it; `--anew --write` in place of what stands there |
+| 49/01 Backs against walls | 6aa852c | W0642 for what hangs on no wall, the way through a hall stays free, curtains drawn aside at doors |
+| 49/02 Windows one sees through | e16e63d | Glass is clear from indoors, boards show their joints, W0635 for doors and terraces |
+| 49/03 Elevations with a garden | 94aca4a | `--garden`: trees, hedges and somebody for the scale; a single tree by a corner |
 
 ## Metrics
 | Metric | Value | Previous | Target |

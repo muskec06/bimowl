@@ -9,10 +9,10 @@ of glass were solid, floors were raw concrete, and glass in a frame of steel was
 ## Completed steps (this period)
 | Step | Commit | One sentence |
 | --- | --- | --- |
-| 48/00 What the runs met | HASH183 | All pictures in one call, a gate that hangs on the path, a straight flight in its region |
-| 48/01 A path to the door | HASH184 | `site path to <door>` with its step or ramp; W0639 a path that ends at a wall |
-| 48/02 Nothing in the way outside | HASH185 | Trees and beds give way by themselves; W0640 and W0641 tell the rest |
-| 48/03 Halls and landings furnished | HASH186 | Five sets, a mirror, looks of floors, previews from inside as the rooms are |
+| 48/00 What the runs met | c137756 | All pictures in one call, a gate that hangs on the path, a straight flight in its region |
+| 48/01 A path to the door | 4d30521 | `site path to <door>` with its step or ramp; W0639 a path that ends at a wall |
+| 48/02 Nothing in the way outside | 3d85d4e | Trees and beds give way by themselves; W0640 and W0641 tell the rest |
+| 48/03 Halls and landings furnished | 150fabd | Five sets, a mirror, looks of floors, previews from inside as the rooms are |
 
 ## Metrics
 | Metric | Value | Previous | Target |
