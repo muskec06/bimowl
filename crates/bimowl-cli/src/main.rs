@@ -23,6 +23,7 @@ mod exits;
 mod fire;
 mod furnish;
 mod heat;
+mod hints;
 mod homes;
 mod light;
 mod load;
@@ -49,11 +50,13 @@ bimowl — BIM as code, built for AI agents
 Usage: bimowl <command> [options]
 
 Commands:
-  check <file|dir> [--no-lint] [--recount] [--also \"…\"]
+  check <file|dir> [--no-lint] [--recount] [--mend [--write]] [--also \"…\"]
                      Parse and resolve a model, then lint its geometry (W05xx);
                      print diagnostics and a summary. A directory means
                      <dir>/main.bimowl. Exit code 1 on errors. --recount only lists
                      where `at` counts from another axis than before 0.1.0.
+                     --mend tries the hints that are an exact change (a door, a stair)
+                     and tells those that make warnings go; --write puts them in.
   build <file|dir> [-o out.ifc | --no-ifc] [--glb out.glb [--works] [--services] [--lux | --day]] [--analytical out.ifc]
         [--detail low|high]
                      Write IFC4 (default: <name>.ifc in the current directory),
@@ -454,6 +457,9 @@ fn run(args: &[String]) -> ExitCode {
         }
         Some("check") => match positional(args) {
             Some(path) if args.iter().any(|a| a == "--recount") => recount(path),
+            Some(path) if args.iter().any(|a| a == "--mend") => {
+                hints::run(path, args.iter().any(|a| a == "--write"))
+            }
             Some(path) => check(path, !args.iter().any(|a| a == "--no-lint")),
             None => {
                 eprintln!("bimowl check: missing <file|dir>\n  hint: bimowl check tower.bimowl");

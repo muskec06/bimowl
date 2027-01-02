@@ -772,11 +772,22 @@ fn a_bad_stair_gets_its_lines_or_is_told_what_it_needs() {
         "{told}"
     );
     assert!(told.contains("6 lines to change, not written"), "{told}");
+    // the door that is left has an exact hint; all in one call
+    let told = place.run(&["check", ".", "--mend"]);
+    assert!(
+        told.contains("check: 8 of 8 warnings go, lines to change: 7"),
+        "{told}"
+    );
+    assert!(told.contains("at 200 as flat.5 into flat.5"), "{told}");
     let told = place.run(&["stairs", ".", "--mend", "--write"]);
     assert!(
         told.contains("ok with 1 warning") && told.contains("none is new"),
         "{told}"
     );
+    let told = place.run(&["check", ".", "--mend", "--write"]);
+    assert!(told.contains("replaced\nok: 7 levels"), "{told}");
+    let told = place.run(&["check", ".", "--mend"]);
+    assert!(told.contains("nothing to mend"), "{told}");
     let told = place.run(&["stairs", "."]);
     assert!(told.contains("none too steep"), "{told}");
     // walls south and north of the core leave it no place

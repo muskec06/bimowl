@@ -1,5 +1,12 @@
 # Phase 53
 
+### phase-53/03-a-core-that-is-safe — done (HASH212)
+- What exists: crates/bimowl-cli/src/mend.rs (`well`, `free`, `planned`, `written`), `edit::replace_all`, MCP tool `stairs`, task `core-mend` with a reference run; hints of W0566 and W0568 name the command
+- Next step will use: `BIMOWL=<frozen> python3 scripts/eval-live.py prepare core-mend opus-1 …`; 53/04 = phase end with report (counter 0)
+- Run: `bimowl stairs evals/start/residential-6 --mend`, `cargo test -p bimowl-cli --test snags a_bad_stair`
+- Decision: D-366; W0542 already names side and hinge (`into …`), left as it is
+- Open: cores not written as one `loop` of four grid points get the size only; a lift is not placed
+
 ### phase-53/02-changes-across-files — done (HASH211)
 - What exists: crates/bimowl-cli/src/edit.rs (`asked`, `replaced`, `rename`, `told_apart`); `resolve::swap_words`; MCP `edit` with "file" in `edits`; `bw read` numbers lines
 - Next step will use: stairs' checks in crates/bimowl-lint (W0566, W0571, falls.rs), `steps` in resolve/rails.rs, examples/residential-6

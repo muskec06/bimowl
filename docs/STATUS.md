@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-54/01 (docs/steps/phase-54/01-hints-that-are-applied.md)
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-54/02 (docs/steps/phase-54/02-a-core-at-once.md)
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-02-phase-53-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53
 
@@ -73,11 +73,18 @@ Rules: CLAUDE.md → "Session routine".
 | Step | File | Status |
 | --- | --- | --- |
 | 00 What the cores met | 00-what-the-cores-met.md | done |
-| 01 Hints that are applied | 01-hints-that-are-applied.md | pending |
+| 01 Hints that are applied | 01-hints-that-are-applied.md | done |
 | 02 A core at once | 02-a-core-at-once.md | pending |
 | 03 Phase end | 03-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-54/01-hints-that-are-applied — done (HASH215)
+- What exists: crates/bimowl-cli/src/hints.rs (`Lines`, `warnings`, `next`, `meant`), `load::overlaid` (texts in memory), `mend::proposed`; `check --mend [--write]` in help, MCP, card
+- Next step will use: `hints::Lines` and `hints::warnings` to try layouts, `mend::hole`, evals/tasks/core-stair
+- Run: `bimowl check evals/start/residential-6 --mend` (8 of 8 warnings go)
+- Decision: D-369
+- Open: hints of thickness offer a choice and are left
 
 ### phase-54/00-what-the-cores-met — done (HASH214)
 - What exists: `Name::means` (crates/bimowl-core/src/lang/ast.rs), `guard*` in `selector`; `forms lifts` with a car of 1200 x 1500 and the walls of a `loop` by side; `--also "lifts"` says `people`
@@ -91,13 +98,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `python3 scripts/eval.py core-stair`
 - Decision: D-367; the pattern of `core-stair` takes `L01..L03:` as well, since storeys that are alike share a line
 - Open: none of the runs says more than a direction
-
-### phase-53/03-a-core-that-is-safe — done (HASH212)
-- What exists: crates/bimowl-cli/src/mend.rs (`well`, `free`, `planned`, `written`), `edit::replace_all`, MCP tool `stairs`, task `core-mend` with a reference run; hints of W0566 and W0568 name the command
-- Next step will use: `BIMOWL=<frozen> python3 scripts/eval-live.py prepare core-mend opus-1 …`; 53/04 = phase end with report (counter 0)
-- Run: `bimowl stairs evals/start/residential-6 --mend`, `cargo test -p bimowl-cli --test snags a_bad_stair`
-- Decision: D-366; W0542 already names side and hinge (`into …`), left as it is
-- Open: cores not written as one `loop` of four grid points get the size only; a lift is not placed
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

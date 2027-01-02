@@ -187,7 +187,32 @@ pub fn swapped(path: &str, v: &Variant, words: &[(String, String)]) -> Model {
         inner: &resolve::FsLoader,
         words,
     };
-    let l = resolve::load_with(&entry(path), &files, v);
+    read_by(path, v, &files)
+}
+
+/// Texts in memory in place of the files of the same path.
+struct Over<'a>(&'a std::collections::BTreeMap<String, String>);
+
+impl resolve::Loader for Over<'_> {
+    fn read(&self, path: &str) -> Result<String, String> {
+        match self.0.get(path) {
+            Some(t) => Ok(t.clone()),
+            None => resolve::FsLoader.read(path),
+        }
+    }
+
+    fn bytes(&self, path: &str) -> Result<Vec<u8>, String> {
+        resolve::FsLoader.bytes(path)
+    }
+}
+
+/// The model as it would be with these texts in its files.
+pub fn overlaid(path: &str, texts: &std::collections::BTreeMap<String, String>) -> Model {
+    read_by(path, &given(), &Over(texts))
+}
+
+fn read_by(path: &str, v: &Variant, files: &dyn resolve::Loader) -> Model {
+    let l = resolve::load_with(&entry(path), files, v);
     Model {
         project: l.project,
         diags: l.diags,

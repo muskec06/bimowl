@@ -123,6 +123,12 @@ const TOOLS: &[Tool] = &[
             SET,
             OPTION,
             switch("no_lint", "--no-lint", "Skip the geometric lint (W05xx)"),
+            switch(
+                "mend",
+                "--mend",
+                "Hints that are an exact change, each kept only if warnings go and none comes",
+            ),
+            switch("write", "--write", "With mend: write them into the model"),
             ALSO,
         ],
     },

@@ -13,18 +13,18 @@ an output. Place everything semantically: by level, grid axis and grid point, ne
 coordinates. Name a rectangle inside a bay with `region` and use its points (`core.sw`, `.s`,
 `.se`, `.e`, `.ne`, `.n`, `.nw`, `.w`, `.c`); keep `+(dx,dy)` offsets for the rare rest. Lengths are millimetres.
 
-Work in this loop, with the bimowl tools (MCP) or the `bimowl` command:
-1. Read the brief (`brief.req`) and any start model. For a new building size it before you draw: the
+Work in this loop, with the MCP tools or the command `bimowl`:
+1. Read the brief (`brief.req`), any start model. For a new building size it before you draw: the
    areas asked for, a quarter more for walls and ways; from the room sizes the bays, from the bays the grid.
-2. Write the model whole: grid, levels, types, one template per repeated floor, overrides
+2. Write it whole: grid, levels, types, one template per repeated floor, overrides
    for floors that differ.
 3. `test --final` after every round: check, brief and clash in one answer. It ends with
-   `done: …` (then stop) or what is left. Ask all else in the same call:
+   `done: …` (then stop) or what is left. All else in the same call:
    `--also "structure; cost --prices <book>; draw --level L00; show L01/door/*"` (worst member per type,
-   budget, a sheet in words; also `areas`, `heat`, `qto`, `forms`). `shots . -o pics`: all pictures, told in words.
-4. Repair all it lists in one `edit <file> --line N --old … --new … --line …`, the text exactly
-   (one or more lines), then `<file 2> --old …`; `--rename S22 S20` in all files; with
-   `--check . --final`. `show <id glob>` or `where <file:line>` finds a line.
+   budget, a sheet in words; also `areas`, `heat`, `qto`, `forms`). `shots . -o pics`: pictures, told in words.
+4. `check . --mend --write` puts exact hints in; the rest in one `edit <file> --line N --old … --new … --line …`, the exact text
+   (or more lines), then `<file 2> --old …`; `--rename S22 S20` in all files; with
+   `--check . --final`. `show <id glob>` or `where <file:line>` finds it.
 Write a number that drives the design once, as `let`; `check --set bay=7000` tries another. Variants: `option <name>` blocks, then `compare`.
 A large new building goes in stages, each checked before the next (`check` names the stage; `test`
 lists what it cannot judge yet as `later`): (a) `massing` lines until areas, height and levels

@@ -5,7 +5,9 @@
 //! nothing stands beside it. The answer is lines of the model.
 
 use crate::edit::{Place, replace_all};
-use crate::{lints, load};
+use crate::lints;
+use crate::load::{self, Model};
+use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{ElementData, Kind, Look, Mm, Point2, Project, Stair};
 use bimowl_geom::{Geometry, Item, Profile};
 use std::collections::BTreeMap;
@@ -558,36 +560,47 @@ fn corner_points(p: &Project, all: &[String]) -> Option<Vec<Point2>> {
         .collect()
 }
 
+/// For each stair that is warned of: what is told of it, and the lines that mend it.
+pub fn proposed(
+    p: &Project,
+    g: &Geometry,
+    m: &Model,
+    warned: &[Diagnostic],
+) -> Vec<(String, Vec<Place>)> {
+    let of_stairs = |d: &&Diagnostic| ["W0566", "W0568"].contains(&d.code);
+    let bad: Vec<(&str, u32)> = (warned.iter().filter(of_stairs))
+        .map(|d| (d.file.as_str(), d.line))
+        .collect();
+    let files: Vec<String> = m.files.iter().map(|f| f.0.clone()).collect();
+    let mut all = stairs(p, &m.origins);
+    all.retain(|w| bad.contains(&(w.at.0.as_str(), w.at.1)));
+    let of = |w: &Written| match mend(p, g, &m.origins, w, &files) {
+        Some(m) => (m.told, m.places),
+        None => {
+            let (file, line) = &w.at;
+            (
+                format!("{file}:{line} not understood: is it in a room of walls?"),
+                vec![],
+            )
+        }
+    };
+    all.iter().map(of).collect()
+}
+
 pub fn run(path: &str, write: bool) -> ExitCode {
     let Some((p, g, m)) = load::load_all(path, false) else {
         return ExitCode::from(1);
     };
-    let bad: Vec<(String, u32)> = lints(&p, &g, &m.origins)
-        .into_iter()
-        .filter(|d| ["W0566", "W0568"].contains(&d.code))
-        .map(|d| (d.file, d.line))
-        .collect();
-    let all = stairs(&p, &m.origins);
-    let asked: Vec<&Written> = all.iter().filter(|s| bad.contains(&s.at)).collect();
-    if asked.is_empty() {
-        println!(
-            "stairs: {} in the model, none too steep and all with floor before their steps",
-            all.len()
-        );
+    let all = proposed(&p, &g, &m, &lints(&p, &g, &m.origins));
+    if all.is_empty() {
+        let n = stairs(&p, &m.origins).len();
+        println!("stairs: {n} in the model, none too steep and all with floor before their steps");
         return ExitCode::SUCCESS;
     }
-    let files: Vec<String> = m.files.iter().map(|f| f.0.clone()).collect();
     let mut places = vec![];
-    for w in asked {
-        let Some(m) = mend(&p, &g, &m.origins, w, &files) else {
-            println!(
-                "{}:{} not understood: is it in a room of walls?",
-                w.at.0, w.at.1
-            );
-            continue;
-        };
-        println!("{}", m.told);
-        places.extend(m.places);
+    for (told, more) in all {
+        println!("{told}");
+        places.extend(more);
     }
     if places.is_empty() {
         return ExitCode::from(1);
