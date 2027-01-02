@@ -774,6 +774,22 @@ fn size(p: &Project, c: &Checked, limit: f64, up: bool) -> String {
     }
 }
 
+/// The size each type that is slim asks for, by its hardest-worked member, as a clause of its line.
+pub fn wanted(p: &Project, all: &[Checked]) -> Vec<(Kind, String, String)> {
+    let mut out: BTreeMap<(Kind, &str), &Checked> = BTreeMap::new();
+    // what a lean pushes or the soil bears is no matter of this size
+    let of = ["push", "pressure", "slope", BARE];
+    let slim = all.iter().filter(|c| c.value > c.max * 1.0001);
+    for c in slim.filter(|c| !of.contains(&c.measure)) {
+        let most = out.entry(type_name(p, c.element)).or_insert(c);
+        if c.value / c.max > most.value / most.max {
+            *most = c;
+        }
+    }
+    let size = |(k, c): ((Kind, &str), &Checked)| (k.0, k.1.to_string(), size(p, c, c.max, true));
+    out.into_iter().map(size).collect()
+}
+
 /// The value of a measure as it is printed: a push is a share, with two digits.
 pub fn shown(c: &Checked) -> String {
     match c.measure {

@@ -169,6 +169,16 @@ const TOOLS: &[Tool] = &[
                 "--loads",
                 "Floor area and rough unfactored load per column",
             ),
+            switch(
+                "mend",
+                "--mend",
+                "The sizes that make no slab, beam, column or wall slim, for all types at once",
+            ),
+            switch(
+                "write",
+                "--write",
+                "With mend: write them into the model and run check",
+            ),
             JSON,
         ],
     },

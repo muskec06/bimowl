@@ -37,6 +37,7 @@ mod over;
 mod places;
 mod shafts;
 mod since;
+mod sizes;
 mod sound;
 mod told;
 mod works;
@@ -199,6 +200,10 @@ Commands:
                      Its warnings are also in `check`. Not a structural check. --json lists every element.
                      --loads: floor area and rough load of every column and bearing
                      wall, unfactored, from densities and `load` lines.
+  structure <file|dir> --mend [--write]
+                     Types of slabs, beams, columns and walls that are slim get the size
+                     their hardest-worked member asks for, all together, and what that
+                     takes in m3; --write puts it into the model.
   services <file|dir> [--json]
                      Which shaft each room is on for what it `needs`, rooms that reach
                      none, wet rooms that do not lie over each other. No sizing. Its
@@ -879,6 +884,9 @@ fn run(args: &[String]) -> ExitCode {
         Some("structure") => match positional(args) {
             Some(path) => {
                 let has = |s: &str| args.iter().any(|a| a == s);
+                if has("--mend") {
+                    return sizes::run(path, has("--write"));
+                }
                 match has("--loads") {
                     true => loads(path, has("--json")),
                     false => structure(path, has("--json")),

@@ -1302,7 +1302,7 @@ one summary line such as `ok: 32 levels, 1,464 columns, …`; exit code 1 on err
 lines of several files in one call, all or none; `edit . --rename S22 S20` gives a type another name wherever the model says it (not in
 comments, a brief or a price book). With `--check` it also tells how many of the warnings stood there before.
 `bimowl check <model> --mend` tries the hints that are an exact change (a door `into` a room, so many millimetres further, a stair of two flights)
-and keeps what makes warnings go and brings none; `--write` puts them in. `bimowl cars <model> --lay <level>` lays out rows of bays, and a straight ramp with its hole, guard and gate if none leads there; `bimowl core <model> <region>` lays out a stair, a lift and a lobby
+and keeps what makes warnings go and brings none; `--write` puts them in. `bimowl cars <model> --lay <level>` lays out rows of bays, and a straight ramp with its hole, guard and gate if none leads there; `bimowl structure <model> --mend` gives slim types the sizes their hardest-worked members ask for; `bimowl core <model> <region>` lays out a stair, a lift and a lobby
 in the walls of an empty core: it tries the sides they can stand on and takes the way `check` has least against, a door to a hall before one to a room.
 
 After resolving, `check` lints the geometry (skip with `--no-lint`); warnings sit on the line

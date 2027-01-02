@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-55/02 (docs/steps/phase-55/02-sizes-at-once.md)
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2027-01-02-phase-54-phase-end.md
+**Next step:** phase-55/03 (docs/steps/phase-55/03-phase-end.md)
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2027-01-02-phase-55-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54
 
 ## Phases
@@ -76,10 +76,17 @@ Rules: CLAUDE.md → "Session routine".
 | 00 Ground and roof | 00-ground-and-roof.md | done |
 | 01a Rows at once | 01a-rows-at-once.md | done |
 | 01b A ramp at once | 01b-a-ramp-at-once.md | done |
-| 02 Sizes at once | 02-sizes-at-once.md | pending |
+| 02 Sizes at once | 02-sizes-at-once.md | done |
 | 03 Phase end | 03-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-55/02-sizes-at-once — done (HASH220)
+- What exists: crates/bimowl-cli/src/sizes.rs (`run`, `sized`, `shapes`, `thinner`), `bimowl_structure::wanted`, `Lines::swap`; `structure --mend`, MCP `structure` with `mend` and `write`; docs/reports/2027-01-02-phase-55-interim.md
+- Next step will use: `cars --lay`, `structure --mend`, `core` in live runs (scripts/eval-live.py)
+- Run: `bimowl structure <model> --mend`
+- Decision: D-375
+- Open: footings that press the soil too hard are not resized; cost is told as m3, not as money; types for the upper storeys are proposed, not made
 
 ### phase-55/01b-a-ramp-at-once — done (HASH222)
 - What exists: crates/bimowl-cli/src/down.rs (`ways`, `Down`, `has_way`): a straight ramp along a side towards an outer wall, hole, guard, gate, beams over it taken out; `Ramp::shut`, `ends` in bimowl-cars: W0625 names what stands before the foot or head
@@ -94,13 +101,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl cars <model> --lay B1`
 - Decision: D-373
 - Open: on the two live basements 30 and 34 bays (by hand 30 and 33), 4 to 18 s; bays for chairs are not laid out
-
-### phase-55/00-ground-and-roof — done (HASH218)
-- What exists: `Project::on_ground` (bimowl-core/src/model/site.rs): pictures of a model without a plot stand on grass 12 m round its axes; `bimowl_lint::open_roof`: a note for a stair that comes out on the last level; the house over it in `forms stairs`
-- Next step will use: `hints::Lines`, `hints::helped`, the ways of cores.rs; bimowl-cars (rows, lanes, what is reached); W0522, W0625
-- Run: `cargo test -p bimowl-cli --test snags a_building`
-- Decision: D-372
-- Open: `core` does not write the house (it would need a level of its own); GLB and renders of a model without a plot have no ground yet
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

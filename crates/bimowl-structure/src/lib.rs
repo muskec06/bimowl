@@ -1038,7 +1038,7 @@ mod soil;
 pub use soil::{Pressed, bare, pressed};
 mod transfer;
 pub use loads::{Foot, Given, TakeDown, Weight, take_down, take_down_on};
-pub use presize::{Checked, DEFAULTS, check, material, shown, type_name, worst};
+pub use presize::{Checked, DEFAULTS, check, material, shown, type_name, wanted, worst};
 pub use transfer::OnBeam;
 
 #[cfg(test)]

@@ -1109,7 +1109,7 @@ template roof
   beam B50 along 1..3 from A to C
   slab S20 within A/1 .. C/3
 ```
-`bimowl structure <file>` tells what stands on what, and the member of each type that works hardest beside its rule; `--loads` what comes to each footing. `check` warns: a column, wall or beam end on nothing (W0504, W0515, W0517), a slab with a free edge (W0516), a member too slender (W0518) or thick for nothing (W0519), a slab that nothing carries (W0634).
+`bimowl structure <file>` tells what stands on what, and the member of each type that works hardest beside its rule; `--loads` what comes to each footing; `bimowl structure . --mend --write` gives all that is slim its size at once, after the `load` lines are in. `check` warns: a column, wall or beam end on nothing (W0504, W0515, W0517), a slab with a free edge (W0516), a member too slender (W0518) or thick for nothing (W0519), a slab that nothing carries (W0634).
 Columns stand over each other, or on a beam or wall. Beams and slabs of a level lie on the columns and walls of the level below. Timber: floors span 28 times their thickness, beams 13 times their depth, walls and columns are 25 times as high as thick (masonry 27); studs as timber, for their load only if they say `timber`. A wall is as high as its storey, floor included.
 
 ## layers

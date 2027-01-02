@@ -38,6 +38,26 @@ impl Lines {
         }
     }
 
+    /// Another text for the first line that is meant; whether there is one and it took it.
+    pub fn swap(
+        &mut self,
+        meant: impl Fn(&str) -> bool,
+        new: impl Fn(&str) -> Option<String>,
+    ) -> bool {
+        let all = self.0.values_mut().flatten();
+        for l in all {
+            let mut parts: Vec<String> = l.split('\n').map(str::to_string).collect();
+            if let Some(p) = parts.iter_mut().find(|p| meant(p)) {
+                let Some(n) = new(p) else { return false };
+                let other = *p != n;
+                *p = n;
+                *l = parts.join("\n");
+                return other;
+            }
+        }
+        false
+    }
+
     fn texts(&self) -> BTreeMap<String, String> {
         let of = |v: &Vec<String>| v.join("\n") + "\n";
         self.0.iter().map(|(f, v)| (f.clone(), of(v))).collect()

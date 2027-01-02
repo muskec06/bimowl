@@ -931,3 +931,26 @@ fn a_basement_gets_ramp_and_rows() {
     assert!(count(&after) <= count(&before), "{out}");
     assert!(!place.run(&["cars", "."]).contains("no car"), "{out}");
 }
+
+/// Slim members of all types get their sizes at once, and columns beside bays stay narrow where cars stand.
+#[test]
+fn slim_members_get_their_sizes_together() {
+    let model = "building \"S\"\ngrid x A..D every 7600\ngrid y 1..3 every 7600\nlevel L00 at 0\nlevels L01..L06 from 3300 step 3300\n\
+        type slab S16 thickness 160 material concrete   # thin\ntype beam B40 section 300x400 material concrete\n\
+        type column C30 section 300x300 material concrete\nload * live 3.5 dead 1.5\noverride L00..L06\n  slab S16 within A/1 .. D/3\n\
+        override L01..L06\n  beam B40 along *\noverride L00..L05\n  column C30 at */*\noverride L00\n\
+        \x20 parking along 1 from A to D aisle north as front\n";
+    let place = Place::new("sizes", model);
+    assert!(place.run(&["check", "."]).contains("W0518"));
+    let cars = |t: &str| t.split(" bays").next().map(str::to_string);
+    let before = cars(&place.run(&["cars", "."]));
+    let out = place.run(&["structure", ".", "--mend", "--write"]);
+    assert!(
+        out.contains("structure: concrete ") && out.contains("rules of thumb"),
+        "{out}"
+    );
+    assert!(!place.run(&["check", "."]).contains("W0518"), "{out}");
+    assert_eq!(before, cars(&place.run(&["cars", "."])), "{out}");
+    let again = place.run(&["structure", ".", "--mend"]);
+    assert!(again.contains("nothing is slim"), "{again}");
+}
