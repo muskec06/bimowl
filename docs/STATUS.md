@@ -3,10 +3,10 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-48/04 (docs/steps/phase-48/04-phase-end.md)
+**Next step:** phase-49/00 (docs/steps/phase-49/00-what-the-runs-met.md)
 **Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2027-01-02-phase-48-interim.md
-**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47
+**Last report:** docs/reports/2027-01-02-phase-48-phase-end.md
+**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48
 
 ## Phases
 
@@ -60,19 +60,27 @@ Rules: CLAUDE.md → "Session routine".
 | 45 | Timber one can build (what carries is told, walls that carry, sizes, drawings and an example) | done |
 | 46 | Facades, stairs and gardens one can show (studs in every sum, boards and seams, stairs with a material, hedges and furniture outside) | done |
 | 47 | A house that holds on a second look (walls on nothing, doors that slide and gates, a garden by night, a planting plan) | done |
-| 48 | From the street to the door (paths named by their door, gates on paths, gardens that leave ways free, halls furnished) | in progress |
+| 48 | From the street to the door (paths named by their door, gates on paths, gardens that leave ways free, halls furnished) | done |
+| 49 | Furniture one can trust, pictures one can judge by (sets in their rooms, a wall behind it, windows one sees through, elevations with a garden) | in progress |
 
-## Phase 48 steps
+## Phase 49 steps
 
 | Step | File | Status |
 | --- | --- | --- |
-| 00 What the runs met | 00-what-the-runs-met.md | done |
-| 01 A path to the door | 01-a-path-to-the-door.md | done |
-| 02 Nothing in the way outside | 02-nothing-in-the-way-outside.md | done |
-| 03 Halls and landings furnished | 03-halls-and-landings-furnished.md | done |
+| 00 What the runs met | 00-what-the-runs-met.md | pending |
+| 01 A wall behind it | 01-a-wall-behind-it.md | pending |
+| 02 Windows one sees through | 02-windows-one-sees-through.md | pending |
+| 03 Elevations with a garden | 03-elevations-with-a-garden.md | pending |
 | 04 Phase end | 04-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-48/04-phase-end — done (HASH187)
+- What exists: runs garden-new/opus-3 (21 calls) and sonnet-3 (27), both pass; docs/reports/2027-01-02-phase-48-phase-end.md; docs/steps/phase-49
+- Next step will use: `crates/bimowl-cli/src/furnish.rs` (`of`: the sets of a room), `bimowl_layout::set_of`
+- Run: `python3 scripts/eval.py garden-new`
+- Decision: D-351
+- Open: what the runs met is the list of docs/steps/phase-49/00-what-the-runs-met.md
 
 ### phase-48/03-halls-and-landings-furnished — done (HASH186)
 - What exists: sets hall, landing, utility, store, dressing (`sets::furnish`; `set_of`: a hall of a home with a door out of it is a hall, others landings, `Project::across` says the rooms on both sides of a door); piece `mirror`; a bench under 600 high has no back; looks of oak, walnut, marble, cork … without `look`; shots from inside show what floors and walls wear, and one looks through guards of glass (`svg::Scene::glazed`, `Item::glazed`: panes in a frame of steel are glass in GLB too)
@@ -87,13 +95,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl check examples/villa`
 - Decision: D-349
 - Open: that paving without `at` lies before the middle is said in FORMS, not in `stats`
-
-### phase-48/01-a-path-to-the-door — done (HASH184)
-- What exists: `site path to <door> [width] [ramp] [look]` (`model::Approach`, `Project::approach`: a place before the door with its step or ramp, then paving to the street, laid as `Patch`es when the doors stand); `Project::leads_out` (where a door to the garden stands and the side it leads to); W0639 (`Project::astray`); the villa uses it, its gate hangs on it
-- Next step will use: `leads_out`, `site::trees`, `borders::parts`, `p.patch`
-- Run: `bimowl shots examples/villa site -o /tmp/pics`
-- Decision: D-348
-- Open: a path is straight and goes to the side the door is on, also where the street is on another; a door to the garden that steps onto lawn is not told
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

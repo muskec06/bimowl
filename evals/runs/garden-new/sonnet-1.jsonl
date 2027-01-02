@@ -32,3 +32,4 @@
 {"type": "call", "tool": "edit", "argv": ["edit", "main.bimowl", "--line", "125", "--old", "  space bedroom within bed2 as home.bedroom-2", "--new", "  space bedroom within bed2 as home.bedroom-2\n  furnish home.landing: plant on east from south 100", "--check", ".", "--final"]}
 {"type": "call", "tool": "draw", "argv": ["draw", ".", "--site", "-o", "site.svg"]}
 {"type": "usage", "total_tokens": 106824}
+{"type": "outcome", "success": false, "why": "right when it was made; since phase 48 `furnish` fills stores and landings itself, so the shelves and the plant added by hand are there twice"}

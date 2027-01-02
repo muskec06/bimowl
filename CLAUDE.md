@@ -113,4 +113,4 @@ Before stopping because the context is nearly full or a problem cannot be solved
   `// Copyright (C) 2026 Mustafa Keceli` (`#` comments in scripts). See NOTICE.md (D-004).
 
 ## Current phase
-Phase 48, from the street to the door: docs/STATUS.md.
+Phase 49, furniture one can trust and pictures one can judge by: docs/STATUS.md.

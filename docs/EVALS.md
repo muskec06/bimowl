@@ -307,3 +307,6 @@ Both met false warnings: five posts of a terrace stopped every wall of timber on
 `garden-new` (phase 46) is new: a house with its garden, to be shown to a client, from its brief alone. Sonnet 32 calls, 40 allowed; Opus 43, so it counts as failed, though its house is right. Its first ground floor left a wall of the storey above over 3.4 m of nothing; no check said so, it saw it on an elevation. Phase 47 starts there. In phase 47 both wrote it again: Opus 54 calls, Sonnet 51. Both gardens have
 sliding glass, named plants and lamps, and every check is clean; both count as failed, for the calls and for a mistake no check told: the path ends at a wall 3.2 m beside the
 door, or passes the fence through a hole while the gate stands on the lawn.
+In phase 48 both wrote it a third time and both pass: Opus 21 calls in place of 54, Sonnet 27 in place of 51. Each wrote `site path to entry` and a gate without a place at once, and looked at all
+pictures in one call. One run each, no statistics. Opus sent some calls together and filtered one file it read, against the rules of the task; its calls are all counted. The first run of Sonnet fails since
+then: `furnish` fills the store and the landing itself now, and what that run added there by hand is there twice. What they met is the start of phase 49: `--as` with twelve uses put a toilet into a living room.

@@ -1,8 +1,25 @@
 # Phase 48
 
+### phase-48/01-a-path-to-the-door — done (HASH184)
+- What exists: `site path to <door> [width] [ramp] [look]` (`model::Approach`, `Project::approach`: a place before the door with its step or ramp, then paving to the street, laid as `Patch`es when the doors stand); `Project::leads_out` (where a door to the garden stands and the side it leads to); W0639 (`Project::astray`); the villa uses it, its gate hangs on it
+- Next step will use: `leads_out`, `site::trees`, `borders::parts`, `p.patch`
+- Run: `bimowl shots examples/villa site -o /tmp/pics`
+- Decision: D-348
+- Open: a path is straight and goes to the side the door is on, also where the street is on another; a door to the garden that steps onto lawn is not told
+
 ### phase-48/00-what-the-runs-met — done (HASH183)
 - What exists: `shots <model> [<name> …] -o <dir>` (`looks` in the CLI: shots, site, storeys, sides in one call); `stair within … from west straight` (`Clause::Straight`, `one_flight`); a `gate` without `at` hangs on the path (`borders::row`); W0635 for a hedge before terraces and pools (`shots::behind_hedges`); no second table in an open kitchen (`Room::meals`), one desk in a study of a home; `on centre`
 - Next step will use: `terraces::paths`, `site::outer`, `garden::dark` (which patch reaches which street), `borders::row`
 - Run: `bimowl shots examples/villa -o /tmp/pics`
 - Decision: D-347
 - Open: `furnish` of a living room with `dining` does not see a table that stands in the kitchen already
+
+## Phase 48 steps
+
+| Step | File | Status |
+| --- | --- | --- |
+| 00 What the runs met | 00-what-the-runs-met.md | done |
+| 01 A path to the door | 01-a-path-to-the-door.md | done |
+| 02 Nothing in the way outside | 02-nothing-in-the-way-outside.md | done |
+| 03 Halls and landings furnished | 03-halls-and-landings-furnished.md | done |
+| 04 Phase end | 04-phase-end.md | done |
