@@ -65,7 +65,7 @@ fn a_ramp_walled_in_at_its_foot_shuts_the_row() {
     assert_eq!(
         said,
         [
-            "m.bimowl:1:1 warning W0625 no car gets into 12 of 12 bays of B1/parking/row: all\n  hint: walls close it off: leave a gap or an `opening` 2300 wide"
+            "m.bimowl:1:1 warning W0625 no car gets into 12 of 12 bays of B1/parking/row: all\n  hint: B1/wall/end stands before the foot of B1/ramp/car: keep 5800 mm free there, 8000 where cars turn off"
         ]
     );
 }
@@ -165,7 +165,7 @@ fn a_ramp_that_ends_by_a_wall_is_named() {
     assert_eq!(said.len(), 1, "{said:?}");
     assert!(said[0].contains("12 of 12 bays"), "{said:?}");
     assert!(
-        said[0].contains("no car turns off B1/ramp/car at its foot near D/3"),
+        said[0].contains("stands before the foot of B1/ramp/car"),
         "{said:?}"
     );
 }
@@ -182,4 +182,15 @@ fn rows_are_laid_out_round_the_ramp() {
     let (p, g) = basement("  wall W20 along D from 1 to 3\n  wall W20 along 2 from A to D\n");
     let all = lay::lay(&p, &g, "L01");
     assert!(all.is_empty(), "{all:?}");
+}
+
+#[test]
+fn what_stands_before_the_foot_of_a_ramp_is_named() {
+    let all = told(&format!(
+        "{ROW}  wall W20 along D from 2 to 3 offset 2500 as shut\n"
+    ));
+    assert!(
+        all[0].contains("B1/wall/shut stands before the foot of B1/ramp/car"),
+        "{all:?}"
+    );
 }

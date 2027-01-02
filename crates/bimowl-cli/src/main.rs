@@ -19,6 +19,7 @@ mod compare;
 mod cool;
 mod cores;
 mod day;
+mod down;
 mod edit;
 mod exits;
 mod fire;
@@ -243,7 +244,8 @@ Commands:
   cars <file|dir> --lay <level> [--write]
                      Rows of bays between the columns and walls of a level, round its
                      ramp, each reached by a car: the way with most of them as `parking`
-                     lines; --write puts them into the model.
+                     lines; --write puts them into the model. Where no ramp leads
+                     there, one along a side, with hole, guard, drive and gate.
   light <file|dir> [--lux <n> | --lamps] [--json]
                      How bright the lights of each room make a table in it on the
                      mean, by its size, height and colours; --lux: the lumens that

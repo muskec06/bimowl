@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Mustafa Keceli
 //! `cars <model> --lay <level>`: rows of bays between the columns and walls of a level, as `parking` lines
-//! on axes. The way with most bays a car gets into and nothing new for `check` to say is told, or with
+//! on axes, and before them a ramp where no car comes to the level. The way with most bays a car gets into and nothing new for `check` to say is told, or with
 //! `--write` written.
 
 use crate::hints::{self, Lines};
-use crate::load;
+use crate::{down, load};
 use bimowl_cars::lay::{Line, Plan, lay};
 use bimowl_core::model::{Axis, Kind, Mm, Project};
 use std::process::ExitCode;
@@ -13,7 +13,7 @@ use std::process::ExitCode;
 /// A bay lost is worth it if `check` has so much less to say.
 const WARNING: usize = 3;
 
-fn near(axes: &[Axis], at: Mm) -> Option<&Axis> {
+pub fn near(axes: &[Axis], at: Mm) -> Option<&Axis> {
     let far = |a: &&Axis| (a.position - at).abs();
     axes.iter().min_by(|a, b| far(a).total_cmp(&far(b)))
 }
@@ -76,6 +76,60 @@ fn put(p: &Project, plan: &Plan, level: &str, first: &Lines, entry: &str) -> Opt
     Some(new)
 }
 
+/// A way to put the rows, and the ramp they lie round if it is new.
+struct Try {
+    plan: Plan,
+    base: Lines,
+    down: Option<down::Down>,
+}
+
+/// The ways for each new ramp, looked for side by side.
+fn with_ramps(
+    path: &str,
+    level: &str,
+    first: &Lines,
+    entry: &str,
+    all: Vec<down::Down>,
+) -> Vec<Try> {
+    let one = |d: down::Down| -> Vec<Try> {
+        let mut base = first.clone();
+        let Some(n) = base.len(entry) else {
+            return vec![];
+        };
+        base.add(entry, n, &[vec![String::new()], d.plan.clone()].concat());
+        base.add(
+            entry,
+            n,
+            &[vec![format!("override {}", d.above)], d.high.clone()].concat(),
+        );
+        base.add(
+            entry,
+            n,
+            &[vec![format!("override {level}")], d.low.clone()].concat(),
+        );
+        let mut m = hints::model(path, &base);
+        let Some(p) = m.project.take() else {
+            return vec![];
+        };
+        let plans = lay(&p, &m.geometry(&p), level);
+        // one way for each ramp is enough
+        let best = plans.into_iter().next().map(|plan| Try {
+            plan,
+            base,
+            down: Some(d),
+        });
+        best.into_iter().collect()
+    };
+    if std::thread::available_parallelism().map_or(1, usize::from) == 1 {
+        return all.into_iter().flat_map(one).collect();
+    }
+    std::thread::scope(|s| {
+        let parts: Vec<_> = all.into_iter().map(|d| s.spawn(|| one(d))).collect();
+        let done = parts.into_iter().map(|p| p.join().unwrap_or_default());
+        done.flatten().collect()
+    })
+}
+
 pub fn run(path: &str, level: &str, write: bool) -> ExitCode {
     let mut m = load::model(path);
     let Some(p) = m.project.take() else {
@@ -100,26 +154,45 @@ pub fn run(path: &str, level: &str, write: bool) -> ExitCode {
     let Some(before) = hints::warnings(path, &first) else {
         return m.fail();
     };
-    let plans = lay(&p, &g, level);
-    // the plan, its lines, what `check` has to say more, and what it is worth with that
-    let mut best: Option<(&Plan, Lines, usize, usize)> = None;
-    for plan in &plans {
-        let most = 2 * plan.bays - plan.hard;
-        if best.as_ref().is_some_and(|b| b.3 >= most) {
+    let new_ramp = !down::has_way(&p, level);
+    let mut tries: Vec<Try> = if new_ramp {
+        with_ramps(path, level, &first, &entry, down::ways(&p, &g, level))
+    } else {
+        let all = lay(&p, &g, level).into_iter();
+        let old = all.map(|plan| Try {
+            plan,
+            base: first.clone(),
+            down: None,
+        });
+        old.collect()
+    };
+    let most = |t: &Try| 2 * t.plan.bays - t.plan.hard;
+    tries.sort_by_key(|t| std::cmp::Reverse(most(t)));
+    // a way, its lines, what `check` has to say more, and what it is worth with that
+    let mut best: Option<(&Try, Lines, usize, usize)> = None;
+    for t in &tries {
+        if best.as_ref().is_some_and(|b| b.3 >= most(t)) {
             break;
         }
-        let tried = put(&p, plan, level, &first, &entry)
+        let tried = put(&p, &t.plan, level, &t.base, &entry)
             .and_then(|lines| Some((hints::warnings(path, &lines)?.len(), lines)));
         let Some((n, lines)) = tried else { continue };
         let new = n.saturating_sub(before.len());
-        let worth = most.saturating_sub(2 * WARNING * new);
+        let worth = most(t).saturating_sub(2 * WARNING * new);
         if best.as_ref().is_none_or(|b| worth > b.3) {
-            best = Some((plan, lines, new, worth));
+            best = Some((t, lines, new, worth));
         }
     }
-    let Some((plan, lines, new, _)) = best else {
+    let Some((Try { plan, down, .. }, lines, new, _)) = best else {
+        println!("cars: no row of bays fits on {level} where a car gets into it");
         println!(
-            "cars: no row of bays fits on {level} where a car gets into it\n  hint: it comes down a `ramp` or through a gate 2300 wide: `forms cars`; free between columns: 5000 for a bay and 6000 before it"
+            "  hint: {}",
+            match new_ramp {
+                true =>
+                    "no straight ramp fits along a side either: it needs 4200 wide and, for 3000 up at 15 %, 36 m with the room before its ends, clear of columns on both storeys; one of your own: `forms cars`",
+                false =>
+                    "it comes down a `ramp` or through a gate 2300 wide: `forms cars`; free between columns: 5000 for a bay and 6000 before it",
+            }
         );
         return ExitCode::from(1);
     };
@@ -134,6 +207,24 @@ pub fn run(path: &str, level: &str, write: bool) -> ExitCode {
             "cars: into {} of them only backing up on the way there",
             plan.hard
         );
+    }
+    if let Some(d) = down {
+        println!(
+            "cars: with a ramp of its own, a drive and a gate on {}",
+            d.above
+        );
+        if !d.beams.is_empty() {
+            println!(
+                "cars: taken out, for they hang over it: beams {}",
+                d.beams.join(", ")
+            );
+        }
+        if !d.rooms.is_empty() {
+            println!(
+                "cars: its hole and drive run into {} there: give them walls and a room of their own",
+                d.rooms.join(", ")
+            );
+        }
     }
     if new > 0 {
         println!("cars: `check` has {new} warnings more with them");

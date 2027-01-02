@@ -66,6 +66,8 @@ pub struct Row {
 pub struct Ramp {
     pub ramp: usize,
     pub not: Option<String>,
+    /// What stands before an end of it, where a level it leads to is shut: `foot` or `head`, and the element.
+    pub shut: Option<(&'static str, usize)>,
 }
 
 #[derive(Default)]
@@ -286,7 +288,11 @@ fn found(p: &Project, g: &Geometry) -> (Cars, Vec<Option<Floor>>) {
         if not.is_none() {
             open.push((i, a, b));
         }
-        out.ramps.push(Ramp { ramp: i, not });
+        out.ramps.push(Ramp {
+            ramp: i,
+            not,
+            shut: None,
+        });
     }
     // who turns on the way only forwards gets less far than who backs up too: that is asked of the rest
     for (row, _) in &rows {
@@ -323,6 +329,18 @@ fn found(p: &Project, g: &Geometry) -> (Cars, Vec<Option<Floor>>) {
         }
     }
     blocked(p, g, &floors, &mut out);
+    for (i, a, b) in &open {
+        let here = |l: &usize| l == a || l == b;
+        let cut = out.rows.iter().zip(&rows);
+        let mut cut =
+            cut.filter(|(r, x)| here(&x.1) && r.bays.iter().all(|w| matches!(w, Way::Cut(_))));
+        if out.shut.iter().any(here) || cut.next().is_some() {
+            let shut = closed(p, g, &floors, (*i, *a, *b));
+            if let Some(r) = out.ramps.iter_mut().find(|r| r.ramp == *i) {
+                r.shut = shut;
+            }
+        }
+    }
     for (row, l) in &rows {
         let level = &p.levels[*l];
         let things = standing(g, &level.name, level.elevation);
@@ -414,6 +432,33 @@ fn drive(g: &Geometry, open: &[(usize, usize, usize)], floors: &mut [Option<Floo
             }
         }
     }
+}
+
+/// The end of a ramp before which a car has no room, and what takes it.
+fn closed(
+    p: &Project,
+    g: &Geometry,
+    floors: &[Option<Floor>],
+    (i, a, b): (usize, usize, usize),
+) -> Option<(&'static str, usize)> {
+    let s = g.items[i].slope.as_ref()?;
+    let n = s.line.length();
+    [("foot", a, 0.0, -1.0), ("head", b, n, 1.0)]
+        .into_iter()
+        .find_map(|(end, l, u, k)| {
+            let f = floors[l].as_ref()?;
+            let (at, d) = s.line.at(u, 0.0);
+            let pose = f.car.gate(at, Point2::new(d.x * k, d.y * k), false);
+            if f.car.fits(&f.ground, pose) {
+                return None;
+            }
+            let level = &p.levels[l];
+            let things = standing(g, &level.name, level.elevation);
+            let near = things.iter().filter(|t| t.0 != i);
+            let near = near.map(|(j, ring)| (ground::from(pose.at, ring), *j));
+            let first = near.min_by(|x, y| x.0.total_cmp(&y.0))?;
+            (first.0 < LONG).then_some((end, first.1))
+        })
 }
 
 /// Levels one drives onto from the ground.
@@ -840,6 +885,9 @@ fn why(p: &Project, c: &Cars, level: &str) -> String {
         let not = r.not.clone().unwrap_or_default();
         return format!("ramp {} is {not}", p.elements[r.ramp].id());
     }
+    if let Some(said) = ends(p, &ramps) {
+        return said;
+    }
     match ramps.first() {
         None => "give it a `ramp`, or a gate 2300 wide if it lies at the ground".into(),
         Some(r) => format!(
@@ -850,7 +898,25 @@ fn why(p: &Project, c: &Cars, level: &str) -> String {
     }
 }
 
+/// What stands before an end of one of these ramps.
+fn ends(p: &Project, ramps: &[&Ramp]) -> Option<String> {
+    let (r, (end, i)) = ramps.iter().find_map(|r| Some((r, r.shut?)))?;
+    Some(format!(
+        "{} stands before the {end} of {}: keep {:.0} mm free there, {FOOT:.0} where cars turn off",
+        p.elements[i].id(),
+        p.elements[r.ramp].id(),
+        LONG + 1000.0
+    ))
+}
+
 fn tight(p: &Project, c: &Cars, r: &Row) -> String {
+    let level = &p.elements[r.row].level;
+    let here = |x: &&Ramp| p.elements[x.ramp].level == *level;
+    if r.bays.iter().all(|w| matches!(w, Way::Cut(_)))
+        && let Some(said) = ends(p, &c.ramps.iter().filter(here).collect::<Vec<_>>())
+    {
+        return said;
+    }
     let cut = r.bays.iter().find_map(|w| match w {
         Way::Cut(x) => Some(*x),
         _ => None,

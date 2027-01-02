@@ -543,7 +543,7 @@ const TOOLS: &[Tool] = &[
     Tool {
         name: "cars",
         about: "Rows of parking bays laid out between the columns and walls of a level, round its ramp, each bay reached by a car: \
-                the lines of the way with most bays.",
+                the lines of the way with most bays; with a ramp, its hole and a gate if none leads there.",
         args: &[
             model(),
             Arg {

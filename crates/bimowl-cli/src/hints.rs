@@ -70,6 +70,11 @@ impl Lines {
     }
 }
 
+/// A model as its files would read.
+pub fn model(path: &str, lines: &Lines) -> load::Model {
+    load::overlaid(path, &lines.texts())
+}
+
 /// The warnings of a model as its files read now; `None` if it has errors.
 pub fn warnings(path: &str, lines: &Lines) -> Option<Vec<Diagnostic>> {
     let mut m = load::overlaid(path, &lines.texts());
@@ -83,6 +88,10 @@ pub fn warnings(path: &str, lines: &Lines) -> Option<Vec<Diagnostic>> {
 /// The same for several ways to change a model, as many at once as there are processors.
 pub fn all_warnings(path: &str, ways: &[Lines]) -> Vec<Option<Vec<Diagnostic>>> {
     let n = std::thread::available_parallelism().map_or(1, usize::from);
+    if n == 1 {
+        // in a web page there are no threads at all
+        return ways.iter().map(|l| warnings(path, l)).collect();
+    }
     let size = ways.len().div_ceil(n).max(1);
     std::thread::scope(|s| {
         let parts: Vec<_> = ways

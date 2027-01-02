@@ -91,7 +91,7 @@ impl Car {
         self.looks[p.look]
     }
 
-    fn fits(&self, g: &Ground, p: Pose) -> bool {
+    pub fn fits(&self, g: &Ground, p: Pose) -> bool {
         self.stands(g, p.at, self.looks[p.look])
     }
 
