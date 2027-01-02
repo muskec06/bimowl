@@ -84,3 +84,12 @@ site trees south every 8500 height 6000 gap 1800      # as many as the rules ask
 site trees north every 4500 height 4500 gap 1500
 site trees east every 5000 height 5000 gap 2000
 site trees west every 5000 height 5000 gap 2000
+
+# a house over L05/stair/stair
+region stairhouse within C/2+(350,-100) .. D/3+(-2950,-1800)   # the walls of the stair
+level HT at 21700 stairhead
+override RF
+  wall W20 loop stairhouse as stairhouse
+  door L90 in stairhouse.1 at 850 into outside
+override HT
+  slab S25 within stairhouse margin 200

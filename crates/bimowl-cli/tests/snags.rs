@@ -1168,3 +1168,36 @@ fn a_grid_that_parks_is_told_before_drawing() {
     let told = place.run(&["cars", "--grid", "60", "--within", "30x30"]);
     assert!(told.contains("no grid with three cars"), "{told}");
 }
+
+/// Two stairs that come out on one roof: a house over each, both under one level; then no more is said.
+#[test]
+fn each_stair_to_a_roof_gets_its_house() {
+    let root = env!("CARGO_MANIFEST_DIR").to_string() + "/../../examples/tower-30/";
+    let read = |f: &str| std::fs::read_to_string(format!("{root}{f}")).unwrap();
+    let place = Place::new("two", &read("main.bimowl"));
+    let told = place.run(&["check", "."]);
+    assert!(
+        told.contains("L29/stair/stair-w and 1 more come out on RF through an open hole"),
+        "{told}"
+    );
+    let told = place.run(&["stairs", ".", "--mend", "--write"]);
+    assert!(
+        told.contains("ok: 32 levels") && !told.contains("open hole"),
+        "{told}"
+    );
+    let own = std::fs::read_to_string(place.0.join("main.bimowl")).unwrap();
+    assert_eq!(own.matches(" stairhead\n").count(), 1);
+    assert_eq!(own.matches("margin 200").count(), 2);
+    // two that stand side by side share a roof, and no door leads from one into the other
+    let root = env!("CARGO_MANIFEST_DIR").to_string() + "/../../examples/round-tower/main.bimowl";
+    let round = std::fs::read_to_string(root).unwrap();
+    let place = Place::new("side", round.split("\n# a house over").next().unwrap());
+    place.run(&["stairs", ".", "--mend", "--write"]);
+    let own = std::fs::read_to_string(place.0.join("main.bimowl")).unwrap();
+    assert_eq!(own.matches("margin 200").count(), 1, "{own}");
+    assert!(
+        !own.contains(" in stairhouse.1 ") && !own.contains(" in stairhouse2.3 "),
+        "{own}"
+    );
+    assert!(place.run(&["clash", "."]).contains(" 0 clashes"));
+}

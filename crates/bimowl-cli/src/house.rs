@@ -7,11 +7,15 @@ use crate::hints::{self, Lines};
 use crate::lay::near;
 use crate::mend::{self, Rect, SIDES};
 use bimowl_core::diag::Diagnostic;
-use bimowl_core::model::{ElementData, Kind, Mm, Project};
+use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project};
 use bimowl_geom::Geometry;
 
 /// From the flat roof to the top of the roof of the house.
 const HIGH: Mm = 2700.0;
+/// Before its door one stands.
+const STEP: Mm = 600.0;
+/// Of its roof over its walls.
+const MARGIN: Mm = 200.0;
 /// Walls lower than this are a parapet.
 const DOOR: Mm = 2000.0;
 /// Floor before the first step that a door can stand at.
@@ -35,15 +39,8 @@ fn point(p: &Project, x: Mm, y: Mm) -> Option<String> {
     })
 }
 
-/// The stair that comes out on the topmost level through an open hole.
-fn open(p: &Project) -> Option<usize> {
-    bimowl_lint::open_roof(p)?;
-    let last = &p.levels.last()?.name;
-    (p.elements.iter())
-        .position(|e| matches!(&e.data, ElementData::Stair(s) if s.to_level == *last))
-}
-
-/// Why there is none, or the house.
+/// A house over every stair that comes out on the flat roof in the rain; why there is none where there is none.
+/// `None`: no stair does.
 pub fn over(
     path: &str,
     p: &Project,
@@ -51,9 +48,64 @@ pub fn over(
     lines: &Lines,
     entry: &str,
 ) -> Option<Result<House, String>> {
-    let stair = open(p)?;
+    let mut done: Option<House> = None;
+    let (mut seen, mut why): (Vec<String>, Vec<String>) = (vec![], vec![]);
+    let mut at = (one(path, (p, g), lines, entry, &seen), lines.clone());
+    while let Some((id, built)) = at.0.take() {
+        match built {
+            Ok(mut h) => {
+                h.told = match done {
+                    Some(d) => format!("{}; {}", d.told, h.told),
+                    None => h.told,
+                };
+                at.1 = h.lines.clone();
+                done = Some(h);
+            }
+            Err(w) => why.push(w),
+        }
+        seen.push(id);
+        let mut m = hints::model(path, &at.1);
+        let Some(p) = m.project.take() else { break };
+        let g = m.geometry(&p);
+        at.0 = one(path, (&p, &g), &at.1, entry, &seen);
+    }
+    match done {
+        Some(mut h) => {
+            why.iter().for_each(|w| h.told = format!("{}; {w}", h.told));
+            Some(Ok(h))
+        }
+        None if why.is_empty() => None,
+        None => Some(Err(why.join("; "))),
+    }
+}
+
+/// The next stair in the rain but for those seen already: its house, or why it has none.
+fn one(
+    path: &str,
+    (p, g): (&Project, &Geometry),
+    lines: &Lines,
+    entry: &str,
+    seen: &[String],
+) -> Option<(String, Result<House, String>)> {
+    let said = |i: &usize| seen.contains(&p.elements[*i].id().to_string());
+    let stair = bimowl_lint::in_rain(p, g).into_iter().find(|i| !said(i))?;
+    let id = p.elements[stair].id().to_string();
+    let built = build(path, (p, g), lines, entry, stair);
+    let none = || Err(format!("{id}: no house over it: not understood"));
+    Some((id.clone(), built.unwrap_or_else(none)))
+}
+
+fn build(
+    path: &str,
+    (p, g): (&Project, &Geometry),
+    lines: &Lines,
+    entry: &str,
+    stair: usize,
+) -> Option<Result<House, String>> {
     let e = &p.elements[stair];
-    let roof = p.levels.last()?;
+    let roof = p.own_levels().next_back()?;
+    // the roof of a house that is there already
+    let head_level = p.levels.iter().find(|l| l.stairhead);
     let id = e.id();
     let none = |why: &str| Some(Err(format!("{id}: no house over it: {why}")));
     let middle = Rect::of(&mend::outline(g.items.get(stair)?))?.middle();
@@ -113,6 +165,39 @@ pub fn over(
     let (Some(a), Some(b)) = (point(p, on.lo.x, on.lo.y), point(p, on.hi.x, on.hi.y)) else {
         return none("there are no axes");
     };
+    // a house right beside it shares its roof
+    let shared = head_level.and_then(|l| {
+        let roofs = (p.elements.iter().zip(&g.items))
+            .filter(|(e, _)| e.level == l.name && e.kind() == Kind::Slab);
+        roofs
+            .filter_map(|(e, i)| {
+                let r = Rect::of(&mend::outline(i))?.wider(-MARGIN);
+                let both = Rect {
+                    lo: Point2::new(r.lo.x.min(on.lo.x), r.lo.y.min(on.lo.y)),
+                    hi: Point2::new(r.hi.x.max(on.hi.x), r.hi.y.max(on.hi.y)),
+                };
+                let apart = [
+                    on.lo.x - r.hi.x,
+                    r.lo.x - on.hi.x,
+                    on.lo.y - r.hi.y,
+                    r.lo.y - on.hi.y,
+                ];
+                let near = apart.iter().all(|d| *d < 2.0 * MARGIN);
+                let a = point(p, both.lo.x, both.lo.y)?;
+                let b = point(p, both.hi.x, both.hi.y)?;
+                let new = format!(
+                    "  slab {slab} within {a} .. {b} margin {MARGIN} as {}",
+                    e.name
+                );
+                near.then(|| {
+                    (
+                        format!("  slab {slab} within {} margin {MARGIN}", e.name),
+                        new,
+                    )
+                })
+            })
+            .next()
+    });
     let texts = lines.texts();
     let begins = |h: &str| {
         texts
@@ -131,7 +216,8 @@ pub fn over(
         all.find(|n| !begins(&format!("{head} {n} ")))
             .unwrap_or_default()
     };
-    let (room, top) = (free("stairhouse", "region"), free("HT", "level"));
+    let room = free("stairhouse", "region");
+    let top = head_level.map_or_else(|| free("HT", "level"), |l| l.name.clone());
     let doors = p
         .types
         .door
@@ -150,6 +236,19 @@ pub fn over(
             Some("type door D100 size 1000x2100".to_string()),
         ),
     };
+    // houses that stand on the roof, and those of the other stairs
+    let mut busy: Vec<Rect> = (p.elements.iter().zip(&g.items))
+        .filter(|(e, _)| head_level.is_some_and(|l| l.name == e.level) && e.kind() == Kind::Slab)
+        .filter_map(|(_, i)| Rect::of(&mend::outline(i)))
+        .collect();
+    for i in bimowl_lint::in_rain(p, g)
+        .into_iter()
+        .filter(|i| *i != stair)
+    {
+        let at = Rect::of(&mend::outline(&g.items[i])).map(|r| r.middle());
+        let well = at.and_then(|q| mend::well(p, g, &p.elements[i].level, q));
+        busy.extend(well.map(|w| w.clear.wider(thick)));
+    }
     let mut ways = vec![];
     for (k, (_, x, up)) in SIDES.into_iter().enumerate() {
         let ((lo, hi), (c, d)) = clear.along(x);
@@ -169,6 +268,20 @@ pub fn over(
         let (((_, _), (e0, e1)), n) = (on.along(x), LOOP[k]);
         let back = n > 2;
         for m in at {
+            // one steps out onto the roof there, not into the next house
+            let out = if up {
+                hi + thick + STEP
+            } else {
+                lo - thick - STEP
+            };
+            let q = if x {
+                Point2::new(out, m)
+            } else {
+                Point2::new(m, out)
+            };
+            if busy.iter().any(|r| r.holds(&Rect { lo: q, hi: q })) {
+                continue;
+            }
             let from = if back { e1 - m } else { m - e0 } - wide / 2.0;
             ways.push(format!(
                 "  door {door} in {room}.{n} at {:.0} into outside",
@@ -185,10 +298,10 @@ pub fn over(
         block.push(format!(
             "region {room} within {a} .. {b}   # the walls of the stair"
         ));
-        block.push(format!(
-            "level {top} at {:.0} stairhead",
-            roof.elevation + head
-        ));
+        if head_level.is_none() {
+            let z = roof.elevation + head;
+            block.push(format!("level {top} at {z:.0} stairhead"));
+        }
         block.extend(own.clone().filter(|_| !ready));
         if !ready {
             block.extend([
@@ -197,11 +310,16 @@ pub fn over(
                 way.clone(),
             ]);
         }
-        block.extend([
-            format!("override {top}"),
-            format!("  slab {slab} within {room} margin 200"),
-        ]);
         let mut new = lines.clone();
+        let one = shared
+            .as_ref()
+            .is_some_and(|(old, one)| new.swap(|l| l.trim_end() == old, |_| Some(one.clone())));
+        if !one {
+            block.extend([
+                format!("override {top}"),
+                format!("  slab {slab} within {room} margin {MARGIN}"),
+            ]);
+        }
         new.add(entry, end, &block);
         new
     };

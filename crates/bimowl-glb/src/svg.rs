@@ -1244,7 +1244,9 @@ mod tests {
             .filter(|k| want[*k] != painted[*k])
             .collect();
         let right = |k: usize| want.get(k).is_some_and(|w| *w == painted[k]);
-        let wide = |k: &&usize| !(1..=STRIP).any(|d| right(**k + d) || right(k.wrapping_sub(d)));
+        // a strip along an edge is thin one way or the other: beside it or above it all is right again
+        let beside = |k: usize, d: usize| right(k + d) || right(k.wrapping_sub(d));
+        let wide = |k: &&usize| !(1..=STRIP).any(|d| beside(**k, d) || beside(**k, d * size.0));
         [
             bad.len(),
             bad.iter().filter(wide).count(),

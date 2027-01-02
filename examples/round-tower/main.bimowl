@@ -133,3 +133,18 @@ override B2
   footing R18 circle D/4 radius 17500 as raft
   footing P22 under column *                              # those outside the raft
   footing S10 under wall W30
+
+# a house over L17/stair/st-n
+region stairhouse within D/4+(1750,-50) .. E/5+(-1750,250)   # the walls of the stair
+level HT at 68900 stairhead
+override RF
+  wall W30 loop stairhouse as stairhouse
+  door D90 in stairhouse.2 at 425 into outside
+override HT
+  slab S30 within D/3+(1750,-200) .. E/5+(-1750,250) margin 200 as stairhouse
+
+# a house over L17/stair/st-s
+region stairhouse2 within D/3+(1800,-200) .. E/4+(-1800,0)   # the walls of the stair
+override RF
+  wall W20 loop stairhouse2 as stairhouse2
+  door D90 in stairhouse2.2 at 5675 into outside

@@ -1925,21 +1925,62 @@ fn shafts(p: &Project, g: &Geometry, warn: &mut impl FnMut(usize, &'static str, 
 }
 
 /// A stair that comes out on the last level of the model, where nothing is over its hole. `None`: none does.
-pub fn open_roof(p: &Project) -> Option<String> {
-    let last = &p.levels.last()?.name;
-    let on = |k: Kind| p.elements.iter().any(|e| e.level == *last && e.kind() == k);
+pub fn open_roof(p: &Project, g: &Geometry) -> Option<String> {
+    let all = in_rain(p, g);
+    let first = p.elements[*all.first()?].id();
+    let more = match all.len() {
+        1 => String::new(),
+        n => format!(" and {} more", n - 1),
+    };
+    let last = p.own_levels().next_back()?;
+    let verb = if all.len() == 1 { "comes" } else { "come" };
+    Some(format!(
+        "note: {first}{more} {verb} out on {} through an open hole, rain falls in: `bimowl stairs <model> --mend --write` puts a small house over it",
+        last.name
+    ))
+}
+
+/// The stairs that come out on the topmost storey, a bare roof, with no roof of a house over them.
+pub fn in_rain(p: &Project, g: &Geometry) -> Vec<usize> {
+    let Some(last) = p.own_levels().next_back() else {
+        return vec![];
+    };
+    let on = |k: Kind| {
+        p.elements
+            .iter()
+            .any(|e| e.level == last.name && e.kind() == k)
+    };
     // a room there has a roof of its own
     if !on(Kind::Slab) || on(Kind::Space) {
-        return None;
+        return vec![];
     }
-    let mut all = p
-        .elements
-        .iter()
-        .filter(|e| matches!(&e.data, ElementData::Stair(s) if s.to_level == *last));
-    let first = all.next()?.id();
-    Some(format!(
-        "note: {first} comes out on {last} through an open hole, rain falls in: `bimowl stairs <model> --mend --write` puts a small house over it"
-    ))
+    let over = |q: Point2| {
+        let heads = p.levels.iter().filter(|l| l.stairhead);
+        let mut slabs = heads.flat_map(|l| {
+            (g.items.iter()).filter(|i| i.kind == Kind::Slab && i.id.level() == l.name)
+        });
+        slabs.any(|i| {
+            i.solids.iter().any(|s| match &s.profile {
+                Profile::Polygon { outer, .. } => inside(q, outer),
+                Profile::Circle { .. } => false,
+            })
+        })
+    };
+    let wet = |e: &Element| {
+        let ElementData::Stair(s) = &e.data else {
+            return false;
+        };
+        let ends = p.grid.resolve(&s.start).zip(p.grid.resolve(&s.end));
+        let under = ends.is_some_and(|(a, b)| {
+            over(Point2::new(
+                f64::midpoint(a.x, b.x),
+                f64::midpoint(a.y, b.y),
+            ))
+        });
+        s.to_level == last.name && !under
+    };
+    let all = p.elements.iter().enumerate();
+    all.filter(|(_, e)| wet(e)).map(|(i, _)| i).collect()
 }
 
 /// A line that names the stacks which stand open in rooms people live or work in; no warning, as for

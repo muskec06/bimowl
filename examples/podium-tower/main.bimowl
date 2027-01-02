@@ -206,3 +206,20 @@ shot evening from ne distance 14000 lens 20 mood dusk
 
 override B2
   footing R10 within A/1 .. H/6 margin 800 as raft
+
+# a house over L12/stair/st
+region stairhouse within D/4+(600,-3350) .. E/4+(-600,-600)   # the walls of the stair
+level HT at 49800 stairhead
+override RF
+  wall W30 loop stairhouse as stairhouse
+  door D90 in stairhouse.3 at 525 into outside
+override HT
+  slab S30 within stairhouse margin 200
+
+# a house over L12/stair/st-e
+region stairhouse2 within E/4+(600,-3350) .. F/4+(-600,-600)   # the walls of the stair
+override RF
+  wall W30 loop stairhouse2 as stairhouse2
+  door D90 in stairhouse2.3 at 525 into outside
+override HT
+  slab S30 within stairhouse2 margin 200

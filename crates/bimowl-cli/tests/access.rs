@@ -120,7 +120,7 @@ fn bays_for_chairs_lie_near_the_lift() {
     let said = run(&["access", tower]);
     assert!(said.contains("4 bays have room for a chair"), "{said}");
     assert!(
-        said.contains("2 in B1/parking/3.F-G: 6.3 to 10.2 m to B2/lift/lift-e.1"),
+        said.contains("2 in B1/parking/3.F-G: 6.4 to 10.2 m to B2/lift/lift-e.1"),
         "{said}"
     );
     let near = ("lift max 15000", "lift max 8000");

@@ -673,9 +673,9 @@ mod tests {
             .collect();
         let has = |t: &str| all.iter().any(|x| x == t);
         for t in [
-            "2143.1",
-            "1956.6",
-            "2.23",
+            "2163.3",
+            "1965.5",
+            "2.24",
             "73.5 m2",
             "L01..L05",
             "share of 1000",

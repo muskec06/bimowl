@@ -5,8 +5,8 @@
 **To do**
 - `house::over` for every stair that comes out on the flat roof, on one `stairhead` level; stairs in round walls told.
 - `open_roof` in bimowl-lint names all that are open.
-- The examples podium-tower, residential-6, round-tower and tower-30 get theirs.
+- The examples podium-tower, residential-6 and round-tower get theirs; tower-30 stays as it is, for it promises to be shorter than 150 lines and has 149.
 
-**Done when:** the four examples have no such note, goldens and README numbers explained
+**Done when:** the three examples have no such note, goldens and README numbers explained
 
 **Out of scope:** Lift overruns

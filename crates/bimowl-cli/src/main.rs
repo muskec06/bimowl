@@ -1253,7 +1253,7 @@ fn check(path: &str, lint: bool) -> ExitCode {
         shown.extend(bimowl_areas::sums::note(p, &g));
         shown.extend(bimowl_sound::nowhere(p, &g));
         shown.extend(bimowl_lint::bare_stacks(p));
-        shown.extend(bimowl_lint::open_roof(p));
+        shown.extend(bimowl_lint::open_roof(p, &g));
         shown.extend(too_warm(p, &g));
         shown.extend(unheated(p, &g));
         diags.extend(lints(p, &g, &loaded.origins));
@@ -3388,7 +3388,7 @@ impl Finish {
         lines.extend(bimowl_areas::sums::note(p, g));
         lines.extend(bimowl_sound::nowhere(p, g));
         lines.extend(bimowl_lint::bare_stacks(p));
-        lines.extend(bimowl_lint::open_roof(p));
+        lines.extend(bimowl_lint::open_roof(p, g));
         lines.extend(too_warm(p, g));
         lines.extend(unheated(p, g));
         lines.extend(circuits::told(p, g));

@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-57/02 (docs/steps/phase-57/02-a-house-over-every-stair.md)
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-57/03 (docs/steps/phase-57/03-furniture-for-a-household.md)
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-02-phase-56-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56
 
@@ -77,11 +77,18 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | 00 Rules before drawing | 00-rules-before-drawing.md | done |
 | 01 A grid that parks | 01-a-grid-that-parks.md | done |
-| 02 A house over every stair | 02-a-house-over-every-stair.md | pending |
+| 02 A house over every stair | 02-a-house-over-every-stair.md | done |
 | 03 Furniture for a household | 03-furniture-for-a-household.md | pending |
 | 04 Phase end | 04-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-57/02-a-house-over-every-stair — done (HASH230)
+- What exists: `in_rain` and `open_roof` (crates/bimowl-lint/src/lib.rs) name every stair that comes out without a roof of a house; `house::over` (crates/bimowl-cli/src/house.rs) builds one after the other under one `stairhead` level, side by side under one roof, no door into the next; podium-tower, residential-6 and round-tower have theirs
+- Next step will use: `furnish --for` and `share_beds` in crates/bimowl-cli/src/furnish.rs, `Room::home` in crates/bimowl-layout/src/search.rs
+- Run: `bimowl stairs examples/tower-30 --mend`
+- Decision: D-384; residential-6 is asked to cost at most 10,200,000 (+67,000 for the house)
+- Open: tower-30 has no houses (149 of 150 lines); a house of other height than the first gets the roof of the first
 
 ### phase-57/01-a-grid-that-parks — done (HASH229)
 - What exists: `cars --grid 28 [--within 50x40] [--column 600] [--high 3300]` (crates/bimowl-cli/src/gridded.rs; `lay::most`, `Lines::of`), named by `cars --lay`, the hint of a brief without bays, `forms cars`, AGENT-PROMPT; MCP `cars` takes grid, within, column
@@ -96,13 +103,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl forms stairs homes`
 - Decision: D-382
 - Open: a radiator `under A.window` was told with the windows there already; the limits come from the packs, a model's own `rule` lines are not in them
-
-### phase-56/03-phase-end — done (HASH227)
-- What exists: runs `podium-new/opus-3`, `podium-new/sonnet-6`, `attic-new/opus-5`, `attic-new/sonnet-5`, all pass; docs/reports/2027-01-02-phase-56-phase-end.md; docs/steps/phase-57/
-- Next step will use: `forms` (docs/FORMS.md, its command in crates/bimowl-cli/src/main.rs), the packs of `rules`, E0107 in the resolver, W0522 in crates/bimowl-lint/src/lib.rs
-- Run: `python3 scripts/eval.py attic-new`
-- Decision: D-381
-- Open: `podium-new` costs Sonnet 32 of 35 calls, most for the grid of its car park
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

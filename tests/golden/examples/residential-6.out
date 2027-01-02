@@ -1,17 +1,16 @@
 $ bimowl check
-ok: 7 levels, 163 walls, 32 slabs, 90 columns, 116 beams, 28 openings, 107 doors, 79 windows, 73 spaces, 6 stairs, 87 railings, 1 lift, 1 footing, 5 drains
+ok: 7 levels, 167 walls, 33 slabs, 90 columns, 116 beams, 28 openings, 108 doors, 79 windows, 73 spaces, 6 stairs, 87 railings, 1 lift, 1 footing, 5 drains
 note: ducts hang in sight in L01/space/flat.1 (border east 750 drop 150), L01/space/flat-1.bath (border east 650 drop 150): `finish <use> … ceiling board` with that hides them
 note: rules of fire not judged, no type says how long it holds: `type column … fire R 60 by "…"`
 note: rules of sound not judged, no type says its dB: `type wall … sound Rw 55 C -2 by "…"`
-note: L05/stair/stair comes out on RF through an open hole, rain falls in: `bimowl stairs <model> --mend --write` puts a small house over it
 $ bimowl stats
-Residential 6: 7 levels, 788 elements, 200 source lines in 4 files, resolved in <t> ms
-  wall             163
-  slab              32
+Residential 6: 7 levels, 794 elements, 209 source lines in 4 files, resolved in <t> ms
+  wall             167
+  slab              33
   column            90
   beam             116
   opening           28
-  door             107
+  door             108
   window            79
   space             73
   stair              6
@@ -25,18 +24,19 @@ Residential 6: 7 levels, 788 elements, 200 source lines in 4 files, resolved in 
   shaft riser-3 L00..RF for water, drain, air
   site: ground 877 m2, 2 streets, 2 neighbours, 21 trees, 1 terrace
   terrace 1: ramp north 1.3 m wide, 1.9 m long, 8.0 %; earth 0.0 m3 dug, 0.7 m3 filled
-  plot: 341.6 m2 covered (38.9 %), 2048.6 m2 of floor in 6 storeys (ratio 2.23 by the 1956.6 m2 that count), free north 4.75, south 6.75, east 4.75, west 4.75 m
+  plot: 341.6 m2 covered (38.9 %), 2068.8 m2 of floor in 7 storeys (ratio 2.24 by the 1965.5 m2 that count), free north 4.75, south 6.75, east 4.75, west 4.75 m
   L00               54
   L01..L05         142 each
-  RF                24
+  RF                29
+  HT                 1
 $ bimowl qto
-Residential 6: quantities by type, 788 elements (36 lines)
+Residential 6: quantities by type, 794 elements (36 lines)
 wall W10 x68: length 136.300 m, gross_side_area 366.940 m2, net_side_area 300.220 m2, volume 30.022 m3
 wall W12 x25: length 247.750 m, gross_side_area 670.500 m2, net_side_area 611.000 m2, volume 73.320 m3
-wall W20 x46: length 268.680 m, gross_side_area 694.580 m2, net_side_area 657.480 m2, volume 131.496 m3
+wall W20 x50: length 286.280 m, gross_side_area 742.100 m2, net_side_area 702.850 m2, volume 140.570 m3
 wall W25 x24: length 453.600 m, gross_side_area 1436.400 m2, net_side_area 1115.250 m2, volume 278.813 m3
 slab S15 x25: area 102.938 m2, perimeter 211.250 m, volume 15.441 m3
-slab S25 x7: area 2226.768 m2, perimeter 529.200 m, volume 556.692 m3
+slab S25 x8: area 2246.918 m2, perimeter 548.400 m, volume 561.730 m3
 column C45 x75: count 75, length 225.000 m, volume 45.563 m3
 column C50 x15: count 15, length 60.000 m, volume 15.000 m3
 beam B30 x116: count 116, length 741.000 m, volume 133.380 m3
@@ -46,7 +46,7 @@ door D180 x25: count 25, area 99.000 m2, glass_area 80.707 m2
 door D200 x2: count 2, area 9.600 m2
 door H40 x2: count 2, area 0.720 m2
 door H50 x10: count 10, area 4.500 m2
-door L90 x6: count 6, area 12.900 m2
+door L90 x7: count 7, area 15.050 m2
 window F15 x75: count 75, area 168.750 m2, glass_area 136.620 m2
 window SF x4: count 4, area 41.600 m2, glass_area 36.704 m2
 space bath x10: area 36.745 m2, net_area 33.241 m2, perimeter 76.700 m, volume 110.237 m3
@@ -62,30 +62,30 @@ railing R11 x87: length 165.490 m
 duct extract-100 x12: length 9.875 m, surface 3.102 m2
 duct extract-125 x2: length 6.000 m, surface 2.356 m2
 duct extract-160 x2: length 6.000 m, surface 3.016 m2
-duct extract-200 x6: length 13.000 m, surface 8.168 m2
+duct extract-200 x6: length 18.400 m, surface 11.561 m2
 lift P8 x1: count 1
 footing R6 x1: count 1, area 378.000 m2, volume 226.800 m3
 drain R100 x5: count 5, length 38.760 m
 terrace 1: ramp north 1.3 m wide, 1.9 m long, 8.0 %; earth 0.0 m3 dug, 0.7 m3 filled
 $ bimowl cost --prices examples/sample.prices
-Residential 6: cost from sample.prices, 17 items, total TRY 10,099,840.94
-CONC-WALL         131.496 m3  x     4,000.00 =       525,984.00  Reinforced concrete walls
+Residential 6: cost from sample.prices, 17 items, total TRY 10,166,390.54
+CONC-WALL         140.570 m3  x     4,000.00 =       562,280.00  Reinforced concrete walls
 MAS-WALL         1115.250 m2  x       900.00 =     1,003,725.00  Masonry walls (one face area)
 GYP-WALL          911.220 m2  x       600.00 =       546,732.00  Gypsum board partitions
 CONC-FOOT         226.800 m3  x     3,600.00 =       816,480.00  Foundations, reinforced concrete
-CONC-SLAB         572.142 m3  x     3,800.00 =     2,174,139.60  Reinforced concrete slabs
+CONC-SLAB         577.180 m3  x     3,800.00 =     2,193,284.00  Reinforced concrete slabs
 CONC-COL           60.600 m3  x     4,200.00 =       254,520.00  Reinforced concrete columns
 CONC-BEAM         133.380 m3  x     4,100.00 =       546,858.00  Reinforced concrete beams
-DOOR              107.000 pcs x     5,000.00 =       535,000.00  Doors, supply and fit
+DOOR              108.000 pcs x     5,000.00 =       540,000.00  Doors, supply and fit
 WINDOW            210.350 m2  x     3,500.00 =       736,225.00  Windows, supply and fit
 STAIR               6.000 pcs x    60,000.00 =       360,000.00  Stair flight, concrete
 LIFT                1.000 pcs x   900,000.00 =       900,000.00  Lift, installed (whatever its stops)
 SCREED           1756.350 m2  x       700.00 =     1,229,445.00  Floor screed and finish
 RAILING           165.492 m   x     2,500.00 =       413,730.00  Steel railings
-DUCT               16.644 m2  x     1,800.00 =        29,959.20  Sheet steel ducts (surface)
+DUCT               20.038 m2  x     1,800.00 =        36,068.40  Sheet steel ducts (surface)
 DOWNPIPE           38.760 m   x       600.00 =        23,256.00  Gutters and downpipes, with outlets
 TERR-WAY            2.438 m2  x     1,500.00 =         3,657.00  Steps and drives, laid (site)
 FILL                0.723 m3  x       180.00 =           130.14  Earth filled and compacted (site)
-of it TRY 3,787.14 on the plot, 10,096,053.80 the building
+of it TRY 3,787.14 on the plot, 10,162,603.40 the building
 examples/sample.prices:43:1 warning W0202 10 map lines match no element: CURTAIN wall, RAMP ramp, LAMP lamp, PIPE pipe, TRAY tray, TERR-WALL terrace wall, 4 more
 1 warning

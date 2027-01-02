@@ -387,3 +387,4 @@ A changed decision is not deleted; "→ changed by D-MMM" is appended.
 | D-381 | 2027-01-02 | 56/03 | Phase 57: first drafts that hold (limits before drawing, a grid for cars, a house over every stair, furniture by household) | what the four live runs still spent their rounds on |
 | D-382 | 2027-01-02 | 57/00 | `forms` shows the limits of the packs without being asked | both models read `forms` before drawing and `rules tr` never; an option would not have been found |
 | D-383 | 2027-01-02 | 57/01 | `cars --grid` draws and drives each grid it tells instead of a table of numbers | a span that parks three cars is known, but ramp, core and lanes take bays that no table counts; measured: spans of 5600 need 75 m2 and more for a bay, of 8100 31 to 37 |
+| D-384 | 2027-01-02 | 57/02 | tower-30 keeps its open roof holes and the note about them | it is the measure for "a tower in under 150 lines"; two houses take eighteen |
