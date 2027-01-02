@@ -1997,6 +1997,7 @@ fn site(c: &mut Cursor) -> R<SiteStmt> {
                 guard: None,
                 ways: Vec::new(),
                 region: None,
+                path: false,
             };
             while c.peek().is_some() {
                 if c.eat_word("gap") {

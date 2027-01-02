@@ -454,13 +454,18 @@ pub fn site(p: &Project, g: &Geometry) -> Vec<String> {
         let t = format!("{}: {what}{by}, {:.1} m long", e.side.name(), x.length);
         out.push(format!("{t}, {} m high", m(e.height)));
     }
-    for (n, what) in [
-        (p.site.neighbours.len(), "neighbour"),
-        (bimowl_geom::site::trees(p).len(), "tree"),
-    ] {
-        if n > 0 {
-            out.push(bimowl_core::resolve::count(n, what));
-        }
+    let count = bimowl_core::resolve::count;
+    if !p.site.neighbours.is_empty() {
+        out.push(count(p.site.neighbours.len(), "neighbour"));
+    }
+    let trees = bimowl_geom::site::trees(p);
+    if !trees.is_empty() {
+        let sides = Look::ALL.iter().filter_map(|l| {
+            let n = trees.iter().filter(|t| t.side == *l).count();
+            (n > 0).then(|| format!("{n} {}", l.name()))
+        });
+        let sides = sides.collect::<Vec<_>>().join(", ");
+        out.push(format!("{}: {sides}", count(trees.len(), "tree")));
     }
     if out.len() > MOST {
         let more = out.len() - MOST + 1;

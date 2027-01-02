@@ -217,6 +217,8 @@ pub struct Patch {
     pub ways: Vec<Way>,
     /// The region it is for rooms and furniture on it.
     pub region: Option<String>,
+    /// Laid by `site path to <door>`.
+    pub path: bool,
 }
 
 /// Paving from the edge of the plot to a door: `site path to entrance`.
@@ -557,6 +559,7 @@ impl Project {
             guard: None,
             ways: Vec::new(),
             region: None,
+            path: true,
         };
         let floor = self.level(&e.level).map_or(0.0, |l| l.elevation);
         let rise = floor - self.earth(at);

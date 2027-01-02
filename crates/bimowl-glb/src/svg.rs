@@ -738,8 +738,48 @@ pub fn write_geometry(
     paint(p, &shapes, scene(&shapes), &part, "#ffffff")
 }
 
+/// What a camera sees, in the order in which it is painted.
+struct Sight {
+    shapes: Vec<Shape>,
+    solid: Vec<(usize, Face)>,
+    /// Glass one looks through.
+    clear: Vec<(usize, Face)>,
+    inside: bool,
+}
+
+/// What is in the picture of a shot: shapes with the share of it that each takes, panes one looks through
+/// left out. Lamps of a ceiling and what rooms wear have the names of their rooms.
+pub fn shares(
+    p: &Project,
+    g: &bimowl_geom::Geometry,
+    c: &Camera,
+) -> Vec<(bimowl_core::model::ElementId, Kind, f64)> {
+    let s = sight(p, g, c);
+    let size = view::size(c);
+    let mut pixels = vec![0usize; s.shapes.len()];
+    for px in front(&s.solid, size) {
+        if let Some((i, _)) = s.solid.get(px as usize) {
+            pixels[*i] += 1;
+        }
+    }
+    let all = (size.0 * size.1) as f64;
+    let seen = s.shapes.into_iter().zip(pixels).filter(|x| x.1 > 0);
+    seen.map(|(s, n)| (s.id, s.kind, n as f64 / all)).collect()
+}
+
 /// Preview of a shot: the building on its site as its camera sees it, without shadows.
 pub fn write_shot(p: &Project, g: &bimowl_geom::Geometry, c: &Camera) -> Preview {
+    let s = sight(p, g, c);
+    let mut scene = arrange((s.solid, view::size(c))).glazed(s.clear);
+    scene.light = Light {
+        mood: c.mood,
+        inside: s.inside,
+    };
+    let sky = scene.light.sky();
+    paint(p, &s.shapes, scene, &format!(" {}", c.name), sky)
+}
+
+fn sight(p: &Project, g: &bimowl_geom::Geometry, c: &Camera) -> Sight {
     let mut shapes = super::shapes(g, None, true);
     shapes.extend(super::lamps(p, g, None));
     shapes.extend(super::site(p, g));
@@ -767,13 +807,12 @@ pub fn write_shot(p: &Project, g: &bimowl_geom::Geometry, c: &Camera) -> Preview
         ..c.clone()
     };
     let (clear, solid) = view::seen(&shapes, c, &joints).into_iter().partition(glass);
-    let mut scene = arrange((solid, view::size(c))).glazed(clear);
-    scene.light = Light {
-        mood: c.mood,
+    Sight {
         inside: inside.is_some(),
-    };
-    let sky = scene.light.sky();
-    paint(p, &shapes, scene, &format!(" {}", c.name), sky)
+        shapes,
+        solid,
+        clear,
+    }
 }
 
 /// The level of the room a camera stands in.

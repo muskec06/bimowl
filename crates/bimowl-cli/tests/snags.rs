@@ -295,6 +295,28 @@ fn all_pictures_come_in_one_call() {
     );
 }
 
+/// Who may not open a picture reads what is in it; and a shot over a pool shows the pool (`villa-new`,
+/// phase 50).
+#[test]
+fn a_picture_is_told_in_words() {
+    let more = "site ground 9000 south 16000 at -100\nsite paving south size 8000x3000\n\
+                site pool south gap 4500 size 7000x3500\nshot garden from s\nshot near from s distance 2000\n";
+    let at = Place::new("told", &format!("{HOUSE}{more}"));
+    let said = at.run(&["shots", "."]);
+    let of = |name: &str| {
+        let mut lines = said
+            .lines()
+            .skip_while(|l| !l.trim_start().starts_with(name));
+        lines.nth(1).unwrap_or_default().to_string()
+    };
+    let garden = of("garden");
+    for word in ["shows building ", "pool ", "terrace "] {
+        assert!(garden.contains(word), "{said}");
+    }
+    assert!(!garden.contains("not in it"), "{said}");
+    assert!(of("near").ends_with("; not in it: pool"), "{said}");
+}
+
 /// A straight flight needs no points: a side of its region and `straight`.
 #[test]
 fn a_straight_flight_goes_through_its_region() {

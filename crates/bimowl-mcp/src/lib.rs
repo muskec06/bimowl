@@ -375,7 +375,8 @@ const TOOLS: &[Tool] = &[
     },
     Tool {
         name: "shots",
-        about: "The cameras of the model's `shot` lines: place, direction, lens, size and sun.",
+        about: "The cameras of the model's `shot` lines: place, direction, lens, size, sun, and what \
+                is in each picture or not.",
         args: &[model(), SET, OPTION],
     },
     Tool {

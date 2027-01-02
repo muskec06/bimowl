@@ -1,5 +1,12 @@
 # Phase 50
 
+### phase-50/04-walls-without-seams — done (HASH197)
+- What exists: `view::shared` (where two faces of one wall, or what a room wears, touch in one plane), `Face::seams`, `svg::left`; joints of boards, corners, openings and lines between levels stay
+- Next step will use: `scripts/eval-live.py`, tasks `villa-new` and `office-interior`
+- Run: `cargo run -q -p bimowl-cli -- shots examples/house`
+- Decision: none
+- Open: axonometries (`preview`) still show seams; a hairline of less than half a pixel may shimmer where pieces meet
+
 ### phase-50/03-cameras-that-stand-well — done (HASH196)
 - What exists: `shots::spoilt` (share of a picture behind high furniture nearer than 1.8 m), `well_placed` (steps of 250 mm within the corner), `lid` (ceiling at most a third), lint W0643; interim report
 - Next step will use: `view::seen`, `svg::edges`

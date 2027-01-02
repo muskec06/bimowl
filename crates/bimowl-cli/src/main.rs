@@ -32,6 +32,7 @@ mod places;
 mod shafts;
 mod since;
 mod sound;
+mod told;
 mod works;
 mod year;
 
@@ -326,7 +327,8 @@ Commands:
                      agent tools, paths relative to the root (default: current
                      directory).
   shots <file|dir>   The cameras of `shot` lines: where each stands, what it looks at,
-                     lens, size and sun; and the paths through them.
+                     lens, size and sun, and what is in its picture (pool 12 %) and what is
+                     not; and the paths through them.
   shots <file|dir> [<name> …] -o <dir>
                      All there is to look at, as PNG in one call: each shot, the site plan,
                      each storey that is not as the one below, the four sides; or those named
@@ -1579,8 +1581,17 @@ fn stats(path: &str, json: bool) -> ExitCode {
         count(lines, "source line"),
         count(loaded.files.len(), "file"),
     );
+    let lies = |e: &&bimowl_core::model::Element| match &e.data {
+        bimowl_core::model::ElementData::Window(w) => w.lies.is_some(),
+        _ => false,
+    };
+    let skylights = match p.elements.iter().filter(lies).count() {
+        0 => String::new(),
+        n => format!("  ({})", count(n, "skylight")),
+    };
     for (k, n) in &kinds {
-        println!("  {:<12} {:>7}", k.as_str(), thousands(*n));
+        let of = if *k == Kind::Window { &skylights } else { "" };
+        println!("  {:<12} {:>7}{of}", k.as_str(), thousands(*n));
     }
     for s in &p.shafts {
         let ends = [s.levels.first(), s.levels.last()].map(|l| l.map_or("", String::as_str));
@@ -1600,7 +1611,7 @@ fn stats(path: &str, json: bool) -> ExitCode {
             p.site
                 .patches
                 .iter()
-                .filter(|x| x.rim.is_some() == pool)
+                .filter(|x| x.rim.is_some() == pool && !x.path)
                 .count()
         };
         let garden: String = bimowl_core::model::EdgingKind::ALL
@@ -1611,7 +1622,7 @@ fn stats(path: &str, json: bool) -> ExitCode {
             })
             .collect();
         println!(
-            "  site: ground {} m2{}, {}, {}, {}{}{}{garden}",
+            "  site: ground {} m2{}, {}, {}, {}{}{}{}{garden}",
             thousands(((b.x - a.x) * (b.y - a.y) / 1e6).round() as usize),
             falling(&p),
             count(p.site.streets.len(), "street"),
@@ -1619,6 +1630,14 @@ fn stats(path: &str, json: bool) -> ExitCode {
             count(bimowl_geom::site::trees(&p).len(), "tree"),
             laid(patches(true), "pool"),
             laid(patches(false), "terrace"),
+            laid(
+                p.site
+                    .patches
+                    .iter()
+                    .filter(|x| x.path && x.gap < 1.0)
+                    .count(),
+                "path"
+            ),
         );
         if let Some(s) = lit(&p, &loaded.geometry(&p)) {
             println!("  {s}");
@@ -2373,6 +2392,7 @@ fn shots(path: &str) -> ExitCode {
                 m => format!(", {m}"),
             }
         );
+        println!("               {}", told::picture(&p, &g, s, &c));
     }
     for t in &p.tours {
         println!(

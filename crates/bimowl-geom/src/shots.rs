@@ -5,12 +5,14 @@
 use crate::sun::{self, Sun};
 use crate::{Geometry, Prism, Profile, poly};
 use bimowl_core::math::Exact;
-use bimowl_core::model::{Kind, Lens, Mm, Mood, Point2, Project, Shot, Stand};
+use bimowl_core::model::{Kind, Lens, Look, Mm, Mood, Point2, Project, Shot, Stand};
 
 /// Width of the picture behind the lens.
 const FILM: Mm = 36.0;
 /// Share of the picture a building may fill when the distance is not given.
 const FILL: f64 = 0.86;
+/// A camera stands this far behind a pool it looks over.
+const BANK: Mm = 1500.0;
 /// How far a camera in a room keeps from its walls.
 const OFF_WALL: Mm = 400.0;
 /// Under a slope so much is over the camera (mm).
@@ -170,7 +172,11 @@ fn around(shot: &Shot, dir: Point2, distance: Mm, b: &(P3, P3), p: &Project) -> 
         c.up = [-dir.x * -v, -dir.y * -v, h];
         return c;
     }
-    let ys = box_corners(b).map(|q| c.project(q).1);
+    let mut ys = box_corners(b).map(|q| c.project(q).1).to_vec();
+    if matches!(shot.stand, Stand::Around { distance: None, .. }) {
+        let water = pools(p, dir, b).0.into_iter().map(|q| c.project(q));
+        ys.extend(water.filter(|q| q.2 > 0.0).map(|q| q.1));
+    }
     let (lo, hi) = ends(&ys);
     let frame = c.aspect();
     c.shift = if hi - lo <= frame {
@@ -211,15 +217,54 @@ fn level(shot: &Shot, eye: P3, dir: Point2) -> Camera {
     }
 }
 
-/// The shortest distance from which the whole building is in the picture.
+/// The pools before the side of the building that a camera in the direction `dir` looks at, as the ends
+/// of the middle half of each, and how far their far edge is from the building.
+fn pools(p: &Project, dir: Point2, b: &(P3, P3)) -> (Vec<P3>, Mm) {
+    let (mut ends, mut far) = (Vec::new(), 0.0_f64);
+    for x in p.site.patches.iter().filter(|x| x.rim.is_some()) {
+        let side = x.side.dir();
+        let (Some((lo, hi)), true) = (p.patch(x), side.x * dir.x + side.y * dir.y > 0.7) else {
+            continue;
+        };
+        let z = p.patch_top(x).unwrap_or(b.0[2]);
+        let (mx, my) = (f64::midpoint(lo.x, hi.x), f64::midpoint(lo.y, hi.y));
+        ends.extend(match side.x == 0.0 {
+            true => [
+                [mx - (hi.x - lo.x) / 4.0, my, z],
+                [mx + (hi.x - lo.x) / 4.0, my, z],
+            ],
+            false => [
+                [mx, my - (hi.y - lo.y) / 4.0, z],
+                [mx, my + (hi.y - lo.y) / 4.0, z],
+            ],
+        });
+        far = far.max(match x.side {
+            Look::South => b.0[1] - lo.y,
+            Look::North => hi.y - b.1[1],
+            Look::West => b.0[0] - lo.x,
+            Look::East => hi.x - b.1[0],
+        });
+    }
+    (ends, far)
+}
+
+/// The shortest distance from which the whole building is in the picture, and most of a
+/// pool before it.
 fn fitting(shot: &Shot, dir: Point2, b: &(P3, P3), p: &Project) -> Mm {
+    let (water, far) = pools(p, dir, b);
     let fits = |d: Mm| {
+        if d < far + BANK && !water.is_empty() {
+            return false;
+        }
         let c = around(shot, dir, d, b, p);
         let seen = box_corners(b).map(|q| c.project(q));
         let wide = FILL / 2.0;
         let high = c.aspect() * wide;
         let within = |(x, y, z): (f64, f64, f64)| z > 0.0 && x.abs() <= wide && y.abs() <= high;
-        seen.into_iter().all(within)
+        let pool = water.iter().map(|q| c.project(*q));
+        let high = c.aspect() / 2.0;
+        let whole = |(x, y, z): (f64, f64, f64)| z > 0.0 && x.abs() <= 0.5 && y.abs() <= high;
+        seen.into_iter().all(within) && pool.into_iter().all(whole)
     };
     let (mut near, mut far) = (0.0, 1000.0);
     while !fits(far) && far < 1e8 {
@@ -773,6 +818,19 @@ mod tests {
         );
         // 20 m from the outer face of the wall on A
         assert!((cs[2].eye[0] - -20100.0).abs() < 1e-6, "{:?}", cs[2].eye);
+    }
+
+    #[test]
+    fn a_shot_over_a_pool_stands_behind_it() {
+        let water = "site ground 20000\nsite pool south gap 4000 size 8000x4000\n";
+        let all = "shot a from s\nshot b from n\nshot c from s distance 6000";
+        let (_, _, bare) = cameras(all);
+        let (p, g, cs) = cameras(&format!("{water}{all}"));
+        let (ends, far) = pools(&p, Look::South.dir(), &bounds(&p, &g).unwrap());
+        assert!((far - 8000.0).abs() < 400.0, "{far}");
+        assert!(ends.iter().all(|q| cs[0].sees(*q)), "{:?}", cs[0]);
+        assert!(cs[0].eye[1] < -far - BANK + 200.0);
+        assert_eq!((&cs[1], &cs[2]), (&bare[1], &bare[2]));
     }
 
     #[test]
