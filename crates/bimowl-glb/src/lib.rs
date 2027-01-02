@@ -21,7 +21,7 @@ use bimowl_core::model::{ElementId, Kind, Mm, Point2, Project};
 use bimowl_geom::leans::less;
 use bimowl_geom::roof::{Face, Foot};
 use bimowl_geom::{Geometry, Item, Part, Prism, Profile, Rake, Tube};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 /// Half the thickness of the sheet behind the panes of a curtain wall seen from afar.
 const SHEET: Mm = 3.0;
@@ -644,13 +644,19 @@ fn shape(item: &Item, detail: bool) -> Option<Shape> {
 
 /// What rooms wear on floor and walls, added to the shapes of their spaces.
 pub fn finishes(p: &Project, g: &Geometry, shapes: &mut Vec<Shape>) {
+    let mut lids: HashMap<usize, Prism> =
+        bimowl_geom::finishes::overhead(p, g).into_iter().collect();
     for (i, coats) in bimowl_geom::finishes::coats(p, g) {
+        let lid = lids
+            .remove(&i)
+            .map(|x| ("paint".to_string(), vec![solid(&x)]));
         let coats = coats.into_iter();
         let coats = coats.map(|c| {
             let sloped = c.faces.iter().flat_map(|f| under_roof(f, &[]));
             let all = c.solids.iter().map(solid).chain(sloped);
             (c.material, all.collect::<Vec<_>>())
         });
+        let coats = coats.chain(lid);
         let id = &g.items[i].id;
         match shapes.iter_mut().find(|s| s.id == *id) {
             Some(s) => s.parts.extend(coats),

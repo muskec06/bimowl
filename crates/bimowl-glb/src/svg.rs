@@ -53,6 +53,8 @@ pub(crate) struct Face {
     pub part: usize,
     /// Joints of its boards or panels, which may reach beyond it.
     pub lines: Vec<[(f64, f64); 2]>,
+    /// Along these it was cut to be painted in order; no edge of it shows there.
+    pub cuts: Vec<Line>,
 }
 
 impl Face {
@@ -124,6 +126,7 @@ fn lying(so: &Solid, part: usize, out: &mut Vec<Face>) {
             shade: 0.72 * nx * nx + 0.86 * ny * ny + if nz > 0.0 { 1.0 } else { 0.6 } * nz * nz,
             part,
             lines: Vec::new(),
+            cuts: Vec::new(),
         });
     }
 }
@@ -155,6 +158,7 @@ fn faces(s: &Shape) -> Vec<Face> {
             shade: 1.0,
             part,
             lines: Vec::new(),
+            cuts: Vec::new(),
         });
         for (ring, outward) in
             std::iter::once((&so.outer, true)).chain(so.holes.iter().map(|h| (h, false)))
@@ -200,6 +204,7 @@ fn faces(s: &Shape) -> Vec<Face> {
                         + if nz > 0.0 { 1.0 } else { 0.6 } * nz * nz,
                     part,
                     lines: Vec::new(),
+                    cuts: Vec::new(),
                 });
             }
         }
@@ -318,13 +323,14 @@ fn cut(faces: &mut Vec<(usize, Face)>, size: (usize, usize)) {
 }
 
 /// A line `a·x + b·y + c = 0` on the picture.
-type Line = (f64, f64, f64);
+pub(crate) type Line = (f64, f64, f64);
 
 /// Cuts every face along its lines.
 fn split(faces: &mut Vec<(usize, Face)>, lines: Vec<Vec<Line>>) {
     let whole = std::mem::take(faces);
     for ((shape, f), lines) in whole.into_iter().zip(lines) {
         let mut pieces = vec![f.rings.clone()];
+        let cuts: Vec<Line> = f.cuts.iter().chain(&lines).copied().collect();
         for l in lines {
             pieces = pieces.iter().flat_map(|r| halves(r, l)).collect();
         }
@@ -333,8 +339,16 @@ fn split(faces: &mut Vec<(usize, Face)>, lines: Vec<Vec<Line>>) {
             continue;
         }
         faces.extend(pieces.into_iter().map(|rings| {
-            let lines = f.lines.clone();
-            (shape, Face { rings, lines, ..f })
+            let (lines, cuts) = (f.lines.clone(), cuts.clone());
+            (
+                shape,
+                Face {
+                    rings,
+                    lines,
+                    cuts,
+                    ..f
+                },
+            )
         }));
     }
 }
@@ -697,6 +711,11 @@ pub fn write_shot(p: &Project, g: &bimowl_geom::Geometry, c: &Camera) -> Preview
         pane && p.types.finish(&s.parts[x.1.part].0).opacity < 1.0
     };
     let joints = |look: &str| p.types.finish(look).joints;
+    // the sun does not shine through walls, and the floor lights the ceiling
+    let c = &Camera {
+        sun: c.sun.filter(|_| inside.is_none()),
+        ..c.clone()
+    };
     let (clear, solid) = view::seen(&shapes, c, &joints).into_iter().partition(glass);
     let scene = arrange((solid, view::size(c))).glazed(clear);
     paint(p, &shapes, scene, &format!(" {}", c.name), SKY)
@@ -807,6 +826,20 @@ fn paint(p: &Project, shapes: &[Shape], scene: Scene, part: &str, paper: &str) -
     painted(p, shapes, scene, part, paper, None)
 }
 
+/// The edges of a face that was cut, without those where that was.
+fn edges(f: &Face) -> Vec<[(f64, f64); 2]> {
+    let cut = |q: (f64, f64), l: &Line| {
+        let long = l.0.hypotenuse(l.1).max(1e-300);
+        (l.0 * q.0 + l.1 * q.1 + l.2).abs() / long < 0.1
+    };
+    let all = f.rings.iter().flat_map(|r| {
+        let next = r.iter().cycle().skip(1);
+        r.iter().copied().zip(next.copied())
+    });
+    let own = all.filter(|(a, b)| !f.cuts.iter().any(|l| cut(*a, l) && cut(*b, l)));
+    own.map(|(a, b)| [a, b]).collect()
+}
+
 /// The parts of a line in a face, its holes left out.
 fn within([a, b]: [(f64, f64); 2], rings: &[Vec<(f64, f64)>]) -> Vec<[(f64, f64); 2]> {
     let way = (b.0 - a.0, b.1 - a.1);
@@ -869,6 +902,10 @@ fn painted(
             Some(_) => hex(super::services::faint(p, look), 0.7 + 0.3 * f.shade),
             None => hex(p.types.finish(look).colour, f.shade),
         };
+        let stroke = match k < clear {
+            true => fill.clone(),
+            false => "none".into(),
+        };
         let fill = match k < clear {
             true => fill,
             false => format!(
@@ -880,7 +917,10 @@ fn painted(
             fills.push(fill);
             fills.len() - 1
         });
-        let _ = write!(body, "<path class=\"f{c}\" d=\"");
+        let _ = match f.cuts.is_empty() {
+            true => write!(body, "<path class=\"f{c}\" d=\""),
+            false => write!(body, "<path class=\"f{c}\" stroke=\"{stroke}\" d=\""),
+        };
         for r in &f.rings {
             let mut last = (i64::MIN, i64::MIN);
             let mut k = 0;
@@ -903,6 +943,15 @@ fn painted(
             body.push('z');
         }
         body += "\"/>";
+        if !f.cuts.is_empty() {
+            let mut d = String::new();
+            for [a, b] in edges(f) {
+                let _ = write!(d, "M{:.0} {:.0}L{:.0} {:.0}", a.0, a.1, b.0, b.1);
+            }
+            if !d.is_empty() {
+                let _ = write!(body, "<path d=\"{d}\"/>");
+            }
+        }
         let mut d = String::new();
         for l in &f.lines {
             for [a, b] in within(*l, &f.rings) {
@@ -955,6 +1004,28 @@ mod tests {
         let g = bimowl_geom::build(&p);
         let site = if around { nearby(&p, &g) } else { Vec::new() };
         check(scene(&drawn(&g, None, site)))
+    }
+
+    #[test]
+    fn a_cut_face_shows_no_edge_where_it_was_cut() {
+        let square = vec![(0.0, 0.0), (10.0, 0.0), (10.0, 10.0), (0.0, 10.0)];
+        let whole = Face {
+            rings: vec![square],
+            depth: 0.0,
+            plane: (0.0, 0.0, 0.0),
+            inverse: false,
+            shade: 1.0,
+            part: 0,
+            lines: Vec::new(),
+            cuts: Vec::new(),
+        };
+        assert_eq!(edges(&whole).len(), 4);
+        let mut all = vec![(0, whole)];
+        split(&mut all, vec![vec![(1.0, 0.0, -4.0)]]);
+        assert_eq!(all.len(), 2);
+        for (_, f) in &all {
+            assert_eq!(edges(f).len(), 3, "{:?}", f.rings);
+        }
     }
 
     fn nearby(p: &Project, g: &bimowl_geom::Geometry) -> Vec<Shape> {

@@ -10,7 +10,7 @@ use bimowl_core::math::Exact;
 use bimowl_core::model::drain::clip;
 use bimowl_core::model::{
     Border, Element, ElementData, Kind, Layer, Mm, Opening, OpeningHost, Point2, Project,
-    RoomFinish, Track, core,
+    RoomFinish, SlabType, Track, core,
 };
 use std::collections::BTreeMap;
 
@@ -76,10 +76,13 @@ impl Item {
     }
 }
 
+/// Outline and type of a slab.
+type Plate<'a> = (&'a [Point2], Option<&'a SlabType>);
+
 /// The slabs of each level with their thickness, to see what is above a room.
 pub struct Slabs<'a> {
     p: &'a Project,
-    on: BTreeMap<&'a str, Vec<(&'a [Point2], Mm)>>,
+    on: BTreeMap<&'a str, Vec<Plate<'a>>>,
     holes: BTreeMap<&'a str, Vec<&'a [Point2]>>,
 }
 
@@ -103,7 +106,7 @@ impl<'a> Slabs<'a> {
         items: &'a [Item],
         elements: impl Iterator<Item = (usize, &'a Element)>,
     ) -> Self {
-        let mut on: BTreeMap<&str, Vec<_>> = BTreeMap::new();
+        let mut on: BTreeMap<&str, Vec<Plate>> = BTreeMap::new();
         let mut holes: BTreeMap<&str, Vec<&[Point2]>> = BTreeMap::new();
         for (i, e) in elements {
             let Some(it) = items.get(i) else {
@@ -119,7 +122,7 @@ impl<'a> Slabs<'a> {
             let (ElementData::Slab(s), None) = (&e.data, &it.pitched) else {
                 continue;
             };
-            let th = p.types.slab.get(&s.slab_type).map_or(0.0, |t| t.thickness);
+            let th = p.types.slab.get(&s.slab_type);
             for body in &it.solids {
                 if let Profile::Polygon { outer, .. } = &body.profile {
                     on.entry(&e.level).or_default().push((outer.as_slice(), th));
@@ -141,6 +144,11 @@ impl<'a> Slabs<'a> {
         let Some(body) = room.solids.first() else {
             return 0.0;
         };
+        body.z1 - body.z0 - self.above(level, body).map_or(0.0, |x| x.thickness)
+    }
+
+    /// The type of the slab over the middle of a room.
+    pub(crate) fn above(&self, level: &str, body: &Prism) -> Option<&'a SlabType> {
         let ring = match &body.profile {
             Profile::Polygon { outer, .. } => outer.as_slice(),
             Profile::Circle { .. } => &[],
@@ -152,8 +160,7 @@ impl<'a> Slabs<'a> {
         );
         let above = self.p.level_above(level);
         let above = above.and_then(|l| self.on.get(l.name.as_str()));
-        let slab = above.and_then(|s| s.iter().find(|x| poly::inside(mid, x.0)));
-        body.z1 - body.z0 - slab.map_or(0.0, |x| x.1)
+        above?.iter().find(|x| poly::inside(mid, x.0))?.1
     }
 }
 
@@ -358,7 +365,7 @@ fn plans(whole: &Profile, clear: &[Point2], b: &Border) -> Option<Plans> {
 }
 
 /// The outline of a room without the holes of the slab over it.
-fn whole(p: &Project, slabs: &Slabs, level: &str, body: &Prism) -> Profile {
+pub(crate) fn whole(p: &Project, slabs: &Slabs, level: &str, body: &Prism) -> Profile {
     let mut profile = body.profile.clone();
     if let (Profile::Polygon { outer, holes }, Some(l)) = (&mut profile, p.level_above(level)) {
         holes.extend(slabs.holes(&l.name, outer));

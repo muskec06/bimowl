@@ -55,9 +55,9 @@
 <g data-id="L00/wall/A.1-3"><path class="f1" d="M432 590l9-1 0-211-9-1z"/></g>
 <g data-id="site/space/ground"><path class="f14" d="M1204 558l-594-31-614 33 0 119 1208 0zM570 620l353-53-309-22-350 26z"/></g>
 <g data-id="L00/wall/3.A-C"><path class="f2" d="M252 563l4 0 0-163-4 1z"/><path class="f2" d="M256 563l3 1 0-164-3 0z"/></g>
-<g data-id="L00/slab/A-1.C-3"><path class="f15" d="M923 567l0-8-353 48 0 13z"/></g>
+<g data-id="L00/slab/A-1.C-3"><path class="f15" stroke="#74746f" d="M923 567l0-8-353 48 0 13z"/><path d="M923 567L923 559M923 559L570 607M570 607L570 620"/></g>
 <g data-id="L00/wall/1.A-C"><path class="f1" d="M887 566l47-7 0-155-47-6z"/><path class="f1" d="M851 571l36-5 0-52-36 2z"/><path class="f1" d="M723 589l128-18 0-177-128-16z"/></g>
-<g data-id="L00/slab/A-1.C-3"><path class="f16" d="M570 620l0-13-306-44 0 8z"/></g>
+<g data-id="L00/slab/A-1.C-3"><path class="f16" stroke="#9e9e98" d="M570 620l0-13-306-44 0 8z"/><path d="M570 620L570 607M570 607L264 563M264 563L264 571"/></g>
 <g data-id="L00/wall/A.1-3"><path class="f2" d="M259 564l43 6 0-176-43 6z"/><path class="f2" d="M302 570l18 3 0-103-18 0z"/><path class="f2" d="M320 573l112 17 0-213-112 15z"/></g>
 <g data-id="L00/wall/1.A-C"><path class="f2" d="M714 588l9 1 0-211-9 1z"/></g>
 <g data-id="L00/door/entrance"><path class="f17" d="M710 588l5 0 0-159-5 0z"/><path class="f18" d="M715 588l2 0 0-159-2 0z"/></g>

@@ -783,6 +783,37 @@ fn a_room_is_dressed() {
     assert!((volume("stone") - foot).abs() < 0.02, "{}", volume("stone"));
 }
 
+#[test]
+fn concrete_over_painted_rooms_is_painted() {
+    let src = |finish: &str, slab: &str| {
+        format!(
+            "grid x A..B at 0 6000\ngrid y 1..2 at 0 5000\nlevel L00 at 0 use rooms\nlevel L01 at 3000 use lid\n\
+             type wall W thickness 200 material brick\ntype slab S {slab}\n{finish}\n\
+             template rooms\n  wall W along 1, 2, A, B\n  space living within A/1 .. B/2\n\n\
+             template lid\n  slab S within A/1 .. B/2\n"
+        )
+    };
+    let concrete = "thickness 200 material concrete";
+    let lids = |finish: &str, slab: &str| {
+        let p = project(&src(finish, slab));
+        finishes::overhead(&p, &build(&p))
+    };
+    let all = lids("finish living walls paint", concrete);
+    assert_eq!(all.len(), 1);
+    let lid = &all[0].1;
+    close(lid.z1, 2800.0);
+    close(lid.z1 - lid.z0, 3.0);
+    close(lid.profile.area(), 6000.0 * 5000.0);
+    for (finish, slab) in [
+        ("", concrete),
+        ("finish living floor oak", concrete),
+        ("finish living walls paint ceiling concrete", concrete),
+        ("finish living walls paint", "thickness 200 material wood"),
+    ] {
+        assert!(lids(finish, slab).is_empty(), "{finish} {slab}");
+    }
+}
+
 /// Lowest and highest corner in plan.
 fn corners(s: &Prism) -> (Point2, Point2) {
     let Profile::Polygon { outer, .. } = &s.profile else {

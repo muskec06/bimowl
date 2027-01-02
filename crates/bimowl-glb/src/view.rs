@@ -42,6 +42,9 @@ pub fn size(c: &Camera) -> (usize, usize) {
     ((w * k).round() as usize, (h * k).round() as usize)
 }
 
+/// How bright the ceiling of a room is, lit by its floor.
+const CEILING: f64 = 0.95;
+
 /// How bright a face with normal `n` is: by the sun if there is one, else as in the axonometry.
 fn shade(c: &Camera, n: P3) -> f64 {
     let sun = c.sun.filter(|s| s.altitude > 0.0);
@@ -83,7 +86,11 @@ pub(crate) fn seen(
                         Some(j) => divided(&rings[0], n, j, c),
                         None => Vec::new(),
                     };
-                    out.extend(face(rings, n, part, c).map(|f| (i, Face { lines, ..f })));
+                    let ceiling = s.kind == Kind::Space && n[2] < -0.5;
+                    out.extend(face(rings, n, part, c).map(|f| {
+                        let shade = if ceiling { CEILING } else { f.shade };
+                        (i, Face { lines, shade, ..f })
+                    }));
                 };
                 let [down, up] = so.caps();
                 add(flat(true), up);
@@ -227,5 +234,6 @@ fn face(rings: Vec<Vec<P3>>, n: P3, part: usize, c: &Camera) -> Option<Face> {
         shade: shade(c, n),
         part,
         lines: Vec::new(),
+        cuts: Vec::new(),
     })
 }

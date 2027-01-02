@@ -1,5 +1,12 @@
 # Phase 49
 
+### phase-49/03-elevations-with-a-garden — done (HASH191)
+- What exists: `draw --elevation south --garden` (`section::garden_on`, `beside`: trees, hedges and fences beside and behind the building and somebody 1750 tall; what stands before the front stays away), `shots` draws elevations so; `site tree at patio.se` (`model::Beacon`), also `pool.nw`, `house.ne`
+- Next step will use: `scripts/eval-live.py`, tasks garden-new and flat-interior
+- Run: `cargo run -q -p bimowl-cli -- draw examples/villa --elevation south --garden`
+- Decision: D-352
+- Open: terraces and the cut of a pool are not on elevations, as they lie in the ground line; `draw --all` keeps plain elevations, for a permit
+
 ### phase-49/02-windows-one-sees-through — done (HASH190)
 - What exists: `write_shot` lets one see through windows and doors from indoors, joints of boards and seams on walls and roofs in `shots` (`view::divided`, `svg::within`), W0635 also for the terrace or pool hidden most (trees too) and for the door to the street (`shots::behind_rows`); the villa's 12 pictures take 1.7 s
 - Next step will use: `section::facade`, `site::trees`, `borders::blocks`

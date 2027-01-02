@@ -62,6 +62,8 @@ section S1 along B from 1 to 6                    # vertical cut for drawings, s
 section S2 along 3 offset 600 from A to H look south   # moved 600 mm towards +y
 ```
 
+Pictures paint the concrete over a room that wears something on its walls white; nothing counts that coat. `ceiling concrete` keeps it raw.
+
 A wing at an angle: two `grid` lines with the same angle and point. Its axes are used like the others: `column C40 at P..R/*`,
 `wall W20 along 11 from P to R`, `region flat within P/11 .. R/12`, doors, stairs and rooms; `*` next to one of its axes means the
 axes that cross it, `*` alone those of the first grid. Offsets and `north`, `west` … of regions, rooms, furniture and stairs count

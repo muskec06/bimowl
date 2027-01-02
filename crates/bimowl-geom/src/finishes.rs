@@ -7,7 +7,7 @@ use crate::layers::Slabs;
 use crate::lining::Gap;
 use crate::roof::Face;
 use crate::{Geometry, Mm, Part, Point2, Prism, Profile, dist, furniture};
-use bimowl_core::model::{ElementData, Kind, Project};
+use bimowl_core::model::{ElementData, Kind, Project, SlabType};
 
 /// Thick enough to be told from the wall behind it (mm).
 const COAT: Mm = 3.0;
@@ -133,6 +133,41 @@ pub fn coats(p: &Project, g: &Geometry) -> Vec<(usize, Vec<Part>)> {
         if !parts.is_empty() {
             out.push((i, parts));
         }
+    }
+    out
+}
+
+/// The paint under the concrete over rooms whose walls wear something, as thin bodies by room: a ceiling
+/// that no `finish` names is white and not raw. Nothing counts it.
+pub fn overhead(p: &Project, g: &Geometry) -> Vec<(usize, Prism)> {
+    if !p.finished() {
+        return Vec::new();
+    }
+    let slabs = Slabs::new(p, &g.items);
+    let mut out = Vec::new();
+    for (i, e) in p.elements.iter().enumerate() {
+        let (ElementData::Space(_), Some(body)) = (&e.data, g.items[i].solids.first()) else {
+            continue;
+        };
+        let bare = p
+            .worn(e)
+            .is_some_and(|f| f.walls.is_some() && f.ceiling.is_none());
+        let raw = |t: &SlabType| {
+            let low = t.layers.last().map_or(&t.material, |l| &l.material);
+            low == "concrete"
+        };
+        if !bare || !slabs.above(&e.level, body).is_some_and(raw) || g.lining(p, i).is_some() {
+            continue;
+        }
+        let z1 = body.z0 + slabs.headroom(&e.level, &g.items[i]);
+        out.push((
+            i,
+            Prism {
+                profile: crate::layers::whole(p, &slabs, &e.level, body),
+                z0: z1 - COAT,
+                z1,
+            },
+        ));
     }
     out
 }
