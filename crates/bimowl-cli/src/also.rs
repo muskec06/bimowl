@@ -97,7 +97,7 @@ fn question(text: &str, model: &str) -> Result<Vec<String>, String> {
         ));
     }
     // a drawing to look at is an answer too
-    let drawn = command == "draw" && words.iter().any(|w| w == "-o");
+    let drawn = ["draw", "shots"].contains(&command.as_str()) && words.iter().any(|w| w == "-o");
     let writes = |w: &&String| WRITES.contains(&w.as_str()) && !(drawn && *w == "-o");
     if let Some(w) = words.iter().find(writes) {
         return Err(format!("--also only asks: `{text}` without {w}"));

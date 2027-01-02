@@ -331,6 +331,9 @@ Commands:
   shots <file|dir>   The cameras of `shot` lines: where each stands, what it looks at,
                      lens, size and sun, and what is in its picture (pool 12 %) and what is
                      not; and the paths through them.
+                     A model without such a line is seen from the side of its entrance, from
+                     above and in its largest furnished rooms (street, above, living …), here
+                     and in preview and render; --write puts these lines into the model.
   shots <file|dir> [<name> …] -o <dir>
                      All there is to look at, as PNG in one call: each shot, the site plan,
                      each storey that is not as the one below, the four sides; or those named
@@ -1133,6 +1136,7 @@ fn run(args: &[String]) -> ExitCode {
         Some("shots") => match positional(args) {
             Some(path) => match flag(args, "-o") {
                 Some(dir) => looks(path, &positionals(args)[1..], dir),
+                None if args.iter().any(|a| a == "--write") => shots_kept(path),
                 None => shots(path),
             },
             None => {
@@ -1848,7 +1852,7 @@ fn preview(path: &str, out: Option<&str>, seen: &Seen, week: Option<(usize, &str
         shot,
         services,
     } = seen;
-    let Some((p, mut g)) = load_ok(path, false) else {
+    let Some((mut p, mut g)) = load_ok(path, false) else {
         return ExitCode::from(1);
     };
     if let Some((week, prices)) = week {
@@ -1875,6 +1879,7 @@ fn preview(path: &str, out: Option<&str>, seen: &Seen, week: Option<(usize, &str
     }
     let out = out.map_or_else(|| default_out(path, "svg"), str::to_string);
     let pv = if let Some(name) = shot {
+        own_shots(&mut p, &g);
         let found = p.shots.iter().find(|s| s.name == name);
         let Some(c) = found.and_then(|s| bimowl_geom::shots::camera(&p, &g, s)) else {
             let names: Vec<&str> = p.shots.iter().map(|s| s.name.as_str()).collect();
@@ -2023,7 +2028,7 @@ fn film(
 
 fn render(path: &str, args: &[String]) -> ExitCode {
     use bimowl_render::{Quality, find, render, size};
-    let Some((p, g)) = load_ok(path, false) else {
+    let Some((mut p, g)) = load_ok(path, false) else {
         return ExitCode::from(1);
     };
     if let Some(name) = flag(args, "--path") {
@@ -2047,6 +2052,7 @@ fn render(path: &str, args: &[String]) -> ExitCode {
             }
         };
     }
+    own_shots(&mut p, &g);
     let names: Vec<&str> = p.shots.iter().map(|s| s.name.as_str()).collect();
     let asked = flag(args, "--shot");
     let Some(shot) = p.shots.iter().find(|s| Some(s.name.as_str()) == asked) else {
@@ -2292,12 +2298,55 @@ fn finished_shot(
     })
 }
 
-/// One line per camera and per path.
-/// Pictures of a model in one call: shots, site plan, storeys, sides; or only those in `names`.
-fn looks(path: &str, names: &[&str], dir: &str) -> ExitCode {
-    let Some((p, _)) = load_ok(path, false) else {
+/// A model that names no camera gets those of its own.
+fn own_shots(p: &mut bimowl_core::model::Project, g: &bimowl_geom::Geometry) -> bool {
+    let none = p.shots.is_empty();
+    if none {
+        p.shots = bimowl_geom::own::own(p, g);
+    }
+    none
+}
+
+/// Puts the cameras of its own into a model that names none.
+fn shots_kept(path: &str) -> ExitCode {
+    let Some((mut p, g)) = load_ok(path, false) else {
         return ExitCode::from(1);
     };
+    if !own_shots(&mut p, &g) {
+        println!(
+            "bimowl shots: the model has {} of its own, nothing written",
+            p.shots.len()
+        );
+        return ExitCode::SUCCESS;
+    }
+    let path = std::path::Path::new(path);
+    let file = match path.is_dir() {
+        true => path.join("main.bimowl"),
+        false => path.to_path_buf(),
+    };
+    let lines: String = p.shots.iter().map(|s| format!("{s}\n")).collect();
+    let text = match std::fs::read_to_string(&file) {
+        Ok(t) => format!("{}\n\n{lines}", t.trim_end()),
+        Err(e) => {
+            println!("bimowl shots: cannot read {}: {e}", file.display());
+            return ExitCode::from(1);
+        }
+    };
+    if let Err(e) = std::fs::write(&file, text) {
+        println!("bimowl shots: cannot write {}: {e}", file.display());
+        return ExitCode::from(1);
+    }
+    print!("{lines}");
+    println!("wrote {} lines to {}", p.shots.len(), file.display());
+    ExitCode::SUCCESS
+}
+
+/// Pictures of a model in one call: shots, site plan, storeys, sides; or only those in `names`.
+fn looks(path: &str, names: &[&str], dir: &str) -> ExitCode {
+    let Some((mut p, g)) = load_ok(path, false) else {
+        return ExitCode::from(1);
+    };
+    own_shots(&mut p, &g);
     // each with its file and the command that draws it
     let mut all: Vec<(String, String, Vec<&str>)> = Vec::new();
     for s in &p.shots {
@@ -2360,14 +2409,19 @@ fn looks(path: &str, names: &[&str], dir: &str) -> ExitCode {
     code
 }
 
+/// One line per camera and per path.
 fn shots(path: &str) -> ExitCode {
     use bimowl_core::model::Stand;
-    let Some((p, g)) = load_ok(path, false) else {
+    let Some((mut p, g)) = load_ok(path, false) else {
         return ExitCode::from(1);
     };
-    if p.shots.is_empty() {
-        println!("bimowl shots: the model has none\n  hint: shot street from sw");
-        return ExitCode::from(1);
+    if own_shots(&mut p, &g) {
+        if p.shots.is_empty() {
+            println!("bimowl shots: there is nothing to look at yet");
+            return ExitCode::from(1);
+        }
+        println!("no `shot` line in the model; these are taken (--write puts them in, to change):");
+        p.shots.iter().for_each(|s| println!("  {s}"));
     }
     let points = |azimuth: f64| {
         let i = (azimuth / 45.0).round() as usize % 8;

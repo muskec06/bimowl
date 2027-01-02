@@ -1,5 +1,12 @@
 # Phase 52
 
+### phase-52/03-rooms-that-receive — done (HASH207)
+- What exists: `Gap::out` (bimowl-lint), `Room::entrances`, `across`, `between` in bimowl-layout (counter to the entrance, seats in its sight and not in the way); `furnish_for` (several `--for`, each for the room before it); places of single pieces at no wall and `hung N` in `draw --room --tell`; W0543 with the mm to move or a narrower chair, W0541 "reaches out" with mm
+- Next step will use: `scripts/eval-live.py prepare|finish`, a frozen binary
+- Run: `cargo run -q -p bimowl-cli -- furnish evals/tasks/office-interior/start reception open --for 14 cafe --for 8`
+- Decision: D-361; report docs/reports/2027-01-02-phase-52-interim.md
+- Open: the MCP tool takes one number for all rooms of a call
+
 ### phase-52/02-areas-that-agree — done (HASH206)
 - What exists: `bimowl_geom::hollow` (`cut`: a room that stands in another and is less than half of it is taken out of its floor; `holes`, `stands`); `holes` of `Room` in `colour.rs` (fill, patterns, label beside the inner room); `also` in `numbers.rs` (`--final`: ridge over the top level, area between walls); `bimowl_areas::nameless_at` (`areas` says near which axes a part has no name, or that it is strips no wider than a wall)
 - Next step will use: `counter`, `seats` and `dress` in `bimowl-layout/src/sets.rs`; `walls` in `bimowl-draw/src/tell.rs`

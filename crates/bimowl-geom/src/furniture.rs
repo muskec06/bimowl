@@ -600,6 +600,9 @@ fn before<'a>(f: &mut Frame, x: &Piece, linings: impl Iterator<Item = &'a Frame>
 const USED: Mm = 900.0;
 /// A chair before a desk takes so much of the way behind it (mm).
 const SITS: Mm = 600.0;
+/// A desk higher than this is a counter, and what one works at behind it is so high (mm).
+const COUNTER: Mm = 1000.0;
+const DESK: Mm = 740.0;
 
 /// The place of one of several spread evenly over the floor of a room, clear of what stands along its walls.
 fn spread((x, t): (&Piece, PieceType), room: &[Point2], walls: &[Frame]) -> Result<Frame, String> {
@@ -1128,6 +1131,17 @@ pub fn parts(t: &PieceType, f: &Frame, room: &Around) -> Vec<Part> {
                     (90.0, d - 90.0),
                     (h, h + 3.0),
                 );
+            }
+        }
+        // a counter: closed to who comes, a ledge to lean on, a desk behind it for who sits there
+        "desk" if h > COUNTER => {
+            let ledge = (d * 0.4).min(350.0);
+            m.main("wood", all, (0.0, 30.0), (0.0, h - 30.0));
+            m.main("wood", all, (0.0, ledge), (h - 30.0, h));
+            m.main("wood", (30.0 - w, w - 30.0), (30.0, d), (DESK - 30.0, DESK));
+            for x in [(-w, 30.0 - w), (w - 30.0, w)] {
+                m.main("wood", x, (30.0, d), (0.0, DESK));
+                m.main("wood", x, (30.0, ledge), (DESK, h - 30.0));
             }
         }
         "desk" => {

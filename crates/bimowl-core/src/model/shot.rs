@@ -140,6 +140,56 @@ pub struct Shot {
     pub lens: Lens,
 }
 
+/// As its line in a model.
+impl fmt::Display for Shot {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "shot {}", self.name)?;
+        let (eye, focal) = match &self.stand {
+            Stand::Around { from, distance } => {
+                write!(f, " from {from}")?;
+                if let Some(d) = distance {
+                    write!(f, " distance {d}")?;
+                }
+                (1700.0, Some(28.0))
+            }
+            Stand::Room { space, look } => {
+                write!(f, " in {space} look {look}")?;
+                (1200.0, None)
+            }
+            Stand::Door { space, door } => {
+                let door = door.rsplit('/').next().unwrap_or(door);
+                write!(f, " in {space} from {door}")?;
+                (1200.0, None)
+            }
+            Stand::Grid { at, level, look } => {
+                write!(f, " at {}", at.grid)?;
+                if (at.dx, at.dy) != (0.0, 0.0) {
+                    write!(f, "+({},{})", at.dx, at.dy)?;
+                }
+                write!(f, " level {level} look {look}")?;
+                (1500.0, Some(18.0))
+            }
+        };
+        let l = &self.lens;
+        if l.eye != eye {
+            write!(f, " eye {}", l.eye)?;
+        }
+        if let Some(v) = l.focal.filter(|v| Some(*v) != focal) {
+            write!(f, " lens {v}")?;
+        }
+        if let Some(t) = l.sun {
+            write!(f, " sun {t}")?;
+        }
+        if l.mood != Mood::Day {
+            write!(f, " mood {}", l.mood)?;
+        }
+        if l.size != (1920, 1080) {
+            write!(f, " size {}x{}", l.size.0, l.size.1)?;
+        }
+        Ok(())
+    }
+}
+
 /// A walk from shot to shot.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Tour {

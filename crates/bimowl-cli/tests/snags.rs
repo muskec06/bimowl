@@ -579,6 +579,46 @@ fn a_guard_goes_round_a_hole_by_itself() {
     assert!(said.contains(" 0 clashes"), "{said}");
 }
 
+/// Nobody wrote a camera: `shots` takes its own, all can be drawn, and `--write` keeps them as lines.
+#[test]
+fn a_model_without_a_camera_shows_itself() {
+    let house = "building \"H\"\ngrid x A B at 0 9000\ngrid y 1 2 at 0 7000\nlevel L00 at 0 use g\nlevel RF at 3000 use r\n\
+                 type wall W20 thickness 200 material concrete\ntype slab S22 thickness 220 material concrete\n\
+                 type door D100 size 1000x2100\ntype piece COUNTER shape desk size 1800x800 height 1100\ntemplate g\n  \
+                 wall W20 loop A/1 B/1 B/2 A/2 as out\n  door D100 on 1 between A and B into outside\n  \
+                 space hall within A/1 .. B/2 as hall\n  furnish hall: COUNTER on north gap 1500 as counter, chair before counter\n  \
+                 furnish hall: sofa on east\ntemplate r\n  slab S22 within A/1 .. B/2\n";
+    let at = Place::new("seen", house);
+    let said = at.run(&["shots", "."]);
+    // from the side of its door, and the room as one comes in
+    for w in [
+        "  shot street from sw\n",
+        "  shot above from sw eye ",
+        "  shot hall in L00/space/hall look n",
+    ] {
+        assert!(said.contains(w), "{w}: {said}");
+    }
+    let drawn = at.run(&["test", ".", "--also", "shots street hall -o pics"]);
+    assert!(
+        drawn.contains("shot-street.png") && drawn.contains("shot-hall.png"),
+        "{drawn}"
+    );
+    let kept = at.run(&["shots", ".", "--write"]);
+    assert!(kept.contains("wrote 3 lines to"), "{kept}");
+    let again = at.run(&["shots", "."]);
+    assert!(!again.contains("no `shot` line"), "{again}");
+    // the same cameras, now as lines
+    assert_eq!(
+        said.lines()
+            .filter(|l| l.contains("eye ") && l.contains(" m, "))
+            .collect::<Vec<_>>(),
+        again
+            .lines()
+            .filter(|l| l.contains("eye ") && l.contains(" m, "))
+            .collect::<Vec<_>>()
+    );
+}
+
 /// A straight flight needs no points: a side of its region and `straight`.
 #[test]
 fn a_straight_flight_goes_through_its_region() {

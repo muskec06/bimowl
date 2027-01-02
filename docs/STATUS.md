@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-53/01 (docs/steps/phase-53/01-pictures-without-a-camera.md)
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-53/02 (docs/steps/phase-53/02-changes-across-files.md)
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-02-phase-52-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52
 
@@ -72,12 +72,19 @@ Rules: CLAUDE.md → "Session routine".
 | Step | File | Status |
 | --- | --- | --- |
 | 00 Stairs at the first go | 00-stairs-at-the-first-go.md | done |
-| 01 Pictures without a camera | 01-pictures-without-a-camera.md | pending |
+| 01 Pictures without a camera | 01-pictures-without-a-camera.md | done |
 | 02 Changes across files | 02-changes-across-files.md | pending |
 | 03 A core that is safe | 03-a-core-that-is-safe.md | pending |
 | 04 Phase end | 04-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-53/01-pictures-without-a-camera — done (HASH210)
+- What exists: `bimowl_geom::own::own` (cameras of a model without a `shot` line), `Display for Shot`, `shots --write`, `--also "shots … -o dir"`; a desk over 1000 is a closed counter (geom/furniture.rs, room.py)
+- Next step will use: `edit` in crates/bimowl-cli/src/edit*.rs, `test --final`
+- Run: `bimowl shots examples/x -o pics`, `cargo test -p bimowl-cli --test snags a_model_without`
+- Decision: D-364
+- Open: `board` still asks for a `shot` line; the plan symbol of a counter is that of a desk
 
 ### phase-53/00-stairs-at-the-first-go — done (HASH209)
 - What exists: `railing R11 round <region> as guard` (`Clause::Around`, `Draft::round`, resolve/rails.rs `trim`); `forms stairs`; `across` in clash.rs for round walls
@@ -92,13 +99,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `python3 scripts/eval.py shapes-new residential-budget`
 - Decision: D-362
 - Open: `--also "shots . -o pics"` is refused, `shots` gives nothing without a `shot` line (53/01)
-
-### phase-52/03-rooms-that-receive — done (HASH207)
-- What exists: `Gap::out` (bimowl-lint), `Room::entrances`, `across`, `between` in bimowl-layout (counter to the entrance, seats in its sight and not in the way); `furnish_for` (several `--for`, each for the room before it); places of single pieces at no wall and `hung N` in `draw --room --tell`; W0543 with the mm to move or a narrower chair, W0541 "reaches out" with mm
-- Next step will use: `scripts/eval-live.py prepare|finish`, a frozen binary
-- Run: `cargo run -q -p bimowl-cli -- furnish evals/tasks/office-interior/start reception open --for 14 cafe --for 8`
-- Decision: D-361; report docs/reports/2027-01-02-phase-52-interim.md
-- Open: the MCP tool takes one number for all rooms of a call
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

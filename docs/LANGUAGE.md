@@ -1104,7 +1104,7 @@ Meaning of the clauses:
   In a room `look nw` stands in the opposite corner and `from <door>` in a door, looking across; a
   shot that names no `lens` gets 18 to 32 mm by the depth of the room. Films keep the plain blocks.
   Verticals stay vertical, unless `eye` is above the building: then it looks down. `sun` is month-day
-  and clock time at the `site`. `bimowl shots` lists what comes out,
+  and clock time at the `site`. `bimowl shots` lists what comes out (a model without a `shot` line is seen from the side of its entrance, from above, from its garden and in its three largest furnished rooms; `--write` puts these lines in),
   `shots <model> -o <dir>` writes every shot, the site plan, the storeys and the four sides as PNG in one call, and
   `preview --shot street` draws it in perspective (no shadows);
   `render --shot street --draft` makes a photorealistic picture if Blender is installed;

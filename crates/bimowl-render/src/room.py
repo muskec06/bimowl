@@ -502,7 +502,8 @@ def dress(piece, bare):
             books(put, (a, b), low, d, high - low - 0.02, seed + i)
     elif shape == "desk":
         black = stuff("screen", (0.012, 0.012, 0.014), 0.25)
-        spot = put @ Matrix.Translation((0, d * 0.26, h))
+        # at a counter one works behind its ledge
+        spot = put @ Matrix.Translation((0, d * 0.26, h) if h <= 1.0 else (0, min(d * 0.4, 0.35) + 0.06, 0.74))
         # who sits at a desk looks at its back
         block(spot, (-0.31, 0.31), (0, 0.018), (0.13, 0.49), black)
         block(spot, (-0.03, 0.03), (-0.03, 0.0), (0.0, 0.3), black)

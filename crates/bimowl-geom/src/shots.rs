@@ -85,7 +85,7 @@ impl Camera {
 }
 
 /// Lowest and highest corner of the building above the ground.
-fn bounds(p: &Project, g: &Geometry) -> Option<(P3, P3)> {
+pub(crate) fn bounds(p: &Project, g: &Geometry) -> Option<(P3, P3)> {
     let mut b = ([f64::MAX; 3], [f64::MIN; 3]);
     let kinds = [Kind::Space, Kind::Opening];
     let massing = |k: Kind, m: &str| k == Kind::Space && m == "massing";
@@ -140,7 +140,7 @@ pub fn straight(
     Some((camera, wide, high))
 }
 
-fn corners(s: &Prism) -> Vec<Point2> {
+pub(crate) fn corners(s: &Prism) -> Vec<Point2> {
     match &s.profile {
         Profile::Polygon { outer, .. } => outer.clone(),
         Profile::Circle { center: c, radius } => vec![
@@ -719,6 +719,31 @@ fn hidden(c: &Camera, all: &[P3], trees: &[crate::site::Tree], rows: &[(P3, P3)]
         trees.iter().any(|t| crowned(c, t, **q)) || rows.iter().any(|x| through(c, x, **q))
     };
     seen.iter().filter(behind).count() as f64 / seen.len() as f64
+}
+
+/// How much of the building stands behind its neighbours: 0 to 1.
+pub(crate) fn behind_neighbours(p: &Project, g: &Geometry, c: &Camera) -> f64 {
+    let Some(b) = bounds(p, g) else { return 0.0 };
+    let site = crate::site::site(p, g);
+    let beside = site.iter().filter(|x| x.name.starts_with("neighbour"));
+    let boxes: Vec<(P3, P3)> = beside
+        .map(|x| {
+            let q = corners(&x.solid);
+            let (x0, x1) = ends(&q.iter().map(|q| q.x).collect::<Vec<_>>());
+            let (y0, y1) = ends(&q.iter().map(|q| q.y).collect::<Vec<_>>());
+            ([x0, y0, x.solid.z0], [x1, y1, x.solid.z1])
+        })
+        .collect();
+    let all = box_corners(&b);
+    // the corners of a box and the middles between them
+    let all: Vec<P3> = (0..8)
+        .flat_map(|i| (i..8).map(move |k| (i, k)))
+        .map(|(i, k)| std::array::from_fn(|a| f64::midpoint(all[i][a], all[k][a])))
+        .collect();
+    let behind = all
+        .iter()
+        .filter(|q| boxes.iter().any(|x| through(c, x, **q)));
+    behind.count() as f64 / all.len() as f64
 }
 
 /// The way from the eye to a point goes through a box.
