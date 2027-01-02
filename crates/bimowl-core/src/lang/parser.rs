@@ -871,6 +871,12 @@ fn stmt(c: &mut Cursor) -> R<StmtKind> {
                 true => Some(c.name("a word for the type").map_err(|e| e.hint(form))?),
                 false => None,
             };
+            if let (Some(_), Some(Tok::Plus)) = (&kind, c.peek_at(0)) {
+                let e = c.expected("the end of the line, or `joins`");
+                return Err(e.hint(
+                    "3+1 is counted from the rooms, leave it out: home villa joins L00..L01; a type is a word: type A",
+                ));
+            }
             let joins = match c.eat_word("joins") {
                 true => c.name_items("a level range").map_err(|e| e.hint(form))?,
                 false => Vec::new(),
@@ -4009,7 +4015,7 @@ fn piece(c: &mut Cursor) -> R<PieceItem> {
     };
     if !(1..=most).contains(&count.unwrap_or(1)) {
         let msg = format!("x{} does not go with this place", count.unwrap_or(1));
-        let hint = "several: x2 beside bed, x6 around table; others one by one with `as` names";
+        let hint = "several: x2 beside bed, x6 around table; others one by one: lounger on north as l1, lounger beside l1 east";
         return Err(err(at, "E0011", msg).hint(hint));
     }
     let gap = match c.eat_word("gap") {

@@ -25,7 +25,7 @@ furnish.bimowl:13:36 error E0011 expected the side of it: north, south, east or 
 furnish.bimowl:14:39 error E0011 expected the side of it: north, south, east or west, found end of line
   hint: x2 without a side puts one on each: nightstand x2 beside bed
 furnish.bimowl:15:24 error E0011 x2 does not go with this place
-  hint: several: x2 beside bed, x6 around table; others one by one with `as` names
+  hint: several: x2 beside bed, x6 around table; others one by one: lounger on north as l1, lounger beside l1 east
 furnish.bimowl:16:42 error E0011 expected the distance from that end, found end of line
 furnish.bimowl:17:32 error E0011 expected `,`, `gap`, `as` or the end of the line, found "big"
   hint: e.g. furnish living: sofa on south, coffee-table before sofa, armchair x2 beside coffee-table

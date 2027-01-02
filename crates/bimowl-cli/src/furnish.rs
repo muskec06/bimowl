@@ -8,6 +8,7 @@ use bimowl_layout::{Layout, SETS};
 use std::collections::{BTreeMap, BTreeSet};
 use std::process::ExitCode;
 
+#[derive(Clone, Copy)]
 pub struct Ask<'a> {
     pub path: &'a str,
     /// Names or usages; none: every room that has a set and no furniture.
@@ -20,6 +21,8 @@ pub struct Ask<'a> {
     /// With curtains, lamps, a plant and a picture.
     pub dressed: bool,
     pub write: bool,
+    /// In place of what stands there.
+    pub anew: bool,
     /// Laid out for its waste pipes, also a room that is furnished.
     pub pipes: bool,
 }
@@ -74,6 +77,9 @@ pub fn run(ask: &Ask) -> ExitCode {
     if ask.rooms.is_empty() && (count.is_some() || !sets.is_empty()) {
         return usage("--as and --for need the name of a room".into());
     }
+    if ask.anew && (!ask.write || ask.rooms.is_empty() || ask.pipes) {
+        return usage("--anew goes with the names of rooms and --write".into());
+    }
     let sole = ask.rooms.len() == 1;
     let mut m = load::model(ask.path);
     let Some(p) = m.project.take() else {
@@ -86,6 +92,30 @@ pub fn run(ask: &Ask) -> ExitCode {
     let rooms = match pick(&p, ask) {
         Ok(r) => r,
         Err(e) => return usage(e),
+    };
+    if ask.anew {
+        return match take_out(&p, &m.origins, &rooms) {
+            Some(n) => {
+                println!("furnish: took out {n} lines of these rooms");
+                run(&Ask {
+                    anew: false,
+                    ..*ask
+                })
+            }
+            None => ExitCode::from(1),
+        };
+    }
+    let own = |i: usize| bimowl_layout::set_of(&p, i);
+    let shared = match bimowl_layout::share(
+        &sets,
+        &rooms.iter().map(|i| own(*i)).collect::<Vec<_>>(),
+    ) {
+        Ok(all) => rooms.iter().copied().zip(all).collect::<BTreeMap<_, _>>(),
+        Err(set) => {
+            return usage(format!(
+                "no room of this call takes a {set}: `--as` names what its rooms are used for, each takes what suits it"
+            ));
+        }
     };
     let bath = |i: usize| match &p.elements[i].data {
         ElementData::Space(s) => ["bath", "wc"].contains(&s.usage.as_str()),
@@ -125,18 +155,10 @@ pub fn run(ask: &Ask) -> ExitCode {
         };
         return crate::shafts::run(&a);
     }
-    let own = |i: usize| bimowl_layout::set_of(&p, i);
-    let named = (same.iter()).any(|s| sets.iter().any(|x| own(s.0) == Some(*x)));
     let mut into = Inserts::new();
     let mut declared: Vec<String> = Vec::new();
     let mut count_lines = 0;
-    let of = |i: usize| -> Vec<&'static str> {
-        match sets.is_empty() {
-            // a living room for `--as living,dining`, the bath beside it as a bath
-            false if !named || sets.iter().any(|s| own(i) == Some(*s)) => sets.clone(),
-            _ => own(i).into_iter().collect(),
-        }
-    };
+    let of = |i: usize| -> Vec<&'static str> { shared.get(&i).cloned().unwrap_or_default() };
     // homes that eat somewhere else than in the kitchen: now, or by what stands there
     let mut eats: Vec<String> = Vec::new();
     for i in same.iter().map(|s| s.0) {
@@ -266,6 +288,51 @@ fn tables(p: &Project) -> Vec<String> {
     out
 }
 
+/// Radiators, meters and the like are no furniture: it stands clear of them.
+fn service(p: &Project, t: &str) -> bool {
+    let word = |t: &PieceType| {
+        [
+            "boiler",
+            "manifold",
+            "meter",
+            "fuseboard",
+            "air-unit",
+            "cooler",
+            "tank",
+        ]
+        .contains(&t.shape)
+    };
+    p.types.piece(t).is_some_and(|t| t.heater() || word(&t))
+}
+
+/// Takes the lines out of the model that furnish these rooms, and says how many; those of radiators and the
+/// like stay.
+fn take_out(p: &Project, origins: &[(String, u32, u32)], rooms: &[usize]) -> Option<usize> {
+    let mut lines: BTreeMap<(&str, usize), bool> = BTreeMap::new();
+    for i in rooms {
+        for (e, at) in p.elements.iter().zip(origins) {
+            let ElementData::Piece(x) = &e.data else {
+                continue;
+            };
+            if e.level == p.elements[*i].level && x.room == p.elements[*i].name {
+                let all = lines.entry((&at.0, at.1 as usize)).or_insert(true);
+                *all &= !service(p, &x.piece_type);
+            }
+        }
+    }
+    let mut files: BTreeMap<&str, BTreeSet<usize>> = BTreeMap::new();
+    for ((file, line), _) in lines.iter().filter(|x| *x.1) {
+        files.entry(file).or_default().insert(*line);
+    }
+    for (file, gone) in &files {
+        let text = std::fs::read_to_string(file).ok()?;
+        if !crate::write_out(file, with(&text, &BTreeMap::new(), gone).as_bytes()) {
+            return None;
+        }
+    }
+    Some(files.values().map(BTreeSet::len).sum())
+}
+
 /// The rooms asked for, in the order of the model.
 fn pick(p: &Project, ask: &Ask) -> Result<Vec<usize>, String> {
     let on = |level: &str| ask.level.is_none_or(|l| l == level);
@@ -278,9 +345,7 @@ fn pick(p: &Project, ask: &Ask) -> Result<Vec<usize>, String> {
     let spaces: Vec<_> = spaces.collect();
     let furnished = |level: &str, room: &str| {
         let mut all = p.elements.iter();
-        // radiators are no furniture: it stands clear of them
-        let heats = |t: &str| p.types.piece(t).is_some_and(|t| t.heater());
-        let own = |x: &bimowl_core::model::Piece| x.room == room && !heats(&x.piece_type);
+        let own = |x: &bimowl_core::model::Piece| x.room == room && !service(p, &x.piece_type);
         all.any(|e| e.level == level && matches!(&e.data, ElementData::Piece(x) if own(x)))
     };
     if ask.rooms.is_empty() {
@@ -322,8 +387,11 @@ fn pick(p: &Project, ask: &Ask) -> Result<Vec<usize>, String> {
         }
         for i in hits {
             let e = &p.elements[i];
-            if !ask.pipes && furnished(&e.level, &e.name) {
-                return Err(format!("{} is furnished; take out its lines first", e.id()));
+            if !(ask.pipes || ask.anew) && furnished(&e.level, &e.name) {
+                return Err(format!(
+                    "{} is furnished; --anew --write puts others in place of its lines",
+                    e.id()
+                ));
             }
             let ElementData::Space(s) = &e.data else {
                 continue;

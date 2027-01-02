@@ -669,11 +669,12 @@ A first layout comes from a command, which writes the lines above:
 bimowl furnish house                                  # what it would write for every bare room
 bimowl furnish house living --for 6 --write           # seats for six, written into the model
 bimowl furnish house living --as living,dining --for 4 --write
+bimowl furnish house living --for 4 --anew --write    # in place of the lines that furnish it; radiators, meters and the like stay
 bimowl furnish house bath --with shower,washer --write     # pieces the set lacks, for one room; a shower in place of the bath
 bimowl furnish house bath --pipes                     # of all layouts the one whose waste hangs least low under the slab
 bimowl furnish house bath --pipes --write             # that one, with a shaft if it needs one, in place of what stands there
 ```
-Rooms go by name or usage; `--level L01` picks one level. A room made by a template gets its lines there,
+Several rooms in one call: each takes the uses of `--as` that suit it, the others keep their own. Rooms go by name or usage; `--level L01` picks one level. A room made by a template gets its lines there,
 so all its levels have the same furniture, and a level where that does not do is named.
 
 | Set (`--as`; else by the usage) | What is in it | `--for`, and what counts without it (bimowl's own guess) |

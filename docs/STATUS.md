@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-49/00 (docs/steps/phase-49/00-what-the-runs-met.md)
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-49/01 (docs/steps/phase-49/01-a-wall-behind-it.md)
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-02-phase-48-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48
 
@@ -67,13 +67,20 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | File | Status |
 | --- | --- | --- |
-| 00 What the runs met | 00-what-the-runs-met.md | pending |
+| 00 What the runs met | 00-what-the-runs-met.md | done |
 | 01 A wall behind it | 01-a-wall-behind-it.md | pending |
 | 02 Windows one sees through | 02-windows-one-sees-through.md | pending |
 | 03 Elevations with a garden | 03-elevations-with-a-garden.md | pending |
 | 04 Phase end | 04-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-49/00-what-the-runs-met — done (HASH188)
+- What exists: `bimowl_layout::share` (each room takes the uses of `--as` that suit it, one nobody takes is refused), `furnish … --anew --write` in place of what stands there (`take_out`; radiators and meters stay), hints for `type 3+1` and `lounger x2`
+- Next step will use: `usable::stands` (`on.built`), `Trial` of bimowl-lint, `Around::windows`
+- Run: `cargo run -q -p bimowl-cli -- furnish examples/villa living kitchen --as living,dining,kitchen --anew --write`
+- Decision: none
+- Open: `--anew` without `--write` is refused, one sees the lines by `furnish` of an empty room only
 
 ### phase-48/04-phase-end — done (HASH187)
 - What exists: runs garden-new/opus-3 (21 calls) and sonnet-3 (27), both pass; docs/reports/2027-01-02-phase-48-phase-end.md; docs/steps/phase-49
@@ -88,13 +95,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl furnish examples/bend entrance`
 - Decision: D-350
 - Open: windows are not seen through in `preview`; a hall in a model whose rooms name no home has no set
-
-### phase-48/02-nothing-in-the-way-outside — done (HASH185)
-- What exists: `site::trees` leaves out trees within 500 mm of paving, ways and pools; `borders::row` opens beds and hedges nearer than 1200 mm to the house before its doors; W0640 (`Project::misses`: paving before a part of a door, with the size that covers it); W0641 (a hedge or fence through trunks, with the `gap` of the trees); the hint of W0514 says the `gap` or `height` that fits
-- Next step will use: `bimowl_layout::SETS`, `sets::furnish`, `set_of`
-- Run: `bimowl check examples/villa`
-- Decision: D-349
-- Open: that paving without `at` lies before the middle is said in FORMS, not in `stats`
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

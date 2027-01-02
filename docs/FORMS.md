@@ -164,8 +164,8 @@ bimowl furnish <model> living --for 6 --as living,dining --dressed --write
 finds places that pass the checks, writes the lines into the template of the room, runs `check` and says what did
 not fit. Without names it does every empty room that has a set. `--as`: living, dining, kitchen, bedroom, child, study,
 bath, wc, office, meeting, waiting, reception, hall, landing, utility, store, dressing; `--with shower,washer`: pieces besides, for one room; `--for`: people, or desks; `--dressed`: panel, curtains, lamps, plants,
-pictures. Written rooms are left alone: take their lines out to try again. Several rooms, one call: `furnish <model>
-master bath wc --dressed --write`; it prints the lines and where they are.
+pictures. Written rooms are left alone: `--anew --write` puts others in their place. Several rooms, one call: `furnish <model>
+master bath --dressed --write`: each takes the uses that suit it.
 Order in a line: `<piece> on <side> [from <end> <mm>] [gap <mm>] [as <name>]`; `x4` only `around` a table or `beside` a piece
 (two by a wall: two pieces); `beside <piece> <side of the room>` where that piece has a side to it. A second group of the same
 piece in a room needs a name: `chair x4 around table-2 as seat-2`, `plant … as plant-2`. Leave the way to every door free,
@@ -230,7 +230,7 @@ site hedge east plant "Laurus nobilis" 3 per m   # a `bed`: 7 per m2; `trees …
 site lights doors                           # also `paving [north]`, `trees`, `pool` [every 3000] [lamp POST]: lamps by what they light, for `mood dusk`; W0638 dark way in
 site fence south height 1200 gate 1200      # the gate has leaves and hangs on the path through the fence; or [at 3000] from the west or south end of the plot, after `gate` or of the row, with `length`; W0636 no way in
 site bed south gap 300 from house length 3000 at 6000   # shrubs, here measured from the building
-site pool west gap 2500 size 2000x1800     # [depth 1400]; gap from the outer axis; `size` along that side by away from it
+site pool west gap 2500 size 2000x1800     # [at 2000] [depth 1400] [rim 500]: the edge around the water; gap from the outer axis; `size` along that side by away from it
 shot street from sw sun 06-21 17:00         # [eye 1600] [lens 28] [size 1920x1080] [mood dusk | overcast]
 shot room in L00/space/living look nw       # inside, sitting in the opposite corner; or `from <door>`
 type slab S20 thickness 200 material concrete

@@ -121,12 +121,12 @@ doors there: `door D90 in front at 4000`; `beam B50 from A/1 to C/3 as diag` (`d
 `ramp width 3500 from B/1+(0,2200) to E/1+(0,2200) as car` (up to the next level, `arc 7000` before `to` bends it, at most 15 %, 2100 mm
 clear above it: give it a void and keep beams away), `parking along 2 from B to G aisle north [6000]
 [offset -4000]` (back of 2500x5000 bays; those that fit between columns are counted for you), `void within ... in A-1.H-6 as lift`, `import "types.bimowl"`,
-`remove column at B..G/2..5`, `remove space off` (names: `core` matches `core.1`, `1` matches
+`remove column at B..G/2..5`, `remove space off` ( `core` matches `core.1`, `1` matches
 `1.A-D`). A stair needs a slab void above it. Doors and windows need a wall on their axis.
 A column may start on a beam where a floor is set back: give that beam a deeper type.
 Lifts: `type lift P8 size 1200x1500 door L90 persons 8 speed 1.6`, `shaft lift within lift levels L00..L05 cars P8 doors east`.
 Topics of `forms <topic> …` (one call): `services` (shafts,
-ducts), `heat` (pipes), `interiors` (rooms), `light`, `ceilings`, `furniture`, `site` (plot, sun, `shot`), `areas`, `cars`, `lifts`, `access`, `split` (half storeys), `wing` (turned), `foundations`, `homes`, `works`, `layers`, `fire`, `sound`.
+ducts), `heat` (pipes), `interiors` (rooms), `light`, `ceilings`, `furniture`, `site` (plot, sun, `shot`), `areas`, `cars`, `lifts`, `stairs`, `access`, `split` (half storeys), `wing` (turned), `foundations`, `homes`, `works`, `layers`, `fire`, `sound`.
 
 ## Brief and price book
 

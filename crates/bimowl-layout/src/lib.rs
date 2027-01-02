@@ -143,6 +143,80 @@ pub fn known(word: &str) -> Option<&'static str> {
     SETS.into_iter().find(|s| *s == word)
 }
 
+/// Sets that stand for each other.
+const TWINS: [(&str, &str); 3] = [("study", "office"), ("bedroom", "child"), ("bath", "wc")];
+
+/// Whether a room of set `own` may have `set` in it too.
+fn suits(own: &str, set: &str) -> bool {
+    let with: &[&str] = match own {
+        "living" | "dining" => &[
+            "living", "dining", "kitchen", "study", "office", "child", "waiting",
+        ],
+        "kitchen" => &["dining", "living", "utility", "store"],
+        "bedroom" | "child" => &["bedroom", "child", "study", "dressing", "living"],
+        "study" => &["office", "bedroom", "living", "store", "waiting", "meeting"],
+        "bath" | "wc" => &["bath", "wc", "utility"],
+        "office" | "meeting" | "waiting" | "reception" => &[
+            "office",
+            "meeting",
+            "waiting",
+            "reception",
+            "kitchen",
+            "dining",
+            "store",
+            "study",
+        ],
+        "hall" | "landing" => &[
+            "hall", "landing", "waiting", "study", "store", "dressing", "utility",
+        ],
+        "utility" | "store" | "dressing" => &["utility", "store", "dressing", "hall"],
+        _ => return true,
+    };
+    own == set || with.contains(&set)
+}
+
+/// Which of the sets asked for goes into which room, by what the rooms are themselves (`own`): one that is a
+/// room's own only there, others where they suit. A room that none is for has its own. The set nobody takes, if one is left.
+pub fn share(
+    sets: &[&'static str],
+    own: &[Option<&'static str>],
+) -> Result<Vec<Vec<&'static str>>, &'static str> {
+    let named = own.iter().flatten().any(|o| sets.contains(o));
+    // what is no room's own goes to the rooms of one use, a table to the living room before the kitchen
+    let host = |s: &str| {
+        let mut all = SETS
+            .iter()
+            .filter(|w| sets.contains(w) && own.contains(&Some(**w)));
+        // a study is meant for the office of a home, if it has one
+        let twin = TWINS.iter().find_map(|(a, b)| match s {
+            _ if s == *a => Some(*b),
+            _ if s == *b => Some(*a),
+            _ => None,
+        });
+        twin.filter(|t| own.contains(&Some(*t)))
+            .or_else(|| all.find(|w| suits(w, s)).copied())
+    };
+    let takes = |o: &Option<&'static str>, s: &&'static str| match o {
+        // somebody who names one thing for a room knows what it is for
+        _ if own.len() == 1 && sets.len() == 1 => true,
+        Some(o) if named => o == s || !own.contains(&Some(*s)) && host(s) == Some(*o),
+        Some(o) => suits(o, s),
+        None => !named,
+    };
+    if let Some(s) = sets.iter().find(|s| !own.iter().any(|o| takes(o, s))) {
+        return Err(s);
+    }
+    let of = |o: &Option<&'static str>| {
+        let v: Vec<_> = sets.iter().copied().filter(|s| takes(o, s)).collect();
+        if v.is_empty() {
+            o.iter().copied().collect()
+        } else {
+            v
+        }
+    };
+    Ok(own.iter().map(of).collect())
+}
+
 /// How many the set is for if nobody says: people, or desks in an office. Rules of thumb of
 /// bimowl's own, by the area between the walls in m².
 fn usual(set: &str, area: f64) -> u32 {

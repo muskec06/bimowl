@@ -395,3 +395,30 @@ fn a_hall_is_furnished_by_its_front_door() {
     );
     assert_eq!(of("").0, [None, None, Some("store"), Some("dressing")]);
 }
+
+/// Uses named for many rooms at once go where they belong, not into each of them.
+#[test]
+fn each_room_takes_the_uses_that_suit_it() {
+    use crate::share;
+    let all = [Some("living"), Some("kitchen"), Some("bath"), Some("hall")];
+    let of = |sets: &[&'static str]| share(sets, &all);
+    let many = of(&["living", "dining", "kitchen", "bath", "hall"]).unwrap();
+    let want: [&[&str]; 4] = [&["living", "dining"], &["kitchen"], &["bath"], &["hall"]];
+    assert_eq!(many, want);
+    // rooms that are not named keep their own
+    let two = of(&["living", "dining"]).unwrap();
+    assert_eq!(two, want);
+    let office = [Some("living"), Some("office")];
+    let desk = share(&["living", "study"], &office).unwrap();
+    assert_eq!(desk, [["living"], ["study"]]);
+    // nobody here is a room for that
+    assert_eq!(share(&["living", "wc"], &[Some("living")]), Err("wc"));
+    assert_eq!(share(&["wc", "bath"], &[Some("office")]), Err("wc"));
+    // one thing for one room is meant
+    assert_eq!(share(&["bath"], &[Some("store")]), Ok(vec![vec!["bath"]]));
+    // a room without a use of its own takes what is said
+    assert_eq!(
+        share(&["office", "wc"], &[None]),
+        Ok(vec![vec!["office", "wc"]])
+    );
+}

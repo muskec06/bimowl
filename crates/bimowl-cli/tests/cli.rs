@@ -1126,6 +1126,7 @@ fn rooms_are_furnished_by_a_command() {
     assert_eq!(all.matches("washer on ").count(), 1, "{all}");
     assert!(run(&["bath", "--with", "rug"], 2).contains("not \"rug\""));
     assert!(run(&["bathroom", "--with", "washing-machine"], 0).contains("washer on "));
+    assert!(run(&["living", "bed", "--as", "living,wc"], 2).contains("takes a wc"));
     let s = run(&["living", "--for", "2", "--write"], 0);
     assert!(s.contains("ok: 2 levels"), "{s}");
     let text = std::fs::read_to_string(&file).unwrap();
@@ -1135,6 +1136,11 @@ fn rooms_are_furnished_by_a_command() {
         at("template flat") < at("  furnish living: ") && at("  furnish") < at("template roof")
     );
     assert!(run(&["living"], 2).contains("is furnished"));
+    // another one in its place, with one --write; what heats or meters stays
+    assert!(run(&["living", "--anew"], 2).contains("goes with the names"));
+    let s = run(&["living", "--for", "2", "--anew", "--write"], 0);
+    assert!(s.contains("took out") && s.contains("ok: 2 levels"), "{s}");
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), text);
     let s = run(&["--write"], 0);
     assert!(
         s.contains("L00/space/bed ") && !s.contains("L00/space/living "),

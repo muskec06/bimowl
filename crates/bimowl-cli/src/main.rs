@@ -308,6 +308,7 @@ Commands:
                      run check, or test --final.
   furnish <file|dir> [<room> ...] [--for <n>] [--as living[,dining]] [--with shower,washer]
                      [--level L01] [--dressed]
+                     [--anew]: in place of what furnishes the rooms named, with --write
           [--write]  A first layout for rooms, by name or usage (none: all that
                      have a set and no furniture), as `furnish` lines to change;
                      --write puts them into the model, then runs check. --for:
@@ -814,6 +815,7 @@ fn run(args: &[String]) -> ExitCode {
                 dressed: args.iter().any(|a| a == "--dressed"),
                 write: args.iter().any(|a| a == "--write"),
                 pipes: args.iter().any(|a| a == "--pipes"),
+                anew: args.iter().any(|a| a == "--anew"),
             }),
             None => {
                 eprintln!(
@@ -1681,7 +1683,7 @@ fn no_works(command: &str) -> ExitCode {
 }
 
 /// Flags that stand alone; every other one is followed by its value.
-const SWITCHES: [&str; 50] = [
+const SWITCHES: [&str; 51] = [
     "--planting",
     "--carbon",
     "--areas",
@@ -1711,6 +1713,7 @@ const SWITCHES: [&str; 50] = [
     "--sun",
     "--web",
     "--dressed",
+    "--anew",
     "--tell",
     "--png",
     "--no-ifc",

@@ -10,3 +10,5 @@ homes.bimowl:6:17 error E0011 expected a word for the type, found end of line
 homes.bimowl:7:18 error E0011 expected a level range, found end of line
   hint: home flat-1, flat-3 type A, or home flat-9 type D joins L04..L05
 homes.bimowl:8:13 error E0012 unexpected "colour" after the statement
+homes.bimowl:9:18 error E0011 expected the end of the line, or `joins`, found `+`
+  hint: 3+1 is counted from the rooms, leave it out: home villa joins L00..L01; a type is a word: type A

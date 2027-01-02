@@ -493,6 +493,11 @@ const TOOLS: &[Tool] = &[
             ),
             switch("write", "--write", "Write the lines into the model"),
             switch(
+                "anew",
+                "--anew",
+                "With write: in place of what furnishes the rooms named",
+            ),
+            switch(
                 "pipes",
                 "--pipes",
                 "A bath or wc, furnished or not: of all layouts the one whose waste pipes hang least low, \
