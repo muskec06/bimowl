@@ -8,8 +8,8 @@ passed every check with a way in that does not work, a path to a blank wall and 
 ## Completed steps
 | Step | Commit | One sentence |
 | --- | --- | --- |
-| 47/00 to 03 | HASH178, HASH179, HASH180, HASH181 | see the interim report: walls on nothing, sliding doors, lamps, planting plan |
-| 47/04 | HASH182 | the runs below |
+| 47/00 to 03 | 6ec898a, ef9dfb5, 8018e23, c43b59b | see the interim report: walls on nothing, sliding doors, lamps, planting plan |
+| 47/04 | 011ba65 | the runs below |
 
 ## The live task `garden-new` (40 calls allowed)
 | Model | Calls | Phase 46 | Tokens | Result |

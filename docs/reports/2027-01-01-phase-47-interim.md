@@ -8,10 +8,10 @@ most important finding came from the IFC schema check: parts without a quantity 
 ## Completed steps (this period)
 | Step | Commit | One sentence |
 | --- | --- | --- |
-| 47/00 What a second look finds | HASH178 | W0637 tells a wall that stands on a slab alone over an open room |
-| 47/01 Sliding doors and gates | HASH179 | Sashes on two tracks, arrows, the passage that really opens; gates have leaves |
-| 47/02 The garden by night | HASH180 | Lamps by what they light, in pictures, plans, cost and IFC; W0638 a dark way in |
-| 47/03 A planting plan | HASH181 | `draw --planting`: marks, a list of plants with numbers, what covers the plot |
+| 47/00 What a second look finds | 6ec898a | W0637 tells a wall that stands on a slab alone over an open room |
+| 47/01 Sliding doors and gates | ef9dfb5 | Sashes on two tracks, arrows, the passage that really opens; gates have leaves |
+| 47/02 The garden by night | 8018e23 | Lamps by what they light, in pictures, plans, cost and IFC; W0638 a dark way in |
+| 47/03 A planting plan | c43b59b | `draw --planting`: marks, a list of plants with numbers, what covers the plot |
 
 ## Metrics
 | Metric | Value | Previous | Target |
