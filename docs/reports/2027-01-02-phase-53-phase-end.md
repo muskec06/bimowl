@@ -8,8 +8,8 @@ that writes a whole part (stair, hole, guards, doors) saves more rounds than bet
 ## Completed steps
 | Step | Commit | One sentence |
 | --- | --- | --- |
-| 53/00 to 03 | c632c0e, 358d184, 52530ce, HASH212 | see the interim report |
-| 53/04 | HASH213 | the runs below; phase 54 planned |
+| 53/00 to 03 | c632c0e, 358d184, 52530ce, ae00100 | see the interim report |
+| 53/04 | fe7e723 | the runs below; phase 54 planned |
 
 ## The live tasks
 | Task (calls allowed) | Model | Calls | Right after | Tokens | Result |

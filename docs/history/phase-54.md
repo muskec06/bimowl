@@ -1,6 +1,6 @@
 # Phase 54
 
-### phase-54/00-what-the-cores-met — done (HASH214)
+### phase-54/00-what-the-cores-met — done (0f7bbfe)
 - What exists: `Name::means` (crates/bimowl-core/src/lang/ast.rs), `guard*` in `selector`; `forms lifts` with a car of 1200 x 1500 and the walls of a `loop` by side; `--also "lifts"` says `people`
 - Next step will use: `mend::mend`, `edit::replace_all`, hints of W0542 (`better` in crates/bimowl-lint/src/usable.rs)
 - Run: `cargo test -p bimowl-cli --test snags names_that_begin`

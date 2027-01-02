@@ -8,10 +8,10 @@ most important finding: what the checks know can choose a layout, not only judge
 ## Completed steps
 | Step | Commit | One sentence |
 | --- | --- | --- |
-| 54/00 | HASH214 | `remove railing guard*`; an example lift that keeps `rules tr`; walls of a `loop` by side |
-| 54/01 | HASH215 | `check --mend`: exact hints, each tried in memory and kept only if warnings go |
-| 54/02 | HASH216 | `bimowl core`: 16 ways to lay out a core, judged by all checks |
-| 54/03 | HASH217 | the runs below; phase 55 planned |
+| 54/00 | 0f7bbfe | `remove railing guard*`; an example lift that keeps `rules tr`; walls of a `loop` by side |
+| 54/01 | f1a8abe | `check --mend`: exact hints, each tried in memory and kept only if warnings go |
+| 54/02 | e2c6357 | `bimowl core`: 16 ways to lay out a core, judged by all checks |
+| 54/03 | 1216e9e | the runs below; phase 55 planned |
 
 ## The live tasks
 | Task (calls allowed) | Model | Calls | Right after | Tokens | Result |
