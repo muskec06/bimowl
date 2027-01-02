@@ -485,7 +485,48 @@ fn slope(p: &Project, g: &Geometry, x: &Stands, core: &[Point2]) -> Option<Mm> {
     core.iter().filter_map(over).reduce(Mm::min)
 }
 
-/// W0541: pieces in something, or beyond their room; and which these are.
+impl Level {
+    /// Whether something built is behind the middle of a piece, or a tall piece it is fixed to.
+    fn backed(&self, x: &Stands) -> bool {
+        // from just behind it to beyond a coat or a layer of air
+        let at = |d: Mm| x.frame.at(0.0, -d);
+        let wall = |q: Point2| {
+            let built = self.built.iter().chain(&self.stairs).map(|b| &b.ring);
+            let mut all = built.chain(self.holes.iter().map(|h| &h.ring));
+            all.any(|r| {
+                near(&extent(&[q, go(q, Point2::new(1.0, 1.0), 1.0)]), &extent(r)) && inside(q, r)
+            })
+        };
+        let tall = |q: Point2| {
+            let others = self.pieces.iter().filter(|y| y.at != x.at);
+            let mut tall = others.filter(|y| matches!(y.shape, "panel" | "wardrobe" | "shelf"));
+            tall.any(|y| inside(q, &y.ring))
+        };
+        [20.0, 80.0, 160.0, 240.0]
+            .into_iter()
+            .any(|d| wall(at(d)) || tall(at(d)))
+    }
+
+    /// Whether nothing built stands in the `deep` strip before a piece.
+    fn open_before(&self, f: &Frame, deep: Mm) -> bool {
+        let w = f.width / 2.0 - SKIN;
+        let (a, b) = (f.depth + SKIN, f.depth + deep);
+        let strip = [f.at(-w, a), f.at(w, a), f.at(w, b), f.at(-w, b)];
+        let me = extent(&strip);
+        let mut all = self.built.iter().chain(&self.stairs);
+        !all.any(|x| near(&me, &extent(&x.ring)) && overlap(&strip, &x.ring))
+    }
+}
+
+/// What is fixed to a wall and carries itself on nothing else.
+fn hangs(shape: &str) -> bool {
+    matches!(
+        shape,
+        "panel" | "art" | "mirror" | "radiator" | "boiler" | "fuseboard" | "meter" | "cooler"
+    )
+}
+
+/// W0541: pieces in something, or beyond their room; and which these are. W0642: what hangs on nothing.
 fn stands(p: &Project, g: &Geometry, on: &Level, warn: &mut Warn) -> Vec<usize> {
     let mut wrong = Vec::new();
     let id = |i: usize| p.elements[i].id();
@@ -542,6 +583,11 @@ fn stands(p: &Project, g: &Geometry, on: &Level, warn: &mut Warn) -> Vec<usize> 
             );
             let hint = "where the room is higher, or a lower type of its own";
             warn(x.at, "W0541", msg, hint);
+        }
+        if hangs(x.shape) && !on.backed(x) {
+            let msg = format!("{} hangs where there is no wall", id(x.at));
+            let hint = "a side of the room with a wall: `on <side> from <end> <mm>`";
+            warn(x.at, "W0642", msg, hint);
         }
         if matches!(x.shape, "panel" | "art" | "mirror") {
             // what is fixed to a wall must leave its doors and windows free

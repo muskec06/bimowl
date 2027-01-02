@@ -449,8 +449,11 @@ fn stand(
         PiecePlace::Under { window } => Err(format!("it goes by window {window}")),
         PiecePlace::Over { .. } => {
             let (f, _) = by.ok_or_else(gone)?;
+            // a lamp hangs over the middle, a picture on the wall behind a sofa
+            let wall = matches!(t.shape, "art" | "mirror" | "panel" | "cooler");
+            let off = if wall { 0.0 } else { (f.depth - depth) / 2.0 };
             Ok(Frame {
-                back: f.at(0.0, (f.depth - depth) / 2.0),
+                back: f.at(0.0, off),
                 front: f.front,
                 width,
                 depth,
@@ -728,7 +731,7 @@ pub struct Around {
     pub floor: Mm,
     /// From there to the ceiling.
     pub height: Mm,
-    /// Outlines of the windows of the level.
+    /// Outlines of the windows and the glass doors of the level.
     pub windows: Vec<Vec<Point2>>,
 }
 
@@ -758,7 +761,15 @@ impl Rooms {
                 low.reduce(Mm::min)
             });
             let slab = || space.map(|s| Slabs::over(p, items, level).headroom(level, s));
-            let windows = all.iter().filter(|e| e.1.kind() == Kind::Window);
+            let glass = |e: &bimowl_core::model::Element| match &e.data {
+                ElementData::Window(_) => true,
+                ElementData::Door(d) => {
+                    let t = p.types.door.get(&d.door_type);
+                    t.is_some_and(|t| t.frame.glass)
+                }
+                _ => false,
+            };
+            let windows = all.iter().filter(|e| glass(e.1));
             let windows = windows.filter_map(|e| match &items[e.0].solids.first()?.profile {
                 Profile::Polygon { outer, .. } => Some(outer.clone()),
                 Profile::Circle { .. } => None,

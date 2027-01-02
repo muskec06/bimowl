@@ -422,3 +422,58 @@ fn each_room_takes_the_uses_that_suit_it() {
         Ok(vec![vec!["office", "wc"]])
     );
 }
+
+/// A living room open to the kitchen has no wall in the west: nothing hangs or stands with its back there.
+#[test]
+fn nothing_is_put_against_the_side_without_a_wall() {
+    let src = "grid x A B C at 0 4000 9000\ngrid y 1 2 at 0 4500\nlevel L00 at 0 use t\nlevel RF at 3000\n\
+        type wall W20 thickness 200 material masonry\ntype door D90 size 900x2100\ntemplate t\n  \
+        wall W20 along 1, 2\n  wall W20 along A, C\n  door D90 on 1 between A and B as door\n  \
+        space kitchen within A/1 .. B/2 as home.kitchen\n  space living within B/1 .. C/2 as home.living\n";
+    let (p, g, _) = load(src);
+    let room = (p.elements.iter()).position(|e| e.name == "home.living");
+    let made = layout(&p, &g, room.unwrap(), &["living"], Some(3), &[], true).unwrap();
+    let text = made.0.text("home.living").join("\n");
+    assert!(text.contains("art ") && text.contains("lowboard"), "{text}");
+    for piece in ["art on west", "lowboard on west", "panel along west"] {
+        assert!(!text.contains(piece), "{text}");
+    }
+    let hung = format!(
+        "{src}  furnish home.living: art on west, mirror on east, sofa on north, mirror over sofa as glass\n"
+    );
+    let (p, g, _) = load(&hung);
+    let said = bimowl_lint::lint(&p, &g, &vec![(String::new(), 1, 1); p.elements.len()]);
+    let said: Vec<_> = said.iter().filter(|d| d.code == "W0642").collect();
+    assert_eq!(said.len(), 1, "{said:?}");
+    assert!(
+        said[0].message.contains("home.living.art hangs"),
+        "{said:?}"
+    );
+}
+
+/// Coats and benches leave the way through a hall as wide as one walks.
+#[test]
+fn a_narrow_hall_keeps_its_way() {
+    let of = |wide: u32| {
+        let src = format!(
+            "grid x A B at 0 {wide}\ngrid y 1 2 at 0 6000\nlevel L00 at 0 use t\nlevel RF at 3000\n\
+             type wall W20 thickness 200 material masonry\ntype door D90 size 900x2100\ntemplate t\n  \
+             wall W20 along *\n  door D90 on 1 between A and B as front\n  \
+             space hall within A/1 .. B/2 as home.hall\n"
+        );
+        let (p, g, _) = load(&src);
+        let room = p.elements.iter().position(|e| e.kind() == Kind::Space);
+        let l = layout(&p, &g, room.unwrap(), &["hall"], None, &[], false)
+            .unwrap()
+            .0;
+        l.text("home.hall").join("\n")
+    };
+    assert!(of(2000).contains("COATS"));
+    // 1300 between the walls less 400 of coats leaves 900, 1200 does not
+    assert!(of(1510).contains("COATS"), "{}", of(1510));
+    let narrow = of(1400);
+    assert!(
+        !narrow.contains(" along ") && !narrow.contains("COATS on east"),
+        "{narrow}"
+    );
+}

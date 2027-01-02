@@ -205,6 +205,7 @@ stops nothing.
 | W0639 | paving for people comes from a street and ends at a wall, and no other leads to a door |
 | W0640 | paving by the house lies before a part of a door only |
 | W0641 | a hedge or a fence runs through the trunks of the trees of its side |
+| W0642 | a picture, a mirror, a panel, a radiator or a device that hangs on a side of the room without a wall |
 | W0513 | a sun below the horizon |
 | W0514 | the building grows into the trees |
 | W0515 | a beam end on nothing |

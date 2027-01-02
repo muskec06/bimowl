@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-49/01 (docs/steps/phase-49/01-a-wall-behind-it.md)
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-49/02 (docs/steps/phase-49/02-windows-one-sees-through.md)
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-02-phase-48-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48
 
@@ -68,12 +68,19 @@ Rules: CLAUDE.md → "Session routine".
 | Step | File | Status |
 | --- | --- | --- |
 | 00 What the runs met | 00-what-the-runs-met.md | done |
-| 01 A wall behind it | 01-a-wall-behind-it.md | pending |
+| 01 A wall behind it | 01-a-wall-behind-it.md | done |
 | 02 Windows one sees through | 02-windows-one-sees-through.md | pending |
 | 03 Elevations with a garden | 03-elevations-with-a-garden.md | pending |
 | 04 Phase end | 04-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-49/01-a-wall-behind-it — done (HASH189)
+- What exists: W0642 (what hangs has nothing behind it: `Level::backed` in usable.rs), `furnish` puts neither that nor a lowboard, shelf or wardrobe there (`BACKED` in search.rs), coats only where 900 mm stay free to a wall or a stair (`Trial::passes`), curtains drawn aside before glass doors too, a picture `over sofa` on the wall and not over its middle
+- Next step will use: `write_shot` of bimowl-glb, `view::seen`, `shots::behind_hedges`
+- Run: `cargo test -p bimowl-layout`
+- Decision: none
+- Open: a lowboard by a window wall when the wall across from the sofa is open
 
 ### phase-49/00-what-the-runs-met — done (HASH188)
 - What exists: `bimowl_layout::share` (each room takes the uses of `--as` that suit it, one nobody takes is refused), `furnish … --anew --write` in place of what stands there (`take_out`; radiators and meters stay), hints for `type 3+1` and `lounger x2`
@@ -88,13 +95,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `python3 scripts/eval.py garden-new`
 - Decision: D-351
 - Open: what the runs met is the list of docs/steps/phase-49/00-what-the-runs-met.md
-
-### phase-48/03-halls-and-landings-furnished — done (HASH186)
-- What exists: sets hall, landing, utility, store, dressing (`sets::furnish`; `set_of`: a hall of a home with a door out of it is a hall, others landings, `Project::across` says the rooms on both sides of a door); piece `mirror`; a bench under 600 high has no back; looks of oak, walnut, marble, cork … without `look`; shots from inside show what floors and walls wear, and one looks through guards of glass (`svg::Scene::glazed`, `Item::glazed`: panes in a frame of steel are glass in GLB too)
-- Next step will use: `eval-live.py`, garden-new, one more live task
-- Run: `bimowl furnish examples/bend entrance`
-- Decision: D-350
-- Open: windows are not seen through in `preview`; a hall in a model whose rooms name no home has no set
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

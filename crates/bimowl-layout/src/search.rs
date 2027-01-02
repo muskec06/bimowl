@@ -22,6 +22,17 @@ const TRIES: [usize; 4] = [10, 5, 3, 2];
 /// The same, how many of them on one wall, and full looks where one wants many layouts to choose from.
 const MANY: ([usize; 4], usize, u32) = ([24, 12, 6, 3], 6, 6000);
 
+/// What looks lost without a wall behind it.
+const BACKED: [&str; 7] = [
+    "lowboard",
+    "shelf",
+    "wardrobe",
+    "open-wardrobe",
+    "kitchen",
+    "corner-kitchen",
+    "washer",
+];
+
 /// m² from which fewer of them are looked at.
 const LARGE: f64 = 5.0;
 
@@ -222,6 +233,11 @@ impl Room {
         t.map_or([0.0; 2], |t| [t.width, t.depth])
     }
 
+    /// Whether one still walks by a piece, along the wall or the stair across from it.
+    pub fn passes(&self, s: &Stand) -> bool {
+        self.trial.passes(&s.0)
+    }
+
     /// The length of the wall to that side.
     pub fn length(&self, side: Look) -> Mm {
         furniture::wall(&self.ring, side).map_or(0.0, |w| w.2)
@@ -346,6 +362,10 @@ impl Room {
                     return None;
                 }
                 cost += 3.0;
+            }
+            // a side open to the next room has no wall for what stands with its back to one
+            if k >= new && BACKED.contains(&s.1.shape) && !self.trial.backed(&s.0) {
+                return None;
             }
             // nor does anything reach into a doorway, even one whose leaf opens the other way
             if k >= new && !s.1.flat() {

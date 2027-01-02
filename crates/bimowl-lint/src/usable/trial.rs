@@ -161,6 +161,18 @@ impl Trial {
         Some(top - self.on.z)
     }
 
+    /// Whether the piece with this frame, one of those put last, has its back to something built.
+    pub fn backed(&self, f: &Frame) -> bool {
+        let mut all = self.on.pieces.iter();
+        all.find(|x| x.frame.back == f.back && x.frame.front == f.front)
+            .is_none_or(|x| self.on.backed(x))
+    }
+
+    /// Whether nothing built stands so near before a piece that one could not walk by.
+    pub fn passes(&self, f: &Frame) -> bool {
+        self.on.open_before(f, super::CORRIDOR)
+    }
+
     pub fn declare(&mut self, name: &str, t: PieceType) {
         self.p.types.pieces.insert(name.to_string(), t);
     }

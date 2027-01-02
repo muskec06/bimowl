@@ -1,5 +1,12 @@
 # Phase 48
 
+### phase-48/03-halls-and-landings-furnished — done (HASH186)
+- What exists: sets hall, landing, utility, store, dressing (`sets::furnish`; `set_of`: a hall of a home with a door out of it is a hall, others landings, `Project::across` says the rooms on both sides of a door); piece `mirror`; a bench under 600 high has no back; looks of oak, walnut, marble, cork … without `look`; shots from inside show what floors and walls wear, and one looks through guards of glass (`svg::Scene::glazed`, `Item::glazed`: panes in a frame of steel are glass in GLB too)
+- Next step will use: `eval-live.py`, garden-new, one more live task
+- Run: `bimowl furnish examples/bend entrance`
+- Decision: D-350
+- Open: windows are not seen through in `preview`; a hall in a model whose rooms name no home has no set
+
 ### phase-48/02-nothing-in-the-way-outside — done (HASH185)
 - What exists: `site::trees` leaves out trees within 500 mm of paving, ways and pools; `borders::row` opens beds and hedges nearer than 1200 mm to the house before its doors; W0640 (`Project::misses`: paving before a part of a door, with the size that covers it); W0641 (a hedge or fence through trunks, with the `gap` of the trees); the hint of W0514 says the `gap` or `height` that fits
 - Next step will use: `bimowl_layout::SETS`, `sets::furnish`, `set_of`

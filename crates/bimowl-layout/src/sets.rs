@@ -621,6 +621,9 @@ fn shelf(r: &Room, k: u32, n: u32) -> Group {
 fn cupboard(r: &Room, piece: &str, called: &str, weight: f64) -> Group {
     let judge = |r: &Room, old: &[Stand], new: &[Stand]| {
         let s = &new[0];
+        if !r.passes(s) {
+            return None;
+        }
         // side by side, all on one wall
         let other = old
             .iter()
