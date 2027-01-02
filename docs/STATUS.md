@@ -83,21 +83,21 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-56/03-phase-end — done (HASH227)
+### phase-56/03-phase-end — done (125f94a)
 - What exists: runs `podium-new/opus-3`, `podium-new/sonnet-6`, `attic-new/opus-5`, `attic-new/sonnet-5`, all pass; docs/reports/2027-01-02-phase-56-phase-end.md; docs/steps/phase-57/
 - Next step will use: `forms` (docs/FORMS.md, its command in crates/bimowl-cli/src/main.rs), the packs of `rules`, E0107 in the resolver, W0522 in crates/bimowl-lint/src/lib.rs
 - Run: `python3 scripts/eval.py attic-new`
 - Decision: D-381
 - Open: `podium-new` costs Sonnet 32 of 35 calls, most for the grid of its car park
 
-### phase-56/02-commands-that-are-found — done (HASH226)
+### phase-56/02-commands-that-are-found — done (1110ee3)
 - What exists: `next::notes` (crates/bimowl-cli/src/next.rs): `try:` lines at the end of `check` and in `test --final` for `core`, `cars --lay`, `structure --mend`; the hint of a brief without bays names `cars --lay`
 - Next step will use: a frozen binary, `scripts/eval-live.py prepare|finish` with the tasks `podium-new` and `core-stair`
 - Run: `bimowl check evals/tasks/core-stair/start`
 - Decision: D-380
 - Open: `cars --lay` keeps rows that are there, so bays that miss their rules are only told to go (never written by itself); no such line for lights, pipes or fire
 
-### phase-56/01b-a-house-from-one-command — done (HASH225)
+### phase-56/01b-a-house-from-one-command — done (306703f)
 - What exists: `house::over` (crates/bimowl-cli/src/house.rs: region, walls, door, roof on a `stairhead` level; the door stands where `check` has least against), used by `stairs --mend` and by `core`, which goes up to a flat roof (`Core::out`)
 - Next step will use: `hints::told`, `presize` W0518, W0522 in bimowl-lint, W0625 in bimowl-cars, `left` of `test --final`
 - Run: `bimowl stairs <model> --mend`

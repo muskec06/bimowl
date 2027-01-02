@@ -1,13 +1,13 @@
 # Phase 56
 
-### phase-56/01a-a-level-that-is-no-storey — done (HASH224)
+### phase-56/01a-a-level-that-is-no-storey — done (78418e1)
 - What exists: `level HT at 12700 stairhead`: `Level::stairhead`, `Project::own_levels` (crates/bimowl-core/src/model/project.rs), E0152; brief, `stats`, `compare` and areas leave it out; the IFC keeps the word in the description of the storey
 - Next step will use: `own_levels`, `Core` and `put` in crates/bimowl-cli/src/cores.rs, `well` and `stairs` in mend.rs, `open_roof` in bimowl-lint
 - Run: `bimowl forms stairs`
 - Decision: D-378
 - Open: drawings, schedules and sections show it as any level
 
-### phase-56/00-what-the-runs-met — done (HASH223)
+### phase-56/00-what-the-runs-met — done (151b0de)
 - What exists: `hangs` (crates/bimowl-lint/src/lib.rs, W0644), W0510 once for a plot that ends at the walls, `idle` (crates/bimowl-structure/src/lib.rs: partitions under a slim slab), heights at both ends in E0031 of paths, `walled` (crates/bimowl-cli/src/cores.rs: walls come with `core`)
 - Next step will use: `walled`, `put` and `Core::roof` in cores.rs, `open_roof` in bimowl-lint
 - Run: `bimowl core <model> core` on a model whose core has no walls

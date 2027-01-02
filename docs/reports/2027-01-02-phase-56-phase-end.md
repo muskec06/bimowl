@@ -7,7 +7,7 @@ From ground to roof: floors in the air and plots that end at the walls are told,
 ## Completed steps (this period)
 | Step | Commit | One sentence |
 | --- | --- | --- |
-| 56/03 | HASH227 | Four live runs, phase 57 planned |
+| 56/03 | 125f94a | Four live runs, phase 57 planned |
 
 56/00 to 56/02: see the interim report of the same day.
 

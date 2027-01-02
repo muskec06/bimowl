@@ -8,10 +8,10 @@ a house on the roof by three commands, and `check` names each of them.
 ## Completed steps (this period)
 | Step | Commit | One sentence |
 | --- | --- | --- |
-| 56/00 | HASH223 | A lowest floor that hangs over the plot is told, slabs count idle partitions once, `core` brings its walls |
-| 56/01a | HASH224 | `level … stairhead`: the roof of a house over the stair, no storey for briefs, heights and areas |
-| 56/01b | HASH225 | `stairs --mend` and `core` put that house over a stair that comes out on a flat roof |
-| 56/02 | HASH226 | `check` and `test --final` end with the command that does the work that is left |
+| 56/00 | 151b0de | A lowest floor that hangs over the plot is told, slabs count idle partitions once, `core` brings its walls |
+| 56/01a | 78418e1 | `level … stairhead`: the roof of a house over the stair, no storey for briefs, heights and areas |
+| 56/01b | 306703f | `stairs --mend` and `core` put that house over a stair that comes out on a flat roof |
+| 56/02 | 1110ee3 | `check` and `test --final` end with the command that does the work that is left |
 
 ## Metrics
 | Metric | Value | Previous | Target |
