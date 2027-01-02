@@ -17,6 +17,7 @@ mod choose;
 mod circuits;
 mod compare;
 mod cool;
+mod cores;
 mod day;
 mod edit;
 mod exits;
@@ -336,6 +337,10 @@ Commands:
   mcp [--root <dir>]  Model Context Protocol server on stdio: the commands above as
                      agent tools, paths relative to the root (default: current
                      directory).
+  core <file|dir> <region> [--persons 8] [--write]
+                     A stair, a lift and a lobby on every storey of an empty core with walls
+                     (`wall W20 loop core`), with doors, hole and guards: the lines of the best
+                     way to lay them out, by the rules of the model; or what does not fit.
   stairs <file|dir> [--mend] [--write]
                      A stair that is too steep, or has no floor before its first step:
                      the lines that make two flights and a landing of it in the room its
@@ -1138,6 +1143,7 @@ fn run(args: &[String]) -> ExitCode {
                 ExitCode::from(2)
             }
         },
+        Some("core") => cores::run(args),
         Some("stairs") => match positional(args) {
             Some(path) => mend::run(path, args.iter().any(|a| a == "--write")),
             None => {

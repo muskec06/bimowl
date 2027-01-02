@@ -817,3 +817,51 @@ fn names_that_begin_alike_go_together_and_lifts_are_asked_of_people() {
     let told = place.run(&["check", ".", "--also", "lifts"]);
     assert!(told.contains("lifts are in people"), "{told}");
 }
+
+/// Four storeys round an empty core, as in the task `core-stair`; then with a core too small, and one that is full.
+#[test]
+fn an_empty_core_gets_stair_lift_and_lobby() {
+    let root =
+        env!("CARGO_MANIFEST_DIR").to_string() + "/../../evals/tasks/core-stair/start/main.bimowl";
+    let model = std::fs::read_to_string(root).unwrap();
+    let place = Place::new("core", &model);
+    let told = place.run(&["core", ".", "core"]);
+    let size = "need 5850 along the stair x 4900 between walls; core has 6300 x 6300, the lobby gets 12.8 m2";
+    assert!(told.contains(size), "{told}");
+    assert!(told.contains("lines to change: 3, not written"), "{told}");
+    let told = place.run(&["core", ".", "core", "--write"]);
+    assert!(
+        told.contains("\nok: 5 levels") && told.contains("3 stairs, 22 railings, 1 lift"),
+        "{told}"
+    );
+    let told = place.run(&["people", "."]);
+    assert!(
+        told.contains("core-stair: up 3 storeys, 10.8 m") && told.contains("4 stops"),
+        "{told}"
+    );
+    let told = place.run(&["core", ".", "core"]);
+    assert!(told.contains("core is not empty"), "{told}");
+    // the walls in the templates of two storeys
+    let (head, rest) = model.split_once("template storey").unwrap();
+    let (body, tail) = rest.split_once("template roof").unwrap();
+    let head = head.replace(
+        "levels L01..L03 from 3600 step 3600 use storey",
+        "levels L01..L02 from 3600 step 3600 use storey\nlevel L03 at 10800 use high",
+    );
+    let two = format!("{head}template storey{body}template high{body}template roof{tail}");
+    place.file("main.bimowl", &two);
+    let told = place.run(&["core", ".", "core", "--write"]);
+    assert!(
+        told.contains("\nok: 5 levels") && told.contains("3 stairs, 22 railings, 1 lift"),
+        "{told}"
+    );
+    place.file(
+        "main.bimowl",
+        &model.replace("C/3 inset 350", "C/3 inset 1300"),
+    );
+    let told = place.run(&["core", ".", "core", "--persons", "13"]);
+    assert!(
+        told.contains("need 5850 along the stair x 5300 between walls; core has 4400 x 4400"),
+        "{told}"
+    );
+}

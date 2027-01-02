@@ -514,6 +514,33 @@ const TOOLS: &[Tool] = &[
         ],
     },
     Tool {
+        name: "core",
+        about: "A stair, a lift and a lobby on every storey of an empty core with walls (`wall W20 loop core`): the lines \
+                of the best way to lay them out, by the rules of the model, with doors, hole and guards; or the size it needs.",
+        args: &[
+            model(),
+            Arg {
+                name: "region",
+                kind: "string",
+                about: "The region of the core",
+                required: true,
+                flag: None,
+                path: false,
+            },
+            opt(
+                "persons",
+                "--persons",
+                "Of the lift (default 8, up to 21)",
+                false,
+            ),
+            switch(
+                "write",
+                "--write",
+                "Write the lines into the model and run check",
+            ),
+        ],
+    },
+    Tool {
         name: "stairs",
         about: "Stairs that are too steep or have no floor before their first step: the lines that make two flights and a \
                 landing of them in their core, or in one made longer where nothing stands, with hole, guards and doors.",

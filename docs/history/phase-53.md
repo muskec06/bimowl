@@ -1,5 +1,12 @@
 # Phase 53
 
+### phase-53/04-phase-end — done (HASH213)
+- What exists: four passing runs (evals/runs/core-mend, core-stair), docs/reports/2027-01-02-phase-53-phase-end.md, docs/steps/phase-54
+- Next step will use: docs/FORMS.md (`lifts`, `stairs`), crates/bimowl-core/src/lang/parser.rs (E0012, patterns of `remove`), crates/bimowl-cli/src/also.rs
+- Run: `python3 scripts/eval.py core-stair`
+- Decision: D-367; the pattern of `core-stair` takes `L01..L03:` as well, since storeys that are alike share a line
+- Open: none of the runs says more than a direction
+
 ### phase-53/03-a-core-that-is-safe — done (HASH212)
 - What exists: crates/bimowl-cli/src/mend.rs (`well`, `free`, `planned`, `written`), `edit::replace_all`, MCP tool `stairs`, task `core-mend` with a reference run; hints of W0566 and W0568 name the command
 - Next step will use: `BIMOWL=<frozen> python3 scripts/eval-live.py prepare core-mend opus-1 …`; 53/04 = phase end with report (counter 0)

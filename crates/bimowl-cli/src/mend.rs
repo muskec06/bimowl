@@ -16,22 +16,22 @@ use std::process::ExitCode;
 /// A tread one walks well on.
 const TREAD: Mm = 280.0;
 /// Two flights side by side are no wider than people need, and no narrower.
-const WIDE: Mm = 1200.0;
+pub const WIDE: Mm = 1200.0;
 const LEAST: Mm = 1000.0;
 /// Between a wall and the hole beside it.
-const GAP: Mm = 50.0;
+pub const GAP: Mm = 50.0;
 /// Farther than this from the stair a wall is not one of its room.
 const FAR: Mm = 20_000.0;
 
 /// A rectangle in plan.
 #[derive(Debug, Clone, Copy, PartialEq)]
-struct Rect {
-    lo: Point2,
-    hi: Point2,
+pub struct Rect {
+    pub lo: Point2,
+    pub hi: Point2,
 }
 
 impl Rect {
-    fn of(q: &[Point2]) -> Option<Rect> {
+    pub fn of(q: &[Point2]) -> Option<Rect> {
         let mut all = q.iter();
         let a = *all.next()?;
         Some(all.fold(Rect { lo: a, hi: a }, |r, q| Rect {
@@ -41,9 +41,29 @@ impl Rect {
     }
 
     /// The same seen along an axis: its ends on it, and across.
-    fn along(&self, x: bool) -> ((Mm, Mm), (Mm, Mm)) {
+    pub fn along(&self, x: bool) -> ((Mm, Mm), (Mm, Mm)) {
         let (a, b) = ((self.lo.x, self.hi.x), (self.lo.y, self.hi.y));
         if x { (a, b) } else { (b, a) }
+    }
+
+    pub fn size(&self) -> (Mm, Mm) {
+        (self.hi.x - self.lo.x, self.hi.y - self.lo.y)
+    }
+
+    /// Farther out on all sides.
+    pub fn wider(&self, by: Mm) -> Rect {
+        Rect {
+            lo: Point2::new(self.lo.x - by, self.lo.y - by),
+            hi: Point2::new(self.hi.x + by, self.hi.y + by),
+        }
+    }
+
+    pub fn meets(&self, r: &Rect) -> bool {
+        self.lo.x < r.hi.x && r.lo.x < self.hi.x && self.lo.y < r.hi.y && r.lo.y < self.hi.y
+    }
+
+    pub fn holds(&self, r: &Rect) -> bool {
+        self.lo.x <= r.lo.x && r.hi.x <= self.hi.x && self.lo.y <= r.lo.y && r.hi.y <= self.hi.y
     }
 
     fn middle(&self) -> Point2 {
@@ -52,7 +72,7 @@ impl Rect {
     }
 }
 
-fn outline(i: &Item) -> Vec<Point2> {
+pub fn outline(i: &Item) -> Vec<Point2> {
     let of = |p: &Profile| match p {
         Profile::Polygon { outer, .. } => outer.clone(),
         Profile::Circle {
@@ -66,7 +86,7 @@ fn outline(i: &Item) -> Vec<Point2> {
 }
 
 /// The four sides, each with whether it looks along x and whether towards higher numbers.
-const SIDES: [(Look, bool, bool); 4] = [
+pub const SIDES: [(Look, bool, bool); 4] = [
     (Look::North, false, true),
     (Look::South, false, false),
     (Look::East, true, true),
@@ -157,7 +177,7 @@ struct Plan {
 }
 
 /// What one needs, whatever the room: the hole, and floor before it.
-fn hole(rise: Mm, width: Mm) -> Mm {
+pub fn hole(rise: Mm, width: Mm) -> Mm {
     let risers = Stair::risers(rise, Stair::MAX_RISER);
     let treads = Stair::first(risers).max(2) - 1;
     treads as Mm * TREAD + width
@@ -296,8 +316,7 @@ fn mend(
     let Some(well) = well(p, g, &e.level, middle) else {
         return bare("no walls stand round it: give it a region of that size".into());
     };
-    let size = |r: &Rect| (r.hi.x - r.lo.x, r.hi.y - r.lo.y);
-    let (wide, deep) = size(&well.clear);
+    let (wide, deep) = well.clear.size();
     // walls of the same lines, on all levels
     let lines: Vec<(&str, u32)> = well
         .walls

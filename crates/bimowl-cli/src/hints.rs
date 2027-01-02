@@ -11,9 +11,33 @@ use std::process::ExitCode;
 
 /// The files of a model as lines; a line stays at its place whatever becomes of it, be it several lines.
 #[derive(Clone, Default)]
-struct Lines(BTreeMap<String, Vec<String>>);
+pub struct Lines(BTreeMap<String, Vec<String>>);
 
 impl Lines {
+    /// Those of a model as its files read.
+    pub fn read(m: &load::Model) -> Lines {
+        let mut all = Lines::default();
+        for (f, _) in &m.files {
+            // a file that is not of lines of text is none to change
+            if let Ok(t) = std::fs::read_to_string(f) {
+                all.0
+                    .insert(f.clone(), t.lines().map(str::to_string).collect());
+            }
+        }
+        all
+    }
+
+    pub fn len(&self, file: &str) -> Option<usize> {
+        self.0.get(file).map(Vec::len)
+    }
+
+    /// Lines after one, counted from 1.
+    pub fn add(&mut self, file: &str, line: usize, more: &[String]) {
+        if let Some(l) = self.0.get_mut(file).and_then(|f| f.get_mut(line - 1)) {
+            more.iter().for_each(|m| *l = format!("{l}\n{m}"));
+        }
+    }
+
     fn texts(&self) -> BTreeMap<String, String> {
         let of = |v: &Vec<String>| v.join("\n") + "\n";
         self.0.iter().map(|(f, v)| (f.clone(), of(v))).collect()
@@ -47,13 +71,24 @@ impl Lines {
 }
 
 /// The warnings of a model as its files read now; `None` if it has errors.
-fn warnings(path: &str, lines: &Lines) -> Option<Vec<Diagnostic>> {
+pub fn warnings(path: &str, lines: &Lines) -> Option<Vec<Diagnostic>> {
     let mut m = load::overlaid(path, &lines.texts());
     let p = m.project.take()?;
     let g = m.geometry(&p);
     let read = std::mem::take(&mut m.diags);
     let all = read.into_iter().chain(lints(&p, &g, &m.origins));
     Some(all.filter(|d| d.severity == Severity::Warning).collect())
+}
+
+/// The first error of a model as its files would read.
+pub fn error(path: &str, lines: &Lines) -> Option<String> {
+    let all = load::overlaid(path, &lines.texts()).diags;
+    let first = all.into_iter().find(|d| d.severity == Severity::Error)?;
+    let line = lines.place(&first.file, first.line as usize);
+    let line = line
+        .and_then(|at| lines.part(&first.file, at))
+        .unwrap_or("");
+    Some(format!("{}: `{}`", first.message, line.trim()))
 }
 
 /// Whether warnings went and none of any code came.
@@ -142,21 +177,13 @@ pub fn run(path: &str, write: bool) -> ExitCode {
     if m.project.is_none() {
         return m.fail();
     }
-    let mut lines = Lines::default();
-    for (f, _) in &m.files {
-        // a file that is not of lines of text is none to mend
-        if let Ok(t) = std::fs::read_to_string(f) {
-            lines
-                .0
-                .insert(f.clone(), t.lines().map(str::to_string).collect());
-        }
-    }
+    let mut lines = Lines::read(&m);
     let first = lines.clone();
     let Some(begun) = warnings(path, &lines) else {
         return m.fail();
     };
     let mut now = begun.clone();
-    let mut told = vec![];
+    let mut said = vec![];
     // the stairs first: their doors and guards go with them
     if let Some(p) = &m.project {
         for (what, places) in mend::proposed(p, &bimowl_geom::build(p), &m, &now) {
@@ -167,16 +194,53 @@ pub fn run(path: &str, write: bool) -> ExitCode {
             match warnings(path, &new) {
                 Some(w) if !places.is_empty() && better(&now, &w) => {
                     (lines, now) = (new, w);
-                    told.push(what);
+                    said.push(what);
                 }
                 _ => {}
             }
         }
     }
+    let (lines, now) = helped(path, lines, now, &[]);
+    let (n, left) = (begun.len(), now.len());
+    if lines.0 == first.0 {
+        match n {
+            0 => println!("check: no warnings, nothing to mend"),
+            _ => println!(
+                "check: {n} of {n} warnings left, no hint is an exact change that helps; `check` tells them"
+            ),
+        }
+        return ExitCode::SUCCESS;
+    }
+    said.iter().for_each(|t| println!("{t}"));
+    let what = format!("{} of {n} warnings go, ", n - left);
+    told("check", path, &first, &lines, write, &what)
+}
+
+/// The model after all hints that help, and the warnings left. Those said before in the same words are
+/// not touched.
+pub fn helped(
+    path: &str,
+    mut lines: Lines,
+    mut now: Vec<Diagnostic>,
+    before: &[Diagnostic],
+) -> (Lines, Vec<Diagnostic>) {
+    let said: BTreeSet<&str> = before.iter().map(|d| d.message.as_str()).collect();
     let mut tried = BTreeSet::new();
-    while let Some((new, w)) = next(path, &lines, &now, &mut tried) {
+    while let Some((new, w)) = next(path, &lines, &now, (&said, &mut tried)) {
         (lines, now) = (new, w);
     }
+    (lines, now)
+}
+
+/// Writes what changed between the two, or tells it.
+pub fn told(
+    command: &str,
+    path: &str,
+    first: &Lines,
+    lines: &Lines,
+    write: bool,
+    what: &str,
+) -> ExitCode {
     let mut places = vec![];
     for (file, was) in &first.0 {
         for (i, (old, new)) in was.iter().zip(&lines.0[file]).enumerate() {
@@ -191,16 +255,6 @@ pub fn run(path: &str, write: bool) -> ExitCode {
             }
         }
     }
-    if places.is_empty() {
-        match begun.len() {
-            0 => println!("check: no warnings, nothing to mend"),
-            n => println!(
-                "check: {n} of {n} warnings left, no hint is an exact change that helps; `check` tells them"
-            ),
-        }
-        return ExitCode::SUCCESS;
-    }
-    told.iter().for_each(|t| println!("{t}"));
     if write {
         return replace_all(&places, path);
     }
@@ -209,9 +263,7 @@ pub fn run(path: &str, write: bool) -> ExitCode {
         q.new.lines().for_each(|l| println!("  -> {l}"));
     }
     println!(
-        "check: {} of {} warnings go, lines to change: {}, not written; --write puts them in",
-        begun.len() - now.len(),
-        begun.len(),
+        "{command}: {what}lines to change: {}, not written; --write puts them in",
         places.len()
     );
     ExitCode::SUCCESS
@@ -222,9 +274,9 @@ fn next(
     path: &str,
     lines: &Lines,
     now: &[Diagnostic],
-    tried: &mut BTreeSet<String>,
+    (said, tried): (&BTreeSet<&str>, &mut BTreeSet<String>),
 ) -> Option<(Lines, Vec<Diagnostic>)> {
-    for d in now {
+    for d in now.iter().filter(|d| !said.contains(d.message.as_str())) {
         let Some(hint) = &d.hint else { continue };
         let Some(at) = lines.place(&d.file, d.line as usize) else {
             continue;

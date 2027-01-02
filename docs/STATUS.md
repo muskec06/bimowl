@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-54/02 (docs/steps/phase-54/02-a-core-at-once.md)
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-54/03 (docs/steps/phase-54/03-phase-end.md)
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-02-phase-53-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53
 
@@ -74,10 +74,17 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | 00 What the cores met | 00-what-the-cores-met.md | done |
 | 01 Hints that are applied | 01-hints-that-are-applied.md | done |
-| 02 A core at once | 02-a-core-at-once.md | pending |
+| 02 A core at once | 02-a-core-at-once.md | done |
 | 03 Phase end | 03-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-54/02-a-core-at-once — done (HASH216)
+- What exists: crates/bimowl-cli/src/cores.rs (`find`, `needs`, `put`, `run`), MCP tool `core`, `Rect::{wider, meets, holds}` in mend.rs
+- Next step will use: `BIMOWL=<frozen> python3 scripts/eval-live.py prepare core-stair …`; 54/03 = phase end
+- Run: `bimowl core evals/tasks/core-stair/start core` (3 s: 16 ways, each with all checks)
+- Decision: D-370
+- Open: one stair, one lift; walls by `loop <region>` in each template; a space beside the shaft becomes a store; 2 to 3 s for a large model
 
 ### phase-54/01-hints-that-are-applied — done (HASH215)
 - What exists: crates/bimowl-cli/src/hints.rs (`Lines`, `warnings`, `next`, `meant`), `load::overlaid` (texts in memory), `mend::proposed`; `check --mend [--write]` in help, MCP, card
@@ -91,13 +98,6 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: `mend::mend`, `edit::replace_all`, hints of W0542 (`better` in crates/bimowl-lint/src/usable.rs)
 - Run: `cargo test -p bimowl-cli --test snags names_that_begin`
 - Decision: D-368
-
-### phase-53/04-phase-end — done (HASH213)
-- What exists: four passing runs (evals/runs/core-mend, core-stair), docs/reports/2027-01-02-phase-53-phase-end.md, docs/steps/phase-54
-- Next step will use: docs/FORMS.md (`lifts`, `stairs`), crates/bimowl-core/src/lang/parser.rs (E0012, patterns of `remove`), crates/bimowl-cli/src/also.rs
-- Run: `python3 scripts/eval.py core-stair`
-- Decision: D-367; the pattern of `core-stair` takes `L01..L03:` as well, since storeys that are alike share a line
-- Open: none of the runs says more than a direction
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).
