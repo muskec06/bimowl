@@ -79,21 +79,21 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-53/02-changes-across-files — done (HASH211)
+### phase-53/02-changes-across-files — done (52530ce)
 - What exists: crates/bimowl-cli/src/edit.rs (`asked`, `replaced`, `rename`, `told_apart`); `resolve::swap_words`; MCP `edit` with "file" in `edits`; `bw read` numbers lines
 - Next step will use: stairs' checks in crates/bimowl-lint (W0566, W0571, falls.rs), `steps` in resolve/rails.rs, examples/residential-6
 - Run: `bimowl edit . --rename S22 S20`, `cargo test -p bimowl-cli --test snags one_edit`
 - Decision: D-365
 - Open: a brief or a price book that names the type is not changed
 
-### phase-53/01-pictures-without-a-camera — done (HASH210)
+### phase-53/01-pictures-without-a-camera — done (358d184)
 - What exists: `bimowl_geom::own::own` (cameras of a model without a `shot` line), `Display for Shot`, `shots --write`, `--also "shots … -o dir"`; a desk over 1000 is a closed counter (geom/furniture.rs, room.py)
 - Next step will use: `edit` in crates/bimowl-cli/src/edit*.rs, `test --final`
 - Run: `bimowl shots examples/x -o pics`, `cargo test -p bimowl-cli --test snags a_model_without`
 - Decision: D-364
 - Open: `board` still asks for a `shot` line; the plan symbol of a counter is that of a desk
 
-### phase-53/00-stairs-at-the-first-go — done (HASH209)
+### phase-53/00-stairs-at-the-first-go — done (c632c0e)
 - What exists: `railing R11 round <region> as guard` (`Clause::Around`, `Draft::round`, resolve/rails.rs `trim`); `forms stairs`; `across` in clash.rs for round walls
 - Next step will use: `shots` in crates/bimowl-cli, `frame`/`shot` lines of the model
 - Run: `bimowl forms stairs`, `cargo test -p bimowl-cli --test snags a_guard`
