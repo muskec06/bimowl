@@ -243,17 +243,5 @@ examples/sample.prices:1:1 warning W0201 no price for wool on wall in 8 elements
   hint: map <item> layer on wall material wool measure area
 examples/sample.prices:1:1 warning W0201 no price for xps on slab in 2 elements
   hint: map <item> layer on slab material xps measure area
-examples/sample.prices:42:1 warning W0202 map GYP-WALL wall matches no element
-examples/sample.prices:43:1 warning W0202 map CURTAIN wall matches no element
-examples/sample.prices:46:1 warning W0202 map CONC-COL column matches no element
-examples/sample.prices:50:1 warning W0202 map RAMP ramp matches no element
-examples/sample.prices:52:1 warning W0202 map LIFT lift matches no element
-examples/sample.prices:55:1 warning W0202 map DUCT duct matches no element
-examples/sample.prices:57:1 warning W0202 map TRAY tray matches no element
-examples/sample.prices:60:1 warning W0202 map TERR-WALL terrace wall matches no element
-examples/sample.prices:61:1 warning W0202 map TERR-GUARD terrace guard matches no element
-examples/sample.prices:62:1 warning W0202 map TERR-WAY terrace steps matches no element
-examples/sample.prices:63:1 warning W0202 map TERR-WAY terrace drive matches no element
-examples/sample.prices:64:1 warning W0202 map TERR-WAY terrace ramp matches no element
-examples/sample.prices:70:1 warning W0202 map DIG terrace cut matches no element
-64 warnings
+examples/sample.prices:42:1 warning W0202 13 map lines match no element: GYP-WALL wall, CURTAIN wall, CONC-COL column, RAMP ramp, LIFT lift, DUCT duct, 7 more
+52 warnings

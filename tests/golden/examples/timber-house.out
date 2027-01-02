@@ -204,22 +204,5 @@ examples/sample.prices:1:1 warning W0201 no price for wool on slab in 1 elements
   hint: map <item> layer on slab material wool measure area
 examples/sample.prices:1:1 warning W0201 no price for xps on slab in 1 elements
   hint: map <item> layer on slab material xps measure area
-examples/sample.prices:40:1 warning W0202 map CONC-WALL wall matches no element
-examples/sample.prices:41:1 warning W0202 map MAS-WALL wall matches no element
-examples/sample.prices:43:1 warning W0202 map CURTAIN wall matches no element
-examples/sample.prices:46:1 warning W0202 map CONC-COL column matches no element
-examples/sample.prices:47:1 warning W0202 map CONC-BEAM beam matches no element
-examples/sample.prices:50:1 warning W0202 map RAMP ramp matches no element
-examples/sample.prices:52:1 warning W0202 map LIFT lift matches no element
-examples/sample.prices:53:1 warning W0202 map LAMP lamp matches no element
-examples/sample.prices:55:1 warning W0202 map DUCT duct matches no element
-examples/sample.prices:56:1 warning W0202 map PIPE pipe matches no element
-examples/sample.prices:57:1 warning W0202 map TRAY tray matches no element
-examples/sample.prices:58:1 warning W0202 map DOWNPIPE drain matches no element
-examples/sample.prices:60:1 warning W0202 map TERR-WALL terrace wall matches no element
-examples/sample.prices:61:1 warning W0202 map TERR-GUARD terrace guard matches no element
-examples/sample.prices:62:1 warning W0202 map TERR-WAY terrace steps matches no element
-examples/sample.prices:63:1 warning W0202 map TERR-WAY terrace drive matches no element
-examples/sample.prices:64:1 warning W0202 map TERR-WAY terrace ramp matches no element
-examples/sample.prices:70:1 warning W0202 map DIG terrace cut matches no element
-68 warnings
+examples/sample.prices:40:1 warning W0202 18 map lines match no element: CONC-WALL wall, MAS-WALL wall, CURTAIN wall, CONC-COL column, CONC-BEAM beam, RAMP ramp, 12 more
+51 warnings

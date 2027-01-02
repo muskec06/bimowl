@@ -135,7 +135,12 @@ fn house_cost_by_hand() {
     assert_eq!(c.total, c.lines.iter().map(|l| l.amount).sum::<i64>());
     assert!(c.unpriced.is_empty());
     // the house has no concrete walls, curtain walls, columns, beams, ramps, lifts, lamps, ducts, pipes, trays or gutters
-    assert_eq!(d.iter().filter(|d| d.code == "W0202").count(), 11);
+    let idle: Vec<_> = d.iter().filter(|d| d.code == "W0202").collect();
+    assert!(
+        idle.len() == 1 && idle[0].message.starts_with("11 map lines"),
+        "{idle:?}"
+    );
+    assert!(idle[0].message.ends_with(", 5 more"), "{idle:?}");
 }
 
 #[test]

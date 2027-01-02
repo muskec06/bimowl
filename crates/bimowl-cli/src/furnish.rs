@@ -166,11 +166,22 @@ pub fn run(ask: &Ask) -> ExitCode {
     }
     eats.extend(tables(&p));
     let alone = same.len() == 1 && count.is_some();
+    let beds = share_beds(
+        &p,
+        &g,
+        &same.iter().map(|s| s.0).collect::<Vec<_>>(),
+        &of,
+        count,
+    );
     for (i, others) in same {
         let e = &p.elements[i];
         let of = of(i);
         let there = of == ["kitchen"] && home(&p, i).is_some_and(|h| eats.contains(&h));
-        let count = if there && !alone { Some(0) } else { count };
+        let count = match beds.get(&i) {
+            Some(n) => Some(*n),
+            None if there && !alone => Some(0),
+            None => count,
+        };
         let more: &[&str] = if sole || bath(i) { &besides } else { &[] };
         let Some((l, n)) = bimowl_layout::layout(&p, &g, i, &of, count, more, ask.dressed) else {
             println!("{}: no floor between walls, left out", e.id());
@@ -269,6 +280,40 @@ fn home(p: &Project, room: usize) -> Option<String> {
         return None;
     };
     bimowl_homes::home_of(&e.name, &s.usage).map(|h| h.to_string())
+}
+
+/// How many sleep in each bedroom of a home when `count` live there: one in each, and a second first in the largest.
+fn share_beds(
+    p: &Project,
+    g: &bimowl_geom::Geometry,
+    rooms: &[usize],
+    of: &dyn Fn(usize) -> Vec<&'static str>,
+    count: Option<u32>,
+) -> BTreeMap<usize, u32> {
+    let mut homes: BTreeMap<String, Vec<usize>> = BTreeMap::new();
+    for i in rooms {
+        if matches!(of(*i).first(), Some(&("bedroom" | "child"))) {
+            let at = home(p, *i).unwrap_or_else(|| p.elements[*i].level.clone());
+            homes.entry(at).or_default().push(*i);
+        }
+    }
+    let mut out = BTreeMap::new();
+    let Some(count) = count else { return out };
+    let size = |i: usize| -> f64 {
+        g.items[i]
+            .solids
+            .iter()
+            .map(bimowl_geom::Prism::volume)
+            .sum()
+    };
+    for mut all in homes.into_values().filter(|a| a.len() > 1) {
+        all.sort_by(|a, b| size(*b).total_cmp(&size(*a)));
+        let n = all.len() as u32;
+        for (k, i) in (0..n).zip(all) {
+            out.insert(i, (count / n + u32::from(k < count % n)).max(1));
+        }
+    }
+    out
 }
 
 /// Homes with a table for a meal in a room that is no kitchen.

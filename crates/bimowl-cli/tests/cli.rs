@@ -1151,6 +1151,37 @@ fn rooms_are_furnished_by_a_command() {
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
+/// Four people over three bedrooms: two in the largest, one in each of the others, and no bed too many.
+#[test]
+fn people_are_shared_out_among_the_bedrooms() {
+    let dir = std::env::temp_dir().join(format!("bimowl-beds-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("t.bimowl");
+    let src = "grid x A B C D at 0 4500 8500 12500\ngrid y 1..2 every 4000\nlevel L at 0\nlevel R at 3000\n\
+               type wall W thickness 100 material masonry\ntype door D size 900x2100\noverride L\n  wall W along *\n\
+               \x20 door D on 1 between A and D each bay at 300\n\
+               \x20 space bedroom within B/1 .. C/2 as h.b2\n  space bedroom within A/1 .. B/2 as h.b1\n\
+               \x20 space bedroom within C/1 .. D/2 as h.b3\n";
+    std::fs::write(&file, src).unwrap();
+    let o = bimowl(&[
+        "furnish",
+        file.to_str().unwrap(),
+        "h.b1",
+        "h.b2",
+        "h.b3",
+        "--for",
+        "4",
+    ]);
+    let s = String::from_utf8_lossy(&o.stdout).to_string();
+    for (room, n) in [("b1", 2), ("b2", 1), ("b3", 1)] {
+        assert!(
+            s.contains(&format!("L/space/h.{room} (bedroom for {n})")),
+            "{s}"
+        );
+    }
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
 /// Furniture is counted, priced, drawn on its own layers and written to the IFC.
 #[test]
 fn a_furnished_flat_reaches_every_output() {

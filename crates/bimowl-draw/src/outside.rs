@@ -444,6 +444,22 @@ fn draw(
         return d;
     };
     d.push("C-PROP", None, Shape::Polygon(rect(plot).to_vec()));
+    let gates = bimowl_geom::borders::swings(p);
+    for g in &gates {
+        let turn = |q: Point2| {
+            let a = (q.y - g.hinge.y).arctangent2(q.x - g.hinge.x);
+            a.to_degrees().round().rem_euclid(360.0)
+        };
+        let (a, b) = (turn(g.shut), turn(g.open));
+        let (a, b) = if (b - a).rem_euclid(360.0) < 180.0 {
+            (a, b)
+        } else {
+            (b, a)
+        };
+        let r = (g.shut.x - g.hinge.x).hypotenuse(g.shut.y - g.hinge.y);
+        d.push("L-WALL", None, Shape::Line(g.hinge, g.open));
+        d.push("L-WALL", None, Shape::Arc(g.hinge, r, a, b));
+    }
     for b in all {
         let layer = match b.name.split('.').next() {
             Some("street") => "C-ROAD",
@@ -464,6 +480,10 @@ fn draw(
         };
         if ["L-PVMT", "L-POOL", "L-WALL", "L-TREE"].contains(&layer) {
             for r in parts(b, outer) {
+                // a gate is drawn open, below
+                if layer == "L-WALL" && gates.iter().any(|g| g.has(&r)) {
+                    continue;
+                }
                 ring(&mut d, layer, None, &r, floors);
             }
             continue;
@@ -1086,6 +1106,17 @@ fn notes(p: &Project, all: &[Body], (a, b): Area, d: &mut Drawing) -> Option<Pla
         matches!(first, Some("hedge" | "fence" | "bed"))
     });
     trees.extend(rows.filter_map(|x| Some(extent(outline_of(x)?.iter()))));
+    // tables, parasols and lamps, drawn by now
+    let things = d
+        .prims
+        .iter()
+        .filter(|x| ["L-FURN", "L-LITE"].contains(&x.layer));
+    trees.extend(things.filter_map(|x| match &x.shape {
+        Shape::Polygon(r) => Some(extent(r.iter())),
+        Shape::Line(a, b) => Some(extent([*a, *b].iter())),
+        Shape::Circle(c, r) => Some((Point2::new(c.x - r, c.y - r), Point2::new(c.x + r, c.y + r))),
+        _ => None,
+    }));
     let mut put = |at: Point2, t: String| d.push("A-ANNO", None, Shape::Text(at, size, t));
     for x in all {
         let Some(own) = outline_of(x).map(|r| extent(r.iter())) else {
@@ -1151,33 +1182,45 @@ fn notes(p: &Project, all: &[Body], (a, b): Area, d: &mut Drawing) -> Option<Pla
                 let level = own_z.map(|z| say(", level {0} m", &[&z]));
                 let level = level.unwrap_or_default();
                 let t = say("paving {0} x {1} m", &[&long, &broad]) + &level;
-                let half = wide(&t) / 2.0;
+                // the level on a line of its own where the paving is narrow
+                let split = wide(&t) > own.1.x - own.0.x && !level.is_empty();
+                let whole = say("paving {0} x {1} m", &[&long, &broad]);
+                let whole = match wide(&whole) > own.1.x - own.0.x - tall {
+                    true => format!("{long} x {broad} m"),
+                    false => whole,
+                };
+                let (half, up) = match split {
+                    true => (wide(&whole) / 2.0, 1.3 * tall),
+                    false => (
+                        wide(if level.is_empty() { &whole } else { &t }) / 2.0,
+                        tall / 2.0,
+                    ),
+                };
                 let shaded = |at: &Point2| {
                     let own = (
-                        Point2::new(at.x - half, at.y - tall / 2.0),
-                        Point2::new(at.x + half, at.y + tall / 2.0),
+                        Point2::new(at.x - half, at.y - up),
+                        Point2::new(at.x + half, at.y + up),
                     );
                     trees.iter().any(|x| common(*x, own).is_some())
                 };
-                let edge = 1.2 * tall;
-                let places = [mid.y, q.y + edge, r.y - edge].map(|y| Point2::new(mid.x, y));
+                let edge = up + 0.7 * tall;
+                let (low, high) = ((q.y + edge).min(mid.y), (r.y - edge).max(mid.y));
+                let (left, right) = ((q.x + half + tall / 2.0), (r.x - half - tall / 2.0));
+                let mut places = vec![mid, Point2::new(mid.x, low), Point2::new(mid.x, high)];
+                for y in [mid.y, (low + mid.y) / 2.0, (high + mid.y) / 2.0, low, high] {
+                    let at = [mid.x, left.min(mid.x), right.max(mid.x)];
+                    places.extend(at.map(|x| Point2::new(x, y)));
+                }
                 let open = places.iter().find(|q| free(q) && !shaded(q));
                 let at = open.or_else(|| places.iter().find(|q| free(q)));
                 let at = *at.unwrap_or(&mid);
-                // the level on a line of its own where the paving is narrow
-                match wide(&t) > own.1.x - own.0.x && !level.is_empty() {
-                    true => {
-                        let line = 0.8 * tall;
-                        let whole = say("paving {0} x {1} m", &[&long, &broad]);
-                        let size = match wide(&whole) > own.1.x - own.0.x - tall {
-                            true => format!("{long} x {broad} m"),
-                            false => whole,
-                        };
-                        put(Point2::new(at.x, at.y + line), size);
-                        let level = level.trim_start_matches([',', ' ']).to_string();
-                        put(Point2::new(at.x, at.y - line), level);
-                    }
-                    false => put(at, t),
+                if split {
+                    let line = 0.8 * tall;
+                    put(Point2::new(at.x, at.y + line), whole);
+                    let level = level.trim_start_matches([',', ' ']).to_string();
+                    put(Point2::new(at.x, at.y - line), level);
+                } else {
+                    put(at, if level.is_empty() { whole } else { t });
                 }
             }
             _ => {}

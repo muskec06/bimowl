@@ -201,10 +201,13 @@ pub fn site_shares<'a>(book: &'a Book, t: &Takeoff) -> BTreeMap<&'a str, (i64, u
     out
 }
 
+/// So many map lines that match nothing are named.
+const SAID: usize = 6;
+
 /// Prices `t` with `book`. Every map adds its measure of every matching element to its
 /// item; an element may count toward several items. Openings are deductions already
 /// netted in their hosts, so they are never reported as unpriced. Diagnostics: W0201 per
-/// unpriced kind and type, W0202 per map that matched nothing.
+/// unpriced kind and type, W0202 for the maps that matched nothing.
 pub fn cost(book: &Book, t: &Takeoff) -> (Cost, Vec<Diagnostic>) {
     let mut qty: BTreeMap<&str, (i64, usize)> = BTreeMap::new();
     let mut used = vec![false; book.maps.len()];
@@ -371,6 +374,7 @@ pub fn cost(book: &Book, t: &Takeoff) -> (Cost, Vec<Diagnostic>) {
         );
         diags.push(Diagnostic::warning(&book.file, 1, 1, "W0201", msg).with_hint(hint));
     }
+    let mut idle = Vec::new();
     for (m, u) in book.maps.iter().zip(&used) {
         // a book for many buildings: those without a terrace need no price for one
         if let Some(s) = m.site
@@ -383,21 +387,25 @@ pub fn cost(book: &Book, t: &Takeoff) -> (Cost, Vec<Diagnostic>) {
         }
         // prices of taking down wait for a building with works
         if !u && (!m.down || t.rows.iter().any(|r| r.down) || t.site.iter().any(|x| x.down)) {
-            diags.push(Diagnostic::warning(
-                &m.file,
-                m.line,
-                1,
-                "W0202",
-                format!(
-                    "map {} {} matches no element",
-                    m.code,
-                    match m.site {
-                        Some(x) => format!("terrace {}", x.name()),
-                        None => m.kind.map_or("layer", Kind::as_str).to_string(),
-                    }
-                ),
-            ));
+            let of = match m.site {
+                Some(x) => format!("terrace {}", x.name()),
+                None => m.kind.map_or("layer", Kind::as_str).to_string(),
+            };
+            idle.push((m, format!("{} {of}", m.code)));
         }
+    }
+    // a book for many buildings has many lines one of them does not need: one answer for all
+    let names: Vec<&str> = idle.iter().take(SAID).map(|x| x.1.as_str()).collect();
+    if let [(m, _), more @ ..] = &idle[..] {
+        let msg = match (more.len() + 1, idle.len().saturating_sub(SAID)) {
+            (1, _) => format!("map {} matches no element", names[0]),
+            (n, 0) => format!("{n} map lines match no element: {}", names.join(", ")),
+            (n, k) => format!(
+                "{n} map lines match no element: {}, {k} more",
+                names.join(", ")
+            ),
+        };
+        diags.push(Diagnostic::warning(&m.file, m.line, 1, "W0202", msg));
     }
     silent.dedup();
     diags.extend(silent);

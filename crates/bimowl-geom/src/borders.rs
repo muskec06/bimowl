@@ -198,6 +198,56 @@ fn gates(p: &Project, x: &Edging, r: &Row) -> Vec<Piece> {
     out
 }
 
+/// A leaf of a gate as a plan shows it: where it hangs, where its end is when it is shut, and when it
+/// stands open into the plot.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Swing {
+    pub hinge: Point2,
+    pub shut: Point2,
+    pub open: Point2,
+}
+
+impl Swing {
+    /// Whether an outline belongs to the leaf where it is shut.
+    pub fn has(&self, ring: &[Point2]) -> bool {
+        let on = |a: Mm, b: Mm, v: Mm| v > a.min(b) - POST && v < a.max(b) + POST;
+        let (h, s) = (self.hinge, self.shut);
+        ring.iter().all(|q| on(h.x, s.x, q.x) && on(h.y, s.y, q.y))
+    }
+}
+
+/// The leaves of all gates in fences.
+pub fn swings(p: &Project) -> Vec<Swing> {
+    let mut out = Vec::new();
+    for x in p.site.edgings.iter() {
+        let Some(r) = row(p, x).filter(|_| x.kind == EdgingKind::Fence) else {
+            continue;
+        };
+        let mid = f64::midpoint(r.across.0, r.across.1);
+        let into = match x.side {
+            Look::South | Look::West => 1.0,
+            Look::North | Look::East => -1.0,
+        };
+        let at = |u: Mm, v: Mm| match r.flat {
+            true => Point2::new(u, v),
+            false => Point2::new(v, u),
+        };
+        for &(s, e) in &r.gates {
+            let half = f64::midpoint(s, e);
+            let leaves = match e - s > LEAF {
+                true => vec![(s, half), (e, half)],
+                false => vec![(s, e)],
+            };
+            out.extend(leaves.into_iter().map(|(a, b)| Swing {
+                hinge: at(a, mid),
+                shut: at(b, mid),
+                open: at(a, mid + into * (b - a).abs()),
+            }));
+        }
+    }
+    out
+}
+
 /// Beside and between the leaves of a gate.
 const AJAR: Mm = 10.0;
 
@@ -474,6 +524,28 @@ mod tests {
         // it is as long with its gate; the leaf has two stiles and the boards of the fence, the fence is in two
         assert_eq!(same, whole);
         assert!(one > bare && two > one, "{bare} {one} {two}");
+    }
+
+    #[test]
+    fn a_gate_opens_into_the_plot() {
+        for side in ["north", "south", "west", "east"] {
+            for (gate, n) in [(1200, 1), (3000, 2)] {
+                let (p, all) = rows(&format!(
+                    "site ground 4000 at -100\nsite fence {side} height 1000 gate {gate}"
+                ));
+                let swings = swings(&p);
+                assert_eq!(swings.len(), n);
+                let (a, b) = p.plot().unwrap();
+                let inside = |q: Point2| q.x > a.x && q.x < b.x && q.y > a.y && q.y < b.y;
+                assert!(swings.iter().all(|s| inside(s.open)), "{side}");
+                // what a plan leaves out of the fence: two stiles and seven boards of each leaf
+                let rings = all[0].pieces.iter().filter(|x| match &x.solid.profile {
+                    Profile::Polygon { outer, .. } => swings.iter().any(|s| s.has(outer)),
+                    Profile::Circle { .. } => false,
+                });
+                assert_eq!(rings.count(), n * 9, "{side}");
+            }
+        }
     }
 
     #[test]
