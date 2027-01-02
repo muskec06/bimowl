@@ -31,3 +31,4 @@
 {"type": "call", "tool": "cars", "argv": ["cars", "."]}
 {"type": "call", "tool": "test", "argv": ["test", ".", "--final"]}
 {"type": "usage", "total_tokens": 110422}
+{"type": "outcome", "success": false, "why": "passed when it was recorded (phase 55); its edits name lines of what core wrote then, and core writes the way to the roof as well since phase 56"}

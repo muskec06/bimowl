@@ -13,14 +13,14 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | access-new | claude opus (subagent) | 1 | 1/1 | 30 | 28 | 91,318 |
 | access-new | claude sonnet (subagent) | 1 | 0/1 | 14 | – | 85,958 |
-| attic-new | claude opus (subagent) | 4 | 0/4 | 42.5 | 28 | 124,314 |
-| attic-new | claude sonnet (subagent) | 4 | 0/4 | 49.5 | 40 | 112,774 |
+| attic-new | claude opus (subagent) | 5 | 1/5 | 42 | 21 | 121,298 |
+| attic-new | claude sonnet (subagent) | 5 | 1/5 | 49 | 26.5 | 112,016 |
 | attic-new | reference (hand-written) | 1 | 1/1 | 3 | 1 | 4,803 (est.) |
 | carbon-less | claude opus (subagent) | 2 | 1/2 | 28 | 13 | 105,195 |
 | carbon-less | claude sonnet (subagent) | 2 | 1/2 | 13.5 | 17 | 105,038 |
 | core-mend | claude opus (subagent) | 1 | 1/1 | 6 | 5 | 73,555 |
 | core-mend | claude sonnet (subagent) | 1 | 1/1 | 10 | 8 | 74,717 |
-| core-mend | reference (hand-written) | 1 | 1/1 | 2 | 1 | 3,050 (est.) |
+| core-mend | reference (hand-written) | 1 | 1/1 | 2 | 1 | 3,064 (est.) |
 | core-stair | claude haiku (subagent) | 1 | 0/1 | 41 | – | 105,425 |
 | core-stair | claude opus (subagent) | 2 | 2/2 | 6 | 5.5 | 76,546 |
 | core-stair | claude sonnet (subagent) | 3 | 2/3 | 6 | 5 | 73,787 |
@@ -80,7 +80,7 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | office-climate | reference (hand-written) | 1 | 1/1 | 2 | 1 | 0 |
 | office-frame | claude haiku (subagent) | 4 | 3/4 | 13 | 8 | 81,102 |
 | office-frame | claude sonnet (subagent) | 4 | 2/4 | 14 | 6 | 76,423 |
-| office-frame | reference (hand-written) | 1 | 1/1 | 6 | 3 | 5,164 (est.) |
+| office-frame | reference (hand-written) | 1 | 1/1 | 6 | 3 | 5,208 (est.) |
 | office-interior | claude haiku (subagent) | 4 | 0/4 | 38.5 | 26.5 | 105,232 |
 | office-interior | claude opus (subagent) | 2 | 1/2 | 28 | 25 | 90,667 |
 | office-interior | claude sonnet (subagent) | 6 | 3/6 | 24 | 27 | 82,757 |
@@ -90,18 +90,18 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | office-lit | reference (hand-written) | 1 | 1/1 | 6 | 1 | 4,801 (est.) |
 | office-new | claude haiku (subagent) | 1 | 1/1 | 22 | – | 90,113 |
 | office-new | claude sonnet (subagent) | 1 | 1/1 | 5 | – | 67,869 |
-| office-new | reference (hand-written) | 1 | 1/1 | 8 | – | 5,393 (est.) |
+| office-new | reference (hand-written) | 1 | 1/1 | 8 | – | 5,466 (est.) |
 | office-services | claude haiku (subagent) | 2 | 2/2 | 19 | 16.5 | 108,299 |
 | office-services | claude sonnet (subagent) | 2 | 1/2 | 23.5 | 21.5 | 81,606 |
-| office-services | reference (hand-written) | 1 | 1/1 | 7 | 4 | 6,577 (est.) |
+| office-services | reference (hand-written) | 1 | 1/1 | 7 | 4 | 6,591 (est.) |
 | plot-new | claude haiku (subagent) | 1 | 0/1 | 15 | – | 118,620 |
 | plot-new | claude opus (subagent) | 1 | 0/1 | 46 | – | 98,153 |
 | plot-new | claude sonnet (subagent) | 1 | 0/1 | 16 | – | 78,606 |
 | plot-new | reference (hand-written) | 1 | 1/1 | 3 | 1 | 4,082 (est.) |
 | podium-new | claude haiku (subagent) | 3 | 0/3 | 48 | – | 158,526 |
-| podium-new | claude opus (subagent) | 2 | 2/2 | 7 | 7 | 99,508 |
-| podium-new | claude sonnet (subagent) | 5 | 2/5 | 23 | 25.5 | 94,954 |
-| podium-new | reference (hand-written) | 1 | 1/1 | 4 | 2 | 4,543 (est.) |
+| podium-new | claude opus (subagent) | 3 | 3/3 | 8 | 8 | 100,126 |
+| podium-new | claude sonnet (subagent) | 6 | 2/6 | 26 | 26 | 101,413 |
+| podium-new | reference (hand-written) | 1 | 1/1 | 4 | 2 | 4,557 (est.) |
 | ratio-new | claude opus (subagent) | 2 | 2/2 | 19 | 15 | 92,821 |
 | ratio-new | claude sonnet (subagent) | 2 | 1/2 | 33.5 | 17 | 95,053 |
 | ratio-new | reference (hand-written) | 1 | 1/1 | 4 | 1 | 4,448 (est.) |
@@ -111,19 +111,19 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | residential-budget | claude haiku (subagent) | 1 | 1/1 | 9 | 5 | 66,822 |
 | residential-budget | claude opus (subagent) | 1 | 1/1 | 11 | 11 | 75,760 |
 | residential-budget | claude sonnet (subagent) | 2 | 2/2 | 9 | 7.5 | 72,195 |
-| residential-budget | reference (hand-written) | 1 | 1/1 | 6 | 4 | 3,624 (est.) |
+| residential-budget | reference (hand-written) | 1 | 1/1 | 6 | 4 | 3,631 (est.) |
 | residential-quiet | claude opus (subagent) | 1 | 0/1 | 73 | 58 | 125,530 |
 | residential-quiet | claude sonnet (subagent) | 1 | 0/1 | 39 | 33 | 105,733 |
 | residential-safe | claude opus (subagent) | 1 | 1/1 | 30 | 28 | 116,764 |
 | residential-safe | claude sonnet (subagent) | 1 | 0/1 | 34 | 22 | 121,675 |
 | residential-sales | claude haiku (subagent) | 2 | 0/2 | 13 | – | 80,253 |
 | residential-sales | claude sonnet (subagent) | 2 | 1/2 | 19.5 | 12 | 75,722 |
-| residential-sales | reference (hand-written) | 1 | 1/1 | 7 | 3 | 4,439 (est.) |
+| residential-sales | reference (hand-written) | 1 | 1/1 | 7 | 3 | 4,446 (est.) |
 | shapes-new | claude haiku (subagent) | 2 | 0/2 | 59.5 | – | 136,640 |
 | shapes-new | claude opus (subagent) | 2 | 2/2 | 13 | 9.5 | 95,178 |
 | shapes-new | claude sonnet (subagent) | 4 | 4/4 | 15.5 | 9 | 85,156 |
 | shapes-new | reference (hand-written) | 1 | 1/1 | 4 | – | 4,092 (est.) |
-| slope-new | claude opus (subagent) | 3 | 1/3 | 27 | 6 | 87,420 |
+| slope-new | claude opus (subagent) | 3 | 1/3 | 27 | 7 | 87,420 |
 | slope-new | claude sonnet (subagent) | 3 | 1/3 | 21 | 9 | 80,980 |
 | slope-new | reference (hand-written) | 1 | 1/1 | 3 | 1 | 4,057 (est.) |
 | standing-new | claude opus (subagent) | 1 | 1/1 | 24 | 12 | 81,235 |
@@ -136,10 +136,10 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | timber-new | claude sonnet (subagent) | 1 | 1/1 | 26 | 25 | 118,097 |
 | tower-columns | claude haiku (subagent) | 1 | 1/1 | 6 | – | 70,566 |
 | tower-columns | claude sonnet (subagent) | 1 | 1/1 | 12 | – | 67,325 |
-| tower-columns | reference (hand-written) | 1 | 1/1 | 4 | – | 4,627 (est.) |
+| tower-columns | reference (hand-written) | 1 | 1/1 | 4 | – | 4,663 (est.) |
 | tower-storeys | claude haiku (subagent) | 1 | 1/1 | 7 | – | 69,116 |
 | tower-storeys | claude sonnet (subagent) | 1 | 1/1 | 10 | – | 67,543 |
-| tower-storeys | reference (hand-written) | 1 | 1/1 | 4 | – | 4,636 (est.) |
+| tower-storeys | reference (hand-written) | 1 | 1/1 | 4 | – | 4,672 (est.) |
 | villa-new | claude haiku (subagent) | 1 | 0/1 | 10 | – | 90,127 |
 | villa-new | claude opus (subagent) | 1 | 1/1 | 16 | 9 | 94,594 |
 | villa-new | claude sonnet (subagent) | 2 | 1/2 | 19.5 | 9 | 95,391 |
@@ -152,9 +152,9 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | wing-new | reference (hand-written) | 1 | 1/1 | 4 | 1 | 3,396 (est.) |
 
 - claude haiku (subagent): 13/40 runs pass, median 15.5 tool calls, median 101,868 tokens per task.
-- claude opus (subagent): 24/68 runs pass, median 33.5 tool calls, median 97,254 tokens per task.
-- claude sonnet (subagent): 47/106 runs pass, median 21.5 tool calls, median 86,124 tokens per task.
-- reference (hand-written): 38/38 runs pass, median 4 tool calls, median 4,368 tokens per task.
+- claude opus (subagent): 26/70 runs pass, median 33 tool calls, median 97,831 tokens per task.
+- claude sonnet (subagent): 48/108 runs pass, median 21.5 tool calls, median 86,552 tokens per task.
+- reference (hand-written): 38/38 runs pass, median 4 tool calls, median 4,372 tokens per task.
 
 … until right: the call after which the design met its brief, without clashes and warnings, for good (median of the runs that got there, by the checks of today); what follows is looking. Runs are replayed with the commands of today: where these write other lines, later edits of a run miss.
 
@@ -341,3 +341,6 @@ Sonnet asked for `core` four times and was refused each time, twice for errors o
 
 In phase 55 both wrote `podium-new` and `slope-new` again, which no model had passed in four runs; all four runs pass. `slope-new` (30 allowed): Opus 7 calls, Sonnet 10, three of them files written beside `./bw`, which the record counts. `podium-new` (35 allowed): Opus 8 calls (6 before), Sonnet 31 (23 before).
 The commands of the phase had little part in it. Opus laid out its bays and sizes by hand in two rounds and called neither `cars --lay` nor `structure --mend`. Sonnet called `cars --lay` once and got 16 bays where 28 are asked for: its columns of 800 left 7300 between them, room for two cars and not for three, and nothing said so. It took the rest of the run to find that out by hand; `cars --lay` says it now, with the width that would do.
+
+In phase 56 both wrote `podium-new` and `attic-new` again; all four runs pass. `attic-new` (25 allowed) is passed for the first time, after eight runs that were right but too long: Opus 17 calls (42 before), Sonnet 14 (49 before). `podium-new` (35 allowed): Opus 12 calls (8 before), Sonnet 32 (31 before).
+The commands are used now: both had `core . core --write` plan the core, which put the house on the roof as well, and Sonnet called `cars --lay` three times and `structure --mend` once. Most of its calls went on the car park all the same: its first grid held 18 bays of 28, and a better one had to be found by hand (phase 57). Opus kept its columns at 600 by `rule column stress max 16`, a limit of its own for a better concrete, as the hint of the warning offers; the brief allows it, an engineer would have to agree. All four met the limits of `rules tr` only in their first check, or had rounds for lines without a name. Two older records are judged by a wider pattern: `core-stair` asked for a stair up three storeys, and `core` takes it on to the roof as the fourth now.
