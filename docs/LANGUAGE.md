@@ -1305,7 +1305,7 @@ lines of several files in one call, all or none; `edit . --rename S22 S20` gives
 comments, a brief or a price book). With `--check` it also tells how many of the warnings stood there before.
 `bimowl check <model> --mend` tries the hints that are an exact change (a door `into` a room, so many millimetres further, a stair of two flights)
 and keeps what makes warnings go and brings none; `--write` puts them in. `bimowl cars <model> --lay <level>` lays out rows of bays, and a straight ramp with its hole, guard and gate if none leads there; `bimowl structure <model> --mend` gives slim types the sizes their hardest-worked members ask for; `bimowl core <model> <region>` lays out a stair, a lift and a lobby
-in the walls of an empty core, which it writes too where none stand on the region: it tries the sides they can stand on and takes the way `check` has least against, a door to a hall before one to a room.
+in the walls of an empty core, which it writes too where none stand on the region, and up to a flat roof with a small house over the stair: it tries the sides they can stand on and takes the way `check` has least against, a door to a hall before one to a room.
 
 After resolving, `check` lints the geometry (skip with `--no-lint`); warnings sit on the line
 that made the element: W0501 collinear walls overlap, W0502 wall end on nothing (end walls on

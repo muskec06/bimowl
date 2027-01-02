@@ -6,7 +6,7 @@
 
 use crate::hints::{self, Lines};
 use crate::mend::{self, GAP, Rect, SIDES, WIDE};
-use crate::{flag, load};
+use crate::{flag, house, load};
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project};
 use bimowl_geom::Geometry;
@@ -41,6 +41,8 @@ struct Side {
 
 /// The core as the model has it.
 struct Core {
+    /// The flat roof the stair goes up to past the topmost of its storeys.
+    out: Option<String>,
     name: String,
     /// On the lines of its walls.
     on: Rect,
@@ -308,7 +310,17 @@ fn find(
         let n = lines.first_line(&w.0, w.1 as usize);
         (w.0, n.map_or(w.1, |n| n as u32))
     };
+    // a flat roof over the topmost of its storeys, with no walls of its own there
+    let above = (p.levels.iter().position(|l| Some(&l.name) == levels.last()))
+        .and_then(|i| p.levels.get(i + 1))
+        .filter(|l| roof.is_none() && Some(l.name.as_str()) == last);
+    let flat = |l: &&bimowl_core::model::Level| {
+        let mut all = p.elements_on(&l.name).enumerate();
+        all.any(|(_, e)| matches!(&e.data, ElementData::Slab(s) if !s.balcony && s.pitch.is_none()))
+    };
+    let out = above.filter(flat).map(|l| l.name.clone());
     Ok(Core {
+        out,
         name: name.to_string(),
         on,
         wall: w.wall_type.clone(),
@@ -332,10 +344,10 @@ fn needs(p: &Project, core: &Core, persons: u32) -> Needs {
     let flight = WIDE.max(least("width"));
     let landing = flight.max(least("landing"));
     let z = |l: &str| p.level(l).map_or(0.0, |l| l.elevation);
-    let rise = core
-        .levels
+    let all: Vec<&String> = core.levels.iter().chain(&core.out).collect();
+    let rise = all
         .windows(2)
-        .map(|w| z(&w[1]) - z(&w[0]))
+        .map(|w| z(w[1]) - z(w[0]))
         .fold(0.0, f64::max);
     let mut types = vec![];
     let lift = p.types.lift.iter().find(|t| t.1.persons >= persons);
@@ -573,11 +585,18 @@ fn put(c: &Core, n: &Needs, w: &Way, first: &Lines, entry: &str) -> Option<(Line
         format!("  remove void {}", name("void")),
         format!("  remove railing {}", name("guard")),
     ];
-    if c.roof.is_none() {
-        last.extend([
+    match &c.out {
+        // up to the roof: its hole, and no edge open until the house stands over it
+        Some(roof) => last.extend([
+            format!("override {roof}"),
+            format!("  void within {flight} as {}", name("void")),
+            format!("  railing {} round {flight} as {}", n.rail, name("guard")),
+        ]),
+        None if c.roof.is_none() => last.extend([
             format!("override {top}"),
             format!("  remove stair {}", name("stair")),
-        ]);
+        ]),
+        None => {}
     }
     let mut new = first.clone();
     new.add(&c.region.0, c.region.1 as usize, &above);
@@ -730,6 +749,29 @@ pub fn run(args: &[String]) -> ExitCode {
             left - before.len()
         );
     }
+    // over a stair that comes out on the roof
+    let mut m = hints::model(path, &lines);
+    let house = m.project.take().and_then(|p| {
+        let g = m.geometry(&p);
+        house::over(path, &p, &g, &lines, &entry)
+    });
+    let lines = match house {
+        Some(Ok(h)) if h.warnings.len() <= left.max(before.len()) => {
+            println!("core: {}", h.told);
+            h.lines
+        }
+        Some(Ok(_)) => {
+            println!(
+                "core: no house over the stair: `check` has more against each place for its door"
+            );
+            lines
+        }
+        Some(Err(why)) => {
+            println!("core: {why}");
+            lines
+        }
+        None => lines,
+    };
     hints::told(
         "core",
         path,

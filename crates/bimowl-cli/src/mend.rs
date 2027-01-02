@@ -5,8 +5,9 @@
 //! nothing stands beside it. The answer is lines of the model.
 
 use crate::edit::{Place, replace_all};
-use crate::lints;
+use crate::hints::{self, Lines};
 use crate::load::{self, Model};
+use crate::{house, lints};
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{ElementData, Kind, Look, Mm, Point2, Project, Stair};
 use bimowl_geom::{Geometry, Item, Profile};
@@ -66,7 +67,7 @@ impl Rect {
         self.lo.x <= r.lo.x && r.hi.x <= self.hi.x && self.lo.y <= r.lo.y && r.hi.y <= self.hi.y
     }
 
-    fn middle(&self) -> Point2 {
+    pub fn middle(&self) -> Point2 {
         let mid = |a: Mm, b: Mm| f64::midpoint(a, b);
         Point2::new(mid(self.lo.x, self.hi.x), mid(self.lo.y, self.hi.y))
     }
@@ -94,13 +95,13 @@ pub const SIDES: [(Look, bool, bool); 4] = [
 ];
 
 /// The room of a stair: what is free between walls, and the wall on each side as an index of the elements.
-struct Well {
-    clear: Rect,
-    walls: [usize; 4],
+pub struct Well {
+    pub clear: Rect,
+    pub walls: [usize; 4],
 }
 
 /// The nearest walls round a point of a level.
-fn well(p: &Project, g: &Geometry, level: &str, at: Point2) -> Option<Well> {
+pub fn well(p: &Project, g: &Geometry, level: &str, at: Point2) -> Option<Well> {
     let mut walls = [0; 4];
     let mut clear = Rect { lo: at, hi: at };
     for (k, (_, x, up)) in SIDES.into_iter().enumerate() {
@@ -612,6 +613,21 @@ pub fn run(path: &str, write: bool) -> ExitCode {
     };
     let all = proposed(&p, &g, &m, &lints(&p, &g, &m.origins));
     if all.is_empty() {
+        // none is too steep or too narrow: what is left is the rain
+        let (first, entry) = (Lines::read(&m), load::entry(path));
+        match house::over(path, &p, &g, &first, &entry) {
+            Some(Ok(h)) => {
+                println!("stairs: {}", h.told);
+                let before = hints::warnings(path, &first).map_or(0, |w| w.len());
+                if h.warnings.len() > before {
+                    let more = h.warnings.len() - before;
+                    println!("stairs: `check` has {more} warnings more with it");
+                }
+                return hints::told("stairs", path, &first, &h.lines, write, "");
+            }
+            Some(Err(why)) => println!("stairs: {why}"),
+            None => {}
+        }
         let n = stairs(&p, &m.origins).len();
         println!("stairs: {n} in the model, none too steep and all with floor before their steps");
         return ExitCode::SUCCESS;

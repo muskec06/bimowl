@@ -1,6 +1,6 @@
 $ bimowl check
 ok: 16 levels, 254 walls, 16 slabs, 357 columns, 560 beams, 61 openings, 124 doors, 76 spaces, 30 stairs, 69 railings, 2 ramps, 12 parking rows, 4 lifts, 1 footing
-note: L12/stair/st comes out on RF through an open hole, rain falls in: a small house over it, `forms stairs`
+note: L12/stair/st comes out on RF through an open hole, rain falls in: `bimowl stairs <model> --mend --write` puts a small house over it
 $ bimowl stats
 Podium and tower: 16 levels, 1,566 elements, 208 source lines in 1 file, resolved in <t> ms
   wall             254

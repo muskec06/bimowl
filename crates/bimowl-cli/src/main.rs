@@ -27,6 +27,7 @@ mod furnish;
 mod heat;
 mod hints;
 mod homes;
+mod house;
 mod lay;
 mod light;
 mod load;
@@ -350,14 +351,16 @@ Commands:
                      agent tools, paths relative to the root (default: current
                      directory).
   core <file|dir> <region> [--persons 8] [--write]
-                     A stair, a lift and a lobby on every storey of an empty core with walls
-                     (`wall W20 loop core`), with doors, hole and guards: the lines of the best
+                     A stair, a lift and a lobby on every storey of an empty core, with its walls
+                     if none stand there (`wall W20 loop core`), doors, hole and guards, and a house
+                     over the stair where it comes out on a flat roof: the lines of the best
                      way to lay them out, by the rules of the model; or what does not fit.
   stairs <file|dir> [--mend] [--write]
                      A stair that is too steep, or has no floor before its first step:
                      the lines that make two flights and a landing of it in the room its
                      walls leave, or in one made longer where nothing stands beside it,
                      with its hole, guards and the doors; --write puts them in and runs check.
+                     Where all are right: a small house over one that comes out on a flat roof.
   shots <file|dir>   The cameras of `shot` lines: where each stands, what it looks at,
                      lens, size and sun, and what is in its picture (pool 12 %) and what is
                      not; and the paths through them.

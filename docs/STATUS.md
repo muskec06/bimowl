@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-56/01b (docs/steps/phase-56/01b-a-house-from-one-command.md)
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-56/02 (docs/steps/phase-56/02-commands-that-are-found.md)
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-02-phase-55-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55
 
@@ -76,11 +76,18 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | 00 What the runs met | 00-what-the-runs-met.md | done |
 | 01a A level that is no storey | 01a-a-level-that-is-no-storey.md | done |
-| 01b A house from one command | 01b-a-house-from-one-command.md | pending |
+| 01b A house from one command | 01b-a-house-from-one-command.md | done |
 | 02 Commands that are found | 02-commands-that-are-found.md | pending |
 | 03 Phase end | 03-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-56/01b-a-house-from-one-command — done (HASH225)
+- What exists: `house::over` (crates/bimowl-cli/src/house.rs: region, walls, door, roof on a `stairhead` level; the door stands where `check` has least against), used by `stairs --mend` and by `core`, which goes up to a flat roof (`Core::out`)
+- Next step will use: `hints::told`, `presize` W0518, W0522 in bimowl-lint, W0625 in bimowl-cars, `left` of `test --final`
+- Run: `bimowl stairs <model> --mend`
+- Decision: D-379
+- Open: one stair at a time; the stair needs walls round it on the storey below; the examples with an open hole (podium-tower, residential-6, round-tower, tower-30) have no house yet
 
 ### phase-56/01a-a-level-that-is-no-storey — done (HASH224)
 - What exists: `level HT at 12700 stairhead`: `Level::stairhead`, `Project::own_levels` (crates/bimowl-core/src/model/project.rs), E0152; brief, `stats`, `compare` and areas leave it out; the IFC keeps the word in the description of the storey
@@ -95,13 +102,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl core <model> core` on a model whose core has no walls
 - Decision: D-377
 - Open: `core` stops below the topmost level; W0644 looks at the corners of the lowest slab only
-
-### phase-55/03-phase-end — done (HASH221)
-- What exists: docs/reports/2027-01-02-phase-55-phase-end.md, runs `podium-new` and `slope-new` of both models (all pass); `narrow` in crates/bimowl-cli/src/lay.rs: columns that leave a little too little for one bay more
-- Next step will use: `open_roof` (crates/bimowl-lint), `core` (crates/bimowl-cli/src/core.rs), `site ground` heights (`stats`)
-- Run: `python3 scripts/eval.py podium-new`
-- Decision: D-376
-- Open: the commands of this phase were hardly used in the runs; `structure --mend` in none
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

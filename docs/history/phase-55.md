@@ -1,5 +1,12 @@
 # Phase 55
 
+### phase-55/03-phase-end — done (HASH221)
+- What exists: docs/reports/2027-01-02-phase-55-phase-end.md, runs `podium-new` and `slope-new` of both models (all pass); `narrow` in crates/bimowl-cli/src/lay.rs: columns that leave a little too little for one bay more
+- Next step will use: `open_roof` (crates/bimowl-lint), `core` (crates/bimowl-cli/src/core.rs), `site ground` heights (`stats`)
+- Run: `python3 scripts/eval.py podium-new`
+- Decision: D-376
+- Open: the commands of this phase were hardly used in the runs; `structure --mend` in none
+
 ### phase-55/02-sizes-at-once — done (HASH220)
 - What exists: crates/bimowl-cli/src/sizes.rs (`run`, `sized`, `shapes`, `thinner`), `bimowl_structure::wanted`, `Lines::swap`; `structure --mend`, MCP `structure` with `mend` and `write`; docs/reports/2027-01-02-phase-55-interim.md
 - Next step will use: `cars --lay`, `structure --mend`, `core` in live runs (scripts/eval-live.py)

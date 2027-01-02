@@ -1929,7 +1929,7 @@ pub fn open_roof(p: &Project) -> Option<String> {
         .filter(|e| matches!(&e.data, ElementData::Stair(s) if s.to_level == *last));
     let first = all.next()?.id();
     Some(format!(
-        "note: {first} comes out on {last} through an open hole, rain falls in: a small house over it, `forms stairs`"
+        "note: {first} comes out on {last} through an open hole, rain falls in: `bimowl stairs <model> --mend --write` puts a small house over it"
     ))
 }
 

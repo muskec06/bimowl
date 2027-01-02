@@ -789,7 +789,10 @@ fn a_bad_stair_gets_its_lines_or_is_told_what_it_needs() {
     let told = place.run(&["check", ".", "--mend"]);
     assert!(told.contains("nothing to mend"), "{told}");
     let told = place.run(&["stairs", "."]);
-    assert!(told.contains("none too steep"), "{told}");
+    assert!(
+        told.contains("comes out on RF in a house of its own"),
+        "{told}"
+    );
     // walls south and north of the core leave it no place
     let close = "  wall W12 from C/2+(0,-1900) to D/2+(0,-1900) as s\n  wall W12 from C/2+(0,1900) to D/2+(0,1900) as n\n";
     let t = read("floors/typical.bimowl");
@@ -831,12 +834,12 @@ fn an_empty_core_gets_stair_lift_and_lobby() {
     assert!(told.contains("lines to change: 3, not written"), "{told}");
     let told = place.run(&["core", ".", "core", "--write"]);
     assert!(
-        told.contains("\nok: 5 levels") && told.contains("3 stairs, 22 railings, 1 lift"),
+        told.contains("\nok: 5 levels") && told.contains("4 stairs, 29 railings, 1 lift"),
         "{told}"
     );
     let told = place.run(&["people", "."]);
     assert!(
-        told.contains("core-stair: up 3 storeys, 10.8 m") && told.contains("4 stops"),
+        told.contains("core-stair: up 4 storeys, 14.4 m") && told.contains("4 stops"),
         "{told}"
     );
     let told = place.run(&["core", ".", "core"]);
@@ -852,10 +855,10 @@ fn an_empty_core_gets_stair_lift_and_lobby() {
     place.file("main.bimowl", &two);
     let told = place.run(&["core", ".", "core", "--write"]);
     assert!(
-        told.contains("\nok: 5 levels") && told.contains("3 stairs, 22 railings, 1 lift"),
+        told.contains("\nok: 5 levels") && told.contains("4 stairs, 29 railings, 1 lift"),
         "{told}"
     );
-    // without walls: they come with it
+    // without walls: they come with it, and a house where the stair comes out on the flat roof
     place.file(
         "main.bimowl",
         &model.replace("  wall W20 loop core as core\n", ""),
@@ -865,7 +868,30 @@ fn an_empty_core_gets_stair_lift_and_lobby() {
         told.contains("no walls stood round core: walls W20 come with it on L00..L03"),
         "{told}"
     );
-    assert!(told.contains("\nok: 5 levels"), "{told}");
+    assert!(
+        told.contains("comes out on RF in a house of its own"),
+        "{told}"
+    );
+    assert!(
+        told.contains("\nok: 5 levels") && told.contains("4 stairs"),
+        "{told}"
+    );
+    let own = std::fs::read_to_string(place.0.join("main.bimowl")).unwrap();
+    assert!(own.contains(" stairhead\n"), "{own}");
+    // the house alone, over a stair that is right
+    let open = own.split("\n# a house over").next().unwrap();
+    place.file("main.bimowl", open);
+    let told = place.run(&["stairs", ".", "--mend"]);
+    assert!(
+        told.contains("in a house of its own") && told.contains("within stairhouse margin 200"),
+        "{told}"
+    );
+    place.file("main.bimowl", &own);
+    let told = place.run(&["stairs", ".", "--mend"]);
+    assert!(
+        told.contains("none too steep") && !told.contains("house"),
+        "{told}"
+    );
     place.file(
         "main.bimowl",
         &model.replace("C/3 inset 350", "C/3 inset 1300"),
