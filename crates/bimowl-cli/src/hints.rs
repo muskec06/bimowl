@@ -27,6 +27,11 @@ impl Lines {
         all
     }
 
+    /// One file that is nowhere yet.
+    pub fn of(file: &str, text: &str) -> Lines {
+        Lines([(file.to_string(), text.lines().map(str::to_string).collect())].into())
+    }
+
     pub fn len(&self, file: &str) -> Option<usize> {
         self.0.get(file).map(Vec::len)
     }

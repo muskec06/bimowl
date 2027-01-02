@@ -305,7 +305,7 @@ override RF
 `areas` says all of it in words, `areas --units` what each owns, `draw --areas` is the sheet; `check` warns of too few cars or trees.
 
 ## cars
-A level for cars: bays, the ramp down and the way in from the street.
+A level for cars: bays, the ramp down and the way in from the street. The grid first: `bimowl cars --grid 28` (`--within 50x40` metres, `--column 600`) tells the smallest that hold 28 bays with ramp and core; three cars want 7500 between two columns.
 ```bimowl
 building "Cars"
 grid x A..F every 8000                        # three bays of 2500 and a column of 500

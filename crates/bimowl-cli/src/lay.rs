@@ -186,6 +186,16 @@ fn with_ramps(
     })
 }
 
+/// The most bays a level without a way down may have round a new ramp, and how many of them are hard to get into.
+pub fn most(first: &Lines, file: &str, level: &str) -> Option<(usize, usize)> {
+    let mut m = hints::model(file, first);
+    let p = m.project.take()?;
+    let g = m.geometry(&p);
+    let all = with_ramps(file, level, first, file, down::ways(&p, &g, level));
+    let all = all.iter().map(|t| (t.plan.bays, t.plan.hard));
+    all.max_by_key(|(n, hard)| 2 * n - hard)
+}
+
 pub fn run(path: &str, level: &str, write: bool) -> ExitCode {
     let mut m = load::model(path);
     let Some(p) = m.project.take() else {
@@ -266,6 +276,20 @@ pub fn run(path: &str, level: &str, write: bool) -> ExitCode {
     }
     for t in narrow(&g, level, plan) {
         println!("cars: {t}");
+    }
+    // the brief beside it asks for more
+    let brief = bimowl_core::resolve::join(&entry, "brief.req");
+    let asked = std::fs::read_to_string(brief).ok().and_then(|t| {
+        let mut n = t
+            .lines()
+            .filter_map(|l| l.trim().strip_prefix("require parking >= "));
+        n.next()?.split_whitespace().next()?.parse::<usize>().ok()
+    });
+    let others = |e: &bimowl_core::model::Element| e.kind() == Kind::Parking && e.level != level;
+    if let Some(n) = asked.filter(|n| *n > plan.bays && !p.elements.iter().any(others)) {
+        println!(
+            "cars: the brief asks for {n}: `bimowl cars --grid {n}` tells the grids that hold them"
+        );
     }
     if let Some(d) = down {
         println!(

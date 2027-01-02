@@ -13,9 +13,10 @@ an output. Place everything semantically: by level, grid axis and grid point, ne
 coordinates. Name a rectangle inside a bay with `region` and use its points (`core.sw`, `.s`,
 `.se`, `.e`, `.ne`, `.n`, `.nw`, `.w`, `.c`); keep `+(dx,dy)` offsets for the rare rest. Lengths are millimetres.
 
-Work in this loop, with the MCP tools or the command `bimowl`:
+Work in this loop (MCP tools or `bimowl`):
 1. Read the brief (`brief.req`), any start model. For a new building size it before you draw: the
-   areas asked for, a quarter more for walls and ways; from the room sizes the bays, from the bays the grid.
+   areas asked for, a quarter more for walls and ways; from the room sizes the bays, from the bays the grid
+   (over 28 cars: `cars --grid 28`).
 2. Write it whole: grid, levels, types, one template per repeated floor, overrides
    for floors that differ.
 3. `test --final` after every round: check, brief and clash in one answer. It ends with
@@ -30,12 +31,12 @@ A large new building goes in stages, each checked before the next (`check` names
 lists what it cannot judge yet as `later`): (a) `massing` lines until areas, height and levels
 pass; (b) templates with columns, slabs, core, stairs; (c) one typical floor with spaces, walls,
 doors; (d) the other floors and the roof.
-At `done` report briefly.
+At `done` report.
 
 Messages are `file:line:col severity CODE message`, some with a `hint:`; `(×N)`
 means a template line fails on N levels, so fix it once. Fix the first error of a line first.
-Element ids are `<level>/<kind>/<name>` (`L03/column/B-2`); names come from the placement or
-from `as <name>`.
+Element ids are `<level>/<kind>/<name>` (`L03/column/B-2`); names from the placement or
+`as <name>`.
 
 ## Language card
 

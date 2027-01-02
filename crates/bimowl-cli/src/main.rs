@@ -24,6 +24,7 @@ mod edit;
 mod exits;
 mod fire;
 mod furnish;
+mod gridded;
 mod heat;
 mod hints;
 mod homes;
@@ -254,6 +255,10 @@ Commands:
                      ramp, each reached by a car: the way with most of them as `parking`
                      lines; --write puts them into the model. Where no ramp leads
                      there, one along a side, with hole, guard, drive and gate.
+  cars --grid <bays> [--within 50x40] [--column 600] [--high 3300]
+                     Before anything is drawn: the grids and the place of the core of the
+                     smallest floors that hold so many bays under a building, each laid
+                     out with a ramp and driven as by --lay. --within: metres at most.
   light <file|dir> [--lux <n> | --lamps] [--json]
                      How bright the lights of each room make a table in it on the
                      mean, by its size, height and colours; --lux: the lumens that
@@ -1105,6 +1110,7 @@ fn run(args: &[String]) -> ExitCode {
                 ExitCode::from(2)
             }
         },
+        Some("cars") if args.iter().any(|a| a == "--grid") => gridded::asked(args),
         Some("cars") => match (positional(args), flag(args, "--lay")) {
             (Some(path), Some(level)) => lay::run(path, level, args.iter().any(|a| a == "--write")),
             (Some(path), None) => cars::run(path, args.iter().any(|a| a == "--json")),
@@ -4859,7 +4865,7 @@ fn short_rows(p: &bimowl_core::model::Project, g: &bimowl_geom::Geometry) -> Str
     let short = bimowl_geom::parking::short(p, g);
     let row = |e: &bimowl_core::model::Element| e.kind() == bimowl_core::model::Kind::Parking;
     if !p.elements.iter().any(row) {
-        return "  hint: there are no bays: `bimowl cars <model> --lay <level> --write` lays out rows, and a ramp where none leads there\n".into();
+        return "  hint: there are no bays: `bimowl cars <model> --lay <level> --write` lays out rows, and a ramp where none leads there; `bimowl cars --grid <bays>` tells a grid that holds them\n".into();
     }
     if short.is_empty() {
         return "  hint: no row loses a bay; add rows: along other axes, or back to back\n".into();

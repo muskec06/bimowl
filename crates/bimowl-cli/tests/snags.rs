@@ -1135,3 +1135,36 @@ fn lines_of_the_runs_of_an_attic_and_a_podium() {
     // as large as the floor under it
     assert!(told.contains("L00..L01 each"), "{told}");
 }
+
+/// The grid one is told holds the bays it is said to hold, once it is drawn.
+#[test]
+fn a_grid_that_parks_is_told_before_drawing() {
+    let park = |grid: &str| {
+        format!(
+            "building \"P\"\n{grid}level B1 at -3300\nlevel L00 at 0\nsite ground 6000\n\
+             type slab S30 thickness 300 material concrete\ntype wall W25 thickness 250 material concrete\n\
+             type column C60 section 600x600 material concrete\noverride B1..L00\n  slab S30 within A/1 .. F/5\n\
+             \x20 column C60 at */*\n  wall W25 loop core as core\noverride B1\n  wall W25 loop A/1 F/1 F/5 A/5 as round\n"
+        )
+    };
+    let place = Place::new("grid", "building \"P\"\n");
+    let told = place.run(&["cars", "--grid", "28", "--within", "45x40"]);
+    assert!(
+        told.starts_with("cars: 30 bays and a ramp on 40.5 x 32.4 m"),
+        "{told}"
+    );
+    let lines = told.lines().filter_map(|l| l.strip_prefix("  ")).take(3);
+    let grid: String = lines.map(|l| format!("{l}\n")).collect();
+    place.file("main.bimowl", &park(&grid));
+    let laid = place.run(&["cars", ".", "--lay", "B1"]);
+    assert!(laid.contains("cars: 30 bays in"), "{laid}");
+    // a grid that holds too few is told of it by the brief
+    place.file("brief.req", "brief \"P\"\nrequire parking >= 34\n");
+    let laid = place.run(&["cars", ".", "--lay", "B1"]);
+    assert!(
+        laid.contains("the brief asks for 34: `bimowl cars --grid 34`"),
+        "{laid}"
+    );
+    let told = place.run(&["cars", "--grid", "60", "--within", "30x30"]);
+    assert!(told.contains("no grid with three cars"), "{told}");
+}
