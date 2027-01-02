@@ -26,6 +26,7 @@
 //!   W0587 landing across a window (`fit`), W0588 room mostly too low under a slope (`limits`)
 //! - W0510 element reaches beyond the plot (`site ground`)
 //! - W0511 camera stands inside something or outside its room
+//! - W0643 high furniture stands right before a camera
 //! - W0635 trees or hedges hide the building in a shot
 //! - W0636 hedges and fences leave no way in from a street
 //! - W0512 shot does not show the building
@@ -963,6 +964,23 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
         if !shots::sees_building(p, g, &c) {
             let msg = format!("{} does not show the building", shot.name);
             warn(i, "W0512", msg, "turn it with `look`");
+        }
+        // W0643: a wardrobe fills a side of the picture
+        if let (share, Some(near)) = shots::spoilt(g, &c)
+            && share >= 0.1
+        {
+            let msg = format!(
+                "{} stands right before the camera of {} and takes {:.0} % of its picture",
+                near.id,
+                shot.name,
+                100.0 * share
+            );
+            warn(
+                i,
+                "W0643",
+                msg,
+                "look from another corner, or `from` a door",
+            );
         }
         // W0635: trees before the building, or a hedge before the garden
         let hides = [

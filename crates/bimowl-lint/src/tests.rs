@@ -321,6 +321,23 @@ fn trees_in_the_building_are_reported_once_a_row() {
 }
 
 #[test]
+fn a_wardrobe_before_a_camera_is_reported() {
+    let src = |shot: &str| {
+        format!(
+            "grid x A..B every 4000\ngrid y 1..2 every 4000\nlevel L at 0 use t\nlevel R at 2800\n\
+             shot a {shot}\ntype wall W thickness 200 material concrete\n\
+             template t\n  wall W along *\n  space bedroom within A/1 .. B/2 as bedroom\n  \
+             furnish bedroom: wardrobe on east from south 0\n"
+        )
+    };
+    let told = |s: &str| run(&src(s)).iter().any(|d| d.code == "W0643");
+    assert!(told("at B/1+(-1200,1000) level L look e"));
+    // a shot of the room steps beside it
+    assert!(!told("in L/space/bedroom look nw"));
+    assert!(!told("in L/space/bedroom look ne"));
+}
+
+#[test]
 fn cameras_in_walls_looking_away_or_at_night_are_reported() {
     let src = "grid x A..B every 6000\ngrid y 1..2 every 5000\nlevel L at 0 use t\n\
                site latitude 41 longitude 29 zone 3\n\

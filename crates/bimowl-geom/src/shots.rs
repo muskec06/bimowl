@@ -301,7 +301,12 @@ pub fn camera(p: &Project, g: &Geometry, shot: &Shot) -> Option<Camera> {
                 (eye[0], eye[1]) = (eye[0] + way.x * PAST, eye[1] + way.y * PAST);
                 gone += PAST;
             }
-            suited(level(shot, eye, way), shot, 2.0 * l - gone)
+            let deep = 2.0 * l - gone;
+            let c = suited(level(shot, eye, way), shot, deep);
+            match g.items.iter().find(|i| i.id.as_str() == space) {
+                Some(room) if room.loft.is_empty() => well_placed(g, room, c, deep),
+                _ => c,
+            }
         }
         Stand::Door { space, door } => {
             let (z, (mx, my), _) = extent(g, space)?;
@@ -324,6 +329,186 @@ pub fn camera(p: &Project, g: &Geometry, shot: &Shot) -> Option<Camera> {
     };
     c.sun = sun_of(p, shot);
     Some(c)
+}
+
+/// What is nearer than this to a camera, and higher than it, fills a side of its picture (mm).
+const NEAR: Mm = 1800.0;
+/// So much of a picture may be behind what is near.
+const SPOILT: f64 = 0.04;
+/// So much of a picture of a room may be its ceiling.
+const LID: f64 = 1.0 / 3.0;
+/// The ways of a picture that are looked at, across and up.
+const RAYS: (usize, usize) = (24, 14);
+
+/// The ways from the eye through a picture, one unit deep.
+fn rays(c: &Camera) -> Vec<P3> {
+    let (r, k) = (c.right(), FILM / c.focal);
+    let part = |i: usize, n: usize| (i as f64 + 0.5) / n as f64 - 0.5;
+    let all = (0..RAYS.0).flat_map(|i| (0..RAYS.1).map(move |j| (i, j)));
+    all.map(|(i, j)| {
+        let x = part(i, RAYS.0) * k;
+        let y = (part(j, RAYS.1) * c.aspect() + c.shift) * k;
+        std::array::from_fn(|a| c.forward[a] + r[a] * x + c.up[a] * y)
+    })
+    .collect()
+}
+
+/// How far along `way`, in its lengths, the side of an upright body is met from `eye`.
+fn met(s: &Prism, eye: &P3, way: &P3) -> Option<f64> {
+    let ring = match &s.profile {
+        Profile::Polygon { outer, .. } => outer.clone(),
+        Profile::Circle { .. } => {
+            let q = corners(s);
+            crate::site::rect(q[0], q[1])
+        }
+    };
+    let hit = |k: usize| {
+        let (a, b) = (ring[k], ring[(k + 1) % ring.len()]);
+        let (ex, ey) = (b.x - a.x, b.y - a.y);
+        let det = way[0] * ey - way[1] * ex;
+        if det.abs() < 1e-9 {
+            return None;
+        }
+        let (px, py) = (a.x - eye[0], a.y - eye[1]);
+        let t = (px * ey - py * ex) / det;
+        let u = (px * way[1] - py * way[0]) / det;
+        let z = eye[2] + way[2] * t;
+        ((0.0..=1.0).contains(&u) && t > 0.0 && s.z0 <= z && z <= s.z1).then_some(t)
+    };
+    (0..ring.len())
+        .filter_map(hit)
+        .min_by(|a, b| a.total_cmp(b))
+}
+
+/// Share of the picture behind high furniture that stands right before the camera, and the piece most of it is
+/// behind.
+pub fn spoilt<'a>(g: &'a Geometry, c: &Camera) -> (f64, Option<&'a crate::Item>) {
+    let by = |i: &&crate::Item| {
+        i.kind == Kind::Piece
+            && i.solids.iter().any(|s| {
+                let q = corners(s);
+                let (x, y) = (
+                    ends(&q.iter().map(|q| q.x).collect::<Vec<_>>()),
+                    ends(&q.iter().map(|q| q.y).collect::<Vec<_>>()),
+                );
+                let off = |v: f64, (a, b): (f64, f64)| (a - v).max(v - b).max(0.0);
+                let high = s.z0 < c.eye[2] && c.eye[2] < s.z1;
+                high && off(c.eye[0], x).hypotenuse(off(c.eye[1], y)) < NEAR
+            })
+    };
+    let near: Vec<&crate::Item> = g.items.iter().filter(by).collect();
+    if near.is_empty() {
+        return (0.0, None);
+    }
+    let mut hits = vec![0_usize; near.len()];
+    for way in rays(c) {
+        let first = near.iter().enumerate().filter_map(|(k, i)| {
+            let all = i.solids.iter().filter_map(|s| met(s, &c.eye, &way));
+            all.min_by(|a, b| a.total_cmp(b)).map(|t| (t, k))
+        });
+        if let Some((t, k)) = first.min_by(|a, b| a.0.total_cmp(&b.0))
+            && t < NEAR
+        {
+            hits[k] += 1;
+        }
+    }
+    let most = (0..near.len()).max_by_key(|k| hits[*k]);
+    let share = hits.iter().sum::<usize>() as f64 / (RAYS.0 * RAYS.1) as f64;
+    (share, most.map(|k| near[k]))
+}
+
+/// The camera moved within its corner to where no furniture fills a side of the picture, still looking at
+/// the same place, and its picture down until the ceiling is no more than a third of it.
+fn well_placed(g: &Geometry, room: &crate::Item, c: Camera, deep: Mm) -> Camera {
+    const STEP: Mm = 250.0;
+    const STEPS: i32 = 6;
+    let aim = [
+        c.eye[0] + c.forward[0] * deep,
+        c.eye[1] + c.forward[1] * deep,
+    ];
+    let free = |eye: &P3| {
+        let round = [
+            (-1.0, -1.0),
+            (1.0, -1.0),
+            (1.0, 1.0),
+            (-1.0, 1.0),
+            (0.0, 0.0),
+        ];
+        round.iter().all(|(x, y)| {
+            let q = Point2::new(eye[0] + 200.0 * x, eye[1] + 200.0 * y);
+            let over = |s: &Prism| match &s.profile {
+                Profile::Polygon { outer, .. } => poly::inside(q, outer),
+                Profile::Circle { center, radius } => crate::dist(q, *center) < *radius,
+            };
+            let solid = |i: &&crate::Item| !matches!(i.kind, Kind::Space | Kind::Opening);
+            let bodies = g.items.iter().filter(solid).flat_map(|i| &i.solids);
+            let mut high = bodies.filter(|s| s.z0 < eye[2] && eye[2] < s.z1);
+            room.solids.iter().any(over) && !high.any(over)
+        })
+    };
+    let mut best = c.clone();
+    let mut least = spoilt(g, &c).0;
+    if least > SPOILT {
+        // the way it looks, as steps along x and y
+        let way = |k: usize| match c.forward[k].abs() < 0.2 {
+            true => vec![0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6],
+            false => (0..=STEPS)
+                .map(|n| n * c.forward[k].signum() as i32)
+                .collect(),
+        };
+        let ys = way(1);
+        let mut all: Vec<(i32, i32)> = way(0)
+            .into_iter()
+            .flat_map(|x| ys.iter().map(move |y| (x, *y)))
+            .collect();
+        all.sort_by_key(|(x, y)| x * x + y * y);
+        for (x, y) in all {
+            let eye = [
+                c.eye[0] + f64::from(x) * STEP,
+                c.eye[1] + f64::from(y) * STEP,
+                c.eye[2],
+            ];
+            let (ax, ay) = (aim[0] - eye[0], aim[1] - eye[1]);
+            let l = ax.hypotenuse(ay);
+            if l < deep / 2.0 || !free(&eye) {
+                continue;
+            }
+            let moved = Camera {
+                eye,
+                forward: [ax / l, ay / l, 0.0],
+                ..c.clone()
+            };
+            let share = spoilt(g, &moved).0;
+            if share < least - 0.01 {
+                (best, least) = (moved, share);
+            }
+            if least <= SPOILT {
+                break;
+            }
+        }
+    }
+    while lid(room, &best) > LID && best.shift > -0.2 {
+        best.shift -= 0.01;
+    }
+    best
+}
+
+/// Share of the picture that the ceiling of a room takes.
+fn lid(room: &crate::Item, c: &Camera) -> f64 {
+    let Some(body) = room.solids.first() else {
+        return 0.0;
+    };
+    let up = |way: &P3| {
+        let t = (body.z1 - c.eye[2]) / way[2].max(1e-9);
+        let side = Prism {
+            z0: f64::MIN,
+            z1: f64::MAX,
+            ..body.clone()
+        };
+        way[2] > 0.0 && met(&side, &c.eye, way).is_none_or(|wall| t < wall)
+    };
+    let all = rays(c);
+    all.iter().filter(|w| up(w)).count() as f64 / all.len() as f64
 }
 
 /// Whether it looks at the building from outside: from around it, or from a point of the grid that no
@@ -601,6 +786,44 @@ mod tests {
         assert!(inside.starts_with("inside L/wall/"), "{inside}");
         assert!(sees_building(&p, &g, &cs[0]));
         assert!(!sees_building(&p, &g, &cs[2]));
+    }
+
+    /// A wardrobe in the corner: the camera steps beside it, and the far corner stays in the picture.
+    #[test]
+    fn a_shot_in_a_room_steps_beside_a_wardrobe() {
+        let room = |size: u32, more: &str| {
+            let src = format!(
+                "grid x A..B every {size}\ngrid y 1..2 every {size}\nlevel L at 0 use t\nlevel R at 2800\n\
+                 shot a in L/space/bedroom look nw\nshot b in L/space/bedroom look nw eye 600 lens 18\n\
+                 type wall W thickness 200 material concrete\n\
+                 template t\n  wall W along *\n  space bedroom within A/1 .. B/2 as bedroom\n{more}"
+            );
+            let l = MemLoader([("t.bimowl".to_string(), src)].into());
+            let (p, d) = load("t.bimowl", &l);
+            let p = p.unwrap_or_else(|| panic!("{d:?}"));
+            let g = crate::build(&p);
+            let all: Vec<Camera> = p.shots.iter().map(|s| camera(&p, &g, s).unwrap()).collect();
+            (g, all)
+        };
+        let (_, bare) = room(4000, "");
+        let (g, full) = room(4000, "  furnish bedroom: wardrobe on east from south 0\n");
+        for (a, b) in bare.iter().zip(&full) {
+            assert!(spoilt(&g, a).0 > 0.1, "{:?}", spoilt(&g, a).0);
+            assert!(spoilt(&g, b).0 <= SPOILT, "{b:?}");
+            assert!(
+                crate::dist(
+                    Point2::new(a.eye[0], a.eye[1]),
+                    Point2::new(b.eye[0], b.eye[1])
+                ) < 2000.0
+            );
+            assert_eq!(a.eye[2], b.eye[2]);
+            assert!(b.sees([200.0, 3800.0, b.eye[2]]));
+        }
+        // in a wide room it looks a little down, or the ceiling takes more than a third
+        let (g, wide) = room(14000, "");
+        let item = g.items.iter().find(|i| i.kind == Kind::Space).unwrap();
+        assert!(bare[0].shift == 0.0 && wide[1].shift < 0.0, "{wide:?}");
+        assert!(wide.iter().all(|c| lid(item, c) <= LID));
     }
 
     /// In a corner under a slope nobody sits: the camera comes forward to where it is high enough.

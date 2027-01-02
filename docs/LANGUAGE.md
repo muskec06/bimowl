@@ -1108,7 +1108,8 @@ Meaning of the clauses:
   the film cuts where something solid is in the way or between outside and a room; a shot left on
   its own moves a little. Every shot has the same share of `seconds`. Errors: E0032 bad `shot`, mood or
   `path`, E0131 name given twice, unknown space, level or shot, a sun without `site latitude`;
-  W0511 camera inside something, W0512 building not in the picture, W0513 sun below the horizon.
+  W0511 camera inside something, W0512 building not in the picture, W0513 sun below the horizon, W0643 high furniture right before the camera. A camera in a room stays in its corner but
+  steps beside a wardrobe that would fill a side of the picture, and looks a little down where the ceiling would take more than a third of it.
 - Windows and doors have a frame and panes without being told: 60 mm aluminium and a sash per
   1200 mm for windows, 50 mm wood and two leaves from 1400 mm on for doors. They show in GLB,
   preview, plans and elevations, and in the IFC with `build --detail high`; `glass_area` in the

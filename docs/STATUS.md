@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-50/03 (docs/steps/phase-50/03-cameras-that-stand-well.md)
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2027-01-02-phase-49-phase-end.md
+**Next step:** phase-50/04 (docs/steps/phase-50/04-walls-without-seams.md)
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2027-01-02-phase-50-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49
 
 ## Phases
@@ -71,10 +71,18 @@ Rules: CLAUDE.md → "Session routine".
 | 00 What the runs met | 00-what-the-runs-met.md | done |
 | 01 Ceilings that are white | 01-ceilings-and-light.md | done |
 | 02 Trees one believes | 02-trees-one-believes.md | done |
-| 03 Cameras that stand well | 03-cameras-that-stand-well.md | pending |
-| 04 Phase end | 04-phase-end.md | pending |
+| 03 Cameras that stand well | 03-cameras-that-stand-well.md | done |
+| 04 Walls without seams | 04-walls-without-seams.md | pending |
+| 05 Phase end | 05-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-50/03-cameras-that-stand-well — done (HASH196)
+- What exists: `shots::spoilt` (share of a picture behind high furniture nearer than 1.8 m), `well_placed` (steps of 250 mm within the corner), `lid` (ceiling at most a third), lint W0643; interim report
+- Next step will use: `view::seen`, `svg::edges`
+- Run: `cargo run -q -p bimowl-cli -- shots examples/villa`
+- Decision: a step 04 (walls without seams) goes before the phase end
+- Open: a camera from a door or a grid point is told, not moved; a stair rail may still stand before a camera
 
 ### phase-50/02-trees-one-believes — done (HASH195)
 - What exists: `crown` in bimowl-glb (rings of nine corners, every tree turned another way, the same each time) in `shots` and GLB; trees show no edges; IFC, sections and shade keep the plain `Tree::bodies`; `render` has trees of its own
@@ -89,13 +97,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- shots examples/villa`
 - Decision: D-354
 - Open: a room with a floor but no `walls` keeps its raw ceiling
-
-### phase-50/00-what-the-runs-met — done (HASH193)
-- What exists: `borders::swings` (leaves of gates, open on plans and site plans), `share_beds` in furnish.rs (`--for 4` over three bedrooms: 2, 1, 1), names of paving keep off furniture and lamps, one W0202 for all map lines that match nothing
-- Next step will use: `finishes::coats`, `view::seen`, `svg::write_shot`
-- Run: `cargo run -q -p bimowl-cli -- draw examples/villa --site`
-- Decision: none
-- Open: the level of a plan may be written over a tree; W0201 still has a line for each kind without a price
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).
