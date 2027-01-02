@@ -66,11 +66,11 @@ def prepare(task, run, agent, ws):
 ## Tools
 Your only tool is the command `./bw`, run from the directory {ws}
 (always `cd {ws} && ./bw ...`). Do not read, write or run anything else.
-- `./bw read <file>` prints a file; `./bw write <file> <<'EOF' ... EOF` writes one.
+- `./bw read <file>` prints a file, each line after its number and a tab; `./bw write <file> <<'EOF' ... EOF` writes one.
 - `./bw test . --final [--also "<report>; <report>"]` (check, brief and clash in one: are you done?), `./bw check .`,
   `./bw forms <topic> …`, `./bw furnish . <room> --write`, `./bw shots .`, `./bw structure .`, `./bw services .`,
   `./bw cost . --prices sample.prices`, `./bw qto .`, `./bw show . '<id glob>'`, `./bw where . main.bimowl:<n>`,
-  `./bw edit <file> --line N --old '<exact line>' --new '<line>' [--line M --old … --new …] --check . --final [--also "…"]`
+  `./bw edit <file> --line N --old '<exact line>' --new '<line>' [--line M --old … --new …] [<file 2> --line …] [--rename <type> <new name>] --check . --final [--also "…"]`
 Paths are relative to that directory. Use as few calls as you can.
 
 ## Task
@@ -113,7 +113,9 @@ def call(log, argv):
             print(f"bw read: {path!r} must be a relative path inside the workspace")
             return 1
         try:
-            sys.stdout.write(Path(path).read_text(encoding="utf-8"))
+            # numbered, as agents' own tools show a file
+            for n, line in enumerate(Path(path).read_text(encoding="utf-8").splitlines(), 1):
+                print(f"{n:>4}\t{line}")
             return 0
         except OSError as e:
             print(f"bw read: {e}")

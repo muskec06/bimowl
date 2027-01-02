@@ -19,3 +19,4 @@
 {"type": "call", "tool": "show", "argv": ["show", ".", "L00/piece/wc.*", "--json"]}
 {"type": "call", "tool": "shots", "argv": ["shots", ".", "-o", "pics"]}
 {"type": "usage", "total_tokens": 90347}
+{"type": "outcome", "success": false, "why": "passed when it was run; since phase 52 `furnish` stands the counter of a reception facing its entrance, so a later edit of that line misses its place"}

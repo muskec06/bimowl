@@ -22,9 +22,9 @@ Work in this loop, with the bimowl tools (MCP) or the `bimowl` command:
    `done: …` (then stop) or what is left. Ask all else in the same call:
    `--also "structure; cost --prices <book>; draw --level L00; show L01/door/*"` (worst member per type,
    budget, a sheet in words; also `areas`, `heat`, `qto`, `forms`). `shots . -o pics`: all pictures, told in words.
-4. Repair all it lists in one `edit`: several places in one call
-   (`--line N --old … --new …` for each, the text exactly; a new one may be several lines), with
-   `--check . --final` it answers as step 3. `show <id glob>` or `where <file:line>` finds a line.
+4. Repair all it lists in one `edit <file> --line N --old … --new … --line …`, the text exactly
+   (one or more lines), then `<file 2> --old …`; `--rename S22 S20` in all files; with
+   `--check . --final`. `show <id glob>` or `where <file:line>` finds a line.
 Write a number that drives the design once, as `let`; `check --set bay=7000` tries another. Variants: `option <name>` blocks, then `compare`.
 A large new building goes in stages, each checked before the next (`check` names the stage; `test`
 lists what it cannot judge yet as `later`): (a) `massing` lines until areas, height and levels

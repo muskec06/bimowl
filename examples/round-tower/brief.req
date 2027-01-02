@@ -4,7 +4,7 @@ prices "../sample.prices"
 require levels >= 18
 require height <= 75 m
 require parking >= 75
-require space type lounge area >= 300 m2
+require space type lounge area >= 160 m2     # round the core; 300 while the core in its middle counted too
 require space type office area >= 8000 m2
 require level B2..L16 count stair >= 2
 require structure warnings = 0        # load path and pre-sizing

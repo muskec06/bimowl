@@ -15,6 +15,10 @@ impl Place {
         Place(dir)
     }
 
+    fn file(&self, name: &str, text: &str) {
+        std::fs::write(self.0.join(name), text).unwrap();
+    }
+
     fn run(&self, args: &[&str]) -> String {
         let out = Command::new(env!("CARGO_BIN_EXE_bimowl"))
             .args(args)
@@ -617,6 +621,79 @@ fn a_model_without_a_camera_shows_itself() {
             .filter(|l| l.contains("eye ") && l.contains(" m, "))
             .collect::<Vec<_>>()
     );
+}
+
+/// Two runs changed a slab in three calls, one for each file, and another wrote a name that was still used.
+#[test]
+fn one_edit_goes_through_all_files() {
+    let at = Place::new(
+        "files",
+        "building \"F\"\nimport \"types.bimowl\"\ngrid x A B at 0 6000\ngrid y 1 2 at 0 5000\n\
+         level L00 at 0 use f\nlevel L01 at 3000 use r\nimport \"floors.bimowl\"\n",
+    );
+    at.file("types.bimowl", "type slab S22 thickness 220 material concrete\ntype slab S30 thickness 300 material concrete\ntype wall W20 thickness 200 material concrete\n");
+    let floors = "template f\n  slab S22 within A/1 .. B/2   # S22 of old\n  wall W20 from A/1 to B/1 as w\ntemplate r\n  slab S22 within A/1 .. B/2\n";
+    at.file("floors.bimowl", floors);
+    let read = |f: &str| std::fs::read_to_string(at.0.join(f)).unwrap();
+    // one place that does not fit: nothing is replaced in any file
+    let said = at.run(&[
+        "edit",
+        "types.bimowl",
+        "--old",
+        "type slab S30 thickness 300 material concrete",
+        "--new",
+        "",
+        "floors.bimowl",
+        "--old",
+        "  slab S23 within A/1 .. B/2",
+        "--new",
+        "",
+    ]);
+    assert!(said.contains("nothing replaced, 1 of 2"), "{said}");
+    assert_eq!(read("floors.bimowl"), floors);
+    for (name, why) in [("S30", "already"), ("S 2", "no name")] {
+        let said = at.run(&["edit", ".", "--rename", "S22", name]);
+        assert!(said.contains(why), "{said}");
+    }
+    let said = at.run(&[
+        "edit",
+        "types.bimowl",
+        "--line",
+        "1",
+        "--old",
+        "type slab S22 thickness 220 material concrete",
+        "--new",
+        "type slab S22 thickness 200 material concrete",
+        "--rename",
+        "S22",
+        "S20",
+        "--check",
+        ".",
+    ]);
+    assert!(
+        said.contains("S22 is S20 in") && said.contains("floors.bimowl:2,5"),
+        "{said}"
+    );
+    assert!(read("types.bimowl").starts_with("type slab S20 thickness 200 "));
+    assert!(read("floors.bimowl").contains("slab S20 within A/1 .. B/2   # S22 of old"));
+    // what stood there before is told apart from what the edit made
+    let stands = at.run(&[
+        "edit",
+        "types.bimowl",
+        "--old",
+        "type slab S30 thickness 300 material concrete",
+        "--new",
+        "type slab S30 thickness 310 material concrete",
+        "--check",
+        ".",
+    ]);
+    let warned = stands.contains(" warning ");
+    assert_eq!(
+        stands.contains("stood there before this edit; none is new"),
+        warned,
+        "{stands}"
+    );
+    assert!(warned, "{stands}");
 }
 
 /// A straight flight needs no points: a side of its region and `straight`.

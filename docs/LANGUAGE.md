@@ -1298,6 +1298,10 @@ ending in `(×N)` comes from a template line and occurs on N levels.
 `bimowl check <file|dir>` (a directory means `<dir>/main.bimowl`) prints the diagnostics and
 one summary line such as `ok: 32 levels, 1,464 columns, …`; exit code 1 on errors. `--recount` lists instead the lines where
 `at` counts from another axis than before 0.1.0.
+`bimowl edit types.bimowl --line 4 --old '…' --new '…' floors/typical.bimowl --line 4 --old '…' --new '…' --check . --final` changes
+lines of several files in one call, all or none; `edit . --rename S22 S20` gives a type another name wherever the model says it (not in
+comments, a brief or a price book). With `--check` it also tells how many of the warnings stood there before.
+
 After resolving, `check` lints the geometry (skip with `--no-lint`); warnings sit on the line
 that made the element: W0501 collinear walls overlap, W0502 wall end on nothing (end walls on
 walls or columns), W0503 door/window/opening past a joined wall end, W0504 column on no

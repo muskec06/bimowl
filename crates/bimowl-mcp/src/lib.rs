@@ -449,7 +449,8 @@ const TOOLS: &[Tool] = &[
                 name: "edits",
                 kind: "array",
                 about: "Several places: [{\"line\": 12, \"old\": \"…\", \"new\": \"…\"}, …], lines counted as \
-                        before the call; all are replaced or none",
+                        before the call; all are replaced or none. One of another file names it first: \"file\", \
+                        which then holds for those after it",
                 required: false,
                 flag: None,
                 path: false,
@@ -784,6 +785,11 @@ fn command(t: &Tool, args: &Json) -> Result<Vec<String>, String> {
             }
             ("array", Some(Json::Arr(all))) => {
                 for e in all {
+                    match e.get("file") {
+                        None | Some(Json::Null) => {}
+                        Some(Json::Str(f)) if inside_root(f) => line.push(f.clone()),
+                        _ => return Err("\"file\" must be a path inside the project root".into()),
+                    }
                     let text = |k: &str| match e.get(k) {
                         Some(Json::Str(s)) => Ok(s.clone()),
                         _ => Err(format!("each of \"{}\" needs \"{k}\", a string", a.name)),

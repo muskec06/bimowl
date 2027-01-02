@@ -28,6 +28,11 @@ pub fn swap(line: &str, words: &[(String, String)]) -> (String, bool) {
     if line.trim_start().starts_with("type ") {
         return (line.to_string(), false);
     }
+    swap_words(line, words)
+}
+
+/// The same of any line, also of those that say what a type is.
+pub fn swap_words(line: &str, words: &[(String, String)]) -> (String, bool) {
     let of = |c: char| c.is_alphanumeric() || "_-./*$".contains(c);
     let (mut out, mut any) = (String::with_capacity(line.len()), false);
     let (mut rest, mut quoted) = (line, false);
