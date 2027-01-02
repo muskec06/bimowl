@@ -9,9 +9,9 @@ open a picture cannot know what is in it.
 ## Completed steps
 | Step | Commit | One sentence |
 | --- | --- | --- |
-| 50/00 to 03 | HASH193, HASH194, HASH195, HASH196 | see the interim report |
-| 50/04 | HASH197 | no lines where pieces of one wall lie in one plane |
-| 50/05 | HASH198 | the runs below; phase 51 planned |
+| 50/00 to 03 | 7158682, d2f8c34, d6fbea8, d4ed1bb | see the interim report |
+| 50/04 | 346b77d | no lines where pieces of one wall lie in one plane |
+| 50/05 | da2e3a7 | the runs below; phase 51 planned |
 
 ## The live tasks
 | Task (calls allowed) | Model | Calls | Right after | Tokens | Result |

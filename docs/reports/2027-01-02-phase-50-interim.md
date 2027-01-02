@@ -8,10 +8,10 @@ not missing detail but things nobody had asked for: raw concrete overhead, and l
 ## Completed steps
 | Step | Commit | One sentence |
 | --- | --- | --- |
-| 50/00 What the runs met | HASH193 | gates open on plans, people shared out among bedrooms, one answer for unused lines of a price map |
-| 50/01 Ceilings and light | HASH194 | concrete over rooms with painted walls is white in pictures; no edge where a face was cut |
-| 50/02 Trees one believes | HASH195 | crowns of rings with nine corners, no two in a row alike, as quick as before |
-| 50/03 Cameras that stand well | HASH196 | a camera steps beside a wardrobe and looks a little down in low, wide rooms |
+| 50/00 What the runs met | 7158682 | gates open on plans, people shared out among bedrooms, one answer for unused lines of a price map |
+| 50/01 Ceilings and light | d2f8c34 | concrete over rooms with painted walls is white in pictures; no edge where a face was cut |
+| 50/02 Trees one believes | d6fbea8 | crowns of rings with nine corners, no two in a row alike, as quick as before |
+| 50/03 Cameras that stand well | d4ed1bb | a camera steps beside a wardrobe and looks a little down in low, wide rooms |
 
 ## Metrics
 | Metric | Value | Previous | Target |
