@@ -42,10 +42,10 @@ opening - x61: count 61, area 1477.200 m2
 door D180 x42: count 42, area 181.440 m2, glass_area 148.441 m2
 door D90 x40: count 40, area 75.600 m2
 door L110 x80: count 80, area 206.400 m2
-space lobby x1: area 410.074 m2, net_area 324.629 m2, perimeter 71.785 m, volume 2214.400 m3
-space lounge x1: area 309.465 m2, net_area 224.020 m2, perimeter 62.361 m, volume 1485.430 m3
+space lobby x1: area 270.074 m2, net_area 262.784 m2, perimeter 71.785 m, volume 1458.400 m3
+space lounge x1: area 169.465 m2, net_area 162.175 m2, perimeter 62.361 m, volume 813.430 m3
 space office x32: area 8038.789 m2, net_area 7710.815 m2, perimeter 2800.793 m, volume 28135.760 m3
-space parking x2: area 5202.000 m2, net_area 4940.466 m2, perimeter 408.000 m, volume 17166.600 m3
+space parking x2: area 4922.000 m2, net_area 4751.801 m2, perimeter 408.000 m, volume 16242.600 m3
 space service x20: area 2800.000 m2, net_area 1301.875 m2, perimeter 960.000 m, volume 10192.000 m3
 stair - x40: count 40, length 368.600 m, risers 834
 railing R11 x89: length 419.020 m

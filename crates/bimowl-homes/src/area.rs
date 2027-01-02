@@ -231,7 +231,24 @@ fn net(v: &[Point2], built: &[Ring], holes: &[Ring]) -> f64 {
 /// Net area of every space, by its place in `Project::elements`, in m²: between the walls, as in the
 /// size of a home. Rough volumes have none. `only`: of one level.
 pub fn nets(p: &Project, g: &Geometry, only: Option<&str>) -> BTreeMap<usize, f64> {
-    between(p, g, only, |i| Some(vec![ring(g.items[i].solids.first()?)]))
+    let all = between(p, g, only, |i| Some(vec![ring(g.items[i].solids.first()?)]));
+    less_inner(p, g, all)
+}
+
+/// Without the rooms that stand in a room; their walls are off already.
+fn less_inner(p: &Project, g: &Geometry, all: BTreeMap<usize, f64>) -> BTreeMap<usize, f64> {
+    let mut out = all.clone();
+    for (i, n) in &mut out {
+        let holes = bimowl_geom::hollow::holes(&g.items[*i]);
+        if holes.is_empty() {
+            continue;
+        }
+        let inner = (p.numbered_on(&p.elements[*i].level))
+            .filter(|(j, _)| all.contains_key(j))
+            .filter(|(j, _)| bimowl_geom::hollow::stands(&g.items[*i], &g.items[*j]));
+        *n -= inner.map(|(j, _)| all[&j]).sum::<f64>();
+    }
+    out
 }
 
 /// Of the rooms under a slope: how much of their net area is high enough to count.

@@ -439,6 +439,51 @@ fn beams_find_the_heads_of_columns_that_lean() {
     );
 }
 
+/// A run of phase 51 found two areas for one hall: the round room in it was counted twice.
+#[test]
+fn a_room_that_stands_in_another_is_not_part_of_it() {
+    let model = |radius: u32| {
+        format!(
+            "building \"T\"\ngrid x A B C at 0 10000 20000\ngrid y 1 2 3 at 0 10000 20000\n\
+             level L00 at 0 use g\nlevel RF at 4000 use r\ntype wall W20 thickness 200 material concrete\n\
+             type slab S20 thickness 300 material concrete\ntemplate g\n  slab S20 within A/1 .. C/3\n  \
+             wall W20 loop A/1 .. C/3 as box\n  wall W20 circle B/2 radius {radius} as drum\n  \
+             space hall within A/1 .. C/3 as hall\n  space cinema circle B/2 radius {radius} as film\n\
+             template r\n  slab S20 within A/1 .. C/3 fall 30 south as roof\n"
+        )
+    };
+    let at = Place::new("inner", &model(4000));
+    // 400 less 16 pi; between walls 19.8 squared less 4.1 squared pi
+    let said = at.run(&["show", ".", "L00/space/hall"]);
+    assert!(said.contains("area 349.735 m2, net_area 339.2"), "{said}");
+    let svg = at.0.join("hall.svg");
+    at.run(&[
+        "draw",
+        ".",
+        "--level",
+        "L00",
+        "--colour",
+        "-o",
+        svg.to_str().unwrap(),
+    ]);
+    let said = std::fs::read_to_string(&svg).unwrap();
+    assert!(said.contains(">Hall<") && said.contains("339.2 m²"));
+    let brief = "require height <= 9 m\nrequire space type hall area >= 300 m2\n";
+    std::fs::write(at.0.join("brief.req"), brief).unwrap();
+    let said = at.run(&["test", ".", "--final"]);
+    assert!(
+        said.contains("height 4 m (<= 9 m; to the top level, the roof goes up to 10."),
+        "{said}"
+    );
+    assert!(
+        said.contains("(>= 300 m2; as drawn, between walls 339.2 m2)"),
+        "{said}"
+    );
+    // what stands in it is most of it: a flat and its rooms
+    let said = Place::new("inner-2", &model(8500)).run(&["show", ".", "L00/space/hall"]);
+    assert!(said.contains("area 400.000 m2"), "{said}");
+}
+
 /// A straight flight needs no points: a side of its region and `straight`.
 #[test]
 fn a_straight_flight_goes_through_its_region() {

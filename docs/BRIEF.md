@@ -39,6 +39,10 @@ require carbon <= 400 kg/m2                # CO2 of what is built by the `carbon
   storeys together, `floor ratio` their sum. Towns count otherwise in places (balconies, cellars, lift shafts): compare first. It is not
   the gross area of `compare`, which goes to the edges of the slabs without wells.
 - An area sum counts a space inside another counted one (a room of a flat) once.
+  A room that stands in a much larger one (a round cinema in a hall) is no part of it: its floor
+  is taken out of the larger one, here as in every report.
+- `height` goes to the top level; `--final` says so when a pitched roof goes higher, and what a
+  room is between its walls when that is less than as drawn.
 - Filters after a kind: `type <glob>` (for spaces `usage` is the same), `level <glob>`,
   `material <glob>`; `*` matches any text. Levels in `level …` take a glob or a range
   `L01..L29`.

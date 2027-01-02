@@ -150,17 +150,35 @@ fn table(all: &[Level]) {
     }
 }
 
-fn hint(p: &Project, all: &[Level]) {
+fn hint(p: &Project, g: &bimowl_geom::Geometry, all: &[Level]) {
     let built: f64 = all.iter().map(Level::built).sum();
     let left: Vec<&Level> = all.iter().filter(|l| l.nameless() > 1.0).collect();
     let sum: f64 = left.iter().map(|l| l.nameless()).sum();
-    if sum < 0.01 * built {
+    // what walls take is not worth a line, a piece of a corridor is
+    if sum < 5.0 && sum < 0.01 * built || sum == 0.0 {
         return;
     }
     let names: Vec<&str> = left.iter().map(|l| l.name.as_str()).collect();
+    // the largest of the first level that has one
+    let near = left.iter().find_map(|l| {
+        let q = bimowl_areas::nameless_at(p, g, l)?;
+        Some(format!(
+            ", such as near {} on {}",
+            bimowl_cars::place(p, q)?,
+            l.name
+        ))
+    });
+    let on = p.level_ranges(&names);
     println!(
-        "  hint: {sum:.1} m2 on {} have no `space` and no `shaft` that names them",
-        p.level_ranges(&names)
+        "{}",
+        match near {
+            Some(near) => format!(
+                "  hint: {sum:.1} m2 on {on} have no `space` and no `shaft` that names them{near}"
+            ),
+            None => format!(
+                "  hint: {sum:.1} m2 on {on} have no name, in strips no wider than a wall: no room is missing"
+            ),
+        }
     );
 }
 
@@ -454,7 +472,7 @@ pub fn run(path: &str, (as_json, by_unit): (bool, bool), to: Option<&str>) -> Ex
     if !by.is_empty() {
         println!("  by use: {}", by.join(", "));
     }
-    hint(p, &all);
+    hint(p, &g, &all);
     if let Some(c) = &counts {
         ratio(p, c, plot);
     }

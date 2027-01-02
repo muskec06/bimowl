@@ -154,6 +154,8 @@ struct Room<'a> {
     /// Number behind its name, when a level has several of a use.
     number: String,
     ring: &'a [Point2],
+    /// Of the rooms that stand in it.
+    holes: &'a [Vec<Point2>],
     /// Between its walls, in mm².
     net: f64,
     /// Holds other rooms: a flat.
@@ -187,17 +189,19 @@ fn rooms<'a>(p: &'a Project, on: &[(usize, &'a Item)]) -> Vec<Room<'a>> {
                 String::new()
             },
             ring,
-            net: area(ring).abs(),
+            holes: bimowl_geom::hollow::holes(it),
+            net: it.solids.first()?.profile.area(),
             whole: false,
         })
     });
     let mut out: Vec<Room> = of.collect();
     for i in 0..out.len() {
         let a = &out[i];
-        let whole = out
-            .iter()
-            .enumerate()
-            .any(|(j, b)| j != i && b.area() < a.area() * 0.999 && covers(a.ring, b.ring));
+        let whole = out.iter().enumerate().any(|(j, b)| {
+            // one that stands in a larger room does not make that a sum of rooms
+            let stands = a.holes.iter().any(|h| h[..] == *b.ring);
+            j != i && !stands && b.area() < a.area() * 0.999 && covers(a.ring, b.ring)
+        });
         let alone = out.iter().filter(|b| b.usage == a.usage).count() == 1;
         out[i].whole = whole;
         if alone {
@@ -1089,18 +1093,25 @@ pub(crate) fn sheet(
         };
         let shown = stuff(r).filter(|_| by == By::Finish && !r.whole);
         o.floor(
-            &[r.ring.to_vec()],
+            &[&[r.ring.to_vec()], r.holes].concat(),
             &c,
             shown,
             if r.whole { 3.0 } else { 4.0 },
         );
+        let all: Vec<&[Point2]> = (std::iter::once(r.ring))
+            .chain(r.holes.iter().map(Vec::as_slice))
+            .collect();
+        let rule = match r.holes {
+            [] => "",
+            _ => " fill-rule=\"evenodd\"",
+        };
         o.fill(
-            &[r.ring],
-            &format!(" fill=\"#{c}\" data-id=\"{}\"", esc(&r.id)),
+            &all,
+            &format!(" fill=\"#{c}\"{rule} data-id=\"{}\"", esc(&r.id)),
         );
         if let Some(x) = pattern(p, stuff(r)).filter(|_| !r.whole && by != By::Home) {
             let x = o.lay(x, r.ring);
-            o.fill(&[r.ring], &format!(" fill=\"url(#{x})\""));
+            o.fill(&all, &format!(" fill=\"url(#{x})\"{rule}"));
         }
     }
     // a stair well or lift is open
@@ -1270,7 +1281,10 @@ pub(crate) fn sheet(
     }
     o.open("name");
     let mut left_out = 0;
+    let free = busy;
     for r in rooms.iter().filter(|r| !r.whole) {
+        // not in a room that stands in it
+        let busy = [&free[..], r.holes].concat();
         if let Some(k) = only.and_then(|c| c.number(r.at)) {
             let disc = [vec![("00".to_string(), 3.6)], vec![("00".to_string(), 2.6)]];
             let l = seat(r.ring, &disc, (&busy, &rugs), n);
@@ -1970,6 +1984,7 @@ mod tests {
             usage: "living",
             number: String::new(),
             ring: &ring,
+            holes: &[],
             net: 12e6,
             whole: false,
         };

@@ -22,7 +22,8 @@ pub struct Outcome {
     pub got: String,
 }
 
-fn row_matches(f: &Filter, r: &Row) -> bool {
+/// Whether a requirement about such elements speaks of this row.
+pub fn row_matches(f: &Filter, r: &Row) -> bool {
     let ok = |p: &Option<String>, v: &str| p.as_ref().is_none_or(|p| glob(p, v));
     // `bathroom` for a bath, `brickwork` for masonry, as in models
     let either = |p: &Option<String>, v: &str, group: &str| {

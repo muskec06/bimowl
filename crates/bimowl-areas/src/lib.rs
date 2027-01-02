@@ -81,6 +81,61 @@ impl Level {
     }
 }
 
+/// Where the largest place under a roof is that no room and no shaft names: as far from all of them and from
+/// the edge as it gets. `None`: there is none that is wider than a wall.
+pub fn nameless_at(p: &Project, g: &Geometry, level: &Level) -> Option<Point2> {
+    const STEP: Mm = 250.0;
+    const WALL: Mm = 300.0;
+    let floor = levels(p, g).into_iter().find(|l| l.level == level.name)?;
+    let named: Vec<&[Point2]> = (level.parts.iter())
+        .flat_map(|x| x.outlines.iter().map(Vec::as_slice))
+        .collect();
+    let rooms = p
+        .numbered_on(&level.name)
+        .filter_map(|(i, _)| outline(g, i));
+    let all: Vec<Point2> = rooms.flatten().collect();
+    let side = |f: fn(&Point2) -> Mm| {
+        let v = all.iter().map(f);
+        v.fold((Mm::MAX, Mm::MIN), |(a, b), x| (a.min(x), b.max(x)))
+    };
+    let ((x0, x1), (y0, y1)) = (side(|q| q.x), side(|q| q.y));
+    let n = |a: Mm, b: Mm| ((b - a) / STEP).max(0.0) as usize;
+    let free = |q: Point2| floor.under_roof(q) && !named.iter().any(|r| inside(q, r));
+    // rings of steps around a place as long as all of them are free
+    let room = |q: Point2| {
+        let ring = |k: i32| {
+            let d = f64::from(k) * STEP / 2.0;
+            let ways = [
+                (1.0, 0.0),
+                (-1.0, 0.0),
+                (0.0, 1.0),
+                (0.0, -1.0),
+                (0.7, 0.7),
+                (-0.7, 0.7),
+                (0.7, -0.7),
+                (-0.7, -0.7),
+            ];
+            ways.iter()
+                .all(|(x, y)| free(Point2::new(q.x + x * d, q.y + y * d)))
+        };
+        (1..40).take_while(|k| ring(*k)).count()
+    };
+    let mut best: Option<(usize, Point2)> = None;
+    for j in 0..=n(y0, y1) {
+        for i in 0..=n(x0, x1) {
+            let q = Point2::new(x0 + i as f64 * STEP, y0 + j as f64 * STEP);
+            if free(q) {
+                let r = room(q);
+                if best.is_none_or(|b| r > b.0) {
+                    best = Some((r, q));
+                }
+            }
+        }
+    }
+    best.filter(|b| b.0 as f64 * STEP / 2.0 > WALL / 2.0)
+        .map(|b| b.1)
+}
+
 /// m² of each use, the largest first, with how many parts it has. Homes count once however many levels they have.
 pub fn uses(all: &[Level]) -> Vec<(&str, f64, usize)> {
     let mut out: Vec<(&str, f64, usize)> = Vec::new();
@@ -120,6 +175,8 @@ fn centre(v: &[Point2]) -> Point2 {
 }
 
 /// Every level with something built on it, from below.
+///
+/// See [`nameless_at`] for where a level has a part without a name.
 pub fn areas(p: &Project, g: &Geometry, homes: &[Home]) -> Vec<Level> {
     let mut shared = Shared::default();
     // the level that stairs and ramps lead to, their middle, and what they are

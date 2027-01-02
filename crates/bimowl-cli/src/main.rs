@@ -3517,7 +3517,7 @@ fn test(path: &str, brief: Option<&str>, json: bool, last: bool) -> ExitCode {
         }
         // what one would ask the reports for, before the last line
         if last {
-            let met = numbers::met(&b, &out);
+            let met = numbers::met(&b, &out, &p, &g, &t);
             for l in met.into_iter().chain(numbers::of(&p, &g)) {
                 println!("{l}");
             }

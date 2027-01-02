@@ -29,6 +29,7 @@ mod footings;
 pub mod frames;
 pub mod furniture;
 pub mod garden;
+pub mod hollow;
 pub mod joins;
 pub mod layers;
 pub mod leans;
@@ -1335,6 +1336,7 @@ pub fn build(p: &Project) -> Geometry {
         }
     }
     furniture::outdoors(p, &mut items);
+    hollow::cut(p, &mut items);
     furniture::set(p, &mut items);
     let passes = passes::passes(p, &items, &walls);
     for x in &passes {

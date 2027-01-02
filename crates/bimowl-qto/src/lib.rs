@@ -870,7 +870,11 @@ fn nest(g: &Geometry, rows: &mut [Row]) {
             let host = spaces
                 .iter()
                 .filter(|(j, outer, b)| {
-                    b > a && rows[*j].type_name != rows[*i].type_name && covers(outer, inner)
+                    // a room that goes round this one does not hold it
+                    bimowl_geom::hollow::holes(&g.items[*j]).is_empty()
+                        && b > a
+                        && rows[*j].type_name != rows[*i].type_name
+                        && covers(outer, inner)
                 })
                 .min_by(|x, y| x.2.total_cmp(&y.2));
             links.extend(host.map(|h| (*i, h.0)));

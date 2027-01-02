@@ -5,16 +5,17 @@
 //! model ask for; whether it is enough is said by `check`.
 
 use bimowl_areas::{ratio, sums};
-use bimowl_brief::{Brief, Op, Subject, Unit, eval::Outcome};
-use bimowl_core::model::Project;
+use bimowl_brief::{Brief, Op, Subject, Unit, eval::Outcome, eval::row_matches};
+use bimowl_core::model::{Kind, Project};
 use bimowl_geom::Geometry;
+use bimowl_qto::{Measure, Takeoff};
 use bimowl_sides::{Names, Side, Tie};
 
 /// Requirements with a limit that are told.
 const MET: usize = 8;
 
 /// `height 9.6 m (<= 10 m), …`: what is held against a limit, and how near to it.
-pub fn met(b: &Brief, out: &[Outcome]) -> Option<String> {
+pub fn met(b: &Brief, out: &[Outcome], p: &Project, g: &Geometry, t: &Takeoff) -> Option<String> {
     let limit = |op: &Op| !matches!(op, Op::Eq | Op::Ne);
     let measure = |s: &Subject| !matches!(s, Subject::Cost) && !matches!(s.unit(), Unit::None);
     let all: Vec<String> = (b.reqs.iter().zip(out))
@@ -24,7 +25,12 @@ pub fn met(b: &Brief, out: &[Outcome]) -> Option<String> {
             let text = r.to_string();
             let subject = r.subject.to_string();
             let held = text.trim_start_matches("require ").strip_prefix(&subject);
-            format!("{subject} {} ({})", o.got, held.unwrap_or_default().trim())
+            let also = also(&r.subject, p, g, t);
+            format!(
+                "{subject} {} ({}{also})",
+                o.got,
+                held.unwrap_or_default().trim()
+            )
         })
         .collect();
     let more = match all.len().saturating_sub(MET) {
@@ -33,6 +39,34 @@ pub fn met(b: &Brief, out: &[Outcome]) -> Option<String> {
     };
     let first = all[..all.len().min(MET)].join(", ");
     (!all.is_empty()).then(|| format!("measured: {first}{more}"))
+}
+
+/// What else one may take for the number: the ridge over the top level, and a room between its walls.
+fn also(s: &Subject, p: &Project, g: &Geometry, t: &Takeoff) -> String {
+    match s {
+        Subject::Height => {
+            let top = p.levels.last().map_or(0.0, |l| l.elevation);
+            let roofs = g.items.iter().filter_map(|it| it.pitched.as_ref());
+            let ridge = roofs.map(|r| r.highest()).fold(top, f64::max);
+            match ridge > top + 300.0 {
+                true => format!(
+                    "; to the top level, the roof goes up to {:.1} m",
+                    ridge / 1000.0
+                ),
+                false => String::new(),
+            }
+        }
+        Subject::Sum(Kind::Space, f, Measure::Area) => {
+            let rows = || t.outer(|x| x.kind == Kind::Space && row_matches(f, x));
+            let sum = |m: Measure| rows().filter_map(|r| r.get(m)).sum::<f64>();
+            let (drawn, net) = (sum(Measure::Area), sum(Measure::NetArea));
+            match net > 0.0 && net < 0.99 * drawn {
+                true => format!("; as drawn, between walls {net:.1} m2"),
+                false => String::new(),
+            }
+        }
+        _ => String::new(),
+    }
 }
 
 pub fn of(p: &Project, g: &Geometry) -> Vec<String> {
