@@ -14,6 +14,10 @@ template t
   furnish living: chair x3 beside desk
   furnish living: sofa x2 on west
   furnish living: sofa on west from north
+  furnish office: desk x14 spread by 6 look north, chair before desk, chair x2 across desk as visitor, table spread
+  furnish office: desk x14 spread by 5
+  furnish office: desk x14 spread gap 900
+  furnish office: chair x14 before desk
   furnish living: sofa on west big
 rule room passage min 900
 rule room passage min 1200 for corridor, hall

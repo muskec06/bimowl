@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-51/02 (docs/steps/phase-51/02-offices-one-works-in.md)
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-51/03 (docs/steps/phase-51/03-said-in-time.md)
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-02-phase-50-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50
 
@@ -71,11 +71,18 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | 00 Light in pictures | 00-light-in-pictures.md | done |
 | 01 What a picture shows | 01-what-a-picture-shows.md | done |
-| 02 Offices one works in | 02-offices-one-works-in.md | pending |
+| 02 Offices one works in | 02-offices-one-works-in.md | done |
 | 03 Said in time | 03-said-in-time.md | pending |
 | 04 Phase end | 04-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-51/02-offices-one-works-in — done (HASH201)
+- What exists: places `across` and `spread [by n] [look side]` (`PiecePlace::Across`, `Spread`, `furniture::spread`); what goes by several goes by each (`PieceItem::all`); sets private and cafe, islands for six desks and more in `bimowl_layout::sets`
+- Next step will use: `turning` in resolve/elements.rs, W0541 in usable.rs, `forms` in the CLI, `style::styles`
+- Run: `cargo run -q -p bimowl-cli -- forms furniture`
+- Decision: D-356
+- Open: `spread` takes the box of the room (L-shaped rooms: W0541 tells); pendants may meet lamps in rows (W0575)
 
 ### phase-51/01-what-a-picture-shows — done (HASH200)
 - What exists: `told::picture` in the CLI (`shots` says what each picture shows, in per cent, and what is not in it), `svg::shares`; `pools` in shots.rs (a shot from outside without `distance` has the pool in it); `Patch::path`, skylights in `stats`, trees by side in `--site --tell`
@@ -90,13 +97,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- shots examples/villa -o out`
 - Decision: none
 - Open: every window is lit at dusk; a garden lamp lights nothing round it
-
-### phase-50/05-phase-end — done (HASH198)
-- What exists: runs villa-new opus-1 and sonnet-2, office-interior opus-9 and sonnet-9; docs/reports/2027-01-02-phase-50-phase-end.md; docs/steps/phase-51
-- Next step will use: `view::seen`, `svg::write_shot`, `lamps.rs` of bimowl-glb, `Camera::mood`
-- Run: `python3 scripts/eval.py villa-new office-interior`
-- Decision: D-355
-- Open: dusk in `shots` looks like day, lamps are brown from below, glass partitions are blue from inside (51/00)
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

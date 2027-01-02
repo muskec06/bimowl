@@ -643,6 +643,10 @@ pub enum PlacePat {
     Along(Look),
     Centre(Look),
     Before(Name),
+    /// On the other side of a desk.
+    Across(Name),
+    /// Evenly over the floor in islands of so many, the first of each looking that way.
+    Spread(u32, Option<Look>),
     Beside(Name, Option<Look>),
     Around(Name),
     Over(Name),
@@ -1206,6 +1210,16 @@ impl Display for PieceItem {
             PlacePat::Beside(of, None) => write!(f, " beside {of}")?,
             PlacePat::Beside(of, Some(side)) => write!(f, " beside {of} {}", side.name())?,
             PlacePat::Around(of) => write!(f, " around {of}")?,
+            PlacePat::Across(of) => write!(f, " across {of}")?,
+            PlacePat::Spread(by, look) => {
+                f.write_str(" spread")?;
+                if *by > 1 {
+                    write!(f, " by {by}")?;
+                }
+                if let Some(look) = look {
+                    write!(f, " look {}", look.name())?;
+                }
+            }
             PlacePat::Over(of) => write!(f, " over {of}")?,
             PlacePat::Under(of) => write!(f, " under {of}")?,
         }

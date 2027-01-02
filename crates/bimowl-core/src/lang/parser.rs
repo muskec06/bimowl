@@ -4036,29 +4036,60 @@ fn piece(c: &mut Cursor) -> R<PieceItem> {
         PlacePat::Beside(of, to)
     } else if c.eat_word("around") {
         PlacePat::Around(c.name("a table of the room")?)
+    } else if c.eat_word("across") {
+        PlacePat::Across(c.name("a desk of the room")?)
+    } else if c.eat_word("spread") {
+        let at = c.span();
+        let by = match c.eat_word("by") {
+            true => c.number("how many stand together")?,
+            false => 1.0,
+        };
+        if by != 1.0 && !(by % 2.0 == 0.0 && (2.0..=20.0).contains(&by)) {
+            let e = err(at, "E0011", format!("no islands of {by}"));
+            return Err(e.hint("two rows back to back: desk x12 spread by 4, or 2, 6, 8 … 20"));
+        }
+        let look = match c.eat_word("look") {
+            true => Some(side(c)?),
+            false => None,
+        };
+        PlacePat::Spread(by as u32, look)
     } else if c.eat_word("over") {
         PlacePat::Over(c.name("a piece of the room")?)
     } else if c.eat_word("under") {
         PlacePat::Under(c.name("a window of the level")?)
     } else {
         let e =
-            c.expected("`on`, `along`, `centre`, `before`, `beside`, `around`, `over` or `under`");
+            c.expected("`on`, `along`, `centre`, `before`, `beside`, `around`, `across`, `spread`, `over` or `under`");
         return Err(e.hint(FURNISH));
     };
     let most = match place {
         PlacePat::Beside(_, None) => 2,
         PlacePat::Around(_) => 20,
+        PlacePat::Across(_) => 6,
+        PlacePat::Spread(..) => 200,
         _ => 1,
     };
     if !(1..=most).contains(&count.unwrap_or(1)) {
         let msg = format!("x{} does not go with this place", count.unwrap_or(1));
-        let hint = "several: x2 beside bed, x6 around table; others one by one: lounger on north as l1, lounger beside l1 east";
+        let hint = match place {
+            PlacePat::Before(_) | PlacePat::Over(_) => {
+                "before each of several desks: chair before desk, without a number"
+            }
+            _ => {
+                "several: x2 beside bed, x6 around table, x12 spread by 4; others one by one: lounger on north as l1, lounger beside l1 east"
+            }
+        };
         return Err(err(at, "E0011", msg).hint(hint));
     }
+    let at = c.span();
     let gap = match c.eat_word("gap") {
         true => Some(c.number("a distance")?),
         false => None,
     };
+    if gap.is_some() && matches!(place, PlacePat::Spread(..)) {
+        let e = err(at, "E0011", "`spread` takes no `gap`".to_string());
+        return Err(e.hint("the ways between are as wide as the room allows; what stands at its walls goes before it"));
+    }
     let name = match c.eat_word("as") {
         true => Some(c.name("a name")?),
         false => None,

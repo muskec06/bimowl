@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Mustafa Keceli
 
 use crate::{Layout, SETS, holds, layout};
+use bimowl_core::lang::ast::PieceItem;
 use bimowl_core::model::{Kind, Piece, PiecePlace, Point2, Project, Spot};
 use bimowl_core::resolve::{MemLoader, load_sources};
 use bimowl_geom::Geometry;
@@ -53,7 +54,7 @@ fn every_set_is_sound_in_every_room() {
         let each = SETS.map(|set| s.spawn(move || in_every_room(set)));
         each.map(|t| t.join().unwrap()).iter().sum()
     });
-    assert!(full >= 50, "only {full} rooms of 84 got all");
+    assert!(full >= 50, "only {full} rooms of 133 got all");
 }
 
 /// In how many rooms nothing is left out.
@@ -75,9 +76,9 @@ fn in_every_room(set: &'static str) -> u32 {
         let lines = [l.declarations(), l.text("room")].concat();
         let (p, g, bad) = load(&text(w, d, &lines));
         assert!(bad.is_empty(), "{set} {w}x{d}: {bad:?}\n{lines:#?}");
-        let each = l.lines.iter().flatten().map(|x| x.count.unwrap_or(1));
+        let each = PieceItem::all("room", l.lines.iter().flatten());
         let made = p.elements_on("L00").filter(|e| e.kind() == Kind::Piece);
-        assert_eq!(made.count(), each.sum::<u32>() as usize);
+        assert_eq!(made.count(), each.len());
         assert!(!l.left.is_empty() || !l.lines.is_empty());
         full += u32::from(l.left.is_empty());
         // the storey above is the same
@@ -85,6 +86,38 @@ fn in_every_room(set: &'static str) -> u32 {
         assert!(holds(&p, &g, up.unwrap(), &l), "{set} {w}x{d}");
     }
     full
+}
+
+/// What two models worked out by hand for an office: islands, visitors across the desk, tables of a café.
+#[test]
+fn an_office_is_furnished_as_one_works_in_it() {
+    let said = |w, d, set, n| make(w, d, &[set], n).0;
+    let open = said(14_000, 6400, "office", Some(14));
+    assert_eq!(
+        open.text("open"),
+        ["furnish open: desk x14 spread by 6, chair before desk"]
+    );
+    assert_eq!(open.summary(), "desk x14, chair x14");
+    let own = said(4300, 6400, "private", None);
+    assert_eq!(own.summary(), "DESK-18, chair x3, shelf x2");
+    // who sits there does not have the door (south) behind
+    assert!(
+        !own.text("own")[0].contains("on north"),
+        "{:?}",
+        own.text("own")
+    );
+    assert!(
+        said(2600, 3000, "private", None)
+            .left
+            .iter()
+            .any(|l| l.contains("visitors"))
+    );
+    let cafe = said(7000, 6300, "cafe", None);
+    assert!(
+        cafe.left.is_empty() && cafe.summary().contains("chair x12"),
+        "{:?}",
+        cafe
+    );
 }
 
 /// How many it is for changes what one gets, and what is missing is said.
@@ -231,7 +264,7 @@ fn a_table_beside_the_rug() {
         t.declare(n, *x);
     }
     let lines = l.lines.iter().flatten();
-    let all: Vec<_> = lines.flat_map(|x| x.pieces("room")).collect();
+    let all = PieceItem::all("room", lines);
     let all = t.put(&all).unwrap();
     let rug = all.iter().find(|x| x.1.shape == "rug").unwrap();
     let rug = furniture::outline("rug", &rug.0, 0.0);

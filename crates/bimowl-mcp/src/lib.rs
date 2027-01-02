@@ -478,7 +478,7 @@ const TOOLS: &[Tool] = &[
                 "as",
                 "--as",
                 "Sets, e.g. living,dining (default: by the use of the room): living, dining, kitchen, \
-                 bedroom, child, study, bath, wc, office, meeting, waiting, reception, hall, landing, utility, store, dressing",
+                 bedroom, child, study, bath, wc, office, private, meeting, waiting, reception, cafe, hall, landing, utility, store, dressing",
                 false,
             ),
             opt(

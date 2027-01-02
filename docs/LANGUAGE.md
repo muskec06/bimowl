@@ -625,9 +625,13 @@ into rooms: into the space of that name, the only one that ends in it (`living` 
 | `before sofa` | in front of it; a seat turns round to face it (`chair before desk`) |
 | `beside bed [north]` | next to it, `x2` one on each side; seats beside a table turn to it |
 | `x6 around table` | the long sides first, then the ends |
+| `chair x2 across desk` | on the other side, facing who sits at it: visitors |
+| `desk x14 spread by 6 [look north]` | evenly over the floor, in islands of at most six back to back; `table x3 spread`: one by one. What stands along a wall, written before, keeps its floor; for rooms with four corners |
 | `over table` | above its middle: `pendant over table` |
 | `under east-2` | at the wall under the window of that name on its level: `radiator under east-2` |
 
+What goes by several written at once goes by each of them: after `desk x14 spread by 6` a `chair before desk` stands before
+every desk, after `table x3 spread` there are twelve with `chair x4 around table`; `table.2` is one of them.
 `gap` is the distance to the wall or piece; the usual one is taken without it (400 before a sofa, 50 at
 a table). Pieces are called `<room>.<piece>` (`.1`, `.2` with `x2`, or the `as` name). Known pieces:
 sofa, armchair, coffee-table, table, chair, bed, nightstand, wardrobe, shelf, lowboard, kitchen, desk,
@@ -686,7 +690,9 @@ so all its levels have the same furniture, and a level where that does not do is
 | kitchen | a run along a wall without a door, a table with chairs | seats: 1 per 3 m2, up to 6; none under 6 m2 |
 | bedroom (bed), child, study | bed, nightstands, wardrobe; BED-90, desk, wardrobe; desk, shelves | people: 1 under 9 m2, else 2; others 1 |
 | bath, wc | bath or shower, toilet, basin (HAND, 450 wide, where no other fits); toilets, a basin for two | toilets: 1 per 5 m2, 1 to 4; in a home 1 |
-| office | desks with chairs: by the windows, by the other walls, then in double rows | desks: 1 per 6 m2, up to 40 |
+| office | from six on in islands of up to eight (`spread`); fewer, or where these have no place, by the windows, by the other walls, then in double rows | desks: 1 per 6 m2, up to 40 |
+| private, or an office named private, director, manager, boss, partner, chief, ceo | a desk (DESK-18) from which one sees who comes in, a chair, two for visitors, shelves | |
+| cafe (canteen, restaurant, bistro, break-room) | a kitchen along a wall, tables for four (TABLE-4, or TABLE-4L with all at its long sides) spread over the rest | seats: 1 per 3 m2, 4 to 60 |
 | reception (lobby on the ground floor) | a counter that looks at the entrance, seats to wait | seats, as living |
 | hall (entrance, foyer, or a hall of a home with a door out of it) | coats (COATS, an open wardrobe 900 wide), shoes (SHOES, 350 deep), a mirror, from 7 m2 a bench | |
 | landing (other halls of a home) | a console (CONSOLE, 350 deep), a mirror | |

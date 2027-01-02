@@ -74,9 +74,6 @@ pub fn run(ask: &Ask) -> ExitCode {
             "--with goes with one room, or with a bath among them for shower,washer".into(),
         );
     }
-    if ask.rooms.is_empty() && (count.is_some() || !sets.is_empty()) {
-        return usage("--as and --for need the name of a room".into());
-    }
     if ask.anew && (!ask.write || ask.rooms.is_empty() || ask.pipes) {
         return usage("--anew goes with the names of rooms and --write".into());
     }
@@ -85,6 +82,19 @@ pub fn run(ask: &Ask) -> ExitCode {
     let Some(p) = m.project.take() else {
         return m.fail();
     };
+    // a room that the model has
+    let first = (0..p.elements.len()).find(|i| bimowl_layout::set_of(&p, *i).is_some());
+    let first = first.map_or("living", |i| p.elements[i].name.as_str());
+    let usage = |msg: String| {
+        eprintln!(
+            "bimowl furnish: {msg}\n  hint: bimowl furnish {} {first} --for 4",
+            ask.path
+        );
+        ExitCode::from(2)
+    };
+    if ask.rooms.is_empty() && (count.is_some() || !sets.is_empty()) {
+        return usage("--as and --for need the name of a room".into());
+    }
     if let Some(l) = ask.level.filter(|l| p.level(l).is_none()) {
         return usage(format!("no level \"{l}\""));
     }

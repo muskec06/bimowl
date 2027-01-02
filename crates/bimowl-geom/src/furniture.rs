@@ -447,6 +447,29 @@ fn stand(
             left: x.left,
         }),
         PiecePlace::Under { window } => Err(format!("it goes by window {window}")),
+        PiecePlace::Spread { .. } => Err("it goes by the whole floor".into()),
+        PiecePlace::Across { nth, count, .. } => {
+            let (f, of) = by.ok_or_else(gone)?;
+            let gap = x.gap.unwrap_or_else(|| usual(t, of));
+            let n = f64::from(*count);
+            if n * width > f.width + width / 2.0 {
+                let most = ((f.width + width / 2.0) / width).floor().max(0.0);
+                let w = f.width;
+                return Err(format!(
+                    "one {w} wide has room for {most:.0} of them across it"
+                ));
+            }
+            Ok(Frame {
+                back: f.at(
+                    ((f64::from(*nth) + 0.5) / n - 0.5) * f.width,
+                    -(gap + depth),
+                ),
+                front: f.front,
+                width,
+                depth,
+                left: false,
+            })
+        }
         PiecePlace::Over { .. } => {
             let (f, _) = by.ok_or_else(gone)?;
             // a lamp hangs over the middle, a picture on the wall behind a sofa
@@ -573,6 +596,117 @@ fn before<'a>(f: &mut Frame, x: &Piece, linings: impl Iterator<Item = &'a Frame>
     f.back = go(f.back, f.front, off);
 }
 
+/// Kept free before what stands along a wall when others are spread over the floor (mm).
+const USED: Mm = 900.0;
+/// A chair before a desk takes so much of the way behind it (mm).
+const SITS: Mm = 600.0;
+
+/// The place of one of several spread evenly over the floor of a room, clear of what stands along its walls.
+fn spread((x, t): (&Piece, PieceType), room: &[Point2], walls: &[Frame]) -> Result<Frame, String> {
+    let PiecePlace::Spread {
+        nth,
+        count,
+        by,
+        look,
+    } = x.place
+    else {
+        return Err("it is not spread".into());
+    };
+    // the box of the room, less what is used from it at its walls
+    let mut lo = Point2::new(Mm::MAX, Mm::MAX);
+    let mut hi = Point2::new(Mm::MIN, Mm::MIN);
+    for q in room {
+        (lo.x, lo.y) = (lo.x.min(q.x), lo.y.min(q.y));
+        (hi.x, hi.y) = (hi.x.max(q.x), hi.y.max(q.y));
+    }
+    if room.len() < 3 {
+        return Err(format!("{} has no floor", x.room));
+    }
+    let (wide, long) = (hi.x - lo.x, hi.y - lo.y);
+    for f in walls {
+        let edge = f.at(0.0, f.depth + USED);
+        let much = |side: Mm| f.width > side / 4.0;
+        if f.front.x.abs() > 0.99 && much(long) {
+            match f.front.x > 0.0 {
+                true => lo.x = lo.x.max(edge.x),
+                false => hi.x = hi.x.min(edge.x),
+            }
+        } else if f.front.y.abs() > 0.99 && much(wide) {
+            match f.front.y > 0.0 {
+                true => lo.y = lo.y.max(edge.y),
+                false => hi.y = hi.y.min(edge.y),
+            }
+        }
+    }
+    let rows = by.min(2);
+    let (w, d) = (
+        t.width * f64::from(count.div_ceil(rows).div_ceil(count.div_ceil(by))),
+        t.depth * f64::from(rows),
+    );
+    let islands = count.div_ceil(by);
+    let sits = if t.shape == "desk" { SITS } else { 0.0 };
+    // the least way between them, the way they look, and how many stand side by side
+    let mut best: Option<(Mm, Look, u32)> = None;
+    let looks = match look {
+        Some(l) => vec![l],
+        None => vec![Look::South, Look::West],
+    };
+    for l in looks {
+        let across = l.dir().x == 0.0;
+        let (a, b) = match across {
+            true => (hi.x - lo.x, hi.y - lo.y),
+            false => (hi.y - lo.y, hi.x - lo.x),
+        };
+        for n in 1..=islands {
+            let m = islands.div_ceil(n);
+            let (n_, m_) = (f64::from(n), f64::from(m));
+            let side = (a - n_ * w) / (n_ + 1.0);
+            let way = (b - m_ * d) / (m_ + 1.0) - sits;
+            let least = side.min(way);
+            if least >= 0.0 && best.is_none_or(|x| least > x.0 + 1.0) {
+                best = Some((least, l, n));
+            }
+        }
+    }
+    let Some((_, l, n)) = best else {
+        return Err(format!("{} has no room for {count} of them", x.room));
+    };
+    let m = islands.div_ceil(n);
+    let across = l.dir().x == 0.0;
+    // no island is more than a pair larger than another
+    let all = count.div_ceil(rows);
+    let (each, more) = (all / islands, all % islands);
+    let first = |k: u32| rows * (k * each + k.min(more));
+    let island = (0..islands).rev().find(|k| first(*k) <= nth).unwrap_or(0);
+    let i = nth - first(island);
+    let (row, col) = (island / n, island % n);
+    // the last row may have fewer, and the last island too
+    let here = f64::from(n.min(islands - row * n));
+    let cols = f64::from((first(island + 1).min(count) - first(island)).div_ceil(rows));
+    let (a, b) = match across {
+        true => (hi.x - lo.x, hi.y - lo.y),
+        false => (hi.y - lo.y, hi.x - lo.x),
+    };
+    let at = |all: Mm, own: Mm, n: f64, k: u32| {
+        let free = (all - n * own) / (n + 1.0);
+        free + f64::from(k) * (free + own) + own / 2.0
+    };
+    let along = at(a, w, here, col) + (f64::from(i / rows) + 0.5 - cols / 2.0) * t.width;
+    let deep = at(b, d, f64::from(m), row);
+    let middle = match across {
+        true => Point2::new(lo.x + along, lo.y + deep),
+        false => Point2::new(lo.x + deep, lo.y + along),
+    };
+    let front = if i % rows == 0 { l.dir() } else { neg(l.dir()) };
+    Ok(Frame {
+        back: go(middle, front, if rows == 1 { -t.depth / 2.0 } else { 0.0 }),
+        front,
+        width: t.width,
+        depth: t.depth,
+        left: false,
+    })
+}
+
 /// The place of every piece, by the number of its element, or why it has none.
 pub fn frames(p: &Project, items: &[Item]) -> Vec<(usize, Result<Frame, String>)> {
     let mut rooms: HashMap<(&str, &str), Vec<Point2>> = HashMap::new();
@@ -589,6 +723,8 @@ pub fn frames(p: &Project, items: &[Item]) -> Vec<(usize, Result<Frame, String>)
             (linings.entry(key).or_default()).extend(stand(x, t, room, None).ok());
         }
     }
+    // what stands at the walls, so far
+    let mut backs: HashMap<(&str, &str), Vec<Frame>> = HashMap::new();
     let mut out = Vec::new();
     for (i, e) in p.elements.iter().enumerate() {
         let ElementData::Piece(x) = &e.data else {
@@ -603,6 +739,11 @@ pub fn frames(p: &Project, items: &[Item]) -> Vec<(usize, Result<Frame, String>)
         let by = x.place.of().and_then(|of| done.get(&(level, of)).copied());
         let mut at = match &x.place {
             PiecePlace::Under { window } => under(p, items, level, (x, t), room, window),
+            PiecePlace::Spread { .. } => {
+                let none = Vec::new();
+                let walls = backs.get(&(level, x.room.as_str())).unwrap_or(&none);
+                spread((x, t), room, walls)
+            }
             _ => stand(x, t, room, by),
         };
         if let (Ok(f), false) = (&mut at, t.lining()) {
@@ -610,6 +751,11 @@ pub fn frames(p: &Project, items: &[Item]) -> Vec<(usize, Result<Frame, String>)
             before(f, x, mine.into_iter().flatten());
         }
         if let Ok(f) = &at {
+            let wall = matches!(x.place, PiecePlace::On { .. } | PiecePlace::Along { .. });
+            if wall && !t.flat() {
+                let here = backs.entry((level, x.room.as_str())).or_default();
+                here.push(*f);
+            }
             done.insert((level, &e.name), (*f, t));
         }
         out.push((i, at));

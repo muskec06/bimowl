@@ -23,6 +23,8 @@ const STEP: Mm = 200.0;
 const HUNG: Mm = 2000.0;
 /// From the wall to a desk one sits at with one's back to it (mm).
 const BEHIND: Mm = 1500.0;
+/// The same for one who sits there alone (mm).
+const SEAT: Mm = 1200.0;
 /// From the wall behind a sofa to that of the screen it looks at, at most.
 const SEEN: Mm = 5000.0;
 
@@ -79,6 +81,14 @@ pub fn furnish(r: &mut Room, sets: &[&'static str], with: &[&str], n: u32, out: 
                 groups.push(seats(r, n));
             }
             "office" => desks(r, n, out),
+            "private" => {
+                groups.push(own_desk(r));
+                groups.extend((1..=2).map(|k| shelf(r, k, 2)));
+            }
+            "cafe" => {
+                groups.push(kitchen(r));
+                groups.push(tables(r, n));
+            }
             "hall" => {
                 r.declare("COATS", "open-wardrobe", [900.0, 400.0, 2100.0]);
                 r.declare("SHOES", "lowboard", [900.0, 350.0, 850.0]);
@@ -169,7 +179,7 @@ pub fn dress(r: &mut Room, sets: &[&'static str], lines: &mut Vec<Line>) {
     if let Some(s) = sofa {
         tries.push(vec![item("panel", PlacePat::Along(s))]);
     }
-    if has(&["living", "dining", "bedroom", "child", "study"]) {
+    if has(&["living", "dining", "bedroom", "child", "study", "private"]) {
         // it would run on under the slope, where nobody hangs one
         let high = |s: &Look| r.low(*s).is_none_or(|z| z >= HUNG);
         for s in (ALL.into_iter()).filter(|s| r.has_window(*s) && high(s)) {
@@ -183,13 +193,24 @@ pub fn dress(r: &mut Room, sets: &[&'static str], lines: &mut Vec<Line>) {
     if there(lines, "table") && has(&["dining", "kitchen"]) {
         tries.push(vec![item("pendant", PlacePat::Over(name("table")))]);
     }
-    if has(&["living", "meeting", "office", "reception", "landing"]) {
+    if has(&["cafe"]) {
+        tries.push(vec![item("pendant", PlacePat::Over(name("table")))]);
+    }
+    if has(&[
+        "living",
+        "meeting",
+        "office",
+        "private",
+        "reception",
+        "landing",
+        "cafe",
+    ]) {
         let corner = |s: Look| r.along("plant", s, 100.0, STEP).into_iter().skip(1).take(2);
         let all = ALL.into_iter().flat_map(corner);
         tries.push(all.map(|p| item("plant", p)).collect());
     }
     if has(&[
-        "living", "bedroom", "meeting", "study", "waiting", "landing",
+        "living", "bedroom", "meeting", "study", "private", "waiting", "landing",
     ]) {
         // over the lowboard or the bed, else on a wall with nothing on it
         let low = ["lowboard", "bed", "desk"].into_iter();
@@ -235,7 +256,7 @@ fn gap(mut x: PieceItem, d: Mm) -> PieceItem {
 }
 
 fn times(mut x: PieceItem, n: u32) -> PieceItem {
-    x.count = Some(n);
+    x.count = (n > 1).then_some(n);
     x
 }
 
@@ -791,9 +812,94 @@ fn counter(r: &mut Room) -> Group {
     }
 }
 
+/// The desk of one who receives others: the wall behind, the door in sight, two visitors across. In a small
+/// room a desk by a wall.
+fn own_desk(r: &mut Room) -> Group {
+    r.declare("DESK-18", "desk", [1800.0, 800.0, 740.0]);
+    let mut places = Vec::new();
+    for s in ALL {
+        // as with a counter: who sits at it looks to the wall `s`
+        let g = ((r.across(s) - r.size("DESK-18")[1] - SEAT) / 100.0).floor() * 100.0;
+        if g < 1300.0 {
+            continue;
+        }
+        for p in r.along("DESK-18", s, 0.0, STEP) {
+            let at = |p: PlacePat, n: u32, called: &str| named(times(item("chair", p), n), called);
+            places.push(vec![
+                named(gap(item("DESK-18", p), g), "desk"),
+                at(PlacePat::Before(name("desk")), 1, "desk-chair"),
+                at(PlacePat::Across(name("desk")), 2, "visitor"),
+            ]);
+        }
+    }
+    let mut forms = one(places, |r, _, new| {
+        let behind = opposite(side_of(&new[0].0));
+        let at_back = f64::from(u8::from(r.has_door(behind)));
+        Some(3.0 * at_back + neat(r, &new[0]).0)
+    });
+    let small = desk(r, 1, 1).forms.into_iter();
+    forms.extend(small.map(|f| Form {
+        less: Some("no place for visitors".into()),
+        ..f
+    }));
+    Group {
+        weight: 3.0,
+        forms,
+        what: "desk left out".into(),
+    }
+}
+
+/// Tables for four, spread over what the counter leaves of the floor.
+fn tables(r: &mut Room, n: u32) -> Group {
+    // round a square one four take more of the floor than at the long sides of another
+    r.declare("TABLE-4", "table", [800.0, 800.0, 750.0]);
+    r.declare("TABLE-4L", "table", [1200.0, 750.0, 750.0]);
+    let all = n.div_ceil(4).max(1);
+    let form = |k: u32| Form {
+        less: (k < all).then(|| format!("tables for {} of {n}", 4 * k)),
+        places: ["TABLE-4", "TABLE-4L"]
+            .map(|t| {
+                let all = times(item(t, PlacePat::Spread(1, None)), k);
+                let four = times(item("chair", PlacePat::Around(name("table"))), 4);
+                vec![named(all, "table"), four]
+            })
+            .to_vec(),
+        judge: |_, _, _| Some(0.0),
+    };
+    Group {
+        weight: 3.0,
+        forms: (1..=all).rev().map(form).collect(),
+        what: "tables left out".into(),
+    }
+}
+
+/// So many desks at least stand in islands.
+const ISLANDS: u32 = 6;
+
+/// Desks back to back in the middle of an open office, all in one line of the model; `false`: no place.
+fn islands(r: &mut Room, n: u32, out: &mut Layout) -> bool {
+    if n < ISLANDS {
+        return false;
+    }
+    for k in [6, 8, 4, 2].into_iter().filter(|k| *k <= n) {
+        let line = vec![
+            times(item("desk", PlacePat::Spread(k, None)), n),
+            item("chair", PlacePat::Before(name("desk"))),
+        ];
+        if r.loose(&line, &[]).is_some() && r.sound(&[&line]) {
+            out.lines.push(line);
+            return true;
+        }
+    }
+    false
+}
+
 /// Desks for an open office: rows by the walls, windows and long ones first, then double rows
 /// between.
 fn desks(r: &mut Room, n: u32, out: &mut Layout) {
+    if islands(r, n, out) {
+        return;
+    }
     let [w, depth] = r.size("desk");
     let mut lines: Vec<Line> = Vec::new();
     let mut stand: Vec<Stand> = Vec::new();

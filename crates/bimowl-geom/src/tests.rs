@@ -862,6 +862,42 @@ fn furniture_stands_by_walls_and_by_pieces() {
     assert_eq!(bx("desk"), [3700, 100, 5100, 800]);
 }
 
+/// Islands back to back, a chair before each desk, visitors across one; what stands along a wall keeps its floor.
+#[test]
+fn desks_are_spread_over_the_floor() {
+    let (p, g) = furnished(
+        "wardrobe along north, desk x4 spread by 4 look south, chair before desk, chair x2 across desk.1 as visitor",
+    );
+    let at = |name: &str| {
+        let id = format!("L0/piece/living.{name}");
+        let i = p.elements.iter().position(|e| e.id().to_string() == id);
+        let all = furniture::frames(&p, &g.items);
+        let f = all
+            .iter()
+            .find(|f| Some(f.0) == i)
+            .unwrap()
+            .1
+            .clone()
+            .unwrap();
+        let m = f.at(0.0, f.depth / 2.0);
+        let r = |v: f64| v.round() as i64;
+        [r(m.x), r(m.y), r(f.front.y)]
+    };
+    // the wardrobe is 600 deep and 900 before it are free: 3300 are left of 4800
+    assert_eq!(at("desk.1"), [1800, 1400, -1]);
+    assert_eq!(at("desk.2"), [1800, 2100, 1]);
+    assert_eq!(at("desk.3"), [3200, 1400, -1]);
+    let (chair, one) = (at("chair.1"), at("desk.1"));
+    assert!(chair[1] < one[1] && chair[2] == 1, "{chair:?}");
+    assert_eq!(at("chair.4")[2], -1);
+    let two = [at("visitor.1"), at("visitor.2")];
+    assert!(two.iter().all(|v| v[1] > one[1] && v[2] == -1), "{two:?}");
+    assert_eq!((two[0][0] - two[1][0]).abs(), 700);
+    let (p, g) = furnished("desk x20 spread by 4");
+    let why = furniture::frames(&p, &g.items).remove(0).1.unwrap_err();
+    assert_eq!(why, "living has no room for 20 of them");
+}
+
 #[test]
 fn chairs_go_round_a_table_as_far_as_it_reaches() {
     let why = |line: &str| -> Vec<String> {

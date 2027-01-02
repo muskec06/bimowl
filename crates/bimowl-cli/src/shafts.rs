@@ -6,6 +6,7 @@
 
 use crate::places::Edit;
 use bimowl_ceilings::Over;
+use bimowl_core::lang::ast::PieceItem;
 use bimowl_core::model::{Element, ElementData, Mm, PieceType, Project};
 use bimowl_geom::Geometry;
 use bimowl_layout::Layout;
@@ -424,7 +425,7 @@ fn put(p: &Project, rooms: &[usize], l: &Layout) -> Project {
     }
     for r in rooms {
         let e = &p.elements[*r];
-        for (name, x) in l.lines.iter().flatten().flat_map(|x| x.pieces(&e.name)) {
+        for (name, x) in PieceItem::all(&e.name, l.lines.iter().flatten()) {
             q.elements.push(Element {
                 level: e.level.clone(),
                 name,

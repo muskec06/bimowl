@@ -4,9 +4,10 @@
   6:3 furnish living: SOFA3 on west as sofa, coffee-table before sofa gap 500, armchair x2 beside coffee-table
   7:3 furnish flat-1.bath, flat-2.bath: bath along north, basin on west from south 300, toilet on east
   8:3 furnish kitchen: table centre look east, chair x6 around table, shelf beside table north
-18:1 rule room passage min 900
-19:1 rule room passage min 1200 for corridor, hall
-21:1 rule piece front min 1070 for kitchen, HOCKER
+  17:3 furnish office: desk x14 spread by 6 look north, chair before desk, chair x2 across desk as visitor, table spread
+22:1 rule room passage min 900
+23:1 rule room passage min 1200 for corridor, hall
+25:1 rule piece front min 1070 for kitchen, HOCKER
 --- diagnostics
 furnish.bimowl:3:31 error E0017 type piece HOCKER needs `shape`
   hint: shapes: sofa, armchair, coffee-table, table, chair, bed, nightstand, wardrobe, shelf, lowboard, kitchen, desk, toilet, basin, bath, shower, rug, round-table, floor-lamp, pendant, plant, art, mirror, panel, curtain, corner-sofa, corner-kitchen, office-chair, open-wardrobe, washer, balcony-set, planter, lounger, parasol, bench, radiator, boiler, manifold, tank, cooler, air-unit, meter, fuseboard, box
@@ -16,7 +17,7 @@ furnish.bimowl:9:3 error E0010 a piece is written with `furnish`
   hint: e.g. furnish living: sofa on south, coffee-table before sofa, armchair x2 beside coffee-table
 furnish.bimowl:10:17 error E0011 expected `:`, found end of line
   hint: e.g. furnish living: sofa on south, coffee-table before sofa, armchair x2 beside coffee-table
-furnish.bimowl:11:23 error E0011 expected `on`, `along`, `centre`, `before`, `beside`, `around`, `over` or `under`, found end of line
+furnish.bimowl:11:23 error E0011 expected `on`, `along`, `centre`, `before`, `beside`, `around`, `across`, `spread`, `over` or `under`, found end of line
   hint: e.g. furnish living: sofa on south, coffee-table before sofa, armchair x2 beside coffee-table
 furnish.bimowl:12:27 error E0031 "up" is not a side
   hint: sides: north, south, east, west
@@ -25,11 +26,17 @@ furnish.bimowl:13:36 error E0011 expected the side of it: north, south, east or 
 furnish.bimowl:14:39 error E0011 expected the side of it: north, south, east or west, found end of line
   hint: x2 without a side puts one on each: nightstand x2 beside bed
 furnish.bimowl:15:24 error E0011 x2 does not go with this place
-  hint: several: x2 beside bed, x6 around table; others one by one: lounger on north as l1, lounger beside l1 east
+  hint: several: x2 beside bed, x6 around table, x12 spread by 4; others one by one: lounger on north as l1, lounger beside l1 east
 furnish.bimowl:16:42 error E0011 expected the distance from that end, found end of line
-furnish.bimowl:17:32 error E0011 expected `,`, `gap`, `as` or the end of the line, found "big"
+furnish.bimowl:18:35 error E0011 no islands of 5
+  hint: two rows back to back: desk x12 spread by 4, or 2, 6, 8 … 20
+furnish.bimowl:19:35 error E0011 `spread` takes no `gap`
+  hint: the ways between are as wide as the room allows; what stands at its walls goes before it
+furnish.bimowl:20:25 error E0011 x14 does not go with this place
+  hint: before each of several desks: chair before desk, without a number
+furnish.bimowl:21:32 error E0011 expected `,`, `gap`, `as` or the end of the line, found "big"
   hint: e.g. furnish living: sofa on south, coffee-table before sofa, armchair x2 beside coffee-table
-furnish.bimowl:20:19 error E0011 expected `min`, found "max"
+furnish.bimowl:24:19 error E0011 expected `min`, found "max"
   hint: rule room height min 2500 [for corridor]; also area, width, passage, headroom; temperature min 22 (degrees), air min 0.5 (volumes per hour), window min 0.09 (m2 to the open air), extract min 40 (m3 per hour), light min 100 (lux of its lamps; of its darkest place by the mean: light even 0.4; of how much they dazzle: light glare max 20; what they take: rule light watts max 500), daylight min 2 (percent of the light outside that half of the room has), sun min 2 (hours, on 03-21 or a day one writes); rule room way max 30000 [for office]; rule room step max 20 [for office] (each is reached on wheels); rule room turn min 1500 [for hall | for one wc] (the circle one turns in); rule room shaft max 6000 [for drain]
-furnish.bimowl:22:12 error E0011 expected `front` or `litres`, found "back"
+furnish.bimowl:26:12 error E0011 expected `front` or `litres`, found "back"
   hint: rule piece front min 900 [for kitchen], rule piece litres min 100 for tank (cold water kept for each person; for boiler: hot)

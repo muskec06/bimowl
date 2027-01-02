@@ -320,7 +320,7 @@ impl Room {
 
     fn put(&mut self, lines: &[&Line]) -> Option<Vec<Stand>> {
         let all = lines.iter().flat_map(|l| l.iter());
-        let all: Vec<(String, Piece)> = all.flat_map(|x| x.pieces(&self.name)).collect();
+        let all: Vec<(String, Piece)> = PieceItem::all(&self.name, all);
         self.trial.put(&all)
     }
 

@@ -16,7 +16,7 @@ use bimowl_geom::Geometry;
 use bimowl_lint::Trial;
 
 /// The sets, by the word `--as` takes.
-pub const SETS: [&str; 17] = [
+pub const SETS: [&str; 19] = [
     "living",
     "dining",
     "kitchen",
@@ -26,9 +26,11 @@ pub const SETS: [&str; 17] = [
     "bath",
     "wc",
     "office",
+    "private",
     "meeting",
     "waiting",
     "reception",
+    "cafe",
     "hall",
     "landing",
     "utility",
@@ -70,11 +72,11 @@ impl Layout {
     /// How many pieces there are of each kind, in the order they came.
     pub fn summary(&self) -> String {
         let mut all: Vec<(&str, u32)> = Vec::new();
-        for x in self.lines.iter().flatten() {
-            let n = x.count.unwrap_or(1);
-            match all.iter_mut().find(|a| a.0 == x.piece.text) {
-                Some(a) => a.1 += n,
-                None => all.push((&x.piece.text, n)),
+        let pieces = PieceItem::all("", self.lines.iter().flatten());
+        for (_, x) in &pieces {
+            match all.iter_mut().find(|a| a.0 == x.piece_type) {
+                Some(a) => a.1 += 1,
+                None => all.push((&x.piece_type, 1)),
             }
         }
         let one = |(name, n): (&str, u32)| match n {
@@ -85,6 +87,11 @@ impl Layout {
         all.join(", ")
     }
 }
+
+/// An office called so is for one.
+const OWN: [&str; 7] = [
+    "private", "director", "manager", "boss", "partner", "chief", "ceo",
+];
 
 /// The set a room gets by itself, by its usage.
 pub fn set_of(p: &Project, room: usize) -> Option<&'static str> {
@@ -107,6 +114,8 @@ pub fn set_of(p: &Project, room: usize) -> Option<&'static str> {
         "bath" | "bathroom" | "shower" => "bath",
         "wc" | "toilet" => "wc",
         "study" => "study",
+        "office" if OWN.contains(&who) => "private",
+        "canteen" | "restaurant" | "bistro" | "break-room" | "breakroom" => "cafe",
         "lobby" if ground => "reception",
         "lobby" => "waiting",
         // where a home begins; a hall further in is a landing, and that of a school none of both
@@ -156,8 +165,10 @@ fn suits(own: &str, set: &str) -> bool {
         "bedroom" | "child" => &["bedroom", "child", "study", "dressing", "living"],
         "study" => &["office", "bedroom", "living", "store", "waiting", "meeting"],
         "bath" | "wc" => &["bath", "wc", "utility"],
-        "office" | "meeting" | "waiting" | "reception" => &[
+        "office" | "private" | "meeting" | "waiting" | "reception" | "cafe" => &[
             "office",
+            "private",
+            "cafe",
             "meeting",
             "waiting",
             "reception",
@@ -226,8 +237,13 @@ fn usual(set: &str, area: f64) -> u32 {
         "dining" => per(2.5, 2, 6) / 2 * 2,
         "kitchen" => per(3.0, 0, 6) / 2 * 2,
         "bedroom" => 1 + u32::from(area >= 9.0),
-        "office" => per(6.0, 1, 40),
+        // in islands they come in pairs
+        "office" => match per(6.0, 1, 40) {
+            n @ ..6 => n,
+            n => n / 2 * 2,
+        },
         "meeting" => per(2.5, 2, 12) / 2 * 2,
+        "cafe" => per(3.0, 4, 60) / 4 * 4,
         "wc" => per(5.0, 1, 4),
         "store" => per(2.0, 1, 4),
         "dressing" => per(3.0, 1, 3),
@@ -297,8 +313,7 @@ pub fn holds(p: &Project, g: &Geometry, room: usize, l: &Layout) -> bool {
         t.declare(n, *x);
     }
     let name = &p.elements[room].name;
-    let all = l.lines.iter().flatten().flat_map(|x| x.pieces(name));
-    let all: Vec<_> = all.collect();
+    let all = PieceItem::all(name, l.lines.iter().flatten());
     t.put(&all).is_some() && t.sound(true)
 }
 

@@ -133,7 +133,7 @@ fn furnish_goes_on_beside_radiators() {
         "{large}"
     );
     let said = at.run(&["furnish", ".", "h.nowhere"]);
-    assert!(said.contains("bimowl furnish . living"), "{said}");
+    assert!(said.contains("bimowl furnish . h.living"), "{said}");
 }
 
 /// A home eats at one table: the kitchen has none if the living room has it, unless one asks.

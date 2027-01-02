@@ -1006,7 +1006,10 @@ fn fronts(p: &Project, on: &Level, wrong: &[usize], warn: &mut Warn) {
         let frame = furniture::open(x.shape, &x.frame);
         let sits = matches!(
             piece.place,
-            PiecePlace::Before { .. } | PiecePlace::Beside { .. } | PiecePlace::Around { .. }
+            PiecePlace::Before { .. }
+                | PiecePlace::Beside { .. }
+                | PiecePlace::Around { .. }
+                | PiecePlace::Across { .. }
         );
         if need <= SKIN || chair && !sits {
             continue;

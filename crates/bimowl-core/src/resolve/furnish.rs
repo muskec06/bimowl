@@ -17,17 +17,77 @@ impl PlacePat {
             PlacePat::Before(n)
             | PlacePat::Beside(n, _)
             | PlacePat::Around(n)
+            | PlacePat::Across(n)
             | PlacePat::Over(n) => Some(n),
-            PlacePat::On(..) | PlacePat::Along(_) | PlacePat::Centre(_) | PlacePat::Under(_) => {
-                None
-            }
+            PlacePat::On(..)
+            | PlacePat::Along(_)
+            | PlacePat::Centre(_)
+            | PlacePat::Spread(..)
+            | PlacePat::Under(_) => None,
+        }
+    }
+
+    fn of_mut(&mut self) -> Option<&mut Name> {
+        match self {
+            PlacePat::Before(n)
+            | PlacePat::Beside(n, _)
+            | PlacePat::Around(n)
+            | PlacePat::Across(n)
+            | PlacePat::Over(n) => Some(n),
+            _ => None,
         }
     }
 }
 
+/// Names of several written at once, `desk.1`, `desk.2`, in their order; none if one has the name itself.
+fn several<'a>(name: &str, there: impl Iterator<Item = &'a str>) -> Vec<String> {
+    let mut all: Vec<u32> = Vec::new();
+    for x in there {
+        if x == name {
+            return Vec::new();
+        }
+        let end = x.strip_prefix(name).and_then(|s| s.strip_prefix('.'));
+        all.extend(end.and_then(|s| s.parse::<u32>().ok()));
+    }
+    all.sort_unstable();
+    all.iter().map(|k| format!("{name}.{k}")).collect()
+}
+
 impl PieceItem {
+    /// The pieces that items written one after the other put into a room.
+    pub fn all<'a>(room: &str, items: impl Iterator<Item = &'a PieceItem>) -> Vec<(String, Piece)> {
+        let mut out: Vec<(String, Piece)> = Vec::new();
+        let start = format!("{room}.");
+        for x in items {
+            let new = x.after(room, out.iter().filter_map(|o| o.0.strip_prefix(&start)));
+            out.extend(new);
+        }
+        out
+    }
+
+    /// The same of one item, where the pieces `there` stand. What goes by several goes by each of them:
+    /// `chair before desk` after `desk x8 spread`.
+    fn after<'a>(&self, room: &str, there: impl Iterator<Item = &'a str>) -> Vec<(String, Piece)> {
+        let each = (self.place.of()).map_or(Vec::new(), |n| several(&n.text, there));
+        if each.is_empty() {
+            return self.pieces(room);
+        }
+        let base = &self.name.as_ref().unwrap_or(&self.piece).text;
+        let mut out = Vec::new();
+        for of in each {
+            let mut one = self.clone();
+            if let Some(n) = one.place.of_mut() {
+                n.text = of;
+            }
+            for (_, piece) in one.pieces(room) {
+                out.push((format!("{room}.{base}.{}", out.len() + 1), piece));
+            }
+        }
+        out
+    }
+
     /// The pieces it puts into a room, with their names.
-    pub fn pieces(&self, room: &str) -> Vec<(String, Piece)> {
+    fn pieces(&self, room: &str) -> Vec<(String, Piece)> {
         let base = &self.name.as_ref().unwrap_or(&self.piece).text;
         let count = self.count.unwrap_or(1);
         let one = |nth: u32| {
@@ -53,6 +113,17 @@ impl PieceItem {
                     of: full(n),
                     nth,
                     count,
+                },
+                PlacePat::Across(n) => PiecePlace::Across {
+                    of: full(n),
+                    nth,
+                    count,
+                },
+                PlacePat::Spread(by, look) => PiecePlace::Spread {
+                    nth,
+                    count,
+                    by: *by,
+                    look: *look,
                 },
             };
             let name = match count {
@@ -141,7 +212,11 @@ impl B<'_, '_> {
         let word = x.piece.text.as_str();
         let own = self.cx.types.pieces.contains_key(word);
         let word = if own { word } else { usual("piece", word) };
-        for (name, piece) in x.pieces(room) {
+        let start = format!("{room}.");
+        let here = self.drafts.iter();
+        let here = here.filter(|d| d.level == li && d.ek == ElemKind::Piece && !d.removed);
+        let all = x.after(room, here.filter_map(|d| d.name.strip_prefix(&start)));
+        for (name, piece) in all {
             self.push(
                 li,
                 ElemKind::Piece,
@@ -162,6 +237,9 @@ impl B<'_, '_> {
         let here = here.filter_map(|d| d.name.strip_prefix(&start));
         // mostly one of the last lines
         if here.clone().rev().any(|x| x == n.text) {
+            return true;
+        }
+        if !several(&n.text, here.clone()).is_empty() {
             return true;
         }
         let all: Vec<&str> = here.collect();

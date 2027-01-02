@@ -487,6 +487,16 @@ pub enum Place {
     },
     /// One of `count` round a table.
     Around { of: String, nth: u32, count: u32 },
+    /// One of `count` on the other side of a desk, facing who sits at it.
+    Across { of: String, nth: u32, count: u32 },
+    /// One of `count` spread evenly over the floor in islands of `by`, back to back in two rows.
+    Spread {
+        nth: u32,
+        count: u32,
+        by: u32,
+        /// The front of every first; `None`: the way that leaves the widest ways between them.
+        look: Option<super::Look>,
+    },
     /// Over the middle of another piece, such as a lamp over a table.
     Over { of: String },
     /// Under a window of its level: at the wall, below the middle of the sill.
@@ -516,6 +526,7 @@ impl Place {
             Place::Before { of }
             | Place::Beside { of, .. }
             | Place::Around { of, .. }
+            | Place::Across { of, .. }
             | Place::Over { of } => Some(of),
             _ => None,
         }

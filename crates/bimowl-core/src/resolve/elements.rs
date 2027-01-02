@@ -3940,6 +3940,12 @@ pub(super) fn dump(p: &Project) -> String {
                         let side = side.map_or(["left", "right"][*nth as usize & 1], |s| s.name());
                         format!("beside {of} {side}")
                     }
+                    PiecePlace::Across { of, nth, count } => {
+                        format!("across {of} {} of {count}", nth + 1)
+                    }
+                    PiecePlace::Spread { nth, count, by, .. } => {
+                        format!("spread by {by} {} of {count}", nth + 1)
+                    }
                     PiecePlace::Around { of, nth, count } => {
                         format!("around {of} {} of {count}", nth + 1)
                     }

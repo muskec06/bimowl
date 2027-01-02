@@ -151,22 +151,24 @@ template flat
   furnish living: SOFA3 on west as sofa, coffee-table before sofa, armchair x2 beside coffee-table
   furnish living: panel along west, curtain along east, floor-lamp beside sofa north
   furnish bath: bath on north from west 0, toilet on east from south 300, basin on west
+  # several over a whole floor: `desk x14 spread by 6, chair before desk`: islands back to back, a chair before each;
+  # `table x3 spread, chair x4 around table`; visitors: `chair x2 across desk`
 template roof
   slab S20 within A/1 .. B/3
 ```
 
 ## interiors
-From empty rooms to a furnished, dressed model. Best way: a style and finishes first, then let `furnish` place a first
-layout room by room, then change its lines (forms: `forms furniture`).
+From empty rooms to a furnished, dressed model: a style and finishes first, then `furnish` room by room, then change its
+lines (`forms furniture`).
 ```
 bimowl furnish <model> living --for 6 --as living,dining --dressed --write
 ```
 finds places that pass the checks, writes the lines into the template of the room, runs `check` and says what did
 not fit. Without names it does every empty room that has a set. `--as`: living, dining, kitchen, bedroom, child, study,
-bath, wc, office, meeting, waiting, reception, hall, landing, utility, store, dressing; `--with shower,washer`: pieces besides, for one room; `--for`: people, or desks; `--dressed`: panel, curtains, lamps, plants,
+bath, wc, office, private, meeting, waiting, reception, cafe, hall, landing, utility, store, dressing; `--with shower,washer`: pieces besides, for one room; `--for`: people, or desks; `--dressed`: panel, curtains, lamps, plants,
 pictures. Written rooms are left alone: `--anew --write` puts others in their place. Several rooms, one call: `furnish <model>
 master bath --dressed --write`: each takes the uses that suit it.
-Order in a line: `<piece> on <side> [from <end> <mm>] [gap <mm>] [as <name>]`; `x4` only `around` a table or `beside` a piece
+Order in a line: `<piece> on <side> [from <end> <mm>] [gap <mm>] [as <name>]`; `x4` only `around` a table, `beside` a piece, `across` a desk or `spread`
 (two by a wall: two pieces); `beside <piece> <side of the room>` where that piece has a side to it. A second group of the same
 piece in a room needs a name: `chair x4 around table-2 as seat-2`, `plant … as plant-2`. Leave the way to every door free,
 on both sides, and doors their swing. `--for` holds for every room of the call, `--as` for the rooms of a use it names (for all if it names none of theirs). A reception counter is a desk:
