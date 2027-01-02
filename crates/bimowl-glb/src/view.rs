@@ -5,7 +5,7 @@
 use super::Shape;
 use super::svg::Face;
 use bimowl_core::math::Exact;
-use bimowl_core::model::Point2;
+use bimowl_core::model::{Joints, Kind, Point2};
 use bimowl_geom::shots::{Camera, P3};
 
 /// Nothing nearer to the camera than this is drawn (mm).
@@ -61,10 +61,15 @@ fn shade(c: &Camera, n: P3) -> f64 {
 }
 
 /// Every face of `shapes` turned to the camera, in pixels of the picture, with its shape.
-pub(crate) fn seen(shapes: &[Shape], c: &Camera) -> Vec<(usize, Face)> {
+pub(crate) fn seen(
+    shapes: &[Shape],
+    c: &Camera,
+    joints: &dyn Fn(&str) -> Option<Joints>,
+) -> Vec<(usize, Face)> {
     let mut out = Vec::new();
     for (i, s) in shapes.iter().enumerate() {
-        for (part, (_, solids)) in s.parts.iter().enumerate() {
+        for (part, (look, solids)) in s.parts.iter().enumerate() {
+            let own = joints(look).filter(|_| matches!(s.kind, Kind::Wall | Kind::Slab));
             for so in solids {
                 let p3 = |(q, z): (Point2, f64)| -> P3 { [q.x, q.y, z] };
                 let flat = |up: bool| -> Vec<Vec<P3>> {
@@ -73,7 +78,12 @@ pub(crate) fn seen(shapes: &[Shape], c: &Camera) -> Vec<(usize, Face)> {
                     rings.map(|r| r.iter().map(at).collect()).collect()
                 };
                 let mut add = |rings: Vec<Vec<P3>>, n: P3| {
-                    out.extend(face(rings, n, part, c).map(|f| (i, f)));
+                    // on a floor the finish tells, not lines
+                    let lines = match own.filter(|_| n[2].abs() < 0.999) {
+                        Some(j) => divided(&rings[0], n, j, c),
+                        None => Vec::new(),
+                    };
+                    out.extend(face(rings, n, part, c).map(|f| (i, Face { lines, ..f })));
                 };
                 let [down, up] = so.caps();
                 add(flat(true), up);
@@ -93,6 +103,44 @@ pub(crate) fn seen(shapes: &[Shape], c: &Camera) -> Vec<(usize, Face)> {
                     }
                 }
             }
+        }
+    }
+    out
+}
+
+/// Lines nearer to each other than this many pixels run into one grey.
+const DENSE: f64 = 4.0;
+
+/// The joints of a face, longer than the face itself: at multiples of their distance along it from the
+/// origin, as on elevations. Where they would run together only every second, third … is there.
+fn divided(ring: &[P3], n: P3, j: Joints, c: &Camera) -> Vec<[(f64, f64); 2]> {
+    let flat = n[0].hypotenuse(n[1]);
+    let along = [-n[1] / flat, n[0] / flat, 0.0];
+    let up = [-n[0] * n[2] / flat, -n[1] * n[2] / flat, flat];
+    let span = |d: P3| {
+        let all = ring.iter().map(|q| dot(*q, d));
+        all.fold((f64::MAX, f64::MIN), |(a, b), v| (a.min(v), b.max(v)))
+    };
+    let (u, v) = (span(along), span(up));
+    let base = dot(ring[0], n);
+    let at =
+        |s: f64, t: f64| -> P3 { std::array::from_fn(|k| along[k] * s + up[k] * t + n[k] * base) };
+    let middle = at(f64::midpoint(u.0, u.1), f64::midpoint(v.0, v.1));
+    let deep = c.project(middle).2.max(NEAR);
+    let pixel = c.focal / 36.0 * size(c).0 as f64 / deep;
+    let mut out = Vec::new();
+    for (step, (a, b), upright) in [(j.wide, u, true), (j.high, v, false)] {
+        if step <= 0.0 {
+            continue;
+        }
+        let every = step * (DENSE / (step * pixel)).ceil().max(1.0);
+        for k in ((a + 1.0) / every).ceil() as i64..=((b - 1.0) / every).floor() as i64 {
+            let w = every * k as f64;
+            let ends = match upright {
+                true => (at(w, v.0), at(w, v.1)),
+                false => (at(u.0, w), at(u.1, w)),
+            };
+            out.extend(line(ends.0, ends.1, c).map(|l| l.0));
         }
     }
     out
@@ -178,5 +226,6 @@ fn face(rings: Vec<Vec<P3>>, n: P3, part: usize, c: &Camera) -> Option<Face> {
         inverse: true,
         shade: shade(c, n),
         part,
+        lines: Vec::new(),
     })
 }

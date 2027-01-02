@@ -385,6 +385,19 @@ pub fn sees_building(p: &Project, g: &Geometry, c: &Camera) -> bool {
     (0..=N).any(|i| (0..=N).any(|j| (0..=N).any(|k| c.sees([at(0, i), at(1, j), at(2, k)]))))
 }
 
+/// Whether the crown of a tree is between the camera and a point.
+fn crowned(c: &Camera, t: &crate::site::Tree, q: P3) -> bool {
+    // a crown is an egg; the way from the eye to a point, measured in its radii
+    let (wide, tall) = (t.crown(), (t.z + t.height - t.stem()) / 2.0);
+    let middle = [t.at.x, t.at.y, t.stem() + tall];
+    let size = [wide, wide, tall];
+    let from: P3 = std::array::from_fn(|k| (c.eye[k] - middle[k]) / size[k]);
+    let way: P3 = std::array::from_fn(|k| (q[k] - c.eye[k]) / size[k]);
+    let along = (-dot3(from, way) / dot3(way, way).max(1e-9)).clamp(0.0, 1.0);
+    let near: P3 = std::array::from_fn(|k| from[k] + way[k] * along);
+    dot3(near, near) < 1.0
+}
+
 /// How much of what a camera sees of the building stands behind trees, hedges and fences of the plot: 0 to 1.
 pub fn behind_trees(p: &Project, g: &Geometry, c: &Camera) -> f64 {
     let Some(b) = bounds(p, g) else { return 0.0 };
@@ -392,17 +405,6 @@ pub fn behind_trees(p: &Project, g: &Geometry, c: &Camera) -> f64 {
     if trees.is_empty() && rows.is_empty() {
         return 0.0;
     }
-    // a crown is an egg; the way from the eye to a point, measured in its radii
-    let hides = |t: &crate::site::Tree, q: P3| {
-        let (wide, tall) = (t.crown(), (t.z + t.height - t.stem()) / 2.0);
-        let middle = [t.at.x, t.at.y, t.stem() + tall];
-        let size = [wide, wide, tall];
-        let from: P3 = std::array::from_fn(|k| (c.eye[k] - middle[k]) / size[k]);
-        let way: P3 = std::array::from_fn(|k| (q[k] - c.eye[k]) / size[k]);
-        let along = (-dot3(from, way) / dot3(way, way).max(1e-9)).clamp(0.0, 1.0);
-        let near: P3 = std::array::from_fn(|k| from[k] + way[k] * along);
-        dot3(near, near) < 1.0
-    };
     const N: usize = 8;
     let at = |k: usize, i: usize| b.0[k] + (b.1[k] - b.0[k]) * i as f64 / N as f64;
     let all = (0..=N).flat_map(|i| (0..=N).flat_map(move |j| (0..=N).map(move |k| (i, j, k))));
@@ -410,20 +412,20 @@ pub fn behind_trees(p: &Project, g: &Geometry, c: &Camera) -> f64 {
         .map(|(i, j, k)| [at(0, i), at(1, j), at(2, k)])
         .filter(|q| c.sees(*q))
         .collect();
-    let hidden = seen
-        .iter()
-        .filter(|q| trees.iter().any(|t| hides(t, **q)) || rows.iter().any(|x| through(c, x, **q)));
+    let hidden = seen.iter().filter(|q| {
+        trees.iter().any(|t| crowned(c, t, **q)) || rows.iter().any(|x| through(c, x, **q))
+    });
     hidden.count() as f64 / seen.len().max(1) as f64
 }
 
-/// How much of the pools and terraces between the camera and the building stands behind hedges: 0 to 1.
+/// How much of the pool or terrace before the building that is hidden most stands behind trees and hedges: 0 to 1.
 pub fn behind_hedges(p: &Project, g: &Geometry, c: &Camera) -> f64 {
     let Some(b) = bounds(p, g) else { return 0.0 };
-    let hedges = crate::borders::hedges(p);
-    if hedges.is_empty() {
+    let (trees, hedges) = (crate::site::trees(p), crate::borders::hedges(p));
+    if trees.is_empty() && hedges.is_empty() {
         return 0.0;
     }
-    let mut all = Vec::new();
+    let mut most: f64 = 0.0;
     for x in &p.site.patches {
         if p.site.streets.iter().any(|s| s.side == x.side) {
             continue;
@@ -436,17 +438,57 @@ pub fn behind_hedges(p: &Project, g: &Geometry, c: &Camera) -> f64 {
         if (c.eye[k] - wall) * out <= 0.0 {
             continue;
         }
-        for (i, j) in (0..25).map(|n| (n % 5, n / 5)) {
+        let all = (0..25).map(|n| (n % 5, n / 5)).map(|(i, j)| {
             let at = |a: f64, b: f64, i: i32| a + (b - a) * (f64::from(i) + 0.5) / 5.0;
             let q = Point2::new(at(lo.x, hi.x, i), at(lo.y, hi.y, j));
-            all.push([q.x, q.y, p.earth(q)]);
-        }
+            [q.x, q.y, p.earth(q)]
+        });
+        most = most.max(hidden(c, &all.collect::<Vec<_>>(), &trees, &hedges));
     }
-    all.retain(|q| c.sees(*q));
-    let hidden = all
-        .iter()
-        .filter(|q| hedges.iter().any(|x| through(c, x, **q)));
-    hidden.count() as f64 / all.len().max(1) as f64
+    most
+}
+
+/// The same of the door to the street, if one looks at its side.
+pub fn behind_rows(p: &Project, _: &Geometry, c: &Camera) -> f64 {
+    let (trees, rows) = (crate::site::trees(p), crate::borders::blocks(p));
+    let mut least: Option<f64> = None;
+    for e in &p.elements {
+        let bimowl_core::model::ElementData::Door(d) = &e.data else {
+            continue;
+        };
+        let Some((at, side)) = p.leads_out(e) else {
+            continue;
+        };
+        let out = side.dir();
+        let before = (c.eye[0] - at.x) * out.x + (c.eye[1] - at.y) * out.y > 0.0;
+        let street = p.site.streets.iter().any(|s| s.side == side);
+        let (Some(t), Some(l)) = (p.types.door.get(&d.door_type), p.level(&e.level)) else {
+            continue;
+        };
+        if !(before && street) {
+            continue;
+        }
+        let all = (0..12).map(|n| (n % 3, n / 3)).map(|(i, j)| {
+            let u = t.width * f64::from(i - 1) / 3.0;
+            let z = l.elevation + t.height * (f64::from(j) + 0.5) / 4.0;
+            [at.x + out.y * u, at.y + out.x * u, z]
+        });
+        let much = hidden(c, &all.collect::<Vec<_>>(), &trees, &rows);
+        least = Some(least.map_or(much, |l| l.min(much)));
+    }
+    least.unwrap_or(0.0)
+}
+
+/// How many of these points a camera does not see for trees and rows; 0 if most are out of its picture.
+fn hidden(c: &Camera, all: &[P3], trees: &[crate::site::Tree], rows: &[(P3, P3)]) -> f64 {
+    let seen: Vec<P3> = all.iter().copied().filter(|q| c.sees(*q)).collect();
+    if seen.len() * 2 < all.len() {
+        return 0.0;
+    }
+    let behind = |q: &&P3| {
+        trees.iter().any(|t| crowned(c, t, **q)) || rows.iter().any(|x| through(c, x, **q))
+    };
+    seen.iter().filter(behind).count() as f64 / seen.len() as f64
 }
 
 /// The way from the eye to a point goes through a box.

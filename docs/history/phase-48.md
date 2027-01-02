@@ -1,5 +1,12 @@
 # Phase 48
 
+### phase-48/04-phase-end — done (HASH187)
+- What exists: runs garden-new/opus-3 (21 calls) and sonnet-3 (27), both pass; docs/reports/2027-01-02-phase-48-phase-end.md; docs/steps/phase-49
+- Next step will use: `crates/bimowl-cli/src/furnish.rs` (`of`: the sets of a room), `bimowl_layout::set_of`
+- Run: `python3 scripts/eval.py garden-new`
+- Decision: D-351
+- Open: what the runs met is the list of docs/steps/phase-49/00-what-the-runs-met.md
+
 ### phase-48/03-halls-and-landings-furnished — done (HASH186)
 - What exists: sets hall, landing, utility, store, dressing (`sets::furnish`; `set_of`: a hall of a home with a door out of it is a hall, others landings, `Project::across` says the rooms on both sides of a door); piece `mirror`; a bench under 600 high has no back; looks of oak, walnut, marble, cork … without `look`; shots from inside show what floors and walls wear, and one looks through guards of glass (`svg::Scene::glazed`, `Item::glazed`: panes in a frame of steel are glass in GLB too)
 - Next step will use: `eval-live.py`, garden-new, one more live task

@@ -51,6 +51,8 @@ pub(crate) struct Face {
     pub shade: f64,
     /// Index of its material among the parts of the shape.
     pub part: usize,
+    /// Joints of its boards or panels, which may reach beyond it.
+    pub lines: Vec<[(f64, f64); 2]>,
 }
 
 impl Face {
@@ -121,6 +123,7 @@ fn lying(so: &Solid, part: usize, out: &mut Vec<Face>) {
             inverse: false,
             shade: 0.72 * nx * nx + 0.86 * ny * ny + if nz > 0.0 { 1.0 } else { 0.6 } * nz * nz,
             part,
+            lines: Vec::new(),
         });
     }
 }
@@ -151,6 +154,7 @@ fn faces(s: &Shape) -> Vec<Face> {
             inverse: false,
             shade: 1.0,
             part,
+            lines: Vec::new(),
         });
         for (ring, outward) in
             std::iter::once((&so.outer, true)).chain(so.holes.iter().map(|h| (h, false)))
@@ -195,6 +199,7 @@ fn faces(s: &Shape) -> Vec<Face> {
                         + 0.86 * ny * ny
                         + if nz > 0.0 { 1.0 } else { 0.6 } * nz * nz,
                     part,
+                    lines: Vec::new(),
                 });
             }
         }
@@ -327,7 +332,10 @@ fn split(faces: &mut Vec<(usize, Face)>, lines: Vec<Vec<Line>>) {
             faces.push((shape, f));
             continue;
         }
-        faces.extend(pieces.into_iter().map(|rings| (shape, Face { rings, ..f })));
+        faces.extend(pieces.into_iter().map(|rings| {
+            let lines = f.lines.clone();
+            (shape, Face { rings, lines, ..f })
+        }));
     }
 }
 
@@ -672,17 +680,24 @@ pub fn write_shot(p: &Project, g: &bimowl_geom::Geometry, c: &Camera) -> Preview
     shapes.extend(super::lamps(p, g, None));
     shapes.extend(super::site(p, g));
     // from inside the floors and walls as the rooms wear them
-    if let Some(level) = indoors(g, c) {
+    let inside = indoors(g, c);
+    if let Some(level) = inside {
         let mut worn = Vec::new();
         super::finishes(p, g, &mut worn);
         shapes.extend(worn.into_iter().filter(|s| s.id.level() == level));
     }
-    // one looks through the glass of a guard
+    // one looks through the glass of a guard, and from a room out of its windows
     let glass = |x: &(usize, Face)| {
         let s: &Shape = &shapes[x.0];
-        s.kind == Kind::Railing && p.types.finish(&s.parts[x.1.part].0).opacity < 1.0
+        let pane = match s.kind {
+            Kind::Railing => true,
+            Kind::Window | Kind::Door => inside.is_some(),
+            _ => false,
+        };
+        pane && p.types.finish(&s.parts[x.1.part].0).opacity < 1.0
     };
-    let (clear, solid) = view::seen(&shapes, c).into_iter().partition(glass);
+    let joints = |look: &str| p.types.finish(look).joints;
+    let (clear, solid) = view::seen(&shapes, c, &joints).into_iter().partition(glass);
     let scene = arrange((solid, view::size(c))).glazed(clear);
     paint(p, &shapes, scene, &format!(" {}", c.name), SKY)
 }
@@ -711,7 +726,7 @@ pub fn write_side(
 ) -> Option<(Preview, (f64, f64))> {
     let (c, wide, high) = bimowl_geom::shots::straight(p, g, from)?;
     let shapes = super::shapes(g, None, true);
-    let scene = arrange((view::seen(&shapes, &c), view::size(&c)));
+    let scene = arrange((view::seen(&shapes, &c, &|_| None), view::size(&c)));
     let seen = paint(p, &shapes, scene, &format!(" {}", c.name), paper);
     Some((seen, (wide, high)))
 }
@@ -729,7 +744,7 @@ pub fn write_services(
         Some(c) => {
             let mut shapes = super::shapes(g, None, true);
             warm(&mut shapes);
-            let scene = arrange((view::seen(&shapes, c), view::size(c)));
+            let scene = arrange((view::seen(&shapes, c, &|_| None), view::size(c)));
             (shapes, scene, format!(" {}", c.name))
         }
         None => {
@@ -790,6 +805,33 @@ pub fn write_services(
 
 fn paint(p: &Project, shapes: &[Shape], scene: Scene, part: &str, paper: &str) -> Preview {
     painted(p, shapes, scene, part, paper, None)
+}
+
+/// The parts of a line in a face, its holes left out.
+fn within([a, b]: [(f64, f64); 2], rings: &[Vec<(f64, f64)>]) -> Vec<[(f64, f64); 2]> {
+    let way = (b.0 - a.0, b.1 - a.1);
+    let side = |q: (f64, f64)| way.0 * (q.1 - a.1) - way.1 * (q.0 - a.0);
+    let long = (way.0 * way.0 + way.1 * way.1).max(1e-9);
+    let mut cuts = Vec::new();
+    for r in rings {
+        for k in 0..r.len() {
+            let (p, q) = (r[k], r[(k + 1) % r.len()]);
+            let (s, t) = (side(p), side(q));
+            if (s < 0.0) != (t < 0.0) {
+                let m = s / (s - t);
+                let x = (p.0 + (q.0 - p.0) * m, p.1 + (q.1 - p.1) * m);
+                cuts.push(((x.0 - a.0) * way.0 + (x.1 - a.1) * way.1) / long);
+            }
+        }
+    }
+    cuts.sort_by(f64::total_cmp);
+    let at = |t: f64| (a.0 + way.0 * t, a.1 + way.1 * t);
+    let parts = cuts.as_chunks::<2>().0.iter();
+    let parts = parts.map(|[s, e]| (s.max(0.0), e.min(1.0)));
+    parts
+        .filter(|(s, e)| e > s)
+        .map(|(s, e)| [at(s), at(e)])
+        .collect()
 }
 
 /// With something `over` it, it is faint.
@@ -861,6 +903,18 @@ fn painted(
             body.push('z');
         }
         body += "\"/>";
+        let mut d = String::new();
+        for l in &f.lines {
+            for [a, b] in within(*l, &f.rings) {
+                let _ = write!(d, "M{:.0} {:.0}L{:.0} {:.0}", a.0, a.1, b.0, b.1);
+            }
+        }
+        if !d.is_empty() {
+            let _ = write!(
+                body,
+                "<path fill=\"none\" stroke-opacity=\".55\" d=\"{d}\"/>"
+            );
+        }
     }
     if open.is_some() {
         body += "</g>\n";
@@ -920,7 +974,10 @@ mod tests {
         shots
             .map(|s| {
                 let c = bimowl_geom::shots::camera(&p, &g, s).unwrap();
-                check(arrange((view::seen(&shapes, &c), view::size(&c))))
+                check(arrange((
+                    view::seen(&shapes, &c, &|_| None),
+                    view::size(&c),
+                )))
             })
             .collect()
     }
@@ -1094,8 +1151,50 @@ mod tests {
             svg.contains(&format!("{{fill:{}}}", hex(oak, 1.0))),
             "no oak"
         );
+        // and out of the window: what is there is painted first
+        let (pane, ground) = (svg.find("L/window/"), svg.find("site/ground"));
+        assert!(pane.zip(ground).is_none_or(|(a, b)| b < a));
         // what stands behind the guard is painted before it
         let wall = svg.find("L/wall/").unwrap();
         assert!(wall < svg.find("L/railing/").unwrap());
+    }
+
+    #[test]
+    fn boards_show_their_joints_in_a_shot() {
+        let src = |look: &str| {
+            format!(
+                "grid x A..B every 6000\ngrid y 1..2 every 6000\nlevel L at 0 use t\nlevel R at 3000\n\
+                 site latitude 41 longitude 29 zone 3\nlook planks colour \"8a6a4a\" {look}\n\
+                 type wall W thickness 200 material masonry look planks\ntemplate t\n  wall W along *\nshot s from s\n"
+            )
+        };
+        let lines = |look: &str| {
+            let l = [("t.bimowl".to_string(), src(look))].into();
+            let (p, d) = load("t.bimowl", &bimowl_core::resolve::MemLoader(l));
+            let p = p.unwrap_or_else(|| panic!("{d:?}"));
+            let g = bimowl_geom::build(&p);
+            let c = bimowl_geom::shots::camera(&p, &g, &p.shots[0]).unwrap();
+            let svg = write_shot(&p, &g, &c).svg;
+            let all = svg.split("stroke-opacity=").skip(1);
+            all.map(|x| x.split('"').nth(3).unwrap().matches('M').count())
+                .max()
+        };
+        assert_eq!(lines(""), None);
+        // 5800 mm of wall between those across, 200 apart
+        assert_eq!(lines("joints upright 200"), Some(29));
+    }
+
+    #[test]
+    fn a_line_ends_at_the_edge_and_the_holes_of_a_face() {
+        let ring = |a: f64, b: f64| vec![(a, a), (b, a), (b, b), (a, b)];
+        let all = within(
+            [(-5.0, 5.0), (20.0, 5.0)],
+            &[ring(0.0, 10.0), ring(4.0, 6.0)],
+        );
+        let ends: Vec<_> = all
+            .iter()
+            .map(|l| (l[0].0.round(), l[1].0.round()))
+            .collect();
+        assert_eq!(ends, [(0.0, 4.0), (6.0, 10.0)]);
     }
 }

@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-49/02 (docs/steps/phase-49/02-windows-one-sees-through.md)
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-49/03 (docs/steps/phase-49/03-elevations-with-a-garden.md)
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-02-phase-48-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48
 
@@ -69,11 +69,18 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | 00 What the runs met | 00-what-the-runs-met.md | done |
 | 01 A wall behind it | 01-a-wall-behind-it.md | done |
-| 02 Windows one sees through | 02-windows-one-sees-through.md | pending |
+| 02 Windows one sees through | 02-windows-one-sees-through.md | done |
 | 03 Elevations with a garden | 03-elevations-with-a-garden.md | pending |
 | 04 Phase end | 04-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-49/02-windows-one-sees-through — done (HASH190)
+- What exists: `write_shot` lets one see through windows and doors from indoors, joints of boards and seams on walls and roofs in `shots` (`view::divided`, `svg::within`), W0635 also for the terrace or pool hidden most (trees too) and for the door to the street (`shots::behind_rows`); the villa's 12 pictures take 1.7 s
+- Next step will use: `section::facade`, `site::trees`, `borders::blocks`
+- Run: `cargo run -q -p bimowl-cli -- shots examples/villa -o pics`
+- Decision: none
+- Open: from outside glass stays flat, also at dusk; revit-check lets a model gain elements when a level rises (one step more), and two old runs of Sonnet are recorded as failed since phase 48
 
 ### phase-49/01-a-wall-behind-it — done (HASH189)
 - What exists: W0642 (what hangs has nothing behind it: `Level::backed` in usable.rs), `furnish` puts neither that nor a lowboard, shelf or wardrobe there (`BACKED` in search.rs), coats only where 900 mm stay free to a wall or a stair (`Trial::passes`), curtains drawn aside before glass doors too, a picture `over sofa` on the wall and not over its middle
@@ -88,13 +95,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- furnish examples/villa living kitchen --as living,dining,kitchen --anew --write`
 - Decision: none
 - Open: `--anew` without `--write` is refused, one sees the lines by `furnish` of an empty room only
-
-### phase-48/04-phase-end — done (HASH187)
-- What exists: runs garden-new/opus-3 (21 calls) and sonnet-3 (27), both pass; docs/reports/2027-01-02-phase-48-phase-end.md; docs/steps/phase-49
-- Next step will use: `crates/bimowl-cli/src/furnish.rs` (`of`: the sets of a room), `bimowl_layout::set_of`
-- Run: `python3 scripts/eval.py garden-new`
-- Decision: D-351
-- Open: what the runs met is the list of docs/steps/phase-49/00-what-the-runs-met.md
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

@@ -99,8 +99,9 @@ def check(model, tmp):
     g = build(changed, os.path.join(tmp, "b.ifc"))
     if [s.Elevation for s in f.by_type("IfcBuildingStorey")] == [s.Elevation for s in g.by_type("IfcBuildingStorey")]:
         yield "the change moved no storey"
-    if ids(f) != ids(g):
-        yield f"{len(ids(f) ^ ids(g))} GlobalIds change with the height of a level"
+    # one step more on the way to a door is a new stair; what was there keeps its id
+    if ids(f) - ids(g):
+        yield f"{len(ids(f) - ids(g))} GlobalIds change with the height of a level"
 
 
 def main():

@@ -975,8 +975,14 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
             (
                 shots::behind_hedges,
                 2.0 / 3.0,
-                "hedges",
-                "terraces and pools",
+                "trees or hedges",
+                "terrace or pool",
+            ),
+            (
+                shots::behind_rows,
+                2.0 / 3.0,
+                "trees, hedges or fences",
+                "door to the street",
             ),
         ];
         let hidden = hides.iter().map(|h| (h, (h.0)(p, g, &c)));

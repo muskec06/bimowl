@@ -363,9 +363,15 @@ fn trees_before_the_building_are_told() {
         ))
     };
     assert_eq!(garden(""), None);
+    let d = garden("site trees south every 1000 height 2200 gap 4000").unwrap();
+    assert!(
+        d.message.contains("of the terrace or pool"),
+        "{}",
+        d.message
+    );
     let d = garden("site hedge south height 1550").unwrap();
     assert!(
-        d.message.contains("% of the terraces and pools"),
+        d.message.contains("% of the terrace or pool"),
         "{}",
         d.message
     );
