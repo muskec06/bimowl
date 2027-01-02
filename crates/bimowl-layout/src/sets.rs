@@ -4,8 +4,8 @@
 //! bimowl's own; the checks they have to pass name their sources.
 
 use crate::search::{
-    Form, Group, Room, Stand, before, beside_line, faces, far, item, name, off_middle, opposed,
-    opposite, side_of,
+    Form, Group, Room, Stand, across, before, beside_line, between, faces, far, item, name,
+    off_middle, opposed, opposite, side_of,
 };
 use crate::{Layout, Line};
 use bimowl_core::lang::ast::{PieceItem, PlacePat};
@@ -205,8 +205,13 @@ pub fn dress(r: &mut Room, sets: &[&'static str], lines: &mut Vec<Line>) {
         "landing",
         "cafe",
     ]) {
-        let corner = |s: Look| r.along("plant", s, 100.0, STEP).into_iter().skip(1).take(2);
-        let all = ALL.into_iter().flat_map(corner);
+        // in a corner, else beside the column that stands there
+        let corner = |s: Look, k: usize| {
+            let all = r.along("plant", s, 100.0, 2.0 * STEP).into_iter();
+            all.skip(1 + 2 * k).take(2)
+        };
+        let corner = &corner;
+        let all = (0..2).flat_map(|k| ALL.into_iter().flat_map(move |s| corner(s, k)));
         tries.push(all.map(|p| item("plant", p)).collect());
     }
     if has(&[
@@ -303,13 +308,23 @@ fn neat(r: &Room, s: &Stand) -> (f64, f64) {
 /// A sofa with its table, and seats to face it.
 fn seats(r: &mut Room, n: u32) -> Group {
     r.declare("SOFA2", "sofa", [1600.0, 900.0, 800.0]);
-    let judge = |r: &Room, _: &[Stand], new: &[Stand]| {
+    let judge = |r: &Room, there: &[Stand], new: &[Stand]| {
         let s = &new[0];
         let open = r.across(side_of(&s.0)) / 1000.0;
         // away from the door, with room before it
         // and a wall across that is not too far to look at
         let away = (open - 1.2 * SEEN / 1000.0).max(0.0);
-        Some(2.0 * door(r, s) + neat(r, s).0 + (4.0 - open).max(0.0) + away)
+        // who waits is seen from the counter, and not in the way to it
+        let counter = there
+            .iter()
+            .find(|x| x.1.shape == "desk" && x.1.height > 1000.0);
+        let hidden = counter.map_or(0.0, |c| {
+            let unseen = across(&c.0, s.0.at(0.0, s.0.depth / 2.0)) < 0.2;
+            let blocked = (r.entrances().into_iter())
+                .any(|q| new.iter().any(|x| !x.1.flat() && between(&c.0, q, &x.0)));
+            f64::from(u8::from(unseen)) * 4.0 + f64::from(u8::from(blocked)) * 4.0
+        });
+        Some(2.0 * door(r, s) + neat(r, s).0 + (4.0 - open).max(0.0) + away + hidden)
     };
     let before = |p: &str, of: &str| item(p, PlacePat::Before(name(of)));
     let arms = || {
@@ -804,9 +819,11 @@ fn counter(r: &mut Room) -> Group {
         weight: 3.0,
         forms: one(places, |r, _, new| {
             let behind = opposite(side_of(&new[0].0));
-            let facing = f64::from(u8::from(!r.has_door(opposite(behind))));
             let at_back = f64::from(u8::from(r.has_door(behind)));
-            Some(3.0 * at_back + facing + neat(r, &new[0]).0)
+            // who sits at it has the door before the eyes, not at the side
+            let seen = r.entrances().into_iter().map(|q| across(&new[0].0, q));
+            let side = 1.0 - seen.fold(-1.0, f64::max);
+            Some(3.0 * at_back + 6.0 * side + neat(r, &new[0]).0)
         }),
         what: "counter left out".into(),
     }

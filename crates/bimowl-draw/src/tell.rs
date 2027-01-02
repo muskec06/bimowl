@@ -823,6 +823,10 @@ fn walls(p: &Project, g: &Geometry, fact: &Room) -> Vec<String> {
     for (what, stuff) in words.iter().zip(lists::wears(p, fact)) {
         if !stuff.is_empty() {
             head += &format!(", {what} {stuff}");
+            let drop = p.worn(e).map_or(0.0, |f| f.drop);
+            if *what == "ceiling" && drop > 0.0 {
+                head += &format!(" hung {drop:.0}");
+            }
         }
     }
     head += match sides.is_empty() {
@@ -889,15 +893,39 @@ fn walls(p: &Project, g: &Geometry, fact: &Room) -> Vec<String> {
             w.high
         ));
     }
-    let free = p.numbered_on(&e.level).filter_map(|(k, x)| match &x.data {
-        ElementData::Piece(t) if t.room == e.name && !at_walls.contains(&k) => {
-            let ty = p.types.piece(&t.piece_type);
-            let size = ty.map_or(String::new(), |t| format!(" {:.0}x{:.0}", t.width, t.depth));
-            Some(format!("{}{size}", t.piece_type))
+    let free: Vec<(usize, String)> = (p.numbered_on(&e.level))
+        .filter_map(|(k, x)| match &x.data {
+            ElementData::Piece(t) if t.room == e.name && !at_walls.contains(&k) => {
+                let ty = p.types.piece(&t.piece_type);
+                let size = ty.map_or(String::new(), |t| format!(" {:.0}x{:.0}", t.width, t.depth));
+                Some((k, format!("{}{size}", t.piece_type)))
+            }
+            _ => None,
+        })
+        .collect();
+    // where the only one of its kind stands, from the walls
+    let place = |(k, w): &(usize, String)| {
+        let own = free.iter().filter(|x| x.1 == *w).count() == 1;
+        let body = g.items[*k].solids.first().map(|s| match &s.profile {
+            Profile::Polygon { outer, .. } => extent(outer),
+            Profile::Circle {
+                center: c,
+                radius: r,
+            } => [c.x - r, c.y - r, c.x + r, c.y + r],
+        });
+        match body.filter(|_| own && ring.len() > 2) {
+            Some(b) => {
+                let r = extent(&ring);
+                format!(
+                    "{w} ({:.0} from west, {:.0} from south)",
+                    b[0] - r[0],
+                    b[1] - r[1]
+                )
+            }
+            None => w.clone(),
         }
-        _ => None,
-    });
-    let free = counted(free);
+    };
+    let free = counted(free.iter().map(place));
     if !free.is_empty() {
         lines.push(format!("not at a wall: {}", some(&free)));
     }

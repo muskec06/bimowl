@@ -14,7 +14,8 @@ pub struct Ask<'a> {
     /// Names or usages; none: every room that has a set and no furniture.
     pub rooms: &'a [&'a str],
     pub sets: Option<&'a str>,
-    pub count: Option<&'a str>,
+    /// Each `--for` and how many of the rooms stand before it; one alone is for all of them.
+    pub counts: &'a [(&'a str, usize)],
     /// Pieces besides those of the set.
     pub with: Option<&'a str>,
     pub level: Option<&'a str>,
@@ -51,11 +52,27 @@ pub fn run(ask: &Ask) -> ExitCode {
             sets.push(s);
         }
     }
-    let count = match ask.count.map(str::parse::<u32>) {
-        None => None,
-        Some(Ok(n)) if (1..=200).contains(&n) => Some(n),
-        Some(_) => return usage("--for takes a number from 1 to 200".into()),
+    let mut counts: Vec<(u32, usize)> = Vec::new();
+    for (word, before) in ask.counts {
+        match word.parse::<u32>() {
+            Ok(n) if (1..=200).contains(&n) => counts.push((n, *before)),
+            _ => return usage("--for takes a number from 1 to 200".into()),
+        }
+    }
+    let count = match counts[..] {
+        [(n, _)] => Some(n),
+        _ => None,
     };
+    // of several each has rooms of its own
+    let mut named = 0;
+    for (n, before) in counts.iter().filter(|_| count.is_none()) {
+        if *before == named {
+            return usage(format!(
+                "--for {n} has no room before it: open --for 14 cafe --for 8"
+            ));
+        }
+        named = *before;
+    }
     let mut besides: Vec<&str> = Vec::new();
     for word in ask.with.map_or(Vec::new(), |s| s.split(',').collect()) {
         let word = bimowl_core::model::usual("piece", word.trim());
@@ -92,7 +109,7 @@ pub fn run(ask: &Ask) -> ExitCode {
         );
         ExitCode::from(2)
     };
-    if ask.rooms.is_empty() && (count.is_some() || !sets.is_empty()) {
+    if ask.rooms.is_empty() && !(counts.is_empty() && sets.is_empty()) {
         return usage("--as and --for need the name of a room".into());
     }
     if let Some(l) = ask.level.filter(|l| p.level(l).is_none()) {
@@ -103,6 +120,17 @@ pub fn run(ask: &Ask) -> ExitCode {
         Ok(r) => r,
         Err(e) => return usage(e),
     };
+    // how many each of several `--for` is for
+    let mut parts: Vec<(u32, Vec<usize>)> = Vec::new();
+    let mut from = 0;
+    for (n, before) in counts.iter().filter(|_| count.is_none()) {
+        let rooms = &ask.rooms[from..*before];
+        match pick(&p, &Ask { rooms, ..*ask }) {
+            Ok(r) => parts.push((*n, r)),
+            Err(e) => return usage(e),
+        }
+        from = *before;
+    }
     if ask.anew {
         return match take_out(&p, &m.origins, &rooms) {
             Some(n) => {
@@ -176,13 +204,16 @@ pub fn run(ask: &Ask) -> ExitCode {
     }
     eats.extend(tables(&p));
     let alone = same.len() == 1 && count.is_some();
-    let beds = share_beds(
-        &p,
-        &g,
-        &same.iter().map(|s| s.0).collect::<Vec<_>>(),
-        &of,
-        count,
-    );
+    let firsts: Vec<usize> = same.iter().map(|s| s.0).collect();
+    let mut beds = share_beds(&p, &g, &firsts, &of, count);
+    for (n, part) in &parts {
+        let rooms: Vec<usize> = (firsts.iter().copied())
+            .filter(|i| part.contains(i))
+            .collect();
+        let shared = share_beds(&p, &g, &rooms, &of, Some(*n));
+        beds.extend(rooms.iter().map(|i| (*i, *n)));
+        beds.extend(shared);
+    }
     for (i, others) in same {
         let e = &p.elements[i];
         let of = of(i);

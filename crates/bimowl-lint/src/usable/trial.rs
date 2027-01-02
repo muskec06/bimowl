@@ -8,9 +8,10 @@ use super::{
     swings, ways,
 };
 use bimowl_core::model::{
-    Element, ElementData, Kind, Mm, Piece, PiecePlace, PieceType, Point2, Project, Spot,
+    Element, ElementData, Kind, Mm, Piece, PiecePlace, PieceType, Point2, Project, Spot, room_group,
 };
 use bimowl_geom::furniture::{self, Frame};
+use bimowl_geom::poly::inside;
 use bimowl_geom::{Geometry, Item};
 use std::collections::HashSet;
 
@@ -24,6 +25,8 @@ pub struct Gap {
     pub top: Mm,
     /// One walks through it.
     pub way: bool,
+    /// On one side of it there is no room, or one under the sky.
+    pub out: bool,
 }
 
 pub struct Trial {
@@ -183,13 +186,27 @@ impl Trial {
 
     /// Everything one can see or walk through on the level.
     pub fn gaps(&self) -> Vec<Gap> {
+        let level = &self.p.elements[self.room].level;
+        let rooms: Vec<Vec<Point2>> = (self.p.numbered_on(level))
+            .filter(|(_, e)| match &e.data {
+                ElementData::Space(s) => !s.massing && room_group(&s.usage) != Some("out"),
+                _ => false,
+            })
+            .filter_map(|(i, _)| self.g.items[i].solids.first().map(ring))
+            .collect();
         let one = |h: &Hole| {
             let s = &self.g.items[h.of].solids[0];
+            let beside = |way: Mm| {
+                let d = way * (h.half + 300.0);
+                let q = Point2::new(h.middle.x + h.across.x * d, h.middle.y + h.across.y * d);
+                rooms.iter().any(|r| inside(q, r))
+            };
             Gap {
                 ring: h.ring.clone(),
                 bottom: s.z0 - self.on.z,
                 top: s.z1 - self.on.z,
                 way: h.way,
+                out: !(beside(1.0) && beside(-1.0)),
             }
         };
         self.on.holes.iter().map(one).collect()

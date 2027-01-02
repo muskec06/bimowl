@@ -484,6 +484,53 @@ fn a_room_that_stands_in_another_is_not_part_of_it() {
     assert!(said.contains("area 400.000 m2"), "{said}");
 }
 
+/// Both runs of phase 51 turned the counter to the entrance by hand, and asked `furnish` once for each room.
+#[test]
+fn a_reception_looks_at_its_entrance() {
+    let start = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../evals/tasks/office-interior/start/main.bimowl"
+    );
+    let at = Place::new("office", &std::fs::read_to_string(start).unwrap());
+    let ask = [
+        "furnish",
+        ".",
+        "reception",
+        "open",
+        "--for",
+        "14",
+        "cafe",
+        "--for",
+        "8",
+    ];
+    let said = at.run(&ask);
+    // the entrance is in the south, doors to other rooms in the east and north
+    assert!(said.contains("COUNTER on south "), "{said}");
+    assert!(
+        said.contains("desk x14 ") && said.contains("(cafe for 8)"),
+        "{said}"
+    );
+    let said = at.run(&["furnish", ".", "open", "--for", "14", "--for", "8"]);
+    assert!(said.contains("--for 8 has no room before it"), "{said}");
+    at.run(&[&ask[..], &["--dressed", "--write"]].concat());
+    let said = at.run(&["check", "."]);
+    assert!(!said.contains("W054"), "{said}");
+    // where a desk stands that is at no wall, and how far the ceiling hangs
+    let text = std::fs::read_to_string(at.0.join("main.bimowl")).unwrap();
+    let text = text.replacen(
+        "rule room",
+        "finish reception ceiling board drop 400\nrule room",
+        1,
+    );
+    std::fs::write(at.0.join("main.bimowl"), text).unwrap();
+    let said = at.run(&["draw", ".", "--room", "reception", "--tell"]);
+    assert!(said.contains("ceiling board hung 400"), "{said}");
+    assert!(
+        said.contains("COUNTER 1800x800 (") && said.contains(" from south)"),
+        "{said}"
+    );
+}
+
 /// A straight flight needs no points: a side of its region and `straight`.
 #[test]
 fn a_straight_flight_goes_through_its_region() {

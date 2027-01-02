@@ -105,6 +105,25 @@ fn ends(side: Look) -> [Look; 2] {
     }
 }
 
+fn middle(ring: &[Point2]) -> Point2 {
+    let n = ring.len().max(1) as f64;
+    let sum = ring.iter().fold((0.0, 0.0), |s, q| (s.0 + q.x, s.1 + q.y));
+    Point2::new(sum.0 / n, sum.1 / n)
+}
+
+/// How far a place is from the edge of a ring.
+fn off(ring: &[Point2], q: Point2) -> Mm {
+    let each = ring.iter().zip(ring.iter().cycle().skip(1)).map(|(a, b)| {
+        let (u, d) = (
+            Point2::new(b.x - a.x, b.y - a.y),
+            Point2::new(q.x - a.x, q.y - a.y),
+        );
+        let t = (dot(u, d) / dot(u, u).max(1.0)).clamp(0.0, 1.0);
+        (d.x - t * u.x).hypotenuse(d.y - t * u.y)
+    });
+    each.fold(Mm::MAX, Mm::min)
+}
+
 fn dot(a: Point2, b: Point2) -> f64 {
     a.x * b.x + a.y * b.y
 }
@@ -252,6 +271,18 @@ impl Room {
     /// Whether one walks through that wall.
     pub fn has_door(&self, side: Look) -> bool {
         self.has(side, true)
+    }
+
+    /// The middles of the doors through which one comes in from outside; of a room that has none, of all its doors.
+    pub fn entrances(&self) -> Vec<Point2> {
+        let of = |out: bool| -> Vec<Point2> {
+            let own = self.gaps.iter().filter(|g| g.way && (g.out || !out));
+            own.map(|g| middle(&g.ring))
+                .filter(|q| off(&self.ring, *q) < 600.0)
+                .collect()
+        };
+        let first = of(true);
+        if first.is_empty() { of(false) } else { first }
     }
 
     pub fn has_window(&self, side: Look) -> bool {
@@ -637,6 +668,30 @@ pub fn opposed(a: &Frame) -> Frame {
 /// How far `q` is before `a`, from the wall at its back.
 pub fn before(a: &Frame, q: Point2) -> Mm {
     dot(Point2::new(q.x - a.back.x, q.y - a.back.y), a.front)
+}
+
+/// The angle (cosine) under which who looks along `-a.front` from the front of `a` sees `q`: the other way
+/// round for who stands across from it.
+pub fn across(a: &Frame, q: Point2) -> f64 {
+    let seat = Point2::new(
+        a.back.x + a.front.x * a.depth,
+        a.back.y + a.front.y * a.depth,
+    );
+    let d = Point2::new(q.x - seat.x, q.y - seat.y);
+    -dot(d, a.front) / d.x.hypotenuse(d.y).max(1.0)
+}
+
+/// Whether `x` stands on the way from a door at `q` to those who stand across from `a`.
+pub fn between(a: &Frame, q: Point2, x: &Frame) -> bool {
+    let body = rect(x, 300.0, (-300.0, x.depth + 300.0));
+    let to = a.at(0.0, -600.0);
+    (0..=40).any(|k| {
+        let t = f64::from(k) / 40.0;
+        inside(
+            Point2::new(q.x + (to.x - q.x) * t, q.y + (to.y - q.y) * t),
+            &body,
+        )
+    })
 }
 
 /// How far the middle of `b` is from the line on which `a` looks.

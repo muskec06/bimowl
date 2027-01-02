@@ -314,7 +314,9 @@ Commands:
           [--write]  A first layout for rooms, by name or usage (none: all that
                      have a set and no furniture), as `furnish` lines to change;
                      --write puts them into the model, then runs check. --for:
-                     people, or desks of an office. What does not fit is said.
+                     people, or desks of an office; several times in one call, each
+                     after its rooms (open --for 14 cafe --for 8).
+                     What does not fit is said.
                      --dressed: a panel, curtains, lamps, a plant and a picture too.
                      Sets: living, dining, kitchen, bedroom, child, study, bath,
                      wc, office, private, meeting, waiting, reception, cafe, hall,
@@ -815,7 +817,7 @@ fn run(args: &[String]) -> ExitCode {
                 path,
                 rooms,
                 sets: flag(args, "--as"),
-                count: flag(args, "--for"),
+                counts: &furnish_for(args),
                 with: flag(args, "--with"),
                 level: flag(args, "--level"),
                 dressed: args.iter().any(|a| a == "--dressed"),
@@ -1690,6 +1692,17 @@ fn stats(path: &str, json: bool) -> ExitCode {
 fn flag<'a>(args: &'a [String], name: &str) -> Option<&'a str> {
     let i = args.iter().position(|a| a == name)?;
     args.get(i + 1).map(String::as_str)
+}
+
+/// The value of each `--for` and how many rooms stand before it.
+fn furnish_for(args: &[String]) -> Vec<(&str, usize)> {
+    let at = (0..args.len()).filter(|i| args[*i] == "--for");
+    at.map(|i| {
+        let value = args.get(i + 1).map_or("", String::as_str);
+        // the first of them is the model
+        (value, positionals(&args[..i]).len().saturating_sub(1))
+    })
+    .collect()
 }
 
 /// What follows each `name`.

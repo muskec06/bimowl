@@ -675,6 +675,7 @@ A first layout comes from a command, which writes the lines above:
 bimowl furnish house                                  # what it would write for every bare room
 bimowl furnish house living --for 6 --write           # seats for six, written into the model
 bimowl furnish house living --as living,dining --for 4 --write
+bimowl furnish house open --for 14 cafe --for 8       # one `--for` is for all rooms of the call, of several each for those before it
 bimowl furnish house living --for 4 --anew --write    # in place of the lines that furnish it; radiators, meters and the like stay
 bimowl furnish house bath --with shower,washer --write     # pieces the set lacks, for one room; a shower in place of the bath
 bimowl furnish house bath --pipes                     # of all layouts the one whose waste hangs least low under the slab

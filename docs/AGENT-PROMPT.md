@@ -21,8 +21,8 @@ Work in this loop, with the bimowl tools (MCP) or the `bimowl` command:
 3. `test --final` after every round: check, brief and clash in one answer. It ends with
    `done: …` (then stop) or what is left. Ask all else in the same call:
    `--also "structure; cost --prices <book>; draw --level L00; show L01/door/*"` (worst member per type,
-   budget, a sheet in words; also `areas`, `heat`, `qto`, `forms`). `shots . -o pics`: all pictures.
-4. Repair everything the answer lists in one `edit`: several places in one call
+   budget, a sheet in words; also `areas`, `heat`, `qto`, `forms`). `shots . -o pics`: all pictures, told in words.
+4. Repair all it lists in one `edit`: several places in one call
    (`--line N --old … --new …` for each, the text exactly; a new one may be several lines), with
    `--check . --final` it answers as step 3. `show <id glob>` or `where <file:line>` finds a line.
 Write a number that drives the design once, as `let`; `check --set bay=7000` tries another. Variants: `option <name>` blocks, then `compare`.

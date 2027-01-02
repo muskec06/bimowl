@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-52/03 (docs/steps/phase-52/03-rooms-that-receive.md)
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2027-01-02-phase-51-phase-end.md
+**Next step:** phase-52/04 (docs/steps/phase-52/04-phase-end.md)
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2027-01-02-phase-52-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51
 
 ## Phases
@@ -73,10 +73,17 @@ Rules: CLAUDE.md → "Session routine".
 | 00 Round rooms and curved fronts | 00-round-rooms-and-curved-fronts.md | done |
 | 01 Beams that find their columns | 01-beams-that-find-their-columns.md | done |
 | 02 Areas that agree | 02-areas-that-agree.md | done |
-| 03 Rooms that receive | 03-rooms-that-receive.md | pending |
+| 03 Rooms that receive | 03-rooms-that-receive.md | done |
 | 04 Phase end | 04-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-52/03-rooms-that-receive — done (HASH207)
+- What exists: `Gap::out` (bimowl-lint), `Room::entrances`, `across`, `between` in bimowl-layout (counter to the entrance, seats in its sight and not in the way); `furnish_for` (several `--for`, each for the rooms before it); places of single pieces at no wall and `hung N` in `draw --room --tell`; W0543 with the mm to move or a narrower chair, W0541 "reaches out" with mm
+- Next step will use: `scripts/eval-live.py prepare|finish`, a frozen binary
+- Run: `cargo run -q -p bimowl-cli -- furnish evals/tasks/office-interior/start reception open --for 14 cafe --for 8`
+- Decision: D-361; report docs/reports/2027-01-02-phase-52-interim.md
+- Open: the MCP tool takes one number for all rooms of a call
 
 ### phase-52/02-areas-that-agree — done (HASH206)
 - What exists: `bimowl_geom::hollow` (`cut`: a room that stands in another and is less than half of it is taken out of its floor; `holes`, `stands`); `holes` of `Room` in `colour.rs` (fill, patterns, label beside the inner room); `also` in `numbers.rs` (`--final`: ridge over the top level, area between walls); `bimowl_areas::nameless_at` (`areas` says near which axes a part has no name, or that it is strips no wider than a wall)
@@ -91,13 +98,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- forms shapes`
 - Decision: D-359
 - Open: a column of the next storey is not put on the head of the one that leans below it
-
-### phase-52/00-round-rooms-and-curved-fronts — done (HASH204)
-- What exists: `in <wall> facing ne` for doors, windows, openings (`Clause::Facing`, `Target::Facing`, `resolve/facing.rs`: `find`, `turn`, `in_parts`); E0111 names the parts of a wall; `forms shapes`
-- Next step will use: `finish` in `resolve/elements.rs` (where `facing::turn` is called), `carried` in bimowl-structure
-- Run: `cargo run -q -p bimowl-cli -- forms shapes`
-- Decision: D-358
-- Open: doors that open `into` a room are not aimed by `facing`; no `facing` for the leaf of a railing
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

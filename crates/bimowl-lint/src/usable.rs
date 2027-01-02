@@ -48,6 +48,8 @@ fn deep(f: &Frame, core: &[Point2], of: &[Point2]) -> String {
 /// guidelines; elsewhere what one person needs, bimowl's own guess.
 const CORRIDOR: Mm = 900.0;
 const WALK: Mm = 600.0;
+/// A narrow office chair (mm).
+const SLIM: Mm = 520.0;
 /// Free before a door (mm), to step through it; what stands further off is for the ways (W0543).
 const STEP: Mm = 300.0;
 /// Free part of a door between pieces (mm), of a narrower door nearly all; beside a column, which
@@ -639,8 +641,22 @@ fn stands(p: &Project, g: &Geometry, on: &Level, warn: &mut Warn) -> Vec<usize> 
             .map(|r| r.0)
             .and_then(|r| g.items[r].solids.first())
             .map(ring);
-        if wrong.len() == before && floor.is_some_and(|f| core.iter().any(|q| !inside(*q, &f))) {
-            let msg = format!("{} reaches out of {}", id(x.at), piece.room);
+        let over = floor.map_or(0.0, |f| {
+            let edge = |q: Point2| (0..f.len()).map(move |i| (q, i));
+            let out = core.iter().filter(|q| !inside(**q, &f));
+            let far = out.map(|q| {
+                edge(*q)
+                    .map(|(q, i)| off(q, f[i], f[(i + 1) % f.len()]))
+                    .fold(Mm::MAX, Mm::min)
+            });
+            far.fold(0.0, |a, b| Mm::max(a, b + SKIN))
+        });
+        if wrong.len() == before && over > 0.0 {
+            let msg = format!(
+                "{} reaches out of {}, by {over:.0} mm",
+                id(x.at),
+                piece.room
+            );
             warn(
                 x.at,
                 "W0541",
@@ -1427,13 +1443,31 @@ fn ways(
             id(room),
             id(first)
         );
+        // where the author can do something about it
+        let at = by.filter(|b| p.elements[*b].kind() == Kind::Piece);
+        let t = at.and_then(|b| p.types.piece(p.elements[b].type_name()?));
+        let less = need - f64::from(width);
+        let what = match t {
+            // one narrower seat in each of two rows is often enough
+            Some(t)
+                if t.shape == "office-chair"
+                    && t.depth > SLIM + 20.0
+                    && less <= 2.0 * (t.depth - SLIM) =>
+            {
+                format!(
+                    "a narrower chair: type piece SLIM shape office-chair size {SLIM:.0}x{SLIM:.0}; or move it"
+                )
+            }
+            Some(_) if width > 0 => {
+                format!("move it about {less:.0} mm (`from <side> <mm>`, `gap <mm>`)")
+            }
+            _ => "move what stands in it".to_string(),
+        };
         let hint = format!(
-            "move what stands in it, or widen the room; your own width: rule room passage min <mm> for {}{}",
+            "{what}, or widen the room; your own width: rule room passage min <mm> for {}{}",
             space.usage,
             p.by("room passage", &space.usage)
         );
-        // where the author can do something about it
-        let at = by.filter(|b| p.elements[*b].kind() == Kind::Piece);
         let at = at.unwrap_or(if goals[to[0]].door { room } else { first });
         warn(at, "W0543", msg, &hint);
     }
