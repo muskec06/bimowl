@@ -1,5 +1,12 @@
 # Phase 49
 
+### phase-49/04-phase-end — done (HASH192)
+- What exists: runs garden-new opus-4 and sonnet-4, flat-interior opus-1 and sonnet-5; joints of boards on the layer `room::JOINTS` at every scale of an elevation; the hint of W0542 names `into <room>` before it moves a door; docs/reports/2027-01-02-phase-49-phase-end.md
+- Next step will use: `borders::gate`, `bimowl_layout`, `draw` of plans with a garden
+- Run: `python3 scripts/eval.py garden-new flat-interior`
+- Decision: D-353
+- Open: ceilings are dark grey in every picture, crowns are drums, a wardrobe may fill a side of a picture (50/01 to 50/03)
+
 ### phase-49/03-elevations-with-a-garden — done (HASH191)
 - What exists: `draw --elevation south --garden` (`section::garden_on`, `beside`: trees, hedges and fences beside and behind the building and somebody 1750 tall; what stands before the front stays away), `shots` draws elevations so; `site tree at patio.se` (`model::Beacon`), also `pool.nw`, `house.ne`
 - Next step will use: `scripts/eval-live.py`, tasks garden-new and flat-interior

@@ -688,7 +688,64 @@ pub fn site(p: &Project, g: &Geometry) -> Vec<Shape> {
             parts: vec![(b.look, solids)],
         }
     };
-    bodies.map(shape).collect()
+    let mut out: Vec<Shape> = bodies.map(shape).collect();
+    for (k, t) in bimowl_geom::site::trees(p).iter().enumerate() {
+        let of = |s: &Shape, part: &str| {
+            let own = s.id.name().strip_prefix(t.name.as_str());
+            own.is_some_and(|x| x.strip_prefix('.') == Some(part))
+        };
+        out.retain(|s| !of(s, "low") && !of(s, "top"));
+        if let Some(s) = out.iter_mut().find(|s| of(s, "middle")) {
+            s.parts = vec![("leaves".into(), crown(t, k))];
+        }
+    }
+    out
+}
+
+/// How far up in a crown a ring of it is, and how wide it is there.
+const RINGS: [(f64, f64); 7] = [
+    (0.0, 0.3),
+    (0.1, 0.72),
+    (0.28, 0.97),
+    (0.5, 1.0),
+    (0.72, 0.84),
+    (0.9, 0.52),
+    (1.0, 0.18),
+];
+
+/// The crown of the `k`th tree: rings one on the other, round with a few lobes, each a little beside the
+/// last. No two trees in a row are the same, and every time the same.
+fn crown(t: &bimowl_geom::site::Tree, k: usize) -> Vec<Solid> {
+    const SIDES: usize = 9;
+    let (foot, r) = (t.stem(), t.crown());
+    let high = t.z + t.height - foot;
+    // the golden angle turns every tree another way
+    let turn = k as f64 * 2.399_963;
+    let ring = |(j, (up, wide)): (usize, (f64, f64))| -> (Vec<Point2>, Mm) {
+        let sway = turn + 2.1 * j as f64;
+        let off = 0.06 * r * (up * (1.0 - up) * 4.0);
+        let at = Point2::new(t.at.x + off * sway.cosine(), t.at.y + off * sway.sine());
+        let corner = |i: usize| {
+            let a = std::f64::consts::TAU * i as f64 / SIDES as f64;
+            let lobes = 0.9 + 0.07 * (2.0 * a + turn).sine() + 0.05 * (3.0 * a - 2.0 * turn).sine();
+            let d = 0.92 * r * wide * lobes;
+            Point2::new(at.x + d * (a + turn).cosine(), at.y + d * (a + turn).sine())
+        };
+        ((0..SIDES).map(corner).collect(), foot + up * high)
+    };
+    let rings: Vec<_> = RINGS.into_iter().enumerate().map(ring).collect();
+    let part = |x: &[(Vec<Point2>, Mm)]| {
+        let (profile, z0) = (Profile::poly(x[0].0.clone()), x[0].1);
+        Solid {
+            head: Some(x[1].0.clone()),
+            ..solid(&Prism {
+                profile,
+                z0,
+                z1: x[1].1,
+            })
+        }
+    };
+    rings.windows(2).map(part).collect()
 }
 
 /// Render shapes of every visible element, in model order; `level` keeps one level only,
@@ -715,6 +772,33 @@ pub fn shapes(g: &Geometry, level: Option<&str>, detail: bool) -> Vec<Shape> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn crowns_are_round_and_none_is_like_the_next() {
+        let tree = |x: Mm| bimowl_geom::site::Tree {
+            name: "tree.north.1".into(),
+            at: Point2::new(x, 0.0),
+            z: 0.0,
+            height: 6000.0,
+            side: bimowl_core::model::Look::North,
+            plant: None,
+        };
+        let (a, b) = (crown(&tree(0.0), 0), crown(&tree(0.0), 1));
+        assert_eq!(a, crown(&tree(0.0), 0), "every time the same");
+        assert_ne!(a, b);
+        assert_eq!((a[0].z0, a[5].z1), (tree(0.0).stem(), 6000.0));
+        for x in &a {
+            assert!(x.z0 < x.z1);
+            let wide = x.outer.iter().chain(x.head.iter().flatten());
+            let far = wide.map(|q| q.x.hypotenuse(q.y)).fold(0.0, f64::max);
+            assert!(far < 1.05 * tree(0.0).crown(), "{far}");
+        }
+        // one ring stands on the other
+        assert!(
+            a.windows(2)
+                .all(|x| x[0].head.as_ref() == Some(&x[1].outer))
+        );
+    }
 
     #[test]
     fn a_curved_wall_is_open_where_its_windows_are() {

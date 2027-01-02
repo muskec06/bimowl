@@ -917,7 +917,9 @@ fn painted(
             fills.push(fill);
             fills.len() - 1
         });
-        let _ = match f.cuts.is_empty() {
+        // leaves have no edges
+        let soft = s.kind == Kind::Space && s.id.name().starts_with("tree.");
+        let _ = match f.cuts.is_empty() && !soft {
             true => write!(body, "<path class=\"f{c}\" d=\""),
             false => write!(body, "<path class=\"f{c}\" stroke=\"{stroke}\" d=\""),
         };
@@ -943,7 +945,7 @@ fn painted(
             body.push('z');
         }
         body += "\"/>";
-        if !f.cuts.is_empty() {
+        if !f.cuts.is_empty() && !soft {
             let mut d = String::new();
             for [a, b] in edges(f) {
                 let _ = write!(d, "M{:.0} {:.0}L{:.0} {:.0}", a.0, a.1, b.0, b.1);
