@@ -207,6 +207,7 @@ stops nothing.
 | W0641 | a hedge or a fence runs through the trunks of the trees of its side |
 | W0642 | a picture, a mirror, a panel, a radiator or a device that hangs on a side of the room without a wall |
 | W0643 | a wardrobe or a shelf right before a camera takes a tenth of its picture or more |
+| W0644 | the lowest floor lies far above the ground with nothing below it |
 | W0513 | a sun below the horizon |
 | W0514 | the building grows into the trees |
 | W0515 | a beam end on nothing |

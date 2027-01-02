@@ -1087,7 +1087,7 @@ Meaning of the clauses:
   pictures houses, trees, lamps and grass around the plot stand on it too.
   Ground is cut out where a floor passes through it, and where it falls, through whole storeys. `preview --site` and GLB show it, `stats`
   gives its area; location and north go to the IFC. More looks: grass, earth, asphalt, paving. Errors:
-  E0031 bad `site` line, E0130 said twice, or no ground or grid; W0510 reaches beyond the plot.
+  E0031 bad `site` line, E0130 said twice, or no ground or grid; W0510 reaches beyond the plot (once where walls and columns stand on its edge), W0644 the lowest floor in the air.
 - A `shot` is a camera; directions are n, ne, e, se, s, sw, w, nw in plan. From outside it looks at
   the building, by default from as near as all of it fits; `distance` counts from its outer faces.
   `mood` is the light of a rendered picture: `day` (the default), `dusk` (after sunset, lamps on, the
@@ -1303,7 +1303,7 @@ lines of several files in one call, all or none; `edit . --rename S22 S20` gives
 comments, a brief or a price book). With `--check` it also tells how many of the warnings stood there before.
 `bimowl check <model> --mend` tries the hints that are an exact change (a door `into` a room, so many millimetres further, a stair of two flights)
 and keeps what makes warnings go and brings none; `--write` puts them in. `bimowl cars <model> --lay <level>` lays out rows of bays, and a straight ramp with its hole, guard and gate if none leads there; `bimowl structure <model> --mend` gives slim types the sizes their hardest-worked members ask for; `bimowl core <model> <region>` lays out a stair, a lift and a lobby
-in the walls of an empty core: it tries the sides they can stand on and takes the way `check` has least against, a door to a hall before one to a room.
+in the walls of an empty core, which it writes too where none stand on the region: it tries the sides they can stand on and takes the way `check` has least against, a door to a hall before one to a room.
 
 After resolving, `check` lints the geometry (skip with `--no-lint`); warnings sit on the line
 that made the element: W0501 collinear walls overlap, W0502 wall end on nothing (end walls on

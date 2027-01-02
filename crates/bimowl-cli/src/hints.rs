@@ -58,7 +58,7 @@ impl Lines {
         false
     }
 
-    fn texts(&self) -> BTreeMap<String, String> {
+    pub fn texts(&self) -> BTreeMap<String, String> {
         let of = |v: &Vec<String>| v.join("\n") + "\n";
         self.0.iter().map(|(f, v)| (f.clone(), of(v))).collect()
     }
@@ -74,6 +74,11 @@ impl Lines {
             n -= parts;
         }
         None
+    }
+
+    /// The line, counted from 1, a line of the text as it is now came from or was put after.
+    pub fn first_line(&self, file: &str, line: usize) -> Option<usize> {
+        self.place(file, line).map(|at| at.0 + 1)
     }
 
     fn part(&self, file: &str, (i, k): (usize, usize)) -> Option<&str> {

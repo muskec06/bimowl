@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-56/00 (docs/steps/phase-56/00-what-the-runs-met.md)
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-56/01 (docs/steps/phase-56/01-a-house-over-the-stair.md)
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-02-phase-55-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55
 
@@ -74,33 +74,33 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | File | Status |
 | --- | --- | --- |
-| 00 What the runs met | 00-what-the-runs-met.md | pending |
+| 00 What the runs met | 00-what-the-runs-met.md | done |
 | 01 A house over the stair | 01-a-house-over-the-stair.md | pending |
 | 02 Commands that are found | 02-commands-that-are-found.md | pending |
 | 03 Phase end | 03-phase-end.md | pending |
 
 ## Handoff notes (last 3)
 
-### phase-55/03-phase-end — done (af79b61)
+### phase-56/00-what-the-runs-met — done (HASH223)
+- What exists: `hangs` (crates/bimowl-lint/src/lib.rs, W0644), W0510 once for a plot that ends at the walls, `idle` (crates/bimowl-structure/src/lib.rs: partitions under a slim slab), heights at both ends in E0031 of paths, `walled` (crates/bimowl-cli/src/cores.rs: walls come with `core`)
+- Next step will use: `walled`, `put` and `Core::roof` in cores.rs, `open_roof` in bimowl-lint
+- Run: `bimowl core <model> core` on a model whose core has no walls
+- Decision: D-377
+- Open: `core` stops below the topmost level; W0644 looks at the corners of the lowest slab only
+
+### phase-55/03-phase-end — done (HASH221)
 - What exists: docs/reports/2027-01-02-phase-55-phase-end.md, runs `podium-new` and `slope-new` of both models (all pass); `narrow` in crates/bimowl-cli/src/lay.rs: columns that leave a little too little for one bay more
 - Next step will use: `open_roof` (crates/bimowl-lint), `core` (crates/bimowl-cli/src/core.rs), `site ground` heights (`stats`)
 - Run: `python3 scripts/eval.py podium-new`
 - Decision: D-376
 - Open: the commands of this phase were hardly used in the runs; `structure --mend` in none
 
-### phase-55/02-sizes-at-once — done (8f628ac)
+### phase-55/02-sizes-at-once — done (HASH220)
 - What exists: crates/bimowl-cli/src/sizes.rs (`run`, `sized`, `shapes`, `thinner`), `bimowl_structure::wanted`, `Lines::swap`; `structure --mend`, MCP `structure` with `mend` and `write`; docs/reports/2027-01-02-phase-55-interim.md
 - Next step will use: `cars --lay`, `structure --mend`, `core` in live runs (scripts/eval-live.py)
 - Run: `bimowl structure <model> --mend`
 - Decision: D-375
 - Open: footings that press the soil too hard are not resized; cost is told as m3, not as money; types for the upper storeys are proposed, not made
-
-### phase-55/01b-a-ramp-at-once — done (00c2e46)
-- What exists: crates/bimowl-cli/src/down.rs (`ways`, `Down`, `has_way`): a straight ramp along a side towards an outer wall, hole, guard, gate, beams over it taken out; `Ramp::shut`, `ends` in bimowl-cars: W0625 names what stands before the foot or head
-- Next step will use: `presize::check`, `worst`, `size` (crates/bimowl-structure/src/presize.rs), `hints::Lines`, `hints::told`
-- Run: `bimowl cars <model> --lay B1` on a model without a ramp
-- Decision: D-374
-- Open: rooms on the storey above that the drive runs into are named, not cut; no curved ramp; `podium-new` without its ramps: 30 and 41 bays (live, by hand: 30 and 33)
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

@@ -838,6 +838,49 @@ fn place(p: &Project, q: Point2) -> String {
     )
 }
 
+/// A wall under the middle of a slab that would halve its span and carries nothing by its type.
+fn idle(p: &Project, slab: usize) -> Option<String> {
+    let e = &p.elements[slab];
+    let ElementData::Slab(s) = &e.data else {
+        return None;
+    };
+    let ring: Vec<Point2> = (s.boundary.iter())
+        .filter_map(|a| p.grid.resolve(a))
+        .collect();
+    let ends = |k: fn(&Point2) -> Mm| {
+        (ring.iter().map(k)).fold((Mm::MAX, Mm::MIN), |(a, b), v| (a.min(v), b.max(v)))
+    };
+    let (x, y) = (ends(|q| q.x), ends(|q| q.y));
+    let under = p.levels.iter().position(|l| l.name == e.level)?;
+    let under = &p.levels[under.checked_sub(1)?].name;
+    let carry = bearing_walls(p);
+    // in the middle third, and at least half as long as the slab there
+    let third = |v: Mm, (a, b): (Mm, Mm)| v > a + (b - a) / 3.0 && v < b - (b - a) / 3.0;
+    (p.elements.iter().enumerate()).find_map(|(i, e)| {
+        let ElementData::Wall(w) = &e.data else {
+            return None;
+        };
+        let front = (p.types.wall.get(&w.wall_type)).is_none_or(|t| t.curtain.is_some());
+        if e.level != *under || front || carry.contains(&i) {
+            return None;
+        }
+        let (a, b) = p.wall_endpoints(&w.path)?;
+        // so much of it is under the slab
+        let over = |a: Mm, b: Mm, (c, d): (Mm, Mm)| a.max(b).min(d) - a.min(b).max(c);
+        let across = match (b.x - a.x).abs() > (b.y - a.y).abs() {
+            true => third(a.y, y) && third(b.y, y) && over(a.x, b.x, x) > (x.1 - x.0) / 2.0,
+            false => third(a.x, x) && third(b.x, x) && over(a.y, b.y, y) > (y.1 - y.0) / 2.0,
+        };
+        across.then(|| {
+            format!(
+                "wall {} under it carries nothing as {}: one of masonry or concrete there, or `bears` on its type",
+                e.id(),
+                w.wall_type
+            )
+        })
+    })
+}
+
 /// In a model without columns and bearing walls: the lowest slab over rooms, and the types of walls there with
 /// their material.
 fn held_by_nothing(p: &Project) -> Option<(usize, Vec<String>)> {

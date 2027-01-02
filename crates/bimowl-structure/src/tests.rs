@@ -1213,3 +1213,33 @@ fn sizes_of_timber() {
     let own = "rule wall height/thickness max 31 for W";
     assert_eq!(found("thickness 100 material masonry", sound.1, own), "");
 }
+
+/// A partition that would halve the span of a slab is named where the slab is slim.
+#[test]
+fn a_partition_under_a_slim_slab_is_named() {
+    let src = |wall: &str| {
+        format!(
+            "grid x A..C every 5000\ngrid y 1..2 every 9000\nlevel L0 at 0\nlevel L1 at 3000\n\
+             type wall W thickness 250 material concrete\ntype wall P thickness 100 material gypsum\n\
+             type slab S thickness 200 material concrete\n\
+             override L0\n  wall W loop A/1 .. C/2 as out\n  {wall}\noverride L1\n  slab S within A/1 .. C/2\n"
+        )
+    };
+    let hints = |s: &str| {
+        let l = MemLoader([("m.bimowl".to_string(), s.to_string())].into());
+        let m = load_sources("m.bimowl", &l);
+        let p = m.project.unwrap_or_else(|| panic!("{:?}", m.diags));
+        let all = warnings(&p, &bimowl_geom::build(&p), &m.origins);
+        let slim = all.into_iter().filter(|d| d.code == "W0518");
+        slim.filter_map(|d| d.hint).collect::<Vec<_>>()
+    };
+    let named = |h: &[String]| {
+        h.iter()
+            .any(|t| t.contains("wall L0/wall/B.1-2 under it carries nothing as P"))
+    };
+    assert!(named(&hints(&src("wall P along B"))));
+    assert!(!named(&hints(&src(
+        "wall P from B/1 to B/1+(0,2000) as short"
+    ))));
+    assert!(hints(&src("wall W along B")).is_empty());
+}

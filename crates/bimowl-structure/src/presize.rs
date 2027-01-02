@@ -855,6 +855,10 @@ pub(crate) fn findings(
             shown(c)
         );
         let next = size(p, c, limit, up);
+        let idle = match c.measure == "span/thickness" && up {
+            true => crate::idle(p, c.element),
+            false => None,
+        };
         let hint = format!(
             "try {next}{}, or set your own limit: rule {kind} {what} {word} … for {name}",
             match kind {
@@ -863,6 +867,10 @@ pub(crate) fn findings(
                 _ => "",
             }
         );
+        let hint = match idle {
+            Some(t) => format!("{hint}; {t}"),
+            None => hint,
+        };
         let (f, l, col) = origins.get(c.element).cloned().unwrap_or_default();
         out.push(Diagnostic::warning(f, l, col, code, msg).with_hint(hint));
     };

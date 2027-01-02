@@ -1,5 +1,12 @@
 # Phase 55
 
+### phase-55/01b-a-ramp-at-once — done (HASH222)
+- What exists: crates/bimowl-cli/src/down.rs (`ways`, `Down`, `has_way`): a straight ramp along a side towards an outer wall, hole, guard, gate, beams over it taken out; `Ramp::shut`, `ends` in bimowl-cars: W0625 names what stands before the foot or head
+- Next step will use: `presize::check`, `worst`, `size` (crates/bimowl-structure/src/presize.rs), `hints::Lines`, `hints::told`
+- Run: `bimowl cars <model> --lay B1` on a model without a ramp
+- Decision: D-374
+- Open: rooms on the storey above that the drive runs into are named, not cut; no curved ramp; `podium-new` without its ramps: 30 and 41 bays (live, by hand: 30 and 33)
+
 ### phase-55/01a-rows-at-once — done (73e8b4d)
 - What exists: `bimowl_cars::lay::lay` (`Plan`, `Line`; lanes moved by 250 mm both ways, each driven), crates/bimowl-cli/src/lay.rs (`text`, `put`), `cars --lay`, MCP tool `cars`, `parking::add`; `hints::all_warnings` on all processors, used by `core`
 - Next step will use: `Ready` (crates/bimowl-cars/src/lib.rs: where cars come onto a level), `lay::run`

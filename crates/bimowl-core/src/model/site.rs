@@ -820,7 +820,17 @@ impl Project {
         let ground = |v: Mm| self.earth(path.point(width / 2.0, sill + v));
         let most = |kind: Kind, what: &str, own: f64| self.limit(kind, what, true).unwrap_or(own);
         let least = |what: &str, own: f64| self.limit(Kind::Stair, what, false).unwrap_or(own);
-        let far = |by: Mm| format!("reaches {:.0} mm beyond the plot", by.ceil());
+        let high = |z: Mm| format!("{:+.2}", z / 1000.0).replace("-0.00", "+0.00");
+        // where it begins and how high the ground is at the edge of the plot: what one can change
+        let ends = || {
+            let edge = ground(room);
+            format!(
+                "it begins at {}, the edge of the plot is at {} m",
+                high(top),
+                high(edge)
+            )
+        };
+        let far = |by: Mm| format!("reaches {:.0} mm beyond the plot; {}", by.ceil(), ends());
         if w.kind == Descent::Ramp {
             let (long, n) = self.walked(room, w.to_street, top, &ground)?;
             if long > room + 1e-6 {
@@ -856,9 +866,10 @@ impl Project {
                 let need = (ground(room) - top).abs() / k;
                 if need > room + 1e-6 {
                     return Err(format!(
-                        "{:.0} mm of height on {room:.0} mm are steeper than {:.0} percent",
+                        "{:.0} mm of height on {room:.0} mm are steeper than {:.0} percent; {}",
                         (ground(room) - top).abs(),
-                        k * 100.0
+                        k * 100.0,
+                        ends()
                     ));
                 }
                 room
@@ -895,8 +906,9 @@ impl Project {
             let n = ((rise / riser - 1e-9).ceil() as usize).max(1);
             if run(n) > room + 1e-6 {
                 return Err(format!(
-                    "{rise:.0} mm of height on {room:.0} mm: {n} steps need {:.0}",
-                    run(n)
+                    "{rise:.0} mm of height on {room:.0} mm: {n} steps need {:.0}; {}",
+                    run(n),
+                    ends()
                 ));
             }
             let plain = n - 1 - rests(n);

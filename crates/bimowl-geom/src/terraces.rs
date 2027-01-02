@@ -898,7 +898,7 @@ mod tests {
             wrong(
                 "site paving south size 4000x2000 level 0 wall 500 guard 1000 steps south to street"
             ),
-            "steps south: 3250 mm of height on 2500 mm: 20 steps need 6600"
+            "steps south: 3250 mm of height on 2500 mm: 20 steps need 6600; it begins at +0.00, the edge of the plot is at -3.25 m"
         );
     }
 }

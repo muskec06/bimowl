@@ -305,6 +305,48 @@ fn a_plot_smaller_than_the_building_is_reported() {
     assert_eq!(codes(&src(200)), []);
 }
 
+/// A plot that ends at the axes the walls stand on is one matter, not one for each of them.
+#[test]
+fn a_plot_that_ends_at_the_axes_is_said_once() {
+    let src = "grid x A..C every 6000\ngrid y 1..2 every 5000\nlevel L at 0 use t\nsite ground 0\n\
+               type slab S thickness 200\ntype wall W thickness 300\n\
+               template t\n  slab S within A/1 .. C/2\n  wall W along 1, 2\n  wall W along A, C\n";
+    let all = run(src);
+    let all: Vec<_> = all.iter().filter(|d| d.code == "W0510").collect();
+    let said = (all[0].message.clone(), all[0].hint.clone().unwrap());
+    assert_eq!(
+        (all.len(), said.0.as_str()),
+        (
+            1,
+            "L/wall/1.A-C and 3 more reach up to 150 mm beyond the plot"
+        )
+    );
+    assert!(said.1.contains("150 mm more on the sides"), "{}", said.1);
+}
+
+/// `at` taken for the height on the low side: the floor lies in the air there.
+#[test]
+fn a_floor_in_the_air_is_reported() {
+    let src = |at: &str, more: &str| {
+        format!(
+            "grid x A..B every 9000\ngrid y 1..2 every 9000\nlevel L at 0 use t\nlevel R at 3000\n\
+             site ground 6000 at {at} falls 7000 south\ntype slab S thickness 200\ntype wall W thickness 300\n{more}\
+             template t\n  slab S within A/1 .. B/2\n"
+        )
+    };
+    let said = |s: &str| {
+        let all = run(s).into_iter().filter(|d| d.code == "W0644");
+        all.map(|d| d.message).collect::<Vec<_>>()
+    };
+    // 9 m of 21 m that fall 7 m
+    let high = "L/slab/A-1.B-2 lies 2.9 m above the ground in the south, and nothing of the building is below it";
+    assert_eq!(said(&src("-100", "")), [high]);
+    assert_eq!(said(&src("2900", "")), Vec::<String>::new());
+    let cellar =
+        "level K at -3200\noverride K\n  wall W loop A/1 .. B/2 as k\n  slab S within A/1 .. B/2\n";
+    assert_eq!(said(&src("-100", cellar)), Vec::<String>::new());
+}
+
 #[test]
 fn trees_in_the_building_are_reported_once_a_row() {
     let src = |trees: &str| {

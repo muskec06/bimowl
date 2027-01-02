@@ -343,7 +343,7 @@ Free: 4500 mm before both ends of the ramp where cars go straight on, 8000 where
 Limits: `rule ramp slope max 15`, `rule ramp break max …`, `rule parking turn min 6000`. For people on wheels: `forms access`.
 
 ## lifts
-A core: a lift and a stair through all floors. `bimowl core . core --persons 8 [--write]` writes all of it into an empty region with walls (`wall W20 loop core as core`), by the `rule` lines, or says the size it needs.
+A core: a lift and a stair through all floors. `bimowl core . core --persons 8 [--write]` writes all of it into an empty region, with its walls if it has none (`wall W20 loop core as core`), by the `rule` lines, or says the size it needs.
 ```bimowl
 building "Core"
 grid x A..C every 7000

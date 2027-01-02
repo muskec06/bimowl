@@ -83,17 +83,78 @@ fn quoted_error(msg: &str, hint: &str) -> String {
     format!("bimowl core: {msg}\n  hint: {hint}")
 }
 
-fn find(p: &Project, g: &Geometry, m: &load::Model, name: &str) -> Result<Core, String> {
+/// Whether a line is a wall round the core.
+fn round(l: &str, name: &str) -> bool {
+    let all: Vec<&str> = l.split_whitespace().collect();
+    l.trim_start().starts_with("wall ") && all.windows(2).any(|x| x == ["loop", name])
+}
+
+/// Walls round an empty core where the model has none: on each storey whose floor lies under all of it, but
+/// the topmost level. Their lines go to the end of the file, as one block.
+fn walled(path: &str, p: &Project, first: &Lines, entry: &str, name: &str) -> Option<Lines> {
+    if first
+        .texts()
+        .values()
+        .flat_map(|t| t.lines())
+        .any(|l| round(l, name))
+    {
+        return None;
+    }
+    // the thinnest wall of concrete that does for a core
+    let types =
+        (p.types.wall.iter()).filter(|(_, t)| t.material == "concrete" && t.thickness >= 200.0);
+    let wall = types
+        .min_by(|a, b| a.1.thickness.total_cmp(&b.1.thickness))?
+        .0;
+    let end = first.len(entry)?;
+    let on = |from: usize, to: usize| {
+        let mut new = first.clone();
+        let (a, b) = (&p.levels[from].name, &p.levels[to].name);
+        let lines = [
+            String::new(),
+            format!("override {a}..{b}"),
+            format!("  wall {wall} loop {name} as {name}"),
+        ];
+        new.add(entry, end, &lines);
+        new
+    };
+    let top = p.levels.len().checked_sub(2)?;
+    // on all of them, to see which have a floor there
+    let mut m = hints::model(path, &on(0, top));
+    let q = m.project.take()?;
+    let g = m.geometry(&q);
+    let floor = |l: &str| {
+        let here = |k: Kind| (g.items.iter()).filter(move |i| i.kind == k && i.id.level() == l);
+        let ours = here(Kind::Wall).filter(|i| {
+            i.id.name()
+                .strip_prefix(name)
+                .is_some_and(|r| r.starts_with('.'))
+        });
+        let all: Vec<Point2> = ours.flat_map(mend::outline).collect();
+        let Some(r) = Rect::of(&all) else {
+            return false;
+        };
+        here(Kind::Slab)
+            .any(|i| Rect::of(&mend::outline(i)).is_some_and(|s| s.wider(300.0).holds(&r)))
+    };
+    let with: Vec<usize> = (0..=top).filter(|i| floor(&p.levels[*i].name)).collect();
+    let (from, to) = (*with.first()?, *with.last()?);
+    (to > from && to - from + 1 == with.len()).then(|| on(from, to))
+}
+
+fn find(
+    p: &Project,
+    g: &Geometry,
+    m: &load::Model,
+    name: &str,
+    lines: &Lines,
+) -> Result<Core, String> {
+    let texts = lines.texts();
     let line_of = |begins: &dyn Fn(&str) -> bool| {
         m.files.iter().find_map(|(f, _)| {
-            let t = std::fs::read_to_string(f).ok()?;
-            let n = t.lines().position(begins)?;
+            let n = texts.get(f)?.lines().position(begins)?;
             Some((f.clone(), n as u32 + 1))
         })
-    };
-    let words = |l: &str, w: &[&str]| {
-        let all: Vec<&str> = l.split_whitespace().collect();
-        all.windows(w.len()).any(|x| x == w)
     };
     let region = line_of(&|l| l.starts_with(&format!("region {name} "))).ok_or_else(|| {
         quoted_error(
@@ -101,13 +162,10 @@ fn find(p: &Project, g: &Geometry, m: &load::Model, name: &str) -> Result<Core, 
             "region core within B/2 .. C/3: on the lines of the walls of the core",
         )
     })?;
-    let wall = |l: &str| l.trim_start().starts_with("wall ") && words(l, &["loop", name]);
     let mut walls: Vec<(String, u32)> = vec![];
     for (f, _) in &m.files {
-        let Ok(t) = std::fs::read_to_string(f) else {
-            continue;
-        };
-        let all = t.lines().enumerate().filter(|l| wall(l.1));
+        let Some(t) = texts.get(f) else { continue };
+        let all = t.lines().enumerate().filter(|l| round(l.1, name));
         walls.extend(all.map(|l| (f.clone(), l.0 as u32 + 1)));
     }
     if walls.is_empty() {
@@ -244,15 +302,21 @@ fn find(p: &Project, g: &Geometry, m: &load::Model, name: &str) -> Result<Core, 
             .peekable();
         all.peek().is_some() && all.all(|i| Some(p.elements[*i].level.as_str()) == last)
     };
+    let roof = walls.iter().find(|w| on_roof(w)).cloned();
+    // where they stand in the files as they were
+    let was = |w: (String, u32)| {
+        let n = lines.first_line(&w.0, w.1 as usize);
+        (w.0, n.map_or(w.1, |n| n as u32))
+    };
     Ok(Core {
         name: name.to_string(),
         on,
         wall: w.wall_type.clone(),
         thick,
         levels,
-        region,
-        roof: walls.iter().find(|w| on_roof(w)).cloned(),
-        walls,
+        region: was(region),
+        roof: roof.map(was),
+        walls: walls.into_iter().map(was).collect(),
         sides,
     })
 }
@@ -561,9 +625,17 @@ pub fn run(args: &[String]) -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    let m = load::model(path);
+    let read = load::model(path);
+    let Some(p) = &read.project else {
+        return read.fail();
+    };
+    let first = Lines::read(&read);
+    let entry = load::entry(path);
+    let with_walls = walled(path, p, &first, &entry, name);
+    let base = with_walls.as_ref().unwrap_or(&first);
+    let m = hints::model(path, base);
     let Some(p) = &m.project else { return m.fail() };
-    let core = match find(p, &bimowl_geom::build(p), &m, name) {
+    let core = match find(p, &bimowl_geom::build(p), &m, name, base) {
         Ok(c) => c,
         Err(e) => {
             println!("{e}");
@@ -571,11 +643,17 @@ pub fn run(args: &[String]) -> ExitCode {
         }
     };
     let needs = needs(p, &core, persons);
-    let first = Lines::read(&m);
-    let entry = load::entry(path);
     let Some(before) = hints::warnings(path, &first) else {
         return m.fail();
     };
+    if with_walls.is_some() {
+        println!(
+            "core: no walls stood round {name}: walls {} come with it on {}..{}",
+            core.wall,
+            core.levels[0],
+            core.levels[core.levels.len() - 1]
+        );
+    }
     // why a way that fits is none
     let mut wrong = None;
     let mut ways: Vec<(Lines, u8, Mm)> = vec![];
@@ -584,7 +662,7 @@ pub fn run(args: &[String]) -> ExitCode {
             // not behind the stair, and not behind the lift
             for door in (0..4).filter(|d| *d != far && *d != stair) {
                 let way = Way { stair, far, door };
-                ways.extend(put(&core, &needs, &way, &first, &entry));
+                ways.extend(put(&core, &needs, &way, base, &entry));
             }
         }
     }

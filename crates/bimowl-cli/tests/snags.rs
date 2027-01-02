@@ -855,6 +855,17 @@ fn an_empty_core_gets_stair_lift_and_lobby() {
         told.contains("\nok: 5 levels") && told.contains("3 stairs, 22 railings, 1 lift"),
         "{told}"
     );
+    // without walls: they come with it
+    place.file(
+        "main.bimowl",
+        &model.replace("  wall W20 loop core as core\n", ""),
+    );
+    let told = place.run(&["core", ".", "core", "--write"]);
+    assert!(
+        told.contains("no walls stood round core: walls W20 come with it on L00..L03"),
+        "{told}"
+    );
+    assert!(told.contains("\nok: 5 levels"), "{told}");
     place.file(
         "main.bimowl",
         &model.replace("C/3 inset 350", "C/3 inset 1300"),

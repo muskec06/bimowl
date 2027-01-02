@@ -25,6 +25,7 @@
 //! - W0584 door, window or opening higher than its wall there, W0585 wall through a roof, W0586 dormer window under the roof,
 //!   W0587 landing across a window (`fit`), W0588 room mostly too low under a slope (`limits`)
 //! - W0510 element reaches beyond the plot (`site ground`)
+//! - W0644 the lowest floor hangs over the ground (`site ground … at`)
 //! - W0511 camera stands inside something or outside its room
 //! - W0643 high furniture stands right before a camera
 //! - W0635 trees or hedges hide the building in a shot
@@ -1063,24 +1064,64 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
     }
     // W0510: outside the plot
     if let Some((a, b)) = p.plot() {
+        // how far one is out, and who
+        let mut over: Vec<(usize, f64)> = vec![];
         for (i, it) in g.items.iter().enumerate() {
             let out = |q: &Point2, r: f64| {
                 let (x, y) = ((a.x - q.x).max(q.x - b.x), (a.y - q.y).max(q.y - b.y));
-                x.max(y) + r > 1.0
+                x.max(y) + r
             };
-            let over = it.solids.iter().any(|s| match &s.profile {
-                Profile::Polygon { outer, .. } => outer.iter().any(|q| out(q, 0.0)),
+            let far = it.solids.iter().map(|s| match &s.profile {
+                Profile::Polygon { outer, .. } => {
+                    outer.iter().map(|q| out(q, 0.0)).fold(f64::MIN, f64::max)
+                }
                 Profile::Circle { center, radius } => out(center, *radius),
             });
-            if over {
-                warn(
-                    i,
-                    "W0510",
-                    format!("{} reaches beyond the plot", it.id),
-                    "enlarge `site ground` or move the element",
-                );
+            let far = far.fold(f64::MIN, f64::max);
+            if far > 1.0 {
+                over.push((i, far));
             }
         }
+        let most = over.iter().map(|o| o.1).fold(0.0, f64::max);
+        if over.len() >= MANY && most <= THICK {
+            // walls and columns on the axes of a plot that ends there: one matter, not one for each
+            warn(
+                over[0].0,
+                "W0510",
+                format!(
+                    "{} and {} more reach up to {most:.0} mm beyond the plot",
+                    g.items[over[0].0].id,
+                    over.len() - 1
+                ),
+                &format!(
+                    "`site ground` is measured from the axes: {:.0} mm more on the sides where they stand",
+                    (most / 50.0).ceil() * 50.0
+                ),
+            );
+            over.clear();
+        }
+        for (i, _) in over {
+            warn(
+                i,
+                "W0510",
+                format!("{} reaches beyond the plot", g.items[i].id),
+                "enlarge `site ground` or move the element",
+            );
+        }
+    }
+    if let Some((i, high)) = hangs(p, g) {
+        let falls = p.site.ground.as_ref().and_then(|g| g.falls);
+        warn(
+            i,
+            "W0644",
+            format!(
+                "{} lies {:.1} m above the ground{}, and nothing of the building is below it",
+                g.items[i].id,
+                high / 1000.0,
+                falls.map_or(String::new(), |f| format!(" in the {}", f.to.name()))
+            ),
+            "`at` of `site ground` is its height beside the building on the high side: raise it, or a storey, walls or columns down to the ground",
+        );
     }
     // W0514: a crown in the building; once per row
     let mut rows = Vec::new();
@@ -1303,6 +1344,62 @@ fn bent_skylights(
 
 /// W0564: a hole in a slab with nothing over it, above a room: it rains in. A stair that comes up
 /// through it, a shaft or walls round it are a reason for it.
+/// So many elements a little out of the plot are one matter.
+const MANY: usize = 4;
+/// Half a wall, a column or its cladding (mm).
+const THICK: Mm = 600.0;
+/// A floor may lie so high above the ground with nothing under its edge: a step, a plinth (mm).
+const HANGS: Mm = 900.0;
+
+/// The lowest floor where it hangs highest over the ground, and by how much.
+fn hangs(p: &Project, g: &Geometry) -> Option<(usize, Mm)> {
+    p.site.ground.as_ref()?;
+    let bottom = |i: &bimowl_geom::Item| i.solids.iter().map(|s| s.z0).fold(f64::MAX, f64::min);
+    let all = || {
+        let real = [Kind::Slab, Kind::Wall, Kind::Column, Kind::Footing];
+        (g.items.iter().enumerate()).filter(move |(_, i)| real.contains(&i.kind))
+    };
+    let slabs = || all().filter(|(_, i)| i.kind == Kind::Slab);
+    let low = slabs().map(|(_, i)| bottom(i)).fold(f64::MAX, f64::min);
+    let mut out: Option<(usize, Mm)> = None;
+    for (i, it) in slabs().filter(|(_, i)| bottom(i) < low + 1.0) {
+        for s in &it.solids {
+            let Profile::Polygon { outer, .. } = &s.profile else {
+                continue;
+            };
+            for q in outer {
+                let high = s.z0 - p.earth(*q);
+                // what stands there and goes further down than the floor
+                let held = all().any(|(_, o)| {
+                    let down = o.solids.iter().filter(|b| b.z0 < s.z0 - HANGS / 2.0);
+                    down.into_iter().any(|b| near(&b.profile, *q))
+                });
+                if high > HANGS && !held && out.is_none_or(|o| high > o.1 + 1.0) {
+                    out = Some((i, high));
+                }
+            }
+        }
+    }
+    out
+}
+
+/// Whether a profile is within half a metre of a point.
+fn near(profile: &Profile, q: Point2) -> bool {
+    const BY: Mm = 500.0;
+    match profile {
+        Profile::Circle { center, radius } => {
+            (center.x - q.x).hypotenuse(center.y - q.y) < radius + BY
+        }
+        Profile::Polygon { outer, .. } => {
+            let all = outer.iter();
+            let (x0, x1) =
+                (all.clone()).fold((f64::MAX, f64::MIN), |r, a| (r.0.min(a.x), r.1.max(a.x)));
+            let (y0, y1) = all.fold((f64::MAX, f64::MIN), |r, a| (r.0.min(a.y), r.1.max(a.y)));
+            q.x > x0 - BY && q.x < x1 + BY && q.y > y0 - BY && q.y < y1 + BY
+        }
+    }
+}
+
 fn open_roofs(p: &Project, g: &Geometry, warn: &mut impl FnMut(usize, &'static str, String, &str)) {
     // an import does not say which holes are shafts
     if free(p) {
