@@ -191,7 +191,11 @@ impl<'a> Floor<'a> {
     /// What is on the two sides of a door, a window or an opening: the way from the first to the second.
     fn joins(&self, i: usize, out: &[Option<bool>]) -> Option<([Beyond; 2], Point2, Mm)> {
         let e = &self.p.elements[i];
-        let (_, [a, b], wide) = sales::sides(self.g, i)?;
+        let (_, [a, b], mut wide) = sales::sides(self.g, i)?;
+        if let ElementData::Door(d) = &e.data {
+            // round a curve the chord is shorter
+            wide = (self.p.types.door.get(&d.door_type)).map_or(wide, |t| t.width);
+        }
         let host = match &e.data {
             ElementData::Door(d) => &d.wall,
             ElementData::Window(w) if w.lies.is_none() => &w.wall,

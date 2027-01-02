@@ -3806,21 +3806,21 @@ fn elem_rules(
         Door => (
             true,
             &[
-                "on", "between", "in", "at", "into", "hinge", "of", "each", "as",
+                "on", "between", "in", "facing", "at", "into", "hinge", "of", "each", "as",
             ],
             &[&["on", "in", "between"]],
         ),
         Window => (
             true,
             &[
-                "on", "between", "in", "along", "at", "sill", "each", "count", "as",
+                "on", "between", "in", "facing", "along", "at", "sill", "each", "count", "as",
             ],
             &[&["on", "in", "between", "along", "at"]],
         ),
         Opening => (
             false,
             &[
-                "on", "between", "in", "at", "size", "sill", "of", "each", "count", "as",
+                "on", "between", "in", "facing", "at", "size", "sill", "of", "each", "count", "as",
             ],
             &[&["on", "in", "between"], &["size"]],
         ),
@@ -4422,6 +4422,7 @@ fn clause(c: &mut Cursor, kind: ElemKind, w: &str) -> R<Clause> {
         }
         "in" => Clause::In(c.name("a host element name")?),
         "into" => Clause::Into(c.name("a room")?),
+        "facing" => Clause::Facing(compass(c)?),
         "hinge" => {
             let what = "the side its hinges are on: north, south, east or west";
             let (w, span) = c.ident(what)?;

@@ -17,9 +17,10 @@ use crate::model::Back;
 use crate::model::Level;
 use crate::model::project;
 use crate::model::{
-    Anchor, Arc, ArcEdge, AxisDir, Base, Beam, Column, Curve, Door, Element, ElementData, Footing,
-    GridRef, Hang, Kind, Legs, Lies, Load, Look, Mm, Opening, OpeningHost, Parking, PiecePlace,
-    Pitch, Point2, Project, Railing, Ramp, Run, Shaft, Slab, Space, Stair, Wall, WallPath, Window,
+    Anchor, Arc, ArcEdge, AxisDir, Base, Beam, Column, Compass, Curve, Door, Element, ElementData,
+    Footing, GridRef, Hang, Kind, Legs, Lies, Load, Look, Mm, Opening, OpeningHost, Parking,
+    PiecePlace, Pitch, Point2, Project, Railing, Ramp, Run, Shaft, Slab, Space, Stair, Wall,
+    WallPath, Window,
 };
 use std::collections::{BTreeMap, HashSet};
 
@@ -120,6 +121,8 @@ pub(super) enum Target {
     Rooms(Name, Name),
     /// All of the wall along an axis.
     Along(String),
+    /// The part of a wall that looks that way: `in drum facing ne`.
+    Facing(Name, Compass),
 }
 
 /// A stretch of wall for something in it: the wall's place in the drafts, the way from its start,
@@ -2646,10 +2649,21 @@ impl B<'_, '_> {
             Clause::Into(n) => Some(n.clone()),
             _ => None,
         });
+        let facing = e.clauses.iter().find_map(|c| match c {
+            Clause::Facing(w) => Some(*w),
+            _ => None,
+        });
         let each = get("each").is_some();
         let err = |b: &mut Self, msg: &str, hint: &str| {
             b.cx.error(loc, "E0110", msg.to_string(), Some(hint.to_string()))
         };
+        if facing.is_some() && (at.is_some() || get("in").is_none()) {
+            return err(
+                self,
+                "`facing` goes with `in <wall>`, and says itself where",
+                "e.g. door D90 in drum facing south; with `at` name a part: in drum.1 at 2000",
+            );
+        }
         if at.is_some() && count.is_some_and(|n| n > 1) {
             return err(
                 self,
@@ -2860,8 +2874,12 @@ impl B<'_, '_> {
                     } else {
                         format!("{base}.{i}")
                     };
+                    let target = match facing {
+                        Some(to) => Target::Facing(w.clone(), to),
+                        None => Target::Wall(w.clone()),
+                    };
                     let body = Body::Hosted {
-                        target: Target::Wall(w.clone()),
+                        target,
                         at: at.as_ref().map(|x| (x.0, end.clone())),
                         sill,
                         size,
@@ -2976,6 +2994,7 @@ impl B<'_, '_> {
         drafts.retain(|d| !d.removed);
         super::flights::settle(&mut drafts);
         drafts.sort_by_key(|d| d.level);
+        super::facing::turn(&grid, &mut drafts);
         let drafts = self.footings(drafts);
         let placed = self.places(&grid, &drafts, shafts);
         let mut out = Vec::new();
@@ -3353,6 +3372,16 @@ impl B<'_, '_> {
         // (wall name, distance from wall start to span start, span length)
         let found = match target {
             Target::Rooms(a, b) => Some(self.wall_between(grid, drafts, d, [a, b], level)?),
+            Target::Facing(n, to) => {
+                match super::facing::find(grid, drafts, d.level, (n, *to), level) {
+                    Ok((i, start, len)) => Some((drafts[i].name.clone(), start, len)),
+                    Err((msg, hint)) => {
+                        let (file, span) = (d.loc.file, n.span);
+                        self.cx.error(Loc { file, span }, "E0111", msg, Some(hint));
+                        return None;
+                    }
+                }
+            }
             _ => stretch(grid, drafts, d.level, target)
                 .map(|(i, start, len)| (drafts[i].name.clone(), start, len)),
         };
@@ -3365,11 +3394,14 @@ impl B<'_, '_> {
                         "add `wall <type> along {axis} …` covering this span, or use `in <wall>`"
                     ),
                 ),
-                Target::Rooms(..) => return None, // reported
-                Target::Wall(n) => (
-                    format!("no wall \"{}\" on {level}", n.text),
-                    "name a wall of the same level".to_string(),
-                ),
+                Target::Rooms(..) | Target::Facing(..) => return None, // reported
+                Target::Wall(n) => super::facing::in_parts(grid, drafts, d.level, &n.text, level)
+                    .unwrap_or_else(|| {
+                        (
+                            format!("no wall \"{}\" on {level}", n.text),
+                            "name a wall of the same level".to_string(),
+                        )
+                    }),
                 Target::Along(axis) => (
                     format!("not one wall along {axis} for {kw} {} on {level}", d.name),
                     format!("say which part: {kw} … on {axis} between … and …, or in <wall>"),
@@ -3682,7 +3714,7 @@ fn stretch(grid: &Project, drafts: &[Draft], level: usize, target: &Target) -> O
     });
     let on = |wall: &Wall, axis: &str| matches!(&wall.path, WallPath::Along { axis: a, .. } if a == axis);
     match target {
-        Target::Rooms(..) => None,
+        Target::Rooms(..) | Target::Facing(..) => None,
         Target::Axis { axis, lo, hi } => {
             let mut other = None;
             let mut near: Option<(Mm, Stretch)> = None;

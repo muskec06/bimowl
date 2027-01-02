@@ -5,9 +5,9 @@
 --- diagnostics
 doors.bimowl:7:38 error E0011 expected a room, found end of line
 doors.bimowl:8:33 error E0019 `into` is not allowed on window
-  hint: window takes: on, between, in, along, at, sill, each, count, as
+  hint: window takes: on, between, in, facing, along, at, sill, each, count, as
 doors.bimowl:10:44 error E0011 expected one of the axes of `between`, or north, south, east or west, found end of line
 doors.bimowl:11:39 error E0011 expected the side its hinges are on: north, south, east or west, found "left"
   hint: e.g. door D90 on 1 between A and B into hall hinge west
 doors.bimowl:12:50 error E0019 `hinge` is not allowed on window
-  hint: window takes: on, between, in, along, at, sill, each, count, as
+  hint: window takes: on, between, in, facing, along, at, sill, each, count, as

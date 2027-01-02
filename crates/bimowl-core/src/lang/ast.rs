@@ -818,6 +818,8 @@ pub enum Clause {
     Into(Name),
     /// `hinge north`: the side of the door its leaf hangs on
     Hinge(Look),
+    /// `facing ne`: the side a wall of parts looks to there, as the round wall of `in drum`
+    Facing(Compass),
     /// `of flat-1, flat-2`: the regions whose rooms `between` and `into` name
     Of(Vec<Name>),
     In(Name),
@@ -908,6 +910,7 @@ impl Clause {
             Clause::Between(..) => "between",
             Clause::Into(_) => "into",
             Clause::Hinge(_) => "hinge",
+            Clause::Facing(_) => "facing",
             Clause::Of(_) => "of",
             Clause::In(_) => "in",
             Clause::Offset(_) => "offset",
@@ -1087,6 +1090,7 @@ impl Display for Clause {
             Clause::Between(a, b) => write!(f, "between {a} and {b}"),
             Clause::Into(a) => write!(f, "into {a}"),
             Clause::Hinge(l) => write!(f, "hinge {}", l.name()),
+            Clause::Facing(w) => write!(f, "facing {w}"),
             Clause::Of(v) => {
                 f.write_str("of ")?;
                 list(f, v, ", ")

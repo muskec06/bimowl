@@ -636,6 +636,42 @@ template roof
   window SK9 at E/1+(-2500,2500)                 # a skylight: no wall; under `fall` or in a vault it lies in the slope
 ```
 
+## shapes
+A curved front, a round room in a hall, columns that lean.
+```bimowl
+building "Shapes"
+grid x A..D every 7000
+grid y 1..3 every 7000
+level L00 at 0 use ground
+level RF at 4200 use roof
+type wall W25 thickness 250 material concrete
+type wall W20 thickness 200 material concrete
+type wall CW thickness 150 material glass mullion 60 every 1500
+type slab S25 thickness 250 material concrete
+type column C50 diameter 500 material concrete
+type beam B50 section 400x550 material concrete
+type door D90 size 900x2100
+type door D200 size 2000x2400
+let out = 1200                                   # how far the columns lean
+template ground
+  slab S25 outline A/1 arc 3000 D/1 D/3 A/3 as floor    # the edge after A/1 bows 3 m outwards; `arc -500` inwards
+  wall CW from A/1 arc 3000 to D/1 as front      # bows to its right: from west to east that is south
+  wall W25 along 3 from A to D
+  wall W25 along A, D from 1 to 3
+  door D200 in front facing south                # in the middle of what looks that way: n, ne, e, …; no `at`
+  wall W20 circle B/2 radius 3500 as drum        # four walls, drum.1 to drum.4
+  door D90 in drum facing ne                     # also windows and openings; also in a loop: `in box facing south`
+  space hall outline A/1 arc 3000 D/1 D/3 A/3 as hall
+  space cinema circle B/2 radius 3500 as film    # the room inside the round wall
+  column C50 at C/2
+  column C50 at B/1, C/1 lean out south          # foot at the point, head `out` further south; in front of a round wall keep clear of it
+template roof
+  slab S25 outline A/1 arc 3000 D/1 D/3 A/3 as plate
+  beam B50 from B/1+(0,-out) to C/1+(0,-out) as front   # over the heads
+  beam B50 from C/1+(0,-out) to C/3 as mid
+```
+`slab S25 circle C/2 radius 6000`, `dome 4000`, vaults: `forms roofs`. `beam B50 from A/1 arc 2000 to D/1 as bow` bends too, railings as walls. Walls lean: `wall W20 loop … lean 500 out`.
+
 ## wing
 A part of the building at an angle: a second grid `turned` round a point of the first.
 ```bimowl

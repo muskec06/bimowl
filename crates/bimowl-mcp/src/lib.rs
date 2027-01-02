@@ -181,7 +181,7 @@ const TOOLS: &[Tool] = &[
         args: &[Arg {
             name: "topic",
             kind: "string",
-            about: "one or several, as in `site interiors`: services, air, interiors, furniture, split, site, rules, structure, carbon, foundations, roofs, wing, homes, works, styles",
+            about: "one or several, as in `site interiors`: services, air, interiors, furniture, split, site, rules, structure, carbon, foundations, roofs, shapes, wing, homes, works, styles",
             required: true,
             flag: None,
             path: false,

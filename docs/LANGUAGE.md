@@ -886,7 +886,7 @@ and kind and must not contain `/`.
 | `wall W20 from B/1+(0,1000) to B/2 [to C/2 …] as hall` | needs `as` |
 | `wall W30 loop C/3 D/3 D/4 C/4 as core` (closed) | segments `core.1`, `core.2`, … |
 | `wall W20 from A/1 arc 2000 to D/1 as front`, `loop A/1 arc 2000 D/1 D/3 A/3` | needs `as` |
-| `wall W20 circle C/2 radius 6000` | quarters `C-2.1` … `C-2.4` |
+| `wall W20 circle C/2 radius 6000` | quarters `C-2.1` … `C-2.4`, from the east to the left |
 | `wall SKIN loop A/1 .. D/3 out 600 as skin` (or `loop` with corners, `out` moves every side) | `skin.1` … `skin.4` |
 | `slab S25 within A/1 .. H/6 [margin 500]` | `A-1.H-6` |
 | `footing P18 under column *`, `footing S9 under wall W30, core` (names or types) | as what is over it |
@@ -902,7 +902,7 @@ and kind and must not contain `/`.
 | `railing R11 along 1 from A to B [offset -1500]`, `from … to …`, `loop …`, `arc`, `circle` | as for walls |
 | `balcony S15 on 1 between A and B depth 1500 [railing R11] [at 2800 width 3000] [each bay]` | `balcony.1.A-B` |
 | `door D90 on 1 between A and B [at 1200 [from B]] [into hall] [hinge west] [each bay]` (the room its leaf opens to, the side it hangs on) | `1.A-B`; a second one in the bay, `at` another place `into` another room: `1.A-B.<room>` |
-| `door D90 in hall at 500` | needs `as` |
+| `door D90 in hall at 500`, `door D90 in drum facing ne` (the part of a round wall, a loop or a chain that looks there) | that of the wall |
 | `window F15 on 1 between A and H [each bay] [count 2] [sill 1000]` | `1.A-H`; `each bay`: `1.A-B`, …; `count`: `.1`, `.2` |
 | `window SK9 at B/2+(0,-1500), C/2 [in roof]` (a skylight) | `B-2`, `C-2` |
 | `window RB along 1, D [sill 1000]` (ribbon types only) | `1`, `D` |
@@ -1164,7 +1164,9 @@ Meaning of the clauses:
   covering that span, also a side of a `loop`; `in <wall>` names it (without `as` the door or window has the name of the wall). `at` is the distance from the axis named first (here A)
   to the near jamb, whichever way the wall runs; `at 1200 from B` counts from the other one. With `in <wall>` or between
   two rooms it counts from the wall's start, or from the end you name: `at 300 from north`. Without `at` the element
-  is centred. `each bay` repeats per bay (`at` then counts in every bay), `count n` puts n evenly spaced per bay (or span).
+  is centred. `in drum facing ne` (n, ne, e, se, s, sw, w, nw) is for walls of several parts and for curved ones: the door is in the
+  middle of what looks that way, in the part that does. A circle asked so has its four walls meet 22.5 degrees further round, so
+  that none of the eight directions is at a joint; `in drum.1 at 2000` on the same circle then counts from there. `each bay` repeats per bay (`at` then counts in every bay), `count n` puts n evenly spaced per bay (or span).
 - A door leaf opens to the side the plan draws, the same for all doors of a wall; `into <room>` names the room (or a region without one, such as that of a stair) it opens to,
   one of the two beside it. `hinge west` (or north, south, east) says on which side of the door the leaf hangs. IFC tells both
   (`OperationType`, seen from the door's own placement). A bath off a narrow hall opens into the bath. W0542 says where a leaf meets something, and with which jamb (`hinge`),

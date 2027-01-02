@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-52/00 (docs/steps/phase-52/00-round-rooms-and-curved-fronts.md)
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-52/01 (docs/steps/phase-52/01-beams-that-find-their-columns.md)
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-02-phase-51-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51
 
@@ -70,13 +70,20 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | File | Status |
 | --- | --- | --- |
-| 00 Round rooms and curved fronts | 00-round-rooms-and-curved-fronts.md | pending |
+| 00 Round rooms and curved fronts | 00-round-rooms-and-curved-fronts.md | done |
 | 01 Beams that find their columns | 01-beams-that-find-their-columns.md | pending |
 | 02 Areas that agree | 02-areas-that-agree.md | pending |
 | 03 Rooms that receive | 03-rooms-that-receive.md | pending |
 | 04 Phase end | 04-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-52/00-round-rooms-and-curved-fronts — done (HASH204)
+- What exists: `in <wall> facing ne` for doors, windows, openings (`Clause::Facing`, `Target::Facing`, `resolve/facing.rs`: `find`, `turn`, `in_parts`); E0111 names the parts of a wall; `forms shapes`
+- Next step will use: `finish` in `resolve/elements.rs` (where `facing::turn` is called), `carried` in bimowl-structure
+- Run: `cargo run -q -p bimowl-cli -- forms shapes`
+- Decision: D-358
+- Open: doors that open `into` a room are not aimed by `facing`; no `facing` for the leaf of a railing
 
 ### phase-51/04-phase-end — done (HASH203)
 - What exists: runs office-interior opus-10 and sonnet-10, shapes-new opus-1 and sonnet-3; docs/reports/2027-01-02-phase-51-phase-end.md; docs/steps/phase-52
@@ -90,13 +97,6 @@ Rules: CLAUDE.md → "Session routine".
 - A style now also covers landing, dressing, cafe, canteen, restaurant and library; it says itself what it leaves bare
 - Run: `cargo run -q -p bimowl-cli -- forms styles`
 - Open: "reaches out of" a room still has no millimetres
-
-### phase-51/02-offices-one-works-in — done (HASH201)
-- What exists: places `across` and `spread [by n] [look side]` (`PiecePlace::Across`, `Spread`, `furniture::spread`); what goes by several goes by each (`PieceItem::all`); sets private and cafe, islands for six desks and more in `bimowl_layout::sets`
-- Next step will use: `turning` in resolve/elements.rs, W0541 in usable.rs, `forms` in the CLI, `style::styles`
-- Run: `cargo run -q -p bimowl-cli -- forms furniture`
-- Decision: D-356
-- Open: `spread` takes the box of the room (L-shaped rooms: W0541 tells); pendants may meet lamps in rows (W0575)
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

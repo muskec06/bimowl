@@ -9,6 +9,7 @@ mod casings;
 mod dormers;
 mod drains;
 mod elements;
+mod facing;
 mod files;
 mod flights;
 mod footings;

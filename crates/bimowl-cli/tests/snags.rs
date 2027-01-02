@@ -357,6 +357,42 @@ fn what_is_missing_is_said_at_once() {
     }
 }
 
+/// Two runs of phase 51 put a door into `drum`, which is four walls.
+#[test]
+fn a_door_finds_its_side_of_a_round_wall() {
+    let model = |doors: &str| {
+        format!(
+            "building \"T\"\ngrid x A B C at 0 6000 12000\ngrid y 1 2 3 at 0 6000 12000\n\
+             level L00 at 0 use g\nlevel L01 at 3000 use r\ntype wall W20 thickness 200 material concrete\n\
+             type slab S20 thickness 200 material concrete\ntype door D90 size 900x2100\n\
+             template g\n  slab S20 within A/1 .. C/3\n  wall W20 loop A/1 .. C/3 as box\n  \
+             wall W20 circle B/2 radius 4000 as drum\n  space hall within A/1 .. C/3 as hall\n  \
+             space cinema circle B/2 radius 4000 as film\n{doors}template r\n  slab S20 within A/1 .. C/3\n"
+        )
+    };
+    let two = "  door D90 in box facing s\n  door D90 in drum facing east\n";
+    let at = Place::new("drum", &model(two));
+    let said = at.run(&["draw", ".", "--level", "L00", "--tell"]);
+    assert!(said.contains("east: hall (door 900)"), "{said}");
+    assert!(said.contains("holds film"), "{said}");
+    let said = at.run(&["show", ".", "L00/wall/box.1"]);
+    assert!(said.contains("net_side_area 34.710"), "{said}");
+    let wrong = [
+        (
+            "in drum",
+            "\"drum\" is in parts on L00: drum.1 (ne), drum.2 (nw), drum.3 (sw), drum.4 (se)",
+        ),
+        ("in box facing ne", "no part of \"box\" faces ne on L00"),
+        ("in none facing ne", "no wall \"none\" on L00"),
+        ("in box facing s at 300", "`facing` goes with `in <wall>`"),
+    ];
+    for (door, what) in wrong {
+        let said =
+            Place::new("drums", &model(&format!("  door D90 {door}\n"))).run(&["check", "."]);
+        assert!(said.contains(what), "{said}");
+    }
+}
+
 /// A straight flight needs no points: a side of its region and `straight`.
 #[test]
 fn a_straight_flight_goes_through_its_region() {

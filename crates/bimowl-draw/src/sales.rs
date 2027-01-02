@@ -152,7 +152,9 @@ fn walled(ring: &[Point2], walls: &[Vec<Point2>]) -> Vec<Vec<Point2>> {
 /// The two sides of a door, 300 mm before it and behind it, and its middle.
 pub(crate) fn sides(g: &Geometry, door: usize) -> Option<(Point2, [Point2; 2], Mm)> {
     let r = ring_of(g, door)?;
-    let edge = |k: usize| (r[k], r[(k + 1) % r.len()]);
+    // in a round wall a side is several chords
+    let on = (r.len() / 2).saturating_sub(1).max(1);
+    let edge = |k: usize| (r[k], r[(k + on) % r.len()]);
     let l = |k: usize| far(edge(k).0, edge(k).1);
     let k = (0..r.len()).max_by(|a, b| l(*a).total_cmp(&l(*b)))?;
     let (a, b) = edge(k);
