@@ -35,7 +35,7 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | flat-interior | reference (hand-written) | 1 | 1/1 | 6 | 5 | 5,248 (est.) |
 | garage-new | claude opus (subagent) | 1 | 1/1 | 19 | 18 | 86,427 |
 | garage-new | claude sonnet (subagent) | 1 | 1/1 | 15 | 14 | 85,639 |
-| garden-new | claude opus (subagent) | 4 | 0/4 | 47 | 33 | 146,271 |
+| garden-new | claude opus (subagent) | 4 | 0/4 | 47 | 29 | 146,271 |
 | garden-new | claude sonnet (subagent) | 4 | 1/4 | 29.5 | 26 | 110,770 |
 | hall-new | claude haiku (subagent) | 1 | 0/1 | 7 | – | 84,808 |
 | hall-new | claude sonnet (subagent) | 1 | 0/1 | 19 | – | 75,721 |
@@ -78,14 +78,15 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | office-frame | claude sonnet (subagent) | 4 | 2/4 | 14 | 6 | 76,423 |
 | office-frame | reference (hand-written) | 1 | 1/1 | 6 | 3 | 5,016 (est.) |
 | office-interior | claude haiku (subagent) | 4 | 0/4 | 38.5 | 39 | 105,232 |
-| office-interior | claude sonnet (subagent) | 4 | 2/4 | 32.5 | 30.5 | 79,705 |
+| office-interior | claude opus (subagent) | 1 | 0/1 | 35 | 29 | 91,976 |
+| office-interior | claude sonnet (subagent) | 5 | 3/5 | 29 | 27 | 81,022 |
 | office-interior | reference (hand-written) | 1 | 1/1 | 7 | 5 | 5,946 (est.) |
 | office-lit | claude opus (subagent) | 2 | 0/2 | 58.5 | 44.5 | 103,820 |
 | office-lit | claude sonnet (subagent) | 2 | 0/2 | 64 | 52 | 93,482 |
 | office-lit | reference (hand-written) | 1 | 1/1 | 6 | 1 | 4,785 (est.) |
 | office-new | claude haiku (subagent) | 1 | 1/1 | 22 | – | 90,113 |
 | office-new | claude sonnet (subagent) | 1 | 1/1 | 5 | – | 67,869 |
-| office-new | reference (hand-written) | 1 | 1/1 | 8 | – | 5,362 (est.) |
+| office-new | reference (hand-written) | 1 | 1/1 | 8 | – | 5,230 (est.) |
 | office-services | claude haiku (subagent) | 2 | 2/2 | 19 | 16.5 | 108,299 |
 | office-services | claude sonnet (subagent) | 2 | 1/2 | 23.5 | 21.5 | 81,606 |
 | office-services | reference (hand-written) | 1 | 1/1 | 7 | 4 | 6,432 (est.) |
@@ -104,7 +105,7 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | refit-pipes | reference (hand-written) | 1 | 1/1 | 3 | 1 | 5,258 (est.) |
 | residential-budget | claude haiku (subagent) | 1 | 1/1 | 9 | 5 | 66,822 |
 | residential-budget | claude sonnet (subagent) | 1 | 1/1 | 8 | 5 | 65,588 |
-| residential-budget | reference (hand-written) | 1 | 1/1 | 6 | 4 | 3,700 (est.) |
+| residential-budget | reference (hand-written) | 1 | 1/1 | 6 | 4 | 3,568 (est.) |
 | residential-quiet | claude opus (subagent) | 1 | 0/1 | 73 | 58 | 125,530 |
 | residential-quiet | claude sonnet (subagent) | 1 | 0/1 | 39 | 33 | 105,733 |
 | residential-safe | claude opus (subagent) | 1 | 1/1 | 30 | 28 | 116,764 |
@@ -133,7 +134,8 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | tower-storeys | claude sonnet (subagent) | 1 | 1/1 | 10 | – | 67,543 |
 | tower-storeys | reference (hand-written) | 1 | 1/1 | 4 | – | 4,466 (est.) |
 | villa-new | claude haiku (subagent) | 1 | 0/1 | 10 | – | 90,127 |
-| villa-new | claude sonnet (subagent) | 1 | 0/1 | 18 | – | 82,897 |
+| villa-new | claude opus (subagent) | 1 | 1/1 | 16 | 9 | 94,594 |
+| villa-new | claude sonnet (subagent) | 2 | 1/2 | 19.5 | 9 | 95,391 |
 | villa-new | reference (hand-written) | 1 | 1/1 | 4 | 1 | 4,178 (est.) |
 | warm-new | claude opus (subagent) | 4 | 0/4 | 41.5 | 31 | 100,996 |
 | warm-new | claude sonnet (subagent) | 4 | 1/4 | 36.5 | 27.5 | 100,040 |
@@ -143,8 +145,8 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | wing-new | reference (hand-written) | 1 | 1/1 | 4 | 1 | 3,396 (est.) |
 
 - claude haiku (subagent): 13/40 runs pass, median 15.5 tool calls, median 101,868 tokens per task.
-- claude opus (subagent): 13/56 runs pass, median 38 tool calls, median 99,643 tokens per task.
-- claude sonnet (subagent): 36/94 runs pass, median 24 tool calls, median 86,124 tokens per task.
+- claude opus (subagent): 14/58 runs pass, median 37 tool calls, median 99,075 tokens per task.
+- claude sonnet (subagent): 38/96 runs pass, median 23.5 tool calls, median 86,552 tokens per task.
 - reference (hand-written): 37/37 runs pass, median 4 tool calls, median 4,359 tokens per task.
 
 … until right: the call after which the design met its brief, without clashes and warnings, for good (median of the runs that got there, by the checks of today); what follows is looking. Runs are replayed with the commands of today: where these write other lines, later edits of a run miss.
@@ -314,3 +316,7 @@ then: `furnish` fills the store and the landing itself now, and what that run ad
 In phase 49 both wrote it a fourth time: Sonnet passes with 26 calls, its design right at the last; Opus had it right after 29 and went on to 51, looking at pictures and at joints of boards that no elevation at
 1:100 showed (a fault of ours, mended since). `flat-interior` again: Sonnet passes with 12 calls where it needed 13 to 32 before; Opus 26, 25 allowed, and it left two doors that open against each other, as the task said that doors stay as they are (it now says that a leaf may swing the other way).
 Three older runs count as failed since new checks look at them: a cooler in the air, trees before a pool, and an edit that misses lines `furnish` writes otherwise now.
+
+In phase 50 both wrote `villa-new` and `office-interior` with cameras, ceilings and trees as they are now. `villa-new`: Opus passes with 16 calls, Sonnet with 21, 30 allowed; neither had a requirement open
+at its end. `office-interior`: Sonnet passes with 19 calls, the third fewest of ten live runs; Opus has all of it right, with islands of desks and light worked out in lux that nobody asked for, and takes 35 where 30 are allowed.
+Both had to work out by hand where visitors sit across a desk; Sonnet ran `shots` five times until its pool was in the picture (phase 51).
