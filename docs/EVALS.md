@@ -320,3 +320,6 @@ Three older runs count as failed since new checks look at them: a cooler in the 
 In phase 50 both wrote `villa-new` and `office-interior` with cameras, ceilings and trees as they are now. `villa-new`: Opus passes with 16 calls, Sonnet with 21, 30 allowed; neither had a requirement open
 at its end. `office-interior`: Sonnet passes with 19 calls, the third fewest of ten live runs; Opus has all of it right, with islands of desks and light worked out in lux that nobody asked for, and takes 35 where 30 are allowed.
 Both had to work out by hand where visitors sit across a desk; Sonnet ran `shots` five times until its pool was in the picture (phase 51).
+
+In phase 51 both wrote `office-interior` and `shapes-new`, and all four runs pass. `office-interior`: Opus takes 21 calls where it took 35 in phase 50, Sonnet 19 as before, now with no failed round; both write 14 desks in one line.
+`shapes-new` (curved front, round film room, leaning columns): Opus 16 calls, Sonnet 12, 35 allowed. Both first failed to put a door into the round wall by its name, and both worked out by hand where the head of a leaning column is (phase 52).

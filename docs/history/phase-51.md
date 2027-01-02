@@ -1,8 +1,25 @@
 # Phase 51
 
+### phase-51/01-what-a-picture-shows — done (HASH200)
+- What exists: `told::picture` in the CLI (`shots` says what each picture shows, in per cent, and what is not in it), `svg::shares`; `pools` in shots.rs (a shot from outside without `distance` has the pool in it); `Patch::path`, skylights in `stats`, trees by side in `--site --tell`
+- Next step will use: `PiecePlace`, `PieceItem::pieces`, `furniture::frames`, `bimowl_layout::sets`
+- Run: `cargo run -q -p bimowl-cli -- shots examples/villa`
+- Decision: always said, no `--tell`: two lines for a shot
+- Open: a hedge before the camera is told as part of the picture, not as a fault
+
 ### phase-51/00-light-in-pictures — done (HASH199)
 - What exists: `Light` in svg.rs of bimowl-glb (mood, inside; `colour`, `sky`): dusk with a dark sky, lit windows, warm rooms; overcast grey; faces of lamps bright in every mood; glass partitions clear from inside
 - Next step will use: `svg::write_shot` (its faces and `front`), `shots::camera`, `Patch`
 - Run: `cargo run -q -p bimowl-cli -- shots examples/villa -o out`
 - Decision: none
 - Open: every window is lit at dusk; a garden lamp lights nothing round it
+
+## Phase 51 steps
+
+| Step | File | Status |
+| --- | --- | --- |
+| 00 Light in pictures | 00-light-in-pictures.md | done |
+| 01 What a picture shows | 01-what-a-picture-shows.md | done |
+| 02 Offices one works in | 02-offices-one-works-in.md | done |
+| 03 Said in time | 03-said-in-time.md | done |
+| 04 Phase end | 04-phase-end.md | done |
