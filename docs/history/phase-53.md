@@ -1,5 +1,12 @@
 # Phase 53
 
+### phase-53/02-changes-across-files — done (HASH211)
+- What exists: crates/bimowl-cli/src/edit.rs (`asked`, `replaced`, `rename`, `told_apart`); `resolve::swap_words`; MCP `edit` with "file" in `edits`; `bw read` numbers lines
+- Next step will use: stairs' checks in crates/bimowl-lint (W0566, W0571, falls.rs), `steps` in resolve/rails.rs, examples/residential-6
+- Run: `bimowl edit . --rename S22 S20`, `cargo test -p bimowl-cli --test snags one_edit`
+- Decision: D-365
+- Open: a brief or a price book that names the type is not changed
+
 ### phase-53/01-pictures-without-a-camera — done (HASH210)
 - What exists: `bimowl_geom::own::own` (cameras of a model without a `shot` line), `Display for Shot`, `shots --write`, `--also "shots … -o dir"`; a desk over 1000 is a closed counter (geom/furniture.rs, room.py)
 - Next step will use: `edit` in crates/bimowl-cli/src/edit*.rs, `test --final`

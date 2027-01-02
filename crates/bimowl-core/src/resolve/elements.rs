@@ -3001,8 +3001,7 @@ impl B<'_, '_> {
                 Selector::Names(names) => names.iter().any(|n| {
                     // `balcony.1.A-B` also answers to `1.A-B`
                     let short = name.strip_prefix("balcony.").unwrap_or(name);
-                    let is = |x: &str| x == n.text || x.starts_with(&format!("{}.", n.text));
-                    is(name) || (ek == ElemKind::Balcony && is(short))
+                    n.means(name) || (ek == ElemKind::Balcony && n.means(short))
                 }),
                 Selector::At(_) => {
                     let s = set.as_ref().expect("set built above");

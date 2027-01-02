@@ -92,7 +92,12 @@ fn question(text: &str, model: &str) -> Result<Vec<String>, String> {
     };
     if !READ.contains(&command.as_str()) {
         return Err(format!(
-            "--also cannot ask \"{command}\"; it knows {}",
+            "--also cannot ask \"{command}\"{}; it knows {}",
+            if command.starts_with("lift") {
+                " (lifts are in people)"
+            } else {
+                ""
+            },
             READ.join(", ")
         ));
     }

@@ -350,9 +350,9 @@ grid x A..C every 7000
 grid y 1..2 every 7000
 type slab S24 thickness 240 material concrete
 type wall W20 thickness 200 material concrete
-type door D90 size 900x2100
+type door D100 size 1000x2100                # 900 in the clear
 type door L100 size 1000x2150 opens slide material steel   # of the lift itself
-type lift P8 size 1100x1400 door L100 persons 8 speed 1.0  # the car: along the doors x deep
+type lift P8 size 1200x1500 door L100 persons 8 speed 1.0  # the car: along the doors x deep
 type railing R11 height 1100 infill bars material steel
 region core within B/1 .. C/2                # on the lines of its walls
 region stairs of core west 3000
@@ -370,8 +370,8 @@ template floor
   wall W20 along B from 1 to 2
   wall W20 from stairs.se to stairs.ne as side
   wall W20 from lift.nw to lift.ne as front  # the doors of the lift go into this one
-  door D90 in side at 5400 as sd
-  door D90 on B between 1 and 2 at 5400
+  door D100 in side at 5400 as sd
+  door D100 on B between 1 and 2 at 5400
   space office within A/1 .. B/2 as office
   space hall within hall as hall
   space stairs within stairs as stairs
@@ -379,14 +379,15 @@ template floor
 template roof
   slab S24 within A/1 .. C/2
 override L00
-  door D90 on 1 between A and B as entrance
+  door D100 on 1 between A and B as entrance
 override L01..L02
   void within flight as well
 override L02
   remove stair *
   railing R11 from flight.n to flight.ne as guard  # one arrives on the other half: right of the way up if it turns right
 ```
-More: `cars 2 P8` (two side by side), `height 2200` in the type. `lifts` says how long people wait and how wide the shaft must be (W0549).
+More: `cars 2 P8` (two side by side), `height 2200` in the type. `people` says how long they wait, `check` how wide the shaft must be (W0549). `rules tr` asks for a car of 1200 x 1500 and doors of 900 in the clear.
+The walls of `loop <region>` are `.1` south (`at` counts from the west), `.2` east (from the south), `.3` north (from the east), `.4` west (from the north): `door D100 in core.2 at 300`.
 One flight: `stair within flight from west straight`. The stair needs a landing free before it on every floor; beams and columns beside the hole take more `inset`.
 On wheels, for a chair: `forms access`.
 
@@ -424,7 +425,7 @@ template roof
   slab S22 within A/1 .. C/2
 ```
 How long the hole is: with h the height of the storey, steps = h / 175 rounded up, half of them (rounded up) less one are the treads of a flight: 280 each, and a landing of 1200.
-So 3160 for 2.8 m, 3440 for 3.0, 3720 for 3.3, 4000 for 3.6, 4280 for 4.0, 4560 for 4.5; 200 less each way with `width 1000`. E0145 says it for your `width`, `tread`, `riser`. Before the first step another 1200 (1000) of floor.
+So 3160 for 2.8 m, 3440 for 3.0, 3720 for 3.3, 4000 for 3.6, 4280 for 4.0, 4560 for 4.5; 200 less each way with `width 1000`, 300 more with `width 1500` (a hole 3000 wide). E0145 says it for your `width`, `tread`, `riser`. Before the first step another 1200 (1000) of floor.
 `straight` in place of `turn right` is one flight through the region: `stair ST within flight from west straight railing R11 both as st`. `turn` is the way one turns on the landing.
 `type stair` gives volume, weight and a real body (concrete: cast, on a leaning slab as thick; others: treads between two strings, `[steps open] [strings steel] [look pale]`); without one a stair is steps only.
 `railing R11 round flight as guard` needs no points: walls and other guards along an edge, and the steps of stairs, stay free. `bimowl check` tells what is too steep, too narrow or open (W0566, W0571 to W0573); `bimowl stairs . --mend` (`--write`) gives a bad stair in a core of walls its two flights, hole, guards and room; with a lift: `forms lifts`; for escape: `forms fire`; half storeys: `forms split`.

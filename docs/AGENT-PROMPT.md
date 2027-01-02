@@ -60,7 +60,7 @@ type beam   B30 section 300x500 material concrete    # width x depth
 type door   D90 size 900x2100
 type door   G90 size 900x2100 infill glass
 type window F15 size 1500x1500 sill 900
-type railing R11 height 1100 infill bars material steel    # or: infill glass, infill open
+type railing R11 height 1100 infill bars material steel    # or: infill glass, open
 load office live 3.0 dead 1.5                # optional, kN/m2; `load * …` for the rest; structure --loads
 rule column stress max 14                     # optional pre-sizing limit; also beam span/depth, slab span/thickness
 region core within C/2 .. D/3 inset 300     # a named rectangle; or: region a of core [without b]
@@ -72,15 +72,15 @@ option wide                                 # a variant: only let, level, levels
   let bay = 6600
 template typ
   slab S20 within A/1 .. D/3                # id L00/slab/A-1.D-3
-  column C40 at */*                         # one per crossing: A-1, A-2, ...
+  column C40 at */*                         # one per crossing: A-1, ...
   beam B30 along *                          # one per bay: 1.A-B, A.1-2, ...
   wall W25 along 1, 3                       # 1.A-D, 3.A-D
   wall W25 along A, D
   wall W10 along 2 from A to B              # [offset -150] [height 2500]
   wall W10 from A/1+(3000,0) to A/2+(3000,0) as hall     # point = crossing + (dx,dy)
-  wall W25 loop core                        # core.1 .. core.4; or: loop A/1 B/1 B/2 A/2 as r
+  wall W25 loop core                        # core.1 south, .2 east, .3 north, .4 west; or: loop A/1 B/1 B/2 A/2 as r
   void within flight as shaft
-  stair within flight from north turn right railing R11 both as st   # 2 flights, a landing: 2400 x 3720; 3.6 m 4000, 4 m 4280
+  stair within flight from north turn right railing R11 both as st   # 2 flights, landing: 2400 x 3720; 3.6 m 4000
   door G90 on 1 between A and B at (bay / 5)     # at = near edge from A; without it centred
   door D90 in hall at 500 as hd
   door D90 in core.4 at 300 as core         # every room and stair needs a way in (W0539)

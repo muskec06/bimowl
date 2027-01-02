@@ -4191,9 +4191,22 @@ fn selector(c: &mut Cursor) -> R<Selector> {
         }
         return Ok(Selector::At(at));
     }
-    let mut v = vec![c.name("`*`, `at <grid>` or element names")?];
+    // `guard*`: all whose names begin so
+    let begun = |c: &mut Cursor, mut n: Name| {
+        let end = n.span.col + n.text.chars().count() as u32;
+        let star =
+            |t: &Token| t.tok == Tok::Star && (t.span.line, t.span.col) == (n.span.line, end);
+        if c.peek().is_some_and(star) {
+            c.pos += 1;
+            n.text.push('*');
+        }
+        n
+    };
+    let first = c.name("`*`, `at <grid>` or element names")?;
+    let mut v = vec![begun(c, first)];
     while c.eat(&Tok::Comma) {
-        v.push(c.name("an element name")?);
+        let next = c.name("an element name")?;
+        v.push(begun(c, next));
     }
     Ok(Selector::Names(v))
 }

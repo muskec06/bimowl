@@ -23,6 +23,18 @@ pub struct Name {
     pub span: Span,
 }
 
+impl Name {
+    /// Whether an element of this name is meant: `core` also means `core.1`, and `gua*` all that begin so.
+    pub fn means(&self, name: &str) -> bool {
+        match self.text.strip_suffix('*') {
+            Some(begin) => name.starts_with(begin),
+            None => name
+                .strip_prefix(&self.text)
+                .is_some_and(|r| r.is_empty() || r.starts_with('.')),
+        }
+    }
+}
+
 /// One item of a name list: `A`, `A..F` or `*`.
 #[derive(Debug, Clone, PartialEq)]
 pub enum NameItem {

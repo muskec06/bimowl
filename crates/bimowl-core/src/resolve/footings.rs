@@ -81,10 +81,9 @@ impl B<'_, '_> {
         };
         let named = |o: &&Draft| match sel {
             Selector::All(_) => true,
-            Selector::Names(names) => names.iter().any(|n| {
-                let part = |x: &str| x.strip_prefix(&n.text).is_some_and(|r| r.starts_with('.'));
-                o.name == n.text || part(&o.name) || o.type_name.as_ref() == Some(&n.text)
-            }),
+            Selector::Names(names) => names
+                .iter()
+                .any(|n| n.means(&o.name) || o.type_name.as_ref() == Some(&n.text)),
             Selector::At(_) => {
                 let at = grid_refs.as_ref();
                 at.is_some_and(|at| !o.refs.is_empty() && o.refs.iter().all(|r| at.contains(r)))

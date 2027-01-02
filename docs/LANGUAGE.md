@@ -866,7 +866,7 @@ override L15
   window F15 on H between 1 and 6 each bay count 2    # overrides may also add
 ```
 `remove`/`replace` select by `at <refs>`, by names, or `*`. A name is written as listed
-(`remove window 1.C-D`); `core` also matches `core.1`, `core.2`, and `1` matches `1.A-H`.
+(`remove window 1.C-D`); `core` also matches `core.1`, `core.2`, and `1` matches `1.A-H`; `guard*` matches all that begin so.
 Grid points used by `at`: a column's intersection, the two ends of a wall or beam, the
 corners of a slab or space, and the span ends of a door/window/opening placed `on … between`
 (`remove window at C..D/1` removes the windows of bay C-D on axis 1).

@@ -792,3 +792,17 @@ fn a_bad_stair_gets_its_lines_or_is_told_what_it_needs() {
     let need = "need 2500 x 5530 between walls, 2100 x 5130 at least; its walls leave 5100 x 2200, and there is no place beside them";
     assert!(told.contains(need), "{told}");
 }
+
+/// What two runs on a core typed first.
+#[test]
+fn names_that_begin_alike_go_together_and_lifts_are_asked_of_people() {
+    let model = "building \"R\"\ngrid x A B C at 0 5000 9000\ngrid y 1 2 at 0 6000\nlevel L00 at 0\nlevel L01 at 3000\n\
+        type railing R11 height 1100 infill bars material steel\noverride L00..L01\n\
+        \x20 railing R11 from A/1 to B/1 as guard\n  railing R11 from B/1 to C/1 as guard-2\n\
+        \x20 railing R11 from A/2 to B/2 as edge\noverride L01\n  remove railing guard*\n";
+    let place = Place::new("begin", model);
+    let told = place.run(&["check", "."]);
+    assert!(told.contains("4 railings"), "{told}");
+    let told = place.run(&["check", ".", "--also", "lifts"]);
+    assert!(told.contains("lifts are in people"), "{told}");
+}
