@@ -8,7 +8,7 @@ that writes a whole part (stair, hole, guards, doors) saves more rounds than bet
 ## Completed steps
 | Step | Commit | One sentence |
 | --- | --- | --- |
-| 53/00 to 03 | HASH209, HASH210, HASH211, HASH212 | see the interim report |
+| 53/00 to 03 | c632c0e, 358d184, 52530ce, HASH212 | see the interim report |
 | 53/04 | HASH213 | the runs below; phase 54 planned |
 
 ## The live tasks

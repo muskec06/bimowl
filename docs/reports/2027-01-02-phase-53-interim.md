@@ -8,9 +8,9 @@ several files. The most important finding: agents do not need more hints for a s
 ## Completed steps
 | Step | Commit | One sentence |
 | --- | --- | --- |
-| 53/00 | HASH209 | `railing … round <region>` finds the edges of a hole itself; `forms stairs` |
-| 53/01 | HASH210 | a model without `shot` lines shows street, air, garden and rooms; `shots --write` keeps them |
-| 53/02 | HASH211 | one `edit` for several files, `--rename` a type everywhere, warnings told apart from older ones |
+| 53/00 | c632c0e | `railing … round <region>` finds the edges of a hole itself; `forms stairs` |
+| 53/01 | 358d184 | a model without `shot` lines shows street, air, garden and rooms; `shots --write` keeps them |
+| 53/02 | 52530ce | one `edit` for several files, `--rename` a type everywhere, warnings told apart from older ones |
 | 53/03 | HASH212 | `bimowl stairs --mend`: two flights, landing, hole, guards and doors, in the core or in one made longer |
 
 ## Metrics
