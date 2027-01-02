@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-51/00 (docs/steps/phase-51/00-light-in-pictures.md)
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-51/01 (docs/steps/phase-51/01-what-a-picture-shows.md)
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-02-phase-50-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50
 
@@ -69,7 +69,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | File | Status |
 | --- | --- | --- |
-| 00 Light in pictures | 00-light-in-pictures.md | pending |
+| 00 Light in pictures | 00-light-in-pictures.md | done |
 | 01 What a picture shows | 01-what-a-picture-shows.md | pending |
 | 02 Offices one works in | 02-offices-one-works-in.md | pending |
 | 03 Said in time | 03-said-in-time.md | pending |
@@ -77,26 +77,26 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-50/05-phase-end — done (da2e3a7)
+### phase-51/00-light-in-pictures — done (HASH199)
+- What exists: `Light` in svg.rs of bimowl-glb (mood, inside; `colour`, `sky`): dusk with a dark sky, lit windows, warm rooms; overcast grey; faces of lamps bright in every mood; glass partitions clear from inside
+- Next step will use: `svg::write_shot` (its faces and `front`), `shots::camera`, `Patch`
+- Run: `cargo run -q -p bimowl-cli -- shots examples/villa -o out`
+- Decision: none
+- Open: every window is lit at dusk; a garden lamp lights nothing round it
+
+### phase-50/05-phase-end — done (HASH198)
 - What exists: runs villa-new opus-1 and sonnet-2, office-interior opus-9 and sonnet-9; docs/reports/2027-01-02-phase-50-phase-end.md; docs/steps/phase-51
 - Next step will use: `view::seen`, `svg::write_shot`, `lamps.rs` of bimowl-glb, `Camera::mood`
 - Run: `python3 scripts/eval.py villa-new office-interior`
 - Decision: D-355
 - Open: dusk in `shots` looks like day, lamps are brown from below, glass partitions are blue from inside (51/00)
 
-### phase-50/04-walls-without-seams — done (346b77d)
+### phase-50/04-walls-without-seams — done (HASH197)
 - What exists: `view::shared` (where two faces of one wall, or what a room wears, touch in one plane), `Face::seams`, `svg::left`; joints of boards, corners, openings and lines between levels stay
 - Next step will use: `scripts/eval-live.py`, tasks `villa-new` and `office-interior`
 - Run: `cargo run -q -p bimowl-cli -- shots examples/house`
 - Decision: none
 - Open: axonometries (`preview`) still show seams; a hairline of less than half a pixel may shimmer where pieces meet
-
-### phase-50/03-cameras-that-stand-well — done (d4ed1bb)
-- What exists: `shots::spoilt` (share of a picture behind high furniture nearer than 1.8 m), `well_placed` (steps of 250 mm within the corner), `lid` (ceiling at most a third), lint W0643; interim report
-- Next step will use: `view::seen`, `svg::edges`
-- Run: `cargo run -q -p bimowl-cli -- shots examples/villa`
-- Decision: a step 04 (walls without seams) goes before the phase end
-- Open: a camera from a door or a grid point is told, not moved; a stair rail may still stand before a camera
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

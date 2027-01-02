@@ -8,7 +8,7 @@
 
 use super::{Shape, Solid, view};
 use bimowl_core::math::Exact;
-use bimowl_core::model::{Kind, Point2, Project};
+use bimowl_core::model::{Kind, Mood, Point2, Project};
 use bimowl_geom::shots::{Camera, P3};
 use bimowl_geom::site::AROUND;
 use std::fmt::Write;
@@ -510,6 +510,49 @@ struct Scene {
     size: (usize, usize),
     /// From this one on the faces of `all` are of glass one looks through.
     clear: usize,
+    light: Light,
+}
+
+/// In what light a picture is painted.
+#[derive(Clone, Copy, Default)]
+struct Light {
+    mood: Mood,
+    /// Seen from a room.
+    inside: bool,
+}
+
+impl Light {
+    /// What is behind everything.
+    fn sky(self) -> &'static str {
+        match self.mood {
+            Mood::Day => SKY,
+            Mood::Dusk => "#3d4a66",
+            Mood::Overcast => "#d3d7da",
+        }
+    }
+
+    /// The colour of a face of `s`; `pane`: of glass.
+    fn colour(self, s: &Shape, look: &str, colour: [u8; 3], shade: f64, pane: bool) -> String {
+        if look == "light" {
+            // it gives the light
+            return hex([255, 245, 228], 1.0);
+        }
+        let toned = |t: [f64; 3], f: f64| {
+            let k = |i: usize| (f64::from(colour[i]) * t[i]).round().clamp(0.0, 255.0) as u8;
+            hex([k(0), k(1), k(2)], f)
+        };
+        let out = s.id.level() == "site";
+        match self.mood {
+            Mood::Day => hex(colour, shade),
+            Mood::Overcast => toned([0.94, 0.96, 0.98], 0.25 + 0.75 * shade),
+            // lamps are on: warm in the rooms, and the windows shine
+            Mood::Dusk if look == "shade" => hex(colour, 0.5 + 0.5 * shade),
+            Mood::Dusk if pane && !self.inside && !out => hex([255, 210, 140], 0.6 + 0.4 * shade),
+            Mood::Dusk if self.inside && pane => toned([0.35, 0.4, 0.55], shade),
+            Mood::Dusk if self.inside && !out => toned([0.97, 0.89, 0.77], shade),
+            Mood::Dusk => toned([0.42, 0.46, 0.6], shade),
+        }
+    }
 }
 
 impl Scene {
@@ -655,6 +698,7 @@ fn arrange((mut all, size): (Vec<(usize, Face)>, (usize, usize))) -> Scene {
         order,
         size,
         clear,
+        light: Light::default(),
     }
 }
 
@@ -711,7 +755,7 @@ pub fn write_shot(p: &Project, g: &bimowl_geom::Geometry, c: &Camera) -> Preview
         let s: &Shape = &shapes[x.0];
         let pane = match s.kind {
             Kind::Railing => true,
-            Kind::Window | Kind::Door => inside.is_some(),
+            Kind::Window | Kind::Door | Kind::Wall => inside.is_some(),
             _ => false,
         };
         pane && p.types.finish(&s.parts[x.1.part].0).opacity < 1.0
@@ -723,8 +767,13 @@ pub fn write_shot(p: &Project, g: &bimowl_geom::Geometry, c: &Camera) -> Preview
         ..c.clone()
     };
     let (clear, solid) = view::seen(&shapes, c, &joints).into_iter().partition(glass);
-    let scene = arrange((solid, view::size(c))).glazed(clear);
-    paint(p, &shapes, scene, &format!(" {}", c.name), SKY)
+    let mut scene = arrange((solid, view::size(c))).glazed(clear);
+    scene.light = Light {
+        mood: c.mood,
+        inside: inside.is_some(),
+    };
+    let sky = scene.light.sky();
+    paint(p, &shapes, scene, &format!(" {}", c.name), sky)
 }
 
 /// The level of the room a camera stands in.
@@ -911,6 +960,7 @@ fn painted(
         order,
         size,
         clear,
+        light,
     } = scene;
     let (width, height) = size;
     let mut fills: Vec<String> = Vec::new();
@@ -930,7 +980,11 @@ fn painted(
         let look = &s.parts[f.part].0;
         let fill = match over {
             Some(_) => hex(super::services::faint(p, look), 0.7 + 0.3 * f.shade),
-            None => hex(p.types.finish(look).colour, f.shade),
+            None => {
+                let finish = p.types.finish(look);
+                let pane = finish.opacity < 1.0 && s.kind != Kind::Railing;
+                light.colour(s, look, finish.colour, f.shade, pane)
+            }
         };
         let stroke = match k < clear {
             true => fill.clone(),
@@ -952,7 +1006,10 @@ fn painted(
         let whole = f.cuts.is_empty() && f.seams.is_empty();
         let _ = match whole && !soft {
             true => write!(body, "<path class=\"f{c}\" d=\""),
-            false => write!(body, "<path class=\"f{c}\" stroke=\"{stroke}\" d=\""),
+            false => write!(
+                body,
+                "<path class=\"f{c}\" stroke=\"{stroke}\" stroke-width=\".9\" d=\""
+            ),
         };
         for r in &f.rings {
             let mut last = (i64::MIN, i64::MIN);
@@ -1037,6 +1094,33 @@ mod tests {
         let g = bimowl_geom::build(&p);
         let site = if around { nearby(&p, &g) } else { Vec::new() };
         check(scene(&drawn(&g, None, site)))
+    }
+
+    #[test]
+    fn the_evening_is_dark_outside_and_warm_within() {
+        let shape = |level: &str, kind: Kind| Shape {
+            id: bimowl_core::model::ElementId::new(level, kind, "x"),
+            kind,
+            parts: Vec::new(),
+        };
+        let (wall, window) = (shape("L00", Kind::Wall), shape("L00", Kind::Window));
+        let water = shape("site", Kind::Space);
+        let light = |mood: Mood, inside: bool| Light { mood, inside };
+        let grey = [200, 200, 200];
+        let of = |l: Light, s: &Shape, pane: bool| l.colour(s, "x", grey, 1.0, pane);
+        let (day, dusk) = (light(Mood::Day, false), light(Mood::Dusk, false));
+        assert_eq!(of(day, &wall, false), "#c8c8c8");
+        assert_eq!(of(dusk, &wall, false), "#545c78");
+        // windows shine, water does not
+        assert_eq!(of(dusk, &window, true), "#ffd28c");
+        assert_eq!(of(dusk, &water, true), of(dusk, &wall, false));
+        let room = light(Mood::Dusk, true);
+        assert_eq!(of(room, &wall, false), "#c2b29a");
+        assert_eq!(of(room, &water, false), of(dusk, &wall, false));
+        for l in [day, dusk, room, light(Mood::Overcast, true)] {
+            assert_eq!(l.colour(&wall, "light", grey, 0.6, false), "#fff5e4");
+        }
+        assert_ne!(day.sky(), dusk.sky());
     }
 
     #[test]
