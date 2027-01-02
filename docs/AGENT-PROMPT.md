@@ -80,7 +80,7 @@ template typ
   wall W10 from A/1+(3000,0) to A/2+(3000,0) as hall     # point = crossing + (dx,dy)
   wall W25 loop core                        # core.1 .. core.4; or: loop A/1 B/1 B/2 A/2 as r
   void within flight as shaft
-  stair within flight from north turn right railing R11 both as st   # 2 flights, a landing: 2400 x 3440, 3.3 m 3720, 3.6 4000
+  stair within flight from north turn right railing R11 both as st   # 2 flights, a landing: 2400 x 3720; 3.6 m 4000, 4 m 4280
   door G90 on 1 between A and B at (bay / 5)     # at = near edge from A; without it centred
   door D90 in hall at 500 as hd
   door D90 in core.4 at 300 as core         # every room and stair needs a way in (W0539)
@@ -99,7 +99,7 @@ template roof
   wall W25 along 1, 3 height 1100           # parapets
   wall W25 along A, D height 1100
   void within flight as shaft               # the stair arrives here
-  railing R11 from core.sw to core.se as guard   # every open edge needs one
+  railing R11 round flight as guard   # its edges, but where one arrives
 override L00
   replace column at */* with C50            # change the type of matching elements
   remove window *

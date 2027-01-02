@@ -47,7 +47,10 @@ fn forms_know_what_else_a_topic_is_called() {
     for word in ["wheelchairs", "barrier"] {
         assert_eq!(said(&["forms", word]), said(&["forms", "access"]), "{word}");
     }
-    for word in ["stairs", "facades"] {
+    for word in ["railing", "landing"] {
+        assert_eq!(said(&["forms", word]), said(&["forms", "stairs"]), "{word}");
+    }
+    for word in ["slabs", "facades"] {
         assert_eq!(said(&["forms", word]), said(&["forms", "layers"]), "{word}");
     }
     let (_, text) = said(&["draw", &example("house"), "--view", "south"]);

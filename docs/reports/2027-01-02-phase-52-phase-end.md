@@ -8,7 +8,7 @@ in a new building is the stair, its size for an unusual storey and the edge that
 ## Completed steps
 | Step | Commit | One sentence |
 | --- | --- | --- |
-| 52/00 to 03 | HASH204, HASH205, HASH206, HASH207 | see the interim report |
+| 52/00 to 03 | 74ada9c, c8545e8, HASH206, HASH207 | see the interim report |
 | 52/04 | HASH208 | the runs below; several `--for` corrected after a look at the plan; phase 53 planned |
 
 ## The live tasks

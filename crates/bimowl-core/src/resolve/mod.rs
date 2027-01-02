@@ -18,6 +18,7 @@ mod heads;
 mod homes;
 mod lamps;
 mod lifts;
+mod rails;
 mod regions;
 mod rooms;
 mod routes;

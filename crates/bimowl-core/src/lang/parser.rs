@@ -3844,9 +3844,9 @@ fn elem_rules(
         Railing => (
             true,
             &[
-                "along", "from", "to", "arc", "loop", "circle", "out", "offset", "as",
+                "along", "from", "to", "arc", "loop", "circle", "round", "out", "offset", "as",
             ],
-            &[&["along", "from", "loop", "circle"]],
+            &[&["along", "from", "loop", "circle", "round"]],
         ),
         Stair => (
             false,
@@ -4396,7 +4396,7 @@ fn clause(c: &mut Cursor, kind: ElemKind, w: &str) -> R<Clause> {
             c.word("radius").map_err(|e| e.hint(hint))?;
             Clause::Circle(at, c.number("a radius").map_err(|e| e.hint(hint))?)
         }
-        "loop" => {
+        "loop" | "round" => {
             let from = c.pos;
             let first = c.anchor(false);
             let (corners, arcs) = match first {
@@ -4410,7 +4410,10 @@ fn clause(c: &mut Cursor, kind: ElemKind, w: &str) -> R<Clause> {
                     c.outline()?
                 }
             };
-            Clause::Loop(corners, arcs)
+            match w {
+                "round" => Clause::Around(corners),
+                _ => Clause::Loop(corners, arcs),
+            }
         }
         "arc" => {
             let hint = "how far the middle is to the right of the straight way, e.g. from A/1 arc 2000 to D/1";

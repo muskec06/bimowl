@@ -8,8 +8,8 @@ with a round room in it was counted whole in quantities and the brief, and left 
 ## Completed steps
 | Step | Commit | One sentence |
 | --- | --- | --- |
-| 52/00 | HASH204 | a door in a round wall by the side it faces; `forms shapes` |
-| 52/01 | HASH205 | beams to the foot of a leaning column end over its head; they may end on the end of a wall |
+| 52/00 | 74ada9c | a door in a round wall by the side it faces; `forms shapes` |
+| 52/01 | c8545e8 | beams to the foot of a leaning column end over its head; they may end on the end of a wall |
 | 52/02 | HASH206 | a room that stands in another is a hole in its floor; `areas` says where a part has no name |
 | 52/03 | HASH207 | the counter looks at the entrance, `--for` for each room, hints with the millimetres to move |
 

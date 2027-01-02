@@ -41,9 +41,29 @@ pub(super) struct Draft {
     /// Name of the stair or ramp this railing goes with, written in the same line.
     pub(super) flight: Option<String>,
     pub(super) arcs: Vec<ArcEdge>,
+    /// A guard round a hole: [`super::rails`] leaves open what nobody falls from.
+    pub(super) round: bool,
 }
 
 impl Draft {
+    /// The same line of the model with another name and body.
+    pub(super) fn with(&self, name: String, body: Body) -> Draft {
+        Draft {
+            level: self.level,
+            ek: self.ek,
+            name,
+            loc: self.loc,
+            type_name: self.type_name.clone(),
+            refs: self.refs.clone(),
+            body,
+            removed: self.removed,
+            balcony: self.balcony.clone(),
+            flight: self.flight.clone(),
+            arcs: self.arcs.clone(),
+            round: self.round,
+        }
+    }
+
     /// Whether it is a room of that use.
     pub(super) fn uses(&self, word: &str) -> bool {
         matches!(&self.body, Body::Ready(ElementData::Space(s)) if !s.massing && s.usage == word)
@@ -1005,6 +1025,7 @@ impl B<'_, '_> {
             balcony: None,
             flight: None,
             arcs: Vec::new(),
+            round: false,
         });
     }
 
@@ -1309,6 +1330,7 @@ impl B<'_, '_> {
                 });
                 let lp = e.clauses.iter().find_map(|c| match c {
                     Clause::Loop(x, arcs) => Some((x, arcs)),
+                    Clause::Around(x) => Some((x, const { &Vec::new() })),
                     _ => None,
                 });
                 let circle = e.clauses.iter().find_map(|c| match c {
@@ -1654,6 +1676,9 @@ impl B<'_, '_> {
                         return;
                     }
                     self.push(li, e.kind, name, loc, head.clone(), refs, Body::Ready(data));
+                    if let Some(d) = self.drafts.last_mut() {
+                        d.round = has("round");
+                    }
                 }
             }
             ElemKind::Footing if has("under") => {
@@ -3003,6 +3028,8 @@ impl B<'_, '_> {
         super::facing::turn(&grid, &mut drafts);
         let up: Vec<Mm> = self.cx.levels.iter().map(|l| l.0.elevation).collect();
         super::heads::reach(&grid, &up, &mut drafts);
+        let names: Vec<String> = self.cx.levels.iter().map(|l| l.0.name.clone()).collect();
+        super::rails::trim(&grid, &names, &up, &mut drafts);
         let drafts = self.footings(drafts);
         let placed = self.places(&grid, &drafts, shafts);
         let mut out = Vec::new();

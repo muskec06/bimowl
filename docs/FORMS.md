@@ -390,6 +390,45 @@ More: `cars 2 P8` (two side by side), `height 2200` in the type. `lifts` says ho
 One flight: `stair within flight from west straight`. The stair needs a landing free before it on every floor; beams and columns beside the hole take more `inset`.
 On wheels, for a chair: `forms access`.
 
+## stairs
+Two flights with a landing in a hole, its guards, and floor before the first step.
+```bimowl
+building "Stairs"
+grid x A B C at 0 6000 9000
+grid y 1 2 at 0 7000
+level L00 at 0 use floor
+level L01 at 3300 use floor
+level L02 at 6600 use floor
+level RF at 9900 use roof
+type wall W20 thickness 200 material concrete
+type slab S22 thickness 240 material concrete
+type door D100 size 1000x2100
+type railing R11 height 1100 infill bars material steel
+type stair ST material concrete thickness 150     # or: type stair OAK material oak thickness 45 steps open strings steel
+region well within B/1 .. C/2 inset 150
+region flight of well north 3720 west 2400        # the hole: two flights of 1200, treads of 280 and a landing of 1200
+template floor
+  slab S22 within A/1 .. C/2
+  wall W20 loop A/1 .. C/2 as out
+  space hall within A/1 .. C/2 as hall
+  stair ST within flight from south turn right railing R11 both as st     # its first step at the south end, then a landing in the north
+  void within flight as shaft
+  railing R11 round flight as guard               # the edges of the hole: none along a wall, none where the stair arrives or goes on
+override L00
+  door D100 on 1 between A and B into outside
+  remove void *
+  remove railing guard
+override L02
+  remove stair *                                  # the last floor: the guard closes the side of the first step too
+template roof
+  slab S22 within A/1 .. C/2
+```
+How long the hole is: with h the height of the storey, steps = h / 175 rounded up, half of them (rounded up) less one are the treads of a flight: 280 each, and a landing of 1200.
+So 3160 for 2.8 m, 3440 for 3.0, 3720 for 3.3, 4000 for 3.6, 4280 for 4.0, 4560 for 4.5; 200 less each way with `width 1000`. E0145 says it for your `width`, `tread`, `riser`. Before the first step another 1200 (1000) of floor.
+`straight` in place of `turn right` is one flight through the region: `stair ST within flight from west straight railing R11 both as st`. `turn` is the way one turns on the landing.
+`type stair` gives volume, weight and a real body (concrete: cast, on a leaning slab as thick; others: treads between two strings, `[steps open] [strings steel] [look pale]`); without one a stair is steps only.
+`railing R11 round flight as guard` needs no points: walls and other guards along an edge, and the steps of stairs, stay free. `bimowl check` tells what is too steep, too narrow or open (W0566, W0571 to W0573); with a lift: `forms lifts`; for escape: `forms fire`; half storeys: `forms split`.
+
 ## access
 ```bimowl
 building "On wheels"
@@ -1105,8 +1144,6 @@ override RF
 ```
 `look`, `outside` and `inside` of a type name a look; `joints` shows on elevations and in `render`, on walls and sloping roofs, and is counted by nothing.
 Words that stand: concrete, masonry, brick, steel, timber (also clt, glulam, lvl, larch, spruce, pine, fir), stud; others are free, known are wool, eps, xps, board, plaster, render, screed, tile, stone, membrane, air.
-Stairs: `type stair OAK material oak [thickness 45] [steps open] [strings steel] [look pale]`, or `type stair S material concrete thickness 150` (cast, on a leaning slab as
-thick), then `stair OAK within flight from south turn right … as st`, or `straight` for one flight through the region. Least region of two flights with the usual 1200 and 280: 2400 x 3160 for a storey of 2.8 m, 3440 for 3.0, 3720 for 3.2 and 3.3, 4000 for 3.6; 200 less each way with `width 1000`; before its first step another 1200 (1000) of floor. With a type a stair has a volume, a weight and its real body in sections and pictures; without one it is steps only.
 Studs of timber take 15 % of their layer, of steel half a percent; the rest is the fill. Without `timber` or `steel` nobody knows what they are of, and they are in no quantity. `bimowl qto <file> --by layer` lists all; a book prices them with `map … layer on wall material timber measure volume`.
 Sizes: `forms structure`; warmth and damp: `forms heat`; quiet: `forms sound`.
 

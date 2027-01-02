@@ -4268,10 +4268,11 @@ fn forms(asked: &[&str]) -> ExitCode {
         let topic = match word {
             "home" | "board" | "sales" | "catalogue" => "homes",
             "energy" | "insulation" | "warmth" | "thermal" | "conducts" | "lambda" => "heat",
-            "door" | "doors" | "slide" | "sliding" | "stair" | "stairs" | "facades" | "look"
-            | "looks" | "treads" | "strings" | "facade" | "cladding" | "boards" | "panels"
-            | "joints" | "walls" | "wall" | "slab" | "slabs" | "floors" | "layer" | "stud"
-            | "studs" | "partition" | "partitions" | "material" | "materials" => "layers",
+            "stair" | "flight" | "landing" | "guard" | "railing" | "treads" | "strings" => "stairs",
+            "door" | "doors" | "slide" | "sliding" | "facades" | "look" | "looks" | "facade"
+            | "cladding" | "boards" | "panels" | "joints" | "walls" | "wall" | "slab" | "slabs"
+            | "floors" | "layer" | "stud" | "studs" | "partition" | "partitions" | "material"
+            | "materials" => "layers",
             "radiator" | "radiators" | "heating" | "boiler" | "water" | "plumbing" | "pipes"
             | "pipe" | "waste" | "meter" | "manifold" | "damp" | "mould" | "cooling" | "warm"
             | "year" | "bridges" => "heat",

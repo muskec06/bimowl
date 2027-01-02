@@ -279,10 +279,16 @@ fn expected(p: &Project, g: &Geometry, i: usize, j: usize) -> bool {
     }
 }
 
-/// Two straight lines that cross at 30 degrees or more: a wall is built round the beam over it (D-307).
+/// A wall that a straight beam crosses at 30 degrees or more: it is built round the beam over it (D-307), a round
+/// one too.
 fn across(w: &Track, b: &Track) -> bool {
-    if w.arc.is_some() || b.arc.is_some() {
+    if b.arc.is_some() {
         return false;
+    }
+    if w.arc.is_some() {
+        let at = |k: i32| w.at(w.length() * f64::from(k) / f64::from(BITS), 0.0).0;
+        // pieces that overlap, also with the next quarter: a beam may run through the end of one
+        return (-1..BITS).any(|k| across(&Track::line(at(k), at(k + 2)), b));
     }
     let turn =
         |o: Point2, p: Point2, q: Point2| (p.x - o.x) * (q.y - o.y) - (p.y - o.y) * (q.x - o.x);
@@ -294,6 +300,9 @@ fn across(w: &Track, b: &Track) -> bool {
     let sine = (u.0 * v.1 - u.1 * v.0).abs() / (w.length() * b.length()).max(1.0);
     sine > 0.499 && apart(w.a, w.b, b) && apart(b.a, b.b, w)
 }
+
+/// Straight pieces of a round wall: under 8 degrees each of a quarter, two by two.
+const BITS: i32 = 24;
 
 /// Height from the foot of a wall to the underside of the beam it runs into.
 fn under(g: &Geometry, i: usize, j: usize) -> Option<Mm> {

@@ -790,6 +790,8 @@ pub enum Clause {
     Circle(AnchorPat, f64),
     /// Corners, and the edges that are arcs as in [`Clause::Outline`].
     Loop(Vec<AnchorPat>, Vec<(usize, f64)>),
+    /// A guard round a hole, open where nobody falls.
+    Around(Vec<AnchorPat>),
     /// Bows the way to the next `to`.
     Arc(f64),
     /// Of a ramp: half as steep so far at both ends.
@@ -896,6 +898,7 @@ impl Clause {
             Clause::Outline(..) => "outline",
             Clause::Circle(..) => "circle",
             Clause::Loop(..) => "loop",
+            Clause::Around(_) => "round",
             Clause::Arc(_) => "arc",
             Clause::Ease(_) => "ease",
             Clause::ForPeople => "for",
@@ -1064,6 +1067,10 @@ impl Display for Clause {
                     }
                 }
                 Ok(())
+            }
+            Clause::Around(a) => {
+                f.write_str("round")?;
+                a.iter().try_for_each(|p| write!(f, " {p}"))
             }
             Clause::Circle(p, r) => write!(f, "circle {p} radius {r}"),
             Clause::Arc(rise) => write!(f, "arc {rise}"),

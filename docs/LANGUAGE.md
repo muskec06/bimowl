@@ -1182,6 +1182,8 @@ Meaning of the clauses:
 - A stair climbs from its level to the next one unless `up to <level>`; `from`→`to` is its
   walking line; its width defaults to 1200. A stair on the top level is an error, so a roof
   level usually has only a slab and parapet walls (`height 1100`).
+- `railing R11 round flight as guard` stands on the edges of a hole (a region, or `A/1 .. B/2`): not along a wall or another guard within 350 mm, nor where a stair
+  arrives or the next one starts. Its parts are `guard.1` to `guard.4`.
 - `railing R11` in the line of a stair or ramp gives it guards that climb with it, 30 inside its
   edge: along the well of a stair that turns, else on both sides; `left`, `right` or `both` after
   the type (as one climbs) say otherwise. On the outer side of a stair that turns the guard goes round
@@ -1395,5 +1397,5 @@ sill more than 300 mm, and windows with their sill at all, under the ground outs
 1 mm (C0001, located on the first element). These contacts are how a building is made and are
 not clashes: wall joins and wall overlaps (W0501), slabs on walls, columns, beams and stairs,
 a column on a beam's line, on a wall's line or holding a wall's end, a beam along a wall or with an end on it,
-a wall ending under a beam, beams meeting at an end, footings that run into each other, a duct, pipe or tray that crosses a wall, a wall that crosses under a beam at least 2000 over its foot (it is
+a wall ending under a beam, beams meeting at an end, footings that run into each other, a duct, pipe or tray that crosses a wall, a straight or round wall that crosses under a beam at least 2000 over its foot (it is
 built round it). A partition half under a beam that runs beside it is a clash: give it `height` up to the beam's underside, or move it.

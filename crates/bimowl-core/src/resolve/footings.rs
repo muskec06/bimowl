@@ -202,6 +202,7 @@ impl B<'_, '_> {
                 flight: None,
                 balcony: None,
                 arcs: o.arcs.clone(),
+                round: false,
             })
         });
         of.collect()

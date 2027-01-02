@@ -533,6 +533,52 @@ fn a_reception_looks_at_its_entrance() {
     );
 }
 
+/// Four runs worked out by hand which half of an edge lacks a guard, and one ended its beams at a round wall.
+#[test]
+fn a_guard_goes_round_a_hole_by_itself() {
+    let model = |rail: &str| {
+        format!(
+            "building \"G\"\ngrid x A B C at 0 6000 9000\ngrid y 1 2 at 0 7000\nlevel L00 at 0 use low\n\
+             level L01 at 3300 use mid\nlevel L02 at 6600 use top\ntype wall W20 thickness 200 material concrete\n\
+             type slab S22 thickness 240 material concrete\ntype railing R11 height 1100 infill bars\n\
+             region well within B/1 .. C/2 inset 150\nregion flight of well north 3720 west 2400\n\
+             template low\n  slab S22 within A/1 .. C/2\n  wall W20 loop A/1 .. C/2 as out\n  \
+             space hall within A/1 .. C/2 as hall\n  stair within flight from south turn right railing R11 both as st\n\
+             template mid\n  slab S22 within A/1 .. C/2\n  wall W20 loop A/1 .. C/2 as out\n  \
+             space hall within A/1 .. C/2 as hall\n  void within flight as shaft\n{rail}  \
+             stair within flight from south turn right railing R11 both as st\n\
+             template top\n  slab S22 within A/1 .. C/2\n  wall W20 loop A/1 .. C/2 as out\n  \
+             space hall within A/1 .. C/2 as hall\n  void within flight as shaft\n{rail}"
+        )
+    };
+    let at = Place::new("round", &model("  railing R11 round flight as guard\n"));
+    let said = at.run(&["check", "."]);
+    assert!(!said.contains("W057") && !said.contains("error"), "{said}");
+    let long = |id: &str| -> Vec<String> {
+        let said = at.run(&["show", ".", &format!("{id}/railing/guard*")]);
+        let all = said
+            .lines()
+            .filter_map(|l| l.trim().strip_prefix("length "));
+        all.map(|l| l.split(' ').next().unwrap().to_string())
+            .collect()
+    };
+    // the north is at a wall; in the south one arrives in the east and goes on in the west
+    assert_eq!(long("L01"), ["3.720", "3.720"]);
+    assert_eq!(long("L02"), ["1.200", "3.720", "3.720"]);
+    let said = Place::new("round-2", &model("")).run(&["check", "."]);
+    assert!(
+        said.contains("W0572") && said.contains("railing R11 round <region"),
+        "{said}"
+    );
+    // a beam over a round wall, as over a straight one
+    let drum = "building \"D\"\ngrid x A B C at 0 5000 10000\ngrid y 1 2 3 at 0 5000 10000\nlevel L00 at 0 use g\n\
+                level RF at 4000 use r\ntype wall W20 thickness 200 material concrete\n\
+                type beam B40 section 300x500 material concrete\ntemplate g\n  wall W20 circle B/2 radius 3000 as drum\n\
+                template r\n  beam B40 along 2\n";
+    let said = Place::new("round-3", drum).run(&["clash", "."]);
+    assert!(said.contains(" 0 clashes"), "{said}");
+}
+
 /// A straight flight needs no points: a side of its region and `straight`.
 #[test]
 fn a_straight_flight_goes_through_its_region() {

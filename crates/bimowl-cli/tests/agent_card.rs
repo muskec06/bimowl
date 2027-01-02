@@ -46,7 +46,7 @@ fn forms_are_clean_models() {
     assert_eq!(forms(&["ratio", "trees"]), forms(&["areas"]));
     assert_eq!(forms(&["parking"]), forms(&["cars"]));
     assert!(forms(&["ponds"]).contains(
-        "hint: topics: services, air, furniture, interiors, site, areas, cars, lifts, access, rules, heat, split"
+        "hint: topics: services, air, furniture, interiors, site, areas, cars, lifts, stairs, access, rules, heat, split"
     ));
 }
 
