@@ -575,6 +575,11 @@ const TOOLS: &[Tool] = &[
                 false,
             ),
             switch(
+                "garden",
+                "--garden",
+                "With elevation: trees, hedges and somebody for the scale",
+            ),
+            switch(
                 "all",
                 "--all",
                 "The whole numbered set with a cover, one file each",

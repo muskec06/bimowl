@@ -533,13 +533,13 @@ pub(crate) fn elevation(
     paper: &Paper,
 ) -> Option<Drawing> {
     let [(bp, bg), (ap, ag)] = worked.states(p, g)?;
-    let all = |p, g| section::facade(p, g, facing, paper, None).map(|x| x.2);
+    let all = |p, g| section::facade(p, g, facing, paper, None, false).map(|x| x.2);
     let least: Option<Rect> = match (all(bp, bg), all(ap, ag)) {
         (Some(a), Some(b)) => Some((a.0.min(b.0), a.1.min(b.1), a.2.max(b.2), a.3.max(b.3))),
         (a, b) => a.or(b),
     };
-    let (after, is, _) = section::facade(ap, ag, facing, paper, least)?;
-    let (before, was) = section::facade(bp, bg, facing, paper, least)
+    let (after, is, _) = section::facade(ap, ag, facing, paper, least, false)?;
+    let (before, was) = section::facade(bp, bg, facing, paper, least, false)
         .map_or((Drawing::default(), Vec::new()), |x| (x.0, x.1));
     let (new, down) = (shares(ap, &worked.w.new), shares(bp, &worked.w.down));
     let mut d = sheet(ap, &after);

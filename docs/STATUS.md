@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-49/03 (docs/steps/phase-49/03-elevations-with-a-garden.md)
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-49/04 (docs/steps/phase-49/04-phase-end.md)
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-02-phase-48-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48
 
@@ -70,10 +70,17 @@ Rules: CLAUDE.md → "Session routine".
 | 00 What the runs met | 00-what-the-runs-met.md | done |
 | 01 A wall behind it | 01-a-wall-behind-it.md | done |
 | 02 Windows one sees through | 02-windows-one-sees-through.md | done |
-| 03 Elevations with a garden | 03-elevations-with-a-garden.md | pending |
+| 03 Elevations with a garden | 03-elevations-with-a-garden.md | done |
 | 04 Phase end | 04-phase-end.md | pending |
 
 ## Handoff notes (last 3)
+
+### phase-49/03-elevations-with-a-garden — done (HASH191)
+- What exists: `draw --elevation south --garden` (`section::garden_on`, `beside`: trees, hedges and fences beside and behind the building and somebody 1750 tall; what stands before the front stays away), `shots` draws elevations so; `site tree at patio.se` (`model::Beacon`), also `pool.nw`, `house.ne`
+- Next step will use: `scripts/eval-live.py`, tasks garden-new and flat-interior
+- Run: `cargo run -q -p bimowl-cli -- draw examples/villa --elevation south --garden`
+- Decision: D-352
+- Open: terraces and the cut of a pool are not on elevations, as they lie in the ground line; `draw --all` keeps plain elevations, for a permit
 
 ### phase-49/02-windows-one-sees-through — done (HASH190)
 - What exists: `write_shot` lets one see through windows and doors from indoors, joints of boards and seams on walls and roofs in `shots` (`view::divided`, `svg::within`), W0635 also for the terrace or pool hidden most (trees too) and for the door to the street (`shots::behind_rows`); the villa's 12 pictures take 1.7 s
@@ -88,13 +95,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo test -p bimowl-layout`
 - Decision: none
 - Open: a lowboard by a window wall when the wall across from the sofa is open
-
-### phase-49/00-what-the-runs-met — done (HASH188)
-- What exists: `bimowl_layout::share` (each room takes the uses of `--as` that suit it, one nobody takes is refused), `furnish … --anew --write` in place of what stands there (`take_out`; radiators and meters stay), hints for `type 3+1` and `lounger x2`
-- Next step will use: `usable::stands` (`on.built`), `Trial` of bimowl-lint, `Around::windows`
-- Run: `cargo run -q -p bimowl-cli -- furnish examples/villa living kitchen --as living,dining,kitchen --anew --write`
-- Decision: none
-- Open: `--anew` without `--write` is refused, one sees the lines by `furnish` of an empty room only
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

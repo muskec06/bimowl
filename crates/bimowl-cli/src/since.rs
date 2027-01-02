@@ -43,6 +43,7 @@ pub fn view<'a>(name: &'a str, kind: u8, (limits, worked): Known<'a>) -> Option<
     Some(match kind {
         1 => View::Section(name),
         2 => View::Elevation(Look::parse(name)?),
+        23 => View::Garden(Look::parse(name)?),
         3 => View::Services(name),
         13 => View::Power(name),
         15 => View::Ceilings(name),

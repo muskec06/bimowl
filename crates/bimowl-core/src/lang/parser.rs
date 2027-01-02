@@ -1813,6 +1813,7 @@ fn site(c: &mut Cursor) -> R<SiteStmt> {
                 height: 7000.0,
                 gap: 2000.0,
                 plant: None,
+                by: None,
             };
             while c.peek().is_some() {
                 if c.eat_word("every") {
@@ -1825,6 +1826,41 @@ fn site(c: &mut Cursor) -> R<SiteStmt> {
                     t.plant = Some(string(c, "what they are")?);
                 } else {
                     return Err(unknown(c, "every, height, gap, plant"));
+                }
+            }
+            Ok(SiteStmt::Trees(t))
+        }
+        "tree" => {
+            const TREE: &str =
+                "site tree at patio.se height 6000 gap 1500   # patio: a paving `as patio`; also pool.nw, house.ne";
+            c.word("at").map_err(|e| e.hint(TREE))?;
+            let n = c.name("a corner such as patio.se").map_err(|e| e.hint(TREE))?;
+            let corners = [("sw", (-1, -1)), ("se", (1, -1)), ("ne", (1, 1)), ("nw", (-1, 1))];
+            let (of, corner) = n.text.rsplit_once('.').unwrap_or((&n.text, ""));
+            let Some((_, out)) = corners.into_iter().find(|x| x.0 == corner) else {
+                let msg = format!("`{}` is no corner: .sw .se .ne .nw", n.text);
+                return Err(err(n.span, "E0011", msg).hint(TREE));
+            };
+            let mut t = Trees {
+                side: if out.1 > 0 { Look::North } else { Look::South },
+                every: 1000.0,
+                height: 6000.0,
+                gap: 1500.0,
+                plant: None,
+                by: Some(crate::model::Beacon {
+                    name: of.to_string(),
+                    out,
+                }),
+            };
+            while c.peek().is_some() {
+                if c.eat_word("height") {
+                    t.height = between(c, "height", 1000.0, 40_000.0)?;
+                } else if c.eat_word("gap") {
+                    t.gap = between(c, "gap", 500.0, MM)?;
+                } else if c.eat_word("plant") {
+                    t.plant = Some(string(c, "what it is")?);
+                } else {
+                    return Err(unknown(c, "height, gap, plant"));
                 }
             }
             Ok(SiteStmt::Trees(t))

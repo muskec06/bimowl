@@ -167,7 +167,7 @@ bimowl draw examples/house --level L00 -o plan.png  # a picture, for an agent to
 bimowl draw examples/house --level L00 --dxf    # the same plan as layered DXF (R2000)
 bimowl draw examples/house --all --dwg          # as DWG, by a converter you have installed: docs/AUTOCAD.md
 bimowl draw examples/house --level L00 --lisp   # AutoLISP: draws and updates it in an open drawing
-bimowl draw examples/house --elevation north    # also --section S1 (declared in the model)
+bimowl draw examples/villa --elevation south --garden    # also --section S1 (declared in the model)
 bimowl import other.ifc --stats               # what bimowl understands of a foreign IFC4 file
 bimowl qto other.ifc                          # check, cost, clash, draw, … take an .ifc too
 bimowl test examples/tower-30     # check the model against examples/tower-30/brief.req

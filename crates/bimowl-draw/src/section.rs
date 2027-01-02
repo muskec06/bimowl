@@ -1411,7 +1411,99 @@ pub(crate) fn elevation_on(
     facing: Look,
     paper: &Paper,
 ) -> Option<Drawing> {
-    facade(p, g, facing, paper, None).map(|x| x.0)
+    facade(p, g, facing, paper, None, false).map(|x| x.0)
+}
+
+/// The same with what stands beside and behind the building in its garden, and somebody for the scale.
+pub(crate) fn garden_on(p: &Project, g: &Geometry, facing: Look, paper: &Paper) -> Option<Drawing> {
+    facade(p, g, facing, paper, None, true).map(|x| x.0)
+}
+
+/// So much of the plot is drawn on both sides of the building.
+const GARDEN: f64 = 7000.0;
+
+/// Something in the garden as an elevation shows it: layer, outline and how far off it is.
+type Beside = (&'static str, Vec<Point2>, f64);
+
+/// What stands in the garden within `GARDEN` of a building that goes from `lo` to `hi` along the sheet and
+/// begins at `face`. What is before it stays away: one would not see the front.
+fn beside(p: &Project, pl: &Plane, (lo, hi): (f64, f64), face: f64) -> Vec<Beside> {
+    let mut out: Vec<Beside> = Vec::new();
+    let (from, to) = (lo - GARDEN, hi + GARDEN);
+    let before = |s0: f64, s1: f64, far: f64| far < face && s1 > lo && s0 < hi;
+    let mut trees = bimowl_geom::site::trees(p);
+    trees.sort_by(|a, b| pl.depth(a.at).total_cmp(&pl.depth(b.at)));
+    for t in trees {
+        let (s, far) = (pl.s(t.at), pl.depth(t.at));
+        let r = t.crown();
+        if s < from || s > to || before(s - r, s + r, far) {
+            continue;
+        }
+        let (w, foot, top) = (t.trunk(), t.stem(), t.z + t.height);
+        let (mid, half) = (f64::midpoint(foot, top), (top - foot) / 2.0);
+        // a crown with a few lobes, turned a little from tree to tree
+        let turn = s / 1000.0;
+        let crown = (0..36).map(|i| {
+            let a = f64::from(i) * std::f64::consts::TAU / 36.0;
+            let k = 1.0 - 0.07 * (1.0 + (5.0 * a + turn).sine()) / 2.0;
+            Point2::new(s + r * k * a.cosine(), mid + half * k * a.sine())
+        });
+        let crown: Vec<Point2> = crown.collect();
+        // in a row that leads away from us one sees the first
+        let same = |x: &Beside| x.1.len() == crown.len() && near(x.1[0], crown[0]);
+        if out.iter().any(same) {
+            continue;
+        }
+        out.push(("L-TREE", crown, far));
+        let stem = (s - w, t.z, s + w, foot + half * 0.07);
+        out.push(("L-TREE", rect_pts(stem), far + 1.0));
+    }
+    let hedges = bimowl_geom::borders::hedges(p);
+    for b in bimowl_geom::borders::blocks(p) {
+        let (c, d) = (Point2::new(b.0[0], b.0[1]), Point2::new(b.1[0], b.1[1]));
+        let (s0, s1) = (pl.s(c).min(pl.s(d)), pl.s(c).max(pl.s(d)));
+        let far = pl.depth(c).min(pl.depth(d));
+        let (a, e) = (s0.max(from), s1.min(to));
+        if a >= e || before(s0, s1, far) {
+            continue;
+        }
+        let layer = if hedges.contains(&b) {
+            "L-TREE"
+        } else {
+            "L-WALL"
+        };
+        out.push((layer, rect_pts((a, b.0[2], e, b.1[2])), far));
+    }
+    // somebody 1750 tall, as far off as the front
+    let s = hi + 1400.0;
+    let at = pl.at(s);
+    let z = p.earth(Point2::new(
+        at.x + pl.look.x * face,
+        at.y + pl.look.y * face,
+    ));
+    let body = [
+        (-90.0, 0.0),
+        (-20.0, 0.0),
+        (0.0, 780.0),
+        (20.0, 0.0),
+        (90.0, 0.0),
+        (150.0, 820.0),
+        (215.0, 860.0),
+        (200.0, 1380.0),
+        (60.0, 1470.0),
+        (-60.0, 1470.0),
+        (-200.0, 1380.0),
+        (-215.0, 860.0),
+        (-150.0, 820.0),
+    ];
+    let body = body.iter().map(|q| Point2::new(s + q.0, z + q.1));
+    out.push(("L-FURN", body.collect(), face - 500.0));
+    let head = (0..12).map(|i| {
+        let a = f64::from(i) * std::f64::consts::TAU / 12.0;
+        Point2::new(s + 95.0 * a.cosine(), z + 1625.0 + 125.0 * a.sine())
+    });
+    out.push(("L-FURN", head.collect(), face - 500.0));
+    out
 }
 
 /// What one sees of an element from the front: its outline, the holes in it, and how far off it is.
@@ -1431,6 +1523,7 @@ pub(crate) fn facade(
     facing: Look,
     paper: &Paper,
     least: Option<Rect>,
+    garden: bool,
 ) -> Option<(Drawing, Vec<Front>, Rect)> {
     if g.items.is_empty() {
         return None;
@@ -1453,9 +1546,9 @@ pub(crate) fn facade(
     let mut seen: Vec<Seen> = Vec::new();
     let outs = super::dormers::Outs::of(p, g);
     // what stands in the garden would only hide the front
-    let garden = bimowl_geom::furniture::garden(p, &g.items);
+    let outside = bimowl_geom::furniture::garden(p, &g.items);
     for (i, (e, it)) in p.elements.iter().zip(&g.items).enumerate() {
-        if garden.contains(&i) {
+        if outside.contains(&i) {
             continue;
         }
         let opaque = matches!(it.kind, Kind::Wall | Kind::Column | Kind::Slab);
@@ -1741,6 +1834,35 @@ pub(crate) fn facade(
         (lo, zmin, hi, zmax) = (lo.min(r.0), zmin.min(r.1), hi.max(r.2), zmax.max(r.3));
     }
     let all = (lo, zmin, hi, zmax);
+    if garden && p.site.ground.is_some() {
+        let faces = seen.iter().filter(|v| v.opaque).map(|v| v.near);
+        let face = faces.fold(f64::MAX, f64::min);
+        let things = beside(p, &pl, (lo, hi), face);
+        // nor does one look under its walls, where they stand over the ground
+        let foot = rect_pts((lo, zmin - 2000.0, hi, zmin + 1.0));
+        let foot: Vec<_> = foot.into_iter().map(|q| (q, face)).collect();
+        if let Some(side) = Side::new(seen.len() + things.len(), &foot) {
+            sides.push(side);
+        }
+        for (k, (_, ring, far)) in things.iter().enumerate() {
+            let corners: Vec<_> = ring.iter().map(|q| (*q, *far)).collect();
+            if let Some(side) = Side::new(seen.len() + k, &corners) {
+                sides.push(side);
+            }
+        }
+        for (k, (layer, ring, far)) in things.iter().enumerate() {
+            let next = ring.iter().cycle().skip(1);
+            for e in ring.iter().copied().zip(next.copied()) {
+                for (a, b) in sides.free(seen.len() + k, e, &|_| *far) {
+                    d.push(layer, None, Shape::Line(a, b));
+                }
+            }
+            for q in ring {
+                (lo, hi) = (lo.min(q.x), hi.max(q.x));
+                zmax = zmax.max(q.y);
+            }
+        }
+    }
     let (zmin, zmax) = with_levels(p, zmin, zmax);
     let n = d.paper.fit(hi - lo + 6000.0, zmax - zmin + 4000.0);
     for (i, shape, j) in clad {
@@ -1805,5 +1927,39 @@ mod tests {
         let at = [-3600.0, 0.0, 4500.0, 7600.0, 10700.0, 13800.0];
         assert_eq!(storeys(&at, 100.0).len(), 5);
         assert_eq!(storeys(&at, 1000.0), [(4500.0, 13800.0)]);
+    }
+
+    /// The garden stands beside and behind the front, never before it.
+    #[test]
+    fn a_garden_leaves_the_front_free() {
+        let src = "grid x A..B every 8000\ngrid y 1..2 every 6000\nlevel L at 0 use t\nlevel R at 3000\n\
+                   site ground 6000 at -150\nsite trees south every 4000 height 5000 gap 2000\n\
+                   site trees north every 4000 height 9000 gap 2000\nsite hedge west\nsite hedge south\n\
+                   type wall W thickness 200 material masonry\ntemplate t\n  wall W along *\n";
+        let l = bimowl_core::resolve::MemLoader([("t.bimowl".to_string(), src.to_string())].into());
+        let p = bimowl_core::resolve::load_sources("t.bimowl", &l)
+            .project
+            .unwrap();
+        let g = bimowl_geom::build(&p);
+        let plain = elevation(&p, &g, Look::South).unwrap();
+        let green = garden_on(&p, &g, Look::South, &Paper::default()).unwrap();
+        let on = |d: &Drawing, layer: &str| -> Vec<(Point2, Point2)> {
+            let all = d.prims.iter().filter(|q| q.layer == layer);
+            let line = all.filter_map(|q| match &q.shape {
+                Shape::Line(a, b) => Some((*a, *b)),
+                _ => None,
+            });
+            line.collect()
+        };
+        assert!(on(&plain, "L-TREE").is_empty());
+        let trees = on(&green, "L-TREE");
+        assert!(trees.iter().any(|l| l.0.y > 3000.0), "none behind");
+        assert!(trees.iter().any(|l| l.0.x < -3000.0), "no hedge beside");
+        let before = |l: &&(Point2, Point2)| {
+            let mid = Point2::new((l.0.x + l.1.x) / 2.0, (l.0.y + l.1.y) / 2.0);
+            (0.0..8000.0).contains(&mid.x) && mid.y < 2900.0
+        };
+        assert_eq!(trees.iter().find(before), None);
+        assert!(!on(&green, "L-FURN").is_empty(), "nobody");
     }
 }

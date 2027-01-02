@@ -363,12 +363,14 @@ fn trees_before_the_building_are_told() {
         ))
     };
     assert_eq!(garden(""), None);
-    let d = garden("site trees south every 1000 height 2200 gap 4000").unwrap();
-    assert!(
-        d.message.contains("of the terrace or pool"),
-        "{}",
-        d.message
-    );
+    // trees hide it as well, less than most of it
+    let text = src("south every 1000 height 2200 gap 1000\nsite paving south size 5000x3000");
+    let l = MemLoader([("t.bimowl".to_string(), text)].into());
+    let p = load_sources("t.bimowl", &l).project.unwrap();
+    let g = bimowl_geom::build(&p);
+    let c = bimowl_geom::shots::camera(&p, &g, &p.shots[0]).unwrap();
+    let much = bimowl_geom::shots::behind_hedges(&p, &g, &c);
+    assert!((0.1..0.67).contains(&much), "{much}");
     let d = garden("site hedge south height 1550").unwrap();
     assert!(
         d.message.contains("% of the terrace or pool"),

@@ -449,7 +449,39 @@ pub fn trees(p: &Project) -> Vec<Tree> {
         laid.iter().any(within)
     };
     let mut out: Vec<Tree> = Vec::new();
-    for t in &p.site.trees {
+    // those that stand alone first: a row leaves out what comes too near
+    let single = p
+        .site
+        .trees
+        .iter()
+        .filter_map(|t| Some((t, t.by.as_ref()?)));
+    for (t, by) in single {
+        let mut all = p.site.patches.iter();
+        let of = all.find(|x| match by.name.as_str() {
+            "pool" => x.rim.is_some(),
+            n => x.region.as_deref() == Some(n),
+        });
+        let of = of.and_then(|x| outer(p, x)).map(|r| (r[0], r[2]));
+        let house = p.axes().filter(|_| by.name == "house");
+        let Some((c, d)) = of.or(house) else {
+            continue;
+        };
+        let (east, north) = (by.out.0 > 0, by.out.1 > 0);
+        let to = |more: bool, lo: Mm, hi: Mm| if more { hi + t.gap } else { lo - t.gap };
+        let at = Point2::new(to(east, c.x, d.x), to(north, c.y, d.y));
+        let inside = at.x > a.x && at.x < b.x && at.y > a.y && at.y < b.y;
+        if inside && !on(at) {
+            out.push(Tree {
+                name: format!("tree.{}", out.len() + 1),
+                at,
+                z: p.earth(at),
+                height: t.height,
+                side: t.side,
+                plant: t.plant.clone(),
+            });
+        }
+    }
+    for t in p.site.trees.iter().filter(|t| t.by.is_none()) {
         let (lo, hi) = match t.side {
             Look::South | Look::North => (a.x, b.x),
             Look::West | Look::East => (a.y, b.y),
@@ -986,5 +1018,36 @@ mod tests {
         assert!((hole("site ground 5000 at -100 falls 1500 south\n") - 6.0).abs() < 1e-6);
         // a floor under the ground, with nothing over it, is no room
         assert_eq!(hole("site ground 5000 at 3000 falls 1500 south\n"), 0.0);
+    }
+
+    /// A tree alone stands off the corner that is named, and a row leaves it its place.
+    #[test]
+    fn a_tree_stands_by_a_corner() {
+        let of = |more: &str| {
+            let src = format!(
+                "grid x A..B every 8000\ngrid y 1..2 every 6000\nlevel L at 0\nsite ground 9000\n\
+                 site paving south size 4000x3000 as patio\nsite pool south gap 4500 size 4000x2000\n{more}"
+            );
+            let l = [("t.bimowl".to_string(), src)].into();
+            bimowl_core::resolve::load_sources("t.bimowl", &bimowl_core::resolve::MemLoader(l))
+        };
+        let p = of(
+            "site tree at patio.se\nsite tree at house.nw gap 2000 height 9000\nsite tree at pool.sw\n",
+        );
+        let all = trees(&p.project.unwrap());
+        let at: Vec<_> = all
+            .iter()
+            .map(|t| (t.at.x.round(), t.at.y.round()))
+            .collect();
+        // the patio reaches from 2000 to 6000, the rim of the pool is 500 wide
+        assert_eq!(at[0].0, 7500.0);
+        assert_eq!(at[1], (-2000.0, 8000.0));
+        assert_eq!(at[2].0, 0.0);
+        let bad = of("site tree at deck.se\n").diags;
+        assert!(
+            bad.iter()
+                .any(|d| d.to_string().contains("there are patio, pool, house")),
+            "{bad:?}"
+        );
     }
 }

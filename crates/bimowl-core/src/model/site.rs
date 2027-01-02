@@ -80,6 +80,15 @@ pub struct Trees {
     pub gap: Mm,
     /// What they are, in the words of the author.
     pub plant: Option<String>,
+    /// One tree alone, `gap` off the corner of a terrace or a pool, and not a row.
+    pub by: Option<Beacon>,
+}
+
+/// The corner of something in the garden: its name, and to which sides the corner looks (1: north or east).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Beacon {
+    pub name: String,
+    pub out: (i8, i8),
 }
 
 /// What grows in a hedge or a bed.

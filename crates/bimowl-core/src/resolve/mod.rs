@@ -440,6 +440,8 @@ pub(crate) struct Ctx<'a> {
     approaches: Vec<(Loc, crate::model::Approach)>,
     /// Types of lamps that `site lights` names.
     lit: Vec<(Loc, String)>,
+    /// Terraces and pools that single trees stand by.
+    alone: Vec<(Loc, String)>,
     look_refs: Vec<(Option<Loc>, String)>,
     /// Names of `look` statements: a material may be called so.
     own_looks: BTreeSet<&'a str>,
@@ -480,6 +482,7 @@ impl<'a> Ctx<'a> {
             patches_at: Vec::new(),
             approaches: Vec::new(),
             lit: Vec::new(),
+            alone: Vec::new(),
             look_refs: Vec::new(),
             own_looks: BTreeSet::new(),
             walked: (crate::model::LEG, crate::model::REST),
@@ -1445,10 +1448,17 @@ impl<'a> Ctx<'a> {
             }
             SiteStmt::Trees(t) => {
                 // rows behind each other have a `gap` each
-                let same = |x: &crate::model::Trees| x.side == t.side && x.gap == t.gap;
+                let same =
+                    |x: &crate::model::Trees| x.side == t.side && x.gap == t.gap && x.by == t.by;
+                if let Some(b) = &t.by {
+                    self.alone.push((loc, b.name.clone()));
+                }
                 let old = self.site.trees.iter().any(same);
                 self.site.trees.push(t.clone());
-                old.then_some("row of trees on this side with this `gap`")
+                old.then_some(match t.by {
+                    Some(_) => "tree at this corner",
+                    None => "row of trees on this side with this `gap`",
+                })
             }
             SiteStmt::Edging(x) => {
                 let from = (self.files[loc.file].clone(), loc.span.line, loc.span.col);
@@ -1638,6 +1648,20 @@ impl<'a> Ctx<'a> {
 
     /// `site lights … lamp POST` names a `type lamp`.
     fn check_lit(&mut self) {
+        for (loc, n) in std::mem::take(&mut self.alone) {
+            let all = self.site.patches.iter().filter_map(|x| x.region.as_deref());
+            let pool = self.site.patches.iter().any(|x| x.rim.is_some());
+            let all = all.chain(pool.then_some("pool")).chain(["house"]);
+            let all: Vec<&str> = all.collect();
+            if !all.contains(&n.as_str()) {
+                let msg = format!("no paving is called \"{n}\"");
+                let hint = format!(
+                    "there are {}; a name: site paving south size 6000x4000 as patio",
+                    all.join(", ")
+                );
+                self.error(loc, "E0031", msg, Some(hint));
+            }
+        }
         for (loc, l) in std::mem::take(&mut self.lit) {
             if !self.types.lamps.contains_key(&l) {
                 let msg = format!("unknown type lamp \"{l}\"");

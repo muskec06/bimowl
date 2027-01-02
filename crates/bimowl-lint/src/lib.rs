@@ -1114,7 +1114,7 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
         .filter(|x| !x.by_house && x.kind != bimowl_core::model::EdgingKind::Bed)
     {
         let (on, off) = (x.gap - TRUNK, x.gap + x.thick + TRUNK);
-        let mut same = p.site.trees.iter().filter(|t| t.side == x.side);
+        let mut same = (p.site.trees.iter()).filter(|t| t.side == x.side && t.by.is_none());
         if same.any(|t| t.gap > on && t.gap < off) {
             let word = x.kind.name();
             let side = x.side.name();

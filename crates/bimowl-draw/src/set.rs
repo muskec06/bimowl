@@ -41,6 +41,8 @@ pub enum View<'a> {
     WorksElevation(Look, &'a crate::works::Worked),
     Section(&'a str),
     Elevation(Look),
+    /// An elevation with its garden.
+    Garden(Look),
     Site(&'a Allowed),
 }
 
@@ -75,6 +77,7 @@ pub fn draw(p: &Project, g: &Geometry, view: &View, paper: &Paper) -> Option<Dra
         View::WorksElevation(look, w) => crate::works::elevation(p, g, w, *look, paper),
         View::Section(s) => section::section_on(p, g, s, paper),
         View::Elevation(look) => section::elevation_on(p, g, *look, paper),
+        View::Garden(look) => section::garden_on(p, g, *look, paper),
         View::Site(allowed) => outside::site_on(p, g, allowed, paper),
     }
 }

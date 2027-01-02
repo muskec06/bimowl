@@ -77,7 +77,8 @@ Commands:
   draw <file|dir> (--level L01 [--services | --power | --ceilings | --lux | --day | --fire | --sound | --ways | --cars | --access | --foundations | --works [--services]] | --section S1 [--works] | --elevation north [--works] | --site [-o file]
                   | --room kitchen | --risers | --boards | --areas | --planting | --carbon --prices my.prices | --detail <wall or window type> | --lists [--csv] [-o dir] | --all [--cover picture.jpg] [-o dir]) [--tell] [--since <old>] [--paper A1] [--pdf | --png [--width 1568] | --dxf | --lisp | --dwg [--converter program]]
                      Floor plans cut 1.2 m above the level, a declared section or
-                     an elevation (the facade seen from north/south/east/west),
+                     an elevation (the facade seen from north/south/east/west; --garden: with trees,
+                     hedges and fences beside and behind it and somebody for the scale),
                      dimensioned, on an A3 sheet at the smallest standard scale
                      that fits, as SVG (or layered DXF R2000 with --dxf or -o plan.dxf, or DWG
                      with --dwg by a converter you have installed: ODA File
@@ -549,6 +550,9 @@ fn run(args: &[String]) -> ExitCode {
                     Some(View::WorksElevation(e.to_string()))
                 }
                 (None, Some(s), None, false) => Some(View::Section(s.to_string())),
+                (None, None, Some(e), false) if args.iter().any(|a| a == "--garden") => {
+                    Some(View::Garden(e.to_string()))
+                }
                 (None, None, Some(e), false) => Some(View::Elevation(e.to_string())),
                 (None, None, None, true) => Some(View::All),
                 (None, None, None, false) if flag(args, "--room").is_some() => {
@@ -1683,7 +1687,7 @@ fn no_works(command: &str) -> ExitCode {
 }
 
 /// Flags that stand alone; every other one is followed by its value.
-const SWITCHES: [&str; 51] = [
+const SWITCHES: [&str; 52] = [
     "--planting",
     "--carbon",
     "--areas",
@@ -1714,6 +1718,7 @@ const SWITCHES: [&str; 51] = [
     "--web",
     "--dressed",
     "--anew",
+    "--garden",
     "--tell",
     "--png",
     "--no-ifc",
@@ -2289,7 +2294,11 @@ fn looks(path: &str, names: &[&str], dir: &str) -> ExitCode {
     }
     for side in Look::ALL {
         let name = side.name();
-        all.push((name.into(), name.into(), vec!["draw", "--elevation", name]));
+        all.push((
+            name.into(),
+            name.into(),
+            vec!["draw", "--elevation", name, "--garden"],
+        ));
     }
     if let Some(n) = names.iter().find(|n| !all.iter().any(|x| x.0 == **n)) {
         let known: Vec<&str> = all.iter().map(|x| x.0.as_str()).collect();
@@ -5336,6 +5345,7 @@ enum View {
     WorksElevation(String),
     Section(String),
     Elevation(String),
+    Garden(String),
     Site,
     /// Heating, water and waste from their source to the last piece.
     Risers,
@@ -6016,6 +6026,7 @@ fn draw(
         View::WorksElevation(e) => vec![(e, 10)],
         View::Section(s) => vec![(s, 1)],
         View::Elevation(e) => vec![(e, 2)],
+        View::Garden(e) => vec![(e, 23)],
         View::Site => vec![("site".into(), 5)],
         View::Lists | View::Areas | View::Carbon | View::Planting | View::Detail(_) => {
             sheets.iter().map(|s| (s.0.clone(), 6)).collect()
@@ -6057,7 +6068,7 @@ fn draw(
     for kinds in [
         &[5][..],
         &[0, 3, 4, 7, 12, 13, 15, 16, 17, 18, 19, 20, 21, 22],
-        &[1, 2, 9, 10],
+        &[1, 2, 9, 10, 23],
     ] {
         let (at, views): (Vec<usize>, Vec<set::View>) = (jobs.iter().enumerate())
             .filter(|(_, (_, kind))| kinds.contains(kind))
@@ -6170,7 +6181,7 @@ fn draw(
                     "section",
                     p.sections.iter().map(|s| s.name.as_str()).collect(),
                 ),
-                2 | 10 => ("elevation", Look::ALL.iter().map(|l| l.name()).collect()),
+                2 | 10 | 23 => ("elevation", Look::ALL.iter().map(|l| l.name()).collect()),
                 _ => ("level", p.levels.iter().map(|l| l.name.as_str()).collect()),
             };
             let known = if known.is_empty() {
