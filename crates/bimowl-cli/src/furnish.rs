@@ -146,7 +146,7 @@ pub fn run(ask: &Ask) -> ExitCode {
         &sets,
         &rooms.iter().map(|i| own(*i)).collect::<Vec<_>>(),
     ) {
-        Ok(all) => rooms.iter().copied().zip(all).collect::<BTreeMap<_, _>>(),
+        Ok(all) => grown_ups(&p, &g, rooms.iter().copied().zip(all).collect()),
         Err(set) => {
             return usage(format!(
                 "no room of this call takes a {set}: `--as` names what its rooms are used for, each takes what suits it"
@@ -314,11 +314,35 @@ fn report(p: &Project, i: usize, sets: &[&str], n: u32, l: &Layout, more: usize)
 }
 
 fn home(p: &Project, room: usize) -> Option<String> {
-    let e = &p.elements[room];
-    let ElementData::Space(s) = &e.data else {
-        return None;
-    };
-    bimowl_homes::home_of(&e.name, &s.usage).map(|h| h.to_string())
+    bimowl_homes::home_at(p, room).map(str::to_string)
+}
+
+fn floor(g: &bimowl_geom::Geometry, i: usize) -> f64 {
+    let all = g.items[i].solids.iter();
+    all.map(bimowl_geom::Prism::volume).sum()
+}
+
+/// Of the bedrooms of a home that may be for children too, the largest is for the grown-ups, the others for the children.
+fn grown_ups(
+    p: &Project,
+    g: &bimowl_geom::Geometry,
+    mut of: BTreeMap<usize, Vec<&'static str>>,
+) -> BTreeMap<usize, Vec<&'static str>> {
+    let mut homes: BTreeMap<String, Vec<usize>> = BTreeMap::new();
+    for (i, sets) in &of {
+        if ["bedroom", "child"].iter().all(|s| sets.contains(s)) {
+            let at = home(p, *i).unwrap_or_else(|| p.elements[*i].level.clone());
+            homes.entry(at).or_default().push(*i);
+        }
+    }
+    for mut all in homes.into_values().filter(|a| a.len() > 1) {
+        all.sort_by(|a, b| floor(g, *b).total_cmp(&floor(g, *a)));
+        for (k, i) in all.into_iter().enumerate() {
+            let not = if k == 0 { "child" } else { "bedroom" };
+            of.entry(i).and_modify(|sets| sets.retain(|s| *s != not));
+        }
+    }
+    of
 }
 
 /// How many sleep in each bedroom of a home when `count` live there: one in each, and a second first in the largest.
@@ -338,15 +362,8 @@ fn share_beds(
     }
     let mut out = BTreeMap::new();
     let Some(count) = count else { return out };
-    let size = |i: usize| -> f64 {
-        g.items[i]
-            .solids
-            .iter()
-            .map(bimowl_geom::Prism::volume)
-            .sum()
-    };
     for mut all in homes.into_values().filter(|a| a.len() > 1) {
-        all.sort_by(|a, b| size(*b).total_cmp(&size(*a)));
+        all.sort_by(|a, b| floor(g, *b).total_cmp(&floor(g, *a)));
         let n = all.len() as u32;
         for (k, i) in (0..n).zip(all) {
             out.insert(i, (count / n + u32::from(k < count % n)).max(1));

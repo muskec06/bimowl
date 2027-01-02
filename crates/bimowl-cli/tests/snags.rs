@@ -1201,3 +1201,22 @@ fn each_stair_to_a_roof_gets_its_house() {
     );
     assert!(place.run(&["clash", "."]).contains(" 0 clashes"));
 }
+
+/// `--for 3` is a household, also in a house whose rooms have no dots: one toilet, one table, one double bed.
+#[test]
+fn a_household_is_furnished_not_each_room_for_all() {
+    let house = HOUSE
+        .replace(" as h.", " as ")
+        .replace("between h.hall and h.wc", "between hall and wc");
+    let house = house.replace("h.bed", "bed");
+    let at = Place::new("three", &house);
+    let all = [
+        "furnish", ".", "living", "wc", "bed-1", "bed-2", "--for", "3",
+    ];
+    let set = ["--as", "living,dining,wc,bedroom,child"];
+    let said = at.run(&[&all[..], &set[..]].concat());
+    assert!(said.contains("(wc for 3): toilet, basin\n"), "{said}");
+    assert_eq!(said.matches("(bedroom for 2)").count(), 1, "{said}");
+    assert_eq!(said.matches("(child for 1)").count(), 1, "{said}");
+    assert!(said.contains("chair x3"), "{said}");
+}

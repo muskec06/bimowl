@@ -120,7 +120,7 @@ pub fn set_of(p: &Project, room: usize) -> Option<&'static str> {
         "lobby" => "waiting",
         // where a home begins; a hall further in is a landing, and that of a school none of both
         "entrance" | "foyer" | "vestibule" | "hall" | "landing" => {
-            let home = bimowl_homes::home_of(&e.name, &space.usage)?;
+            let home = bimowl_homes::home_at(p, room)?;
             match !["hall", "landing"].contains(&space.usage.as_str()) || front(p, room, home) {
                 true => "hall",
                 false => "landing",
@@ -135,10 +135,7 @@ pub fn set_of(p: &Project, room: usize) -> Option<&'static str> {
 
 /// Whether a door of this room leads out of its home.
 fn front(p: &Project, room: usize, home: &str) -> bool {
-    let inside = |i: usize| match &p.elements[i].data {
-        ElementData::Space(s) => bimowl_homes::home_of(&p.elements[i].name, &s.usage) == Some(home),
-        _ => false,
-    };
+    let inside = |i: usize| bimowl_homes::home_at(p, i) == Some(home);
     let level = &p.elements[room].level;
     let doors = p.elements.iter().filter(|e| e.level == *level);
     let mut doors = doors.filter_map(|e| p.across(e));

@@ -39,6 +39,40 @@ pub fn home_of<'a>(name: &'a str, usage: &str) -> Option<&'a str> {
     Some(of.filter(|_| number).unwrap_or(home))
 }
 
+/// The home a room belongs to, also where the whole building is one and its rooms have no dots.
+pub fn home_at(p: &Project, room: usize) -> Option<&str> {
+    let ElementData::Space(s) = &p.elements[room].data else {
+        return None;
+    };
+    home_of(&p.elements[room].name, &s.usage).or_else(|| one_house(p).then_some(HOUSE))
+}
+
+/// Whether the building is one house: rooms to live in, none of them in a home with a name, and nothing public.
+fn one_house(p: &Project) -> bool {
+    let mut lives = false;
+    for e in &p.elements {
+        let ElementData::Space(s) = &e.data else {
+            continue;
+        };
+        let u = s.usage.as_str();
+        if public(u) || room_group(u) == Some("home") {
+            return false;
+        }
+        if LIVING.contains(&u) {
+            if home_of(&e.name, u).is_some() {
+                return false;
+            }
+            lives = true;
+        }
+    }
+    lives
+}
+
+/// A lounge does not make a home of an office.
+fn public(u: &str) -> bool {
+    PUBLIC.contains(&u) || u != "study" && matches!(room_group(u), Some("work" | "meet" | "trade"))
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Home {
     /// `flat-1`.
@@ -186,13 +220,9 @@ pub fn homes(p: &Project, g: &Geometry) -> Vec<Home> {
             .copied()
             .filter(|i| words(*i).is_none())
             .collect();
-        // a lounge does not make a home of an office
-        let public = |i: &usize| {
-            let u = usage(*i);
-            PUBLIC.contains(&u)
-                || u != "study" && matches!(room_group(u), Some("work" | "meet" | "trade"))
-        };
-        if rooms.iter().any(|i| LIVING.contains(&usage(*i))) && !spaces.iter().any(public) {
+        if rooms.iter().any(|i| LIVING.contains(&usage(*i)))
+            && !spaces.iter().any(|i| public(usage(*i)))
+        {
             return vec![home(p, HOUSE, rooms, line(HOUSE), &usage, &level)];
         }
     }

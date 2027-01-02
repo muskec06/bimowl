@@ -190,12 +190,7 @@ impl Room {
         Room {
             name: p.elements[room].name.clone(),
             area: crate::area(&ring),
-            home: match &p.elements[room].data {
-                ElementData::Space(s) => {
-                    bimowl_homes::home_of(&p.elements[room].name, &s.usage).is_some()
-                }
-                _ => false,
-            },
+            home: bimowl_homes::home_at(p, room).is_some(),
             meals: meals(p, g, room),
             gaps: trial.gaps(),
             trial,
