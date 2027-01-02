@@ -26,6 +26,9 @@ impl Place {
     }
 }
 
+/// Round a building nobody gave a plot, in pictures.
+const OWN: Mm = 12_000.0;
+
 /// The plot: the rectangle of the outer axes plus a margin per side.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Ground {
@@ -450,6 +453,21 @@ impl Project {
     /// South-west and north-east corner of the plot; `None` without ground or grid.
     pub fn plot(&self) -> Option<(Point2, Point2)> {
         self.site.plot(&self.grid)
+    }
+
+    /// The same on a plot of grass at height 0 if it has none: a building in a picture stands on something,
+    /// and what is under the ground is not seen.
+    pub fn on_ground(&self) -> std::borrow::Cow<'_, Project> {
+        let mut p = std::borrow::Cow::Borrowed(self);
+        if self.site.ground.is_none() && self.axes().is_some() {
+            p.to_mut().site.ground = Some(Ground {
+                margins: [OWN; 4],
+                elevation: 0.0,
+                falls: None,
+                look: "grass".into(),
+            });
+        }
+        p
     }
 
     /// The outer axes: south-west and north-east corner.

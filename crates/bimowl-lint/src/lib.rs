@@ -1818,6 +1818,24 @@ fn shafts(p: &Project, g: &Geometry, warn: &mut impl FnMut(usize, &'static str, 
     }
 }
 
+/// A stair that comes out on the last level of the model, where nothing is over its hole. `None`: none does.
+pub fn open_roof(p: &Project) -> Option<String> {
+    let last = &p.levels.last()?.name;
+    let on = |k: Kind| p.elements.iter().any(|e| e.level == *last && e.kind() == k);
+    // a room there has a roof of its own
+    if !on(Kind::Slab) || on(Kind::Space) {
+        return None;
+    }
+    let mut all = p
+        .elements
+        .iter()
+        .filter(|e| matches!(&e.data, ElementData::Stair(s) if s.to_level == *last));
+    let first = all.next()?.id();
+    Some(format!(
+        "note: {first} comes out on {last} through an open hole, rain falls in: a small house over it, `forms stairs`"
+    ))
+}
+
 /// A line that names the stacks which stand open in rooms people live or work in; no warning, as for
 /// pipes under a ceiling.
 pub fn bare_stacks(p: &Project) -> Option<String> {

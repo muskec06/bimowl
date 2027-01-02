@@ -352,6 +352,7 @@ Commands:
                      A model without such a line is seen from the side of its entrance, from
                      above and in its largest furnished rooms (street, above, living …), here
                      and in preview and render; --write puts these lines into the model.
+                     Without a `site` a preview shows it on a plain plot of grass.
   shots <file|dir> [<name> …] -o <dir>
                      All there is to look at, as PNG in one call: each shot, the site plan,
                      each storey that is not as the one below, the four sides; or those named
@@ -1224,6 +1225,7 @@ fn check(path: &str, lint: bool) -> ExitCode {
         shown.extend(bimowl_areas::sums::note(p, &g));
         shown.extend(bimowl_sound::nowhere(p, &g));
         shown.extend(bimowl_lint::bare_stacks(p));
+        shown.extend(bimowl_lint::open_roof(p));
         shown.extend(too_warm(p, &g));
         shown.extend(unheated(p, &g));
         diags.extend(lints(p, &g, &loaded.origins));
@@ -3356,6 +3358,7 @@ impl Finish {
         lines.extend(bimowl_areas::sums::note(p, g));
         lines.extend(bimowl_sound::nowhere(p, g));
         lines.extend(bimowl_lint::bare_stacks(p));
+        lines.extend(bimowl_lint::open_roof(p));
         lines.extend(too_warm(p, g));
         lines.extend(unheated(p, g));
         lines.extend(circuits::told(p, g));

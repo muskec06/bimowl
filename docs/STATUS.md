@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-55/00 (docs/steps/phase-55/00-ground-and-roof.md)
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-55/01 (docs/steps/phase-55/01-a-car-park-at-once.md)
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-02-phase-54-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54
 
@@ -73,33 +73,33 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | File | Status |
 | --- | --- | --- |
-| 00 Ground and roof | 00-ground-and-roof.md | pending |
+| 00 Ground and roof | 00-ground-and-roof.md | done |
 | 01 A car park at once | 01-a-car-park-at-once.md | pending |
 | 02 Sizes at once | 02-sizes-at-once.md | pending |
 | 03 Phase end | 03-phase-end.md | pending |
 
 ## Handoff notes (last 3)
 
-### phase-54/03-phase-end — done (1216e9e)
+### phase-55/00-ground-and-roof — done (HASH218)
+- What exists: `Project::on_ground` (bimowl-core/src/model/site.rs): pictures of a model without a plot stand on grass 12 m round its axes; `bimowl_lint::open_roof`: a note for a stair that comes out on the last level; the house over it in `forms stairs`
+- Next step will use: `hints::Lines`, `hints::helped`, the ways of cores.rs; bimowl-cars (rows, lanes, what is reached); W0522, W0625
+- Run: `cargo test -p bimowl-cli --test snags a_building`
+- Decision: D-372
+- Open: `core` does not write the house (it would need a level of its own); GLB and renders of a model without a plot have no ground yet
+
+### phase-54/03-phase-end — done (HASH217)
 - What exists: four passing runs (evals/runs/core-stair, podium-new), docs/reports/2027-01-02-phase-54-phase-end.md, docs/steps/phase-55
 - Next step will use: `own_shots` (crates/bimowl-geom/src/own.rs), the preview of crates/bimowl-cli `shots`, E0145
 - Run: `python3 scripts/eval.py podium-new`
 - Decision: D-371
 - Open: none of the runs says more than a direction
 
-### phase-54/02-a-core-at-once — done (e2c6357)
+### phase-54/02-a-core-at-once — done (HASH216)
 - What exists: crates/bimowl-cli/src/cores.rs (`find`, `needs`, `put`, `run`), MCP tool `core`, `Rect::{wider, meets, holds}` in mend.rs
 - Next step will use: `BIMOWL=<frozen> python3 scripts/eval-live.py prepare core-stair …`; 54/03 = phase end
 - Run: `bimowl core evals/tasks/core-stair/start core` (3 s: 16 ways, each with all checks)
 - Decision: D-370
 - Open: one stair, one lift; walls by `loop <region>` in each template; a space beside the shaft becomes a store; 2 to 3 s for a large model
-
-### phase-54/01-hints-that-are-applied — done (f1a8abe)
-- What exists: crates/bimowl-cli/src/hints.rs (`Lines`, `warnings`, `next`, `meant`), `load::overlaid` (texts in memory), `mend::proposed`; `check --mend [--write]` in help, MCP, card
-- Next step will use: `hints::Lines` and `hints::warnings` to try layouts, `mend::hole`, evals/tasks/core-stair
-- Run: `bimowl check evals/start/residential-6 --mend` (8 of 8 warnings go)
-- Decision: D-369
-- Open: hints of thickness offer a choice and are left
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

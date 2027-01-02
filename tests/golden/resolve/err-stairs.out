@@ -1,8 +1,8 @@
-err-stairs.bimowl:8:3 error E0145 a stair of two flights to L01 needs a well 3200 wide and 3840 long, this is 3000 x 3700: 8 treads of 280 and a landing of 1600
+err-stairs.bimowl:8:3 error E0145 a stair of two flights to L01 needs a well 3200 wide and 3840 long, this is 3000 x 3700 (`inset` takes its number from both ends): 8 treads of 280 and a landing of 1600
   hint: a larger region, or a smaller `width` or `tread` (default 280), or one flight: `straight` in place of `turn`; keep 1600 of floor free before its first step too
-err-stairs.bimowl:9:3 error E0145 a stair of two flights to L01 needs a well 2400 wide and 3440 long, this is 3700 x 3000: 8 treads of 280 and a landing of 1200
+err-stairs.bimowl:9:3 error E0145 a stair of two flights to L01 needs a well 2400 wide and 3440 long, this is 3700 x 3000 (`inset` takes its number from both ends): 8 treads of 280 and a landing of 1200
   hint: a larger region, or a smaller `width` or `tread` (default 280), or one flight: `straight` in place of `turn`; keep 1200 of floor free before its first step too
-err-stairs.bimowl:10:3 error E0145 a stair of two flights to L01 needs a well 2400 wide and 3840 long, this is 3000 x 3700: 8 treads of 330 and a landing of 1200
+err-stairs.bimowl:10:3 error E0145 a stair of two flights to L01 needs a well 2400 wide and 3840 long, this is 3000 x 3700 (`inset` takes its number from both ends): 8 treads of 330 and a landing of 1200
   hint: a larger region, or a smaller `width` or `tread` (default 280), or one flight: `straight` in place of `turn`; keep 1200 of floor free before its first step too
 err-stairs.bimowl:11:3 error E0110 a stair within a well starts `from` north, south, east or west
   hint: e.g. stair width 1200 within well from south turn right as st

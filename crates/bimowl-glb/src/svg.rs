@@ -782,7 +782,11 @@ pub fn write_shot(p: &Project, g: &bimowl_geom::Geometry, c: &Camera) -> Preview
 fn sight(p: &Project, g: &bimowl_geom::Geometry, c: &Camera) -> Sight {
     let mut shapes = super::shapes(g, None, true);
     shapes.extend(super::lamps(p, g, None));
-    shapes.extend(super::site(p, g));
+    // an imported file says itself what is round it
+    shapes.extend(match g.land.is_empty() && g.site.is_empty() {
+        true => super::site(&p.on_ground(), g),
+        false => super::site(p, g),
+    });
     // from inside the floors and walls as the rooms wear them
     let inside = indoors(g, c);
     if let Some(level) = inside {

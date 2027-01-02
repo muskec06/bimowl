@@ -130,7 +130,7 @@ def call(log, argv):
             return 1
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         Path(path).write_text(content, encoding="utf-8")
-        print(f"wrote {path}: {len(content)} bytes")
+        print(f"wrote {path}: {len(content.splitlines())} lines")
         return 0
     append(log, {"type": "call", "tool": argv[0], "argv": argv})
     if argv[0] == "mcp":

@@ -865,3 +865,26 @@ fn an_empty_core_gets_stair_lift_and_lobby() {
         "{told}"
     );
 }
+
+/// A basement is under the ground of a picture though nobody gave the building a plot; a stair to the roof.
+#[test]
+fn a_building_stands_in_the_ground_and_a_stair_says_where_it_comes_out() {
+    let model = "building \"G\"\ngrid x A B at 0 9000\ngrid y 1 2 at 0 9000\nlevel B1 at -3000\nlevel L00 at 0\nlevel RF at 3000\n\
+        type wall W20 thickness 200 material concrete\ntype slab S30 thickness 300 material concrete\noverride B1..RF\n\
+        \x20 slab S30 within A/1 .. B/2\noverride B1..L00\n  wall W20 along 1, 2\n  wall W20 along A, B\noverride L00\n\
+        \x20 stair width 1000 from A/1+(1500,1000) to A/1+(6500,1000) as st\noverride RF\n  void within A/1+(1400,400) .. A/1+(6600,1600) as hole\n";
+    let place = Place::new("earth", model);
+    place.run(&["preview", ".", "--shot", "street", "-o", "street.svg"]);
+    let svg = std::fs::read_to_string(place.0.join("street.svg")).unwrap();
+    assert!(svg.contains("L00/wall/"), "{}", &svg[..400]);
+    assert!(
+        svg.contains("site/space/ground") && !svg.contains("B1/wall/"),
+        "{}",
+        &svg[..400]
+    );
+    let told = place.run(&["check", "."]);
+    assert!(
+        told.contains("note: L00/stair/st comes out on RF through an open hole"),
+        "{told}"
+    );
+}
